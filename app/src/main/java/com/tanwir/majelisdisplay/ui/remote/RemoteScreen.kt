@@ -150,6 +150,10 @@ fun RemoteScreen(
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    if (statusState.practice) {
+                        Text("· Latihan", style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.error)
+                    }
                     if (statusState.black) {
                         Text("· Layar hitam", style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.error)

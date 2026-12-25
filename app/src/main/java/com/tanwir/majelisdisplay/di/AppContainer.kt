@@ -48,7 +48,7 @@ class AppContainer(context: Context) {
     val backupManager = BackupManager(
         db, eventRepo, agendaRepo, slideRepo, runningTextRepo,
         templateRepo, settingsRepo, eventOps,
-        mediaRepo
+        mediaRepo, gameActionRepo
     )
 
     suspend fun seedAll() {

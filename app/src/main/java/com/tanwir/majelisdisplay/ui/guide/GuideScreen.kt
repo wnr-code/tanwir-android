@@ -79,6 +79,9 @@ fun GuideScreen(onBack: () -> Unit) {
                 Bullet("Ikon grafik di bar kontrol presentasi membuka Ringkasan acara: durasi tayang, jumlah slide, dan hasil permainan; CSV bisa langsung diekspor dari sana.")
                 Bullet("Di ringkasan ada tombol Bagikan ringkasan (teks) dan tombol keluar juga lewat ringkasan — tidak ada keluar tidak sengaja.")
                 Bullet("Rekap CSV mencatat siapa melakukan apa: kolom Waktu & Operator/Pelaku berisi jejak putaran roda, suara, reset, dan perubahan skor.")
+                Bullet("Dialog rekap punya penyaring: Semua, Hasil, Jejak aksi, Undian, Voting, Papan skor (CSV tetap memuat semua baris).")
+                Bullet("Jejak aksi ikut tersimpan di cadangan JSON/ZIP, jadi riwayat tidak hilang saat data dipulihkan.")
+                Bullet("Mode latihan (ikon topi di bar kontrol) membuat semua hasil hanya di memori: lencana oranye 'MODE LATIHAN' tampil, data asli tidak berubah, remote menandai 'Latihan'.")
             }
             Section("Panduan bergambar — semua cara koneksi") {
                 Text(

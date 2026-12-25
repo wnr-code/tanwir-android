@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -41,6 +42,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -67,6 +69,7 @@ import coil.compose.AsyncImage
 import com.tanwir.majelisdisplay.data.local.entity.AgendaItemEntity
 import com.tanwir.majelisdisplay.data.local.entity.EventEntity
 import com.tanwir.majelisdisplay.data.local.entity.EventStatus
+import com.tanwir.majelisdisplay.domain.RecapFilter
 import com.tanwir.majelisdisplay.domain.GameRecap
 import com.tanwir.majelisdisplay.ui.common.ConfirmDialog
 import com.tanwir.majelisdisplay.ui.common.CountdownText
@@ -100,6 +103,7 @@ fun EventDetailScreen(
     var showSaveTemplate by remember { mutableStateOf(false) }
     var showDelete by remember { mutableStateOf(false) }
     var showRecap by remember { mutableStateOf(false) }
+    var recapFilter by remember { mutableStateOf(RecapFilter.SEMUA) }
     val context = LocalContext.current
 
     // Ekspor rekap hasil permainan (undian, voting, papan skor) sebagai CSV.
@@ -266,12 +270,13 @@ fun EventDetailScreen(
     }
 
     if (showRecap) {
-        val rows = vm.recapRows()
+        val allRows = vm.recapRows()
+        val rows = GameRecap.filter(allRows, recapFilter)
         AlertDialog(
             onDismissRequest = { showRecap = false },
             title = { Text("Rekap hasil permainan") },
             text = {
-                if (rows.isEmpty()) {
+                if (allRows.isEmpty()) {
                     Text(
                         "Belum ada slide undian, voting, atau papan skor di acara ini. " +
                             "Tambahkan slide tersebut untuk melihat hasilnya di sini.",
@@ -284,11 +289,33 @@ fun EventDetailScreen(
                             .verticalScroll(rememberScrollState())
                     ) {
                         Text(
-                            "Ringkasan hasil yang tersimpan offline di slide acara ini:",
+                            "Ringkasan hasil & jejak aksi yang tersimpan offline di acara ini:",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Spacer(Modifier.height(8.dp))
+                        Row(
+                            Modifier.horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            RecapFilter.entries.forEach { option ->
+                                FilterChip(
+                                    selected = recapFilter == option,
+                                    onClick = { recapFilter = option },
+                                    label = {
+                                        Text(option.label, style = MaterialTheme.typography.labelSmall)
+                                    }
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        if (rows.isEmpty()) {
+                            Text(
+                                "Tidak ada baris untuk penyaring ini.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                         rows.forEach { row ->
                             Text(
                                 GameRecap.describe(row),
@@ -301,7 +328,7 @@ fun EventDetailScreen(
             },
             confirmButton = {
                 TextButton(
-                    enabled = rows.isNotEmpty(),
+                    enabled = allRows.isNotEmpty(),
                     onClick = {
                         showRecap = false
                         val safeName = (event?.name ?: "acara")

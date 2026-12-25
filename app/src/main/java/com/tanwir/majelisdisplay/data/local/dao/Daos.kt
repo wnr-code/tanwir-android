@@ -230,6 +230,9 @@ interface GameActionDao {
     @Query("SELECT * FROM game_actions WHERE eventId = :eventId ORDER BY atMillis DESC LIMIT 300")
     fun observeByEvent(eventId: Long): Flow<List<GameActionEntity>>
 
+    @Query("SELECT * FROM game_actions WHERE eventId = :eventId ORDER BY atMillis ASC")
+    suspend fun snapshot(eventId: Long): List<GameActionEntity>
+
     @Query("DELETE FROM game_actions WHERE eventId = :eventId")
     suspend fun deleteByEvent(eventId: Long)
 

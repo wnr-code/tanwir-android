@@ -74,6 +74,14 @@ class SlideRepository(private val dao: SlideDao) {
         dao.upsert(slide.copy(updatedAt = System.currentTimeMillis()))
 
     suspend fun delete(slide: SlideEntity) = dao.delete(slide)
+    /** Snapshot untuk cadangan (urut lama→baru). */
+    suspend fun snapshot(eventId: Long): List<GameActionEntity> = dao.snapshot(eventId)
+
+    /** Memulihkan aksi dari cadangan (id dipertahankan bila acara ikut dipulihkan). */
+    suspend fun restoreAll(items: List<GameActionEntity>) {
+        items.forEach { dao.insert(it) }
+    }
+
     suspend fun deleteByEvent(eventId: Long) = dao.deleteByEvent(eventId)
     suspend fun clearAll() = dao.clearAll()
     suspend fun updateOrder(id: Long, orderIndex: Int) = dao.updateOrder(id, orderIndex)
@@ -307,7 +315,8 @@ class EventOps(
             agenda = agendaRepo.getByEvent(eventId).map { it.copy(id = 0, eventId = 0) },
             slides = slideRepo.getByEvent(eventId).map { it.copy(id = 0, eventId = 0, imagePath = "") },
             runningConfig = runningTextRepo.getConfigOrDefault(eventId).copy(eventId = 0),
-            messages = runningTextRepo.getMessages(eventId).map { it.copy(id = 0, eventId = 0) }
+            messages = runningTextRepo.getMessages(eventId).map { it.copy(id = 0, eventId = 0) },
+            gameActions = gameActionRepo.snapshot(eventId).map { it.copy(id = 0, eventId = 0) }
         )
     }
 
@@ -335,6 +344,7 @@ class EventOps(
             runningTextRepo.ensureConfig(newId)
         }
         backup.messages.forEach { runningTextRepo.upsertMessage(it.copy(id = 0, eventId = newId)) }
+        gameActionRepo.restoreAll(backup.gameActions.map { it.copy(id = 0, eventId = newId) })
         return newId
     }
 }

@@ -195,6 +195,21 @@ Pustaka bawaan hanya memuat teks yang sangat umum (Al-Qur'an, hadis sahih, doa h
 shalawat) beserta sumbernya dan disimpan lokal. Saat menambah materi baru, perhatikan
 sumber dan lisensi masing-masing.
 
+### Iterasi 27 — Mode Latihan, Rekap Berpenyaring & Jejak Aksi Ikut Dicadangkan
+1. **Mode latihan (gladi bersih)**: ikon topi di bar kontrol presentasi. Saat aktif, semua
+   hasil permainan (skor, roda, suara) hanya hidup di memori — **tidak disimpan**, tidak masuk
+   jejak aksi, dan data acara asli tidak berubah. Lencana oranye **MODE LATIHAN · hasil tidak
+   disimpan** tampil di layar, dan remote operator menampilkan penanda **Latihan**.
+2. **Rekap berpenyaring**: dialog rekap (halaman acara maupun ringkasan di player) kini punya
+   chip **Semua / Hasil / Jejak aksi / Undian / Voting / Papan skor**; ekspor CSV tetap memuat
+   seluruh baris agar laporan tidak terpotong oleh penyaring tampilan.
+3. **Jejak aksi ikut dicadangkan**: `game_actions` masuk `EventBackup` (JSON per acara) dan
+   `FullBackup` (cadangan seluruh aplikasi, JSON & ZIP) — riwayat operator ikut berpindah saat
+   acara dipulihkan ke perangkat lain.
+4. **Tampilan latihan konsisten**: kanvas slide, panel operator, dan state remote memakai nilai
+   latihan (`displaySlide`), sehingga apa yang dilihat panitia sama dengan yang tampil di TV.
+5. Panduan diperbarui: mode latihan, penyaring rekap, dan cadangan jejak aksi.
+
 ### Iterasi 26 — Jejak Aksi Operator & Ringkasan Siap Dibagikan
 1. **Jejak aksi permainan** (tabel `game_actions`, migrasi DB **v11 → v12**): setiap putaran
    roda, ulangan undian, tambahan suara (layar, remote, halaman penonton), reset suara, dan

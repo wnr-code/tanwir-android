@@ -36,6 +36,16 @@ data class GameActionRow(
  *
  * Semua perhitungan dilakukan lokal dari data slide — tidak ada jaringan.
  */
+/** Penyaring tampilan rekap (tidak mempengaruhi isi CSV yang tetap lengkap). */
+enum class RecapFilter(val label: String) {
+    SEMUA("Semua"),
+    HASIL("Hasil"),
+    AKSI("Jejak aksi"),
+    UNDIAN("Undian"),
+    VOTING("Voting"),
+    SKOR("Papan skor")
+}
+
 object GameRecap {
 
     private const val TYPE_WHEEL = "Undian"
@@ -133,6 +143,16 @@ object GameRecap {
 
     private fun clock(atMillis: Long): String =
         SimpleDateFormat("HH:mm", Locale("id", "ID")).format(Date(atMillis))
+
+    /** Menyaring baris rekap untuk ditampilkan di dialog. */
+    fun filter(rows: List<RecapRow>, filter: RecapFilter): List<RecapRow> = when (filter) {
+        RecapFilter.SEMUA -> rows
+        RecapFilter.HASIL -> rows.filter { it.type != "Aksi" }
+        RecapFilter.AKSI -> rows.filter { it.type == "Aksi" }
+        RecapFilter.UNDIAN -> rows.filter { it.type == TYPE_WHEEL }
+        RecapFilter.VOTING -> rows.filter { it.type == TYPE_VOTE }
+        RecapFilter.SKOR -> rows.filter { it.type == TYPE_SCORE }
+    }
 
     /** Ringkasan satu baris untuk ditampilkan di dialog (tanpa membuka CSV). */
     fun describe(row: RecapRow): String {

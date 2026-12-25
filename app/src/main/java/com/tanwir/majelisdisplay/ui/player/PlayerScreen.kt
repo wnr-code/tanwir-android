@@ -63,11 +63,13 @@ import androidx.compose.material.icons.filled.SettingsRemote
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.Subtitles
+import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Scoreboard
 import androidx.compose.material.icons.filled.AddCircleOutline
 import androidx.compose.material.icons.filled.RemoveCircleOutline
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
@@ -111,6 +113,7 @@ import com.tanwir.majelisdisplay.data.local.entity.SlideEntity
 import com.tanwir.majelisdisplay.data.local.entity.SlideLayout
 import com.tanwir.majelisdisplay.data.local.entity.SlideTransition
 import com.tanwir.majelisdisplay.domain.GameRecap
+import com.tanwir.majelisdisplay.domain.RecapFilter
 import com.tanwir.majelisdisplay.domain.RecapRow
 import com.tanwir.majelisdisplay.domain.VoteCodec
 import com.tanwir.majelisdisplay.remote.DEFAULT_REMOTE_PORT
@@ -208,6 +211,7 @@ fun PlayerScreen(
     // External Display API: tampil di TV HDMI / wireless display sekunder.
     val activityContext = LocalContext.current
     var showSummary by remember { mutableStateOf(false) }
+    var summaryFilter by remember { mutableStateOf(RecapFilter.SEMUA) }
 
     // Ekspor rekap hasil permainan langsung dari layar presentasi.
     val recapLauncher = rememberLauncherForActivityResult(
@@ -303,7 +307,7 @@ fun PlayerScreen(
             val target = slides.firstOrNull { it.id == slideId }
             if (target != null) {
                 SlideCanvas(
-                    slide = target,
+                    slide = vm.displaySlide(target),
                     modifier = Modifier.fillMaxSize(),
                     playMedia = !vm.blackScreen && vm.emergencyText == null,
                     wheelAngle = vm.wheelAngle,
@@ -336,6 +340,33 @@ fun PlayerScreen(
         }
 
         val overlayBlocked = vm.blackScreen || vm.emergencyText != null
+
+        // Lencana mode latihan: jelas terlihat agar panitia tidak salah sangka.
+        if (vm.practiceMode && !overlayBlocked) {
+            Row(
+                Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = if (vm.controlsVisible) 108.dp else 12.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(Color(0xFF8A5A00).copy(alpha = 0.92f))
+                    .padding(horizontal = 14.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    Icons.Filled.School,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    "MODE LATIHAN · hasil tidak disimpan",
+                    color = Color.White,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+        }
 
         // Kartu jam digital + tanggal Masehi & Hijriah (+ hitung mundur).
         if (vm.clockVisible && !overlayBlocked) {
@@ -588,6 +619,12 @@ fun PlayerScreen(
                         onClick = { vm.toggleAutoFollow() }
                     )
                     PlayerIconToggle(
+                        icon = Icons.Filled.School,
+                        description = "Mode latihan (data tidak disimpan)",
+                        active = vm.practiceMode,
+                        onClick = { vm.togglePracticeMode() }
+                    )
+                    PlayerIconToggle(
                         icon = Icons.Filled.GridView,
                         description = "Filmstrip slide",
                         active = vm.filmstripVisible,
@@ -726,7 +763,8 @@ fun PlayerScreen(
     }
 
     if (showSummary) {
-        val rows = vm.recapRows()
+        val allRows = vm.recapRows()
+        val rows = GameRecap.filter(allRows, summaryFilter)
         AlertDialog(
             onDismissRequest = { showSummary = false },
             title = { Text("Ringkasan acara") },
@@ -743,14 +781,31 @@ fun PlayerScreen(
                         style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
                         color = Color.Gray
                     )
-                    Spacer(Modifier.height(10.dp))
+                    Spacer(Modifier.height(8.dp))
+                    Row(
+                        Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        RecapFilter.entries.forEach { option ->
+                            FilterChip(
+                                selected = summaryFilter == option,
+                                onClick = { summaryFilter = option },
+                                label = { Text(option.label, fontSize = 11.sp) }
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
                     if (rows.isEmpty()) {
                         Text(
-                            "Belum ada slide undian, voting, atau papan skor pada acara ini.",
+                            if (allRows.isEmpty()) {
+                                "Belum ada slide undian, voting, atau papan skor pada acara ini."
+                            } else {
+                                "Tidak ada baris untuk pilihan ini."
+                            },
                             style = androidx.compose.material3.MaterialTheme.typography.bodySmall
                         )
                     } else {
-                        rows.take(10).forEach { row ->
+                        rows.take(12).forEach { row ->
                             Text(
                                 GameRecap.describe(row),
                                 style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
@@ -759,7 +814,7 @@ fun PlayerScreen(
                         }
                         if (rows.size > 10) {
                             Text(
-                                "… dan " + (rows.size - 10) + " baris lain. Ekspor CSV untuk daftar lengkap.",
+                                "… dan " + (rows.size - 12) + " baris lain. Ekspor CSV untuk daftar lengkap.",
                                 style = androidx.compose.material3.MaterialTheme.typography.labelSmall,
                                 color = Color.Gray
                             )
@@ -786,7 +841,7 @@ fun PlayerScreen(
                         }
                     ) { Text("Bagikan ringkasan") }
                     TextButton(
-                        enabled = rows.isNotEmpty(),
+                        enabled = allRows.isNotEmpty(),
                         onClick = {
                             showSummary = false
                             val safeName = (event?.name ?: "acara")
@@ -987,7 +1042,9 @@ private fun ScoreControl(name: String, score: Int, onDelta: (Int) -> Unit) {
  */
 @Composable
 private fun PlayerGameBar(vm: PlayerViewModel, slide: SlideEntity?) {
-    val s = slide ?: return
+    val raw = slide ?: return
+    // Nilai latihan (bila aktif) ikut terlihat di panel operator.
+    val s = vm.displaySlide(raw)
     var showJoinQr by remember { mutableStateOf(false) }
     if (s.layout != SlideLayout.SCOREBOARD &&
         s.layout != SlideLayout.WHEEL &&

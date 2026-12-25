@@ -3,6 +3,7 @@ package com.tanwir.majelisdisplay.data.repository
 import com.tanwir.majelisdisplay.data.local.entity.AgendaItemEntity
 import com.tanwir.majelisdisplay.data.local.entity.EventEntity
 import com.tanwir.majelisdisplay.data.local.entity.EventTemplateEntity
+import com.tanwir.majelisdisplay.data.local.entity.GameActionEntity
 import com.tanwir.majelisdisplay.data.local.entity.MediaItemEntity
 import com.tanwir.majelisdisplay.data.local.entity.RunningTextConfigEntity
 import com.tanwir.majelisdisplay.data.local.entity.RunningTextMessageEntity
@@ -23,7 +24,9 @@ data class EventBackup(
     val agenda: List<AgendaItemEntity> = emptyList(),
     val slides: List<SlideEntity> = emptyList(),
     val runningConfig: RunningTextConfigEntity? = null,
-    val messages: List<RunningTextMessageEntity> = emptyList()
+    val messages: List<RunningTextMessageEntity> = emptyList(),
+    /** Jejak aksi permainan (undian/voting/skor) milik acara ini. */
+    val gameActions: List<GameActionEntity> = emptyList()
 )
 
 /**
@@ -40,7 +43,9 @@ data class FullBackup(
     val customTemplates: List<EventTemplateEntity> = emptyList(),
     val settings: SettingsEntity? = null,
     /** Metadata media (berkas fisiknya disertakan pada cadangan ZIP). */
-    val media: List<MediaItemEntity> = emptyList()
+    val media: List<MediaItemEntity> = emptyList(),
+    /** Jejak aksi permainan seluruh acara. */
+    val gameActions: List<GameActionEntity> = emptyList()
 )
 
 /**
@@ -57,7 +62,8 @@ class BackupManager(
     private val templateRepo: TemplateRepository,
     private val settingsRepo: SettingsRepository,
     private val eventOps: EventOps,
-    private val mediaRepo: MediaRepository
+    private val mediaRepo: MediaRepository,
+    private val gameActionRepo: GameActionRepository
 ) {
 
     /** Mengumpulkan seluruh data aplikasi menjadi satu objek cadangan. */
@@ -67,6 +73,7 @@ class BackupManager(
         val slideList = mutableListOf<SlideEntity>()
         val configList = mutableListOf<RunningTextConfigEntity>()
         val messageList = mutableListOf<RunningTextMessageEntity>()
+        val actionList = mutableListOf<GameActionEntity>()
 
         eventRepo.getAllSnapshot().forEach { event ->
             eventList += event
@@ -74,6 +81,7 @@ class BackupManager(
             slideList += slideRepo.getByEvent(event.id)
             configList += runningTextRepo.getConfigOrDefault(event.id)
             messageList += runningTextRepo.getMessages(event.id)
+            actionList += gameActionRepo.snapshot(event.id)
         }
 
         val customs = templateRepo.observeAllSnapshot().filter { !it.builtIn }
@@ -86,7 +94,8 @@ class BackupManager(
             runningMessages = messageList,
             customTemplates = customs,
             settings = settingsRepo.getSnapshot(),
-            media = mediaRepo.observeAllSnapshot()
+            media = mediaRepo.observeAllSnapshot(),
+            gameActions = actionList
         )
     }
 
@@ -103,6 +112,7 @@ class BackupManager(
         backup.slides.forEach { slideRepo.save(it) }
         backup.runningConfigs.forEach { runningTextRepo.upsertConfig(it) }
         backup.runningMessages.forEach { runningTextRepo.upsertMessage(it) }
+        gameActionRepo.restoreAll(backup.gameActions)
         templateRepo.clearCustom()
         if (backup.customTemplates.isNotEmpty()) {
             templateRepo.upsertCustoms(backup.customTemplates)

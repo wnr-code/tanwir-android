@@ -61,6 +61,8 @@ data class RemoteState(
     val timerMillis: Long = 0,
     val timerRunning: Boolean = false,
     val slides: List<RemoteSlide> = emptyList(),
+    /** True bila perangkat layar sedang dalam mode latihan (data tidak disimpan). */
+    val practice: Boolean = false,
     /** Alamat halaman voting penonton (kosong bila server voting tidak aktif). */
     val voteUrl: String = "",
     /** Jumlah suara yang sudah masuk pada slide voting yang sedang tampil. */

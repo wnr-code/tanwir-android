@@ -341,6 +341,34 @@ class PlayerViewModel(
     /** Kunci untuk perubahan hitungan suara (tombol layar, remote, dan web penonton). */
     private val voteLock = Any()
 
+    /**
+     * Mode latihan (gladi bersih): semua hasil permainan hanya hidup di memori —
+     * tidak menulis ke basis data dan tidak masuk jejak aksi, sehingga data acara
+     * asli tidak berubah saat panitia berlatih.
+     */
+    var practiceMode by mutableStateOf(false)
+        private set
+
+    fun togglePracticeMode() {
+        practiceMode = !practiceMode
+        notifyState()
+    }
+
+    private val scoreOverrides = mutableStateMapOf<Long, Pair<Int, Int>>()
+    private val winnerOverrides = mutableStateMapOf<Long, String>()
+
+    /** Slide versi tampilan: memakai nilai latihan bila mode latihan aktif. */
+    fun displaySlide(slide: SlideEntity): SlideEntity {
+        if (!practiceMode) return slide
+        val scores = scoreOverrides[slide.id]
+        val winner = winnerOverrides[slide.id]
+        return slide.copy(
+            scoreA = scores?.first ?: slide.scoreA,
+            scoreB = scores?.second ?: slide.scoreB,
+            source = winner ?: slide.source
+        )
+    }
+
     /** Server halaman voting penonton (HTTP lokal, tanpa internet). */
     private var voteServer: VoteServer? = null
 
@@ -438,6 +466,7 @@ class PlayerViewModel(
 
     /** Mencatat aksi permainan (pelaku + waktu) untuk rekap dan CSV. */
     private fun logAction(action: String, detail: String, actor: String) {
+        if (practiceMode) return
         val slideNo = index + 1
         viewModelScope.launch {
             runCatching {
@@ -503,8 +532,12 @@ class PlayerViewModel(
             val winnerIndex = WheelMath.indexAt(wheelAngle, names.size)
             // Roda "dikunci" ke tengah segmen pemenang agar penunjuk & nama cocok.
             wheelAngle = WheelMath.angleFor(winnerIndex, names.size)
-            container.slideRepo.save(slide.copy(source = names[winnerIndex]))
-            logAction("Putar roda undian", "Pemenang: " + names[winnerIndex], actor)
+            if (practiceMode) {
+                winnerOverrides[slide.id] = names[winnerIndex]
+            } else {
+                container.slideRepo.save(slide.copy(source = names[winnerIndex]))
+                logAction("Putar roda undian", "Pemenang: " + names[winnerIndex], actor)
+            }
             wheelSpinning = false
             notifyState()
         }
@@ -515,7 +548,9 @@ class PlayerViewModel(
         if (wheelSpinning) return
         val slide = currentSlideOf(SlideLayout.WHEEL) ?: return
         if (wheelNames(slide).isEmpty()) return
-        if (slide.source.isNotBlank()) {
+        if (practiceMode) {
+            winnerOverrides[slide.id] = ""
+        } else if (slide.source.isNotBlank()) {
             viewModelScope.launch { container.slideRepo.save(slide.copy(source = "")) }
             logAction("Ulangi undian", "Pemenang sebelumnya dihapus", actor)
         }
@@ -538,8 +573,8 @@ class PlayerViewModel(
         if (counts.isBlank()) return
         logAction("Tambah suara", label, actor)
         notifyState()
-        viewModelScope.launch {
-            container.slideRepo.save(slide.copy(voteCounts = counts))
+        if (!practiceMode) {
+            viewModelScope.launch { container.slideRepo.save(slide.copy(voteCounts = counts)) }
         }
     }
 
@@ -550,8 +585,8 @@ class PlayerViewModel(
         voteOverrides[slide.id] = ""
         logAction("Reset suara", slide.title.ifBlank { "Voting" }, actor)
         notifyState()
-        viewModelScope.launch {
-            container.slideRepo.save(slide.copy(voteCounts = ""))
+        if (!practiceMode) {
+            viewModelScope.launch { container.slideRepo.save(slide.copy(voteCounts = "")) }
         }
     }
 
@@ -565,6 +600,16 @@ class PlayerViewModel(
      */
     fun adjustScore(teamA: Boolean, delta: Int, actor: String = "Layar presentasi") {
         val slide = currentScoreSlide() ?: return
+        if (practiceMode) {
+            val base = scoreOverrides[slide.id] ?: (slide.scoreA to slide.scoreB)
+            scoreOverrides[slide.id] = if (teamA) {
+                (base.first + delta).coerceAtLeast(0) to base.second
+            } else {
+                base.first to (base.second + delta).coerceAtLeast(0)
+            }
+            notifyState()
+            return
+        }
         val updated = if (teamA) {
             slide.copy(scoreA = (slide.scoreA + delta).coerceAtLeast(0))
         } else {
@@ -593,6 +638,7 @@ class PlayerViewModel(
             emergency = emergencyText ?: "",
             timerMillis = timerElapsed(),
             timerRunning = timerRunning,
+            practice = practiceMode,
             voteUrl = if (voteServerReady) publicVoteUrl else "",
             voteTotal = current?.let { VoteCodec.total(voteOverrides[it.id] ?: it.voteCounts) } ?: 0,
             slides = list.mapIndexed { i, s ->
@@ -607,12 +653,12 @@ class PlayerViewModel(
                     bg = s.bgColor,
                     text = s.textColor,
                     accent = s.accentColor,
-                    scoreA = s.scoreA,
-                    scoreB = s.scoreB,
+                    scoreA = scoreOverrides[s.id]?.first ?: s.scoreA,
+                    scoreB = scoreOverrides[s.id]?.second ?: s.scoreB,
                     teamA = s.teamA,
                     teamB = s.teamB,
                     voteCounts = voteOverrides[s.id] ?: s.voteCounts,
-                    winner = s.source,
+                    winner = winnerOverrides[s.id] ?: s.source,
                     wheelAngle = if (s.id == slides.value.getOrNull(index)?.id) wheelAngle else 0f,
                     wheelSpinning = wheelSpinning,
                     scene = s.sceneLabel
