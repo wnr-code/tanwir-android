@@ -21,6 +21,19 @@ object WheelMath {
         val fromPointer = (((POINTER_DEG - normalized) % 360f) + 360f) % 360f
         return ((fromPointer / 360f) * count).toInt().coerceIn(0, count - 1)
     }
+
+    /**
+     * Sudut roda agar penunjuk tepat berada di **tengah** segmen [index].
+     * Dipakai untuk menaruh roda pada posisi pemenang yang tersimpan sehingga
+     * gambar dan nama pemenang selalu konsisten.
+     */
+    fun angleFor(index: Int, count: Int): Float {
+        if (count <= 0) return 0f
+        val safe = index.coerceIn(0, count - 1)
+        val sweep = 360f / count
+        val angle = POINTER_DEG - (safe + 0.5f) * sweep
+        return ((angle % 360f) + 360f) % 360f
+    }
 }
 
 /** Kodek hitungan suara slide VOTE: CSV "3,5,0,2". */
@@ -42,6 +55,9 @@ object VoteCodec {
 
     /** Total suara saat ini. */
     fun total(raw: String): Int = parse(raw).sum()
+
+    /** Total suara hanya untuk [size] pilihan yang benar-benar tampil. */
+    fun totalFor(raw: String, size: Int): Int = parse(raw).take(size).sum()
 
     /** Persentase suara untuk [index] (0..1) relatif terhadap total. */
     fun fraction(raw: String, index: Int): Float {

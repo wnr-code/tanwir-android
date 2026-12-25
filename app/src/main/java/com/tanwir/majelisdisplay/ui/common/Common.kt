@@ -479,7 +479,9 @@ fun SlideCanvas(
     /** Hitungan suara terbaru di memori (layout VOTE); null = pakai data slide. */
     voteCountsOverride: String? = null,
     /** Alamat halaman voting penonton; ditampilkan kecil di slide voting. */
-    publicVoteUrl: String = ""
+    publicVoteUrl: String = "",
+    /** True saat roda sedang berputar: nama pemenang lama disembunyikan. */
+    wheelSpinning: Boolean = false
 ) {
     val bg = slide.bgColor.toColor()
     val bgDeep = lerp(bg, Color.Black, 0.4f)
@@ -552,7 +554,7 @@ fun SlideCanvas(
 
             SlideLayout.WHEEL -> WheelSlideCanvas(
                 slide, textColor = textColor, muted = muted, accent = accent,
-                scale = scale, angle = wheelAngle
+                scale = scale, angle = wheelAngle, spinning = wheelSpinning
             )
 
             SlideLayout.VOTE -> VoteSlideCanvas(
@@ -1376,7 +1378,8 @@ private fun WheelSlideCanvas(
     muted: Color,
     accent: Color,
     scale: Float,
-    angle: Float
+    angle: Float,
+    spinning: Boolean
 ) {
     val names = slide.body.split('\n').map { it.trim() }.filter { it.isNotBlank() }
     Row(
@@ -1436,7 +1439,14 @@ private fun WheelSlideCanvas(
                 Text(slide.subtitle, color = muted, fontSize = 14.sp * scale)
             }
             Spacer(Modifier.height(14.dp))
-            if (slide.source.isNotBlank()) {
+            if (spinning) {
+                Text(
+                    "Memutar roda…",
+                    color = accent,
+                    fontSize = 20.sp * scale,
+                    fontWeight = FontWeight.Bold
+                )
+            } else if (slide.source.isNotBlank()) {
                 Text("Pemenang", color = accent, fontSize = 13.sp, letterSpacing = 1.5.sp)
                 Text(
                     slide.source,
@@ -1490,8 +1500,10 @@ private fun VoteSlideCanvas(
     publicVoteUrl: String
 ) {
     val options = slide.body.split('\n').map { it.trim() }.filter { it.isNotBlank() }
-    val total = VoteCodec.total(countsCsv)
     val counts = VoteCodec.parse(countsCsv)
+    // Total hanya menghitung pilihan yang tampil, agar persen tidak "hilang"
+    // akibat sisa data dari daftar pilihan lama.
+    val total = counts.take(options.size).sum()
     Column(Modifier.fillMaxSize().padding(26.dp)) {
         if (slide.subtitle.isNotBlank()) {
             Text(
@@ -1514,8 +1526,8 @@ private fun VoteSlideCanvas(
         Text("$total suara masuk", color = muted, fontSize = 12.sp * scale)
         Spacer(Modifier.height(12.dp))
         options.forEachIndexed { index, option ->
-            val fraction = VoteCodec.fraction(countsCsv, index)
             val count = counts.getOrNull(index) ?: 0
+            val fraction = if (total > 0) count.toFloat() / total else 0f
             Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(

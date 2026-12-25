@@ -612,7 +612,7 @@ fun RemoteScreen(
                     val options = voteInfo.body.split('\n')
                         .map { it.trim() }.filter { it.isNotBlank() }
                     Text(
-                        VoteCodec.total(voteInfo.voteCounts).toString() + " suara masuk",
+                        VoteCodec.totalFor(voteInfo.voteCounts, options.size).toString() + " suara masuk",
                         style = MaterialTheme.typography.bodyMedium
                     )
                     InfoHint(
@@ -621,7 +621,9 @@ fun RemoteScreen(
                     )
                     Spacer(Modifier.height(8.dp))
                     options.forEachIndexed { index, option ->
-                        val fraction = VoteCodec.fraction(voteInfo.voteCounts, index)
+                        val totalVotes = VoteCodec.totalFor(voteInfo.voteCounts, options.size)
+                        val myVotes = VoteCodec.parse(voteInfo.voteCounts).getOrNull(index) ?: 0
+                        val fraction = if (totalVotes > 0) myVotes.toFloat() / totalVotes else 0f
                         Row(
                             Modifier.fillMaxWidth().padding(vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically

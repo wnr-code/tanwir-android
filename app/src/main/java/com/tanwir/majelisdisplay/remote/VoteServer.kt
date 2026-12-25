@@ -54,18 +54,30 @@ class VoteServer(
 
     val isRunning: Boolean get() = running
 
-    fun start(): Boolean {
-        if (running) return true
-        val socket = runCatching { ServerSocket(port) }.getOrNull() ?: return false
-        serverSocket = socket
+    /**
+     * Membuka server di thread latar (bukan main thread: Android melarang operasi
+     * jaringan di thread UI). [onReady] dipanggil dengan hasil percobaan membuka port.
+     */
+    fun start(onReady: ((Boolean) -> Unit)? = null) {
+        if (running) {
+            onReady?.invoke(true)
+            return
+        }
         running = true
         thread(isDaemon = true, name = "vote-server") {
+            val socket = runCatching { ServerSocket(port) }.getOrNull()
+            if (socket == null) {
+                running = false
+                onReady?.invoke(false)
+                return@thread
+            }
+            serverSocket = socket
+            onReady?.invoke(true)
             while (running) {
                 val client = runCatching { socket.accept() }.getOrNull() ?: break
                 thread(isDaemon = true, name = "vote-conn") { handle(client) }
             }
         }
-        return true
     }
 
     fun stop() {
@@ -319,7 +331,9 @@ class VoteServer(
   function refresh() {
     fetch('/api/state?t=' + encodeURIComponent(token), { cache: 'no-store' })
       .then(function (r) { return r.json(); })
-      .then(function (s) { if (s.alreadyVoted) voted = true; render(s); })
+      // alreadyVoted dari server adalah sumber kebenaran: saat operator menekan
+      // Reset, penonton bisa memilih lagi tanpa perlu memuat ulang halaman.
+      .then(function (s) { voted = !!s.alreadyVoted; render(s); })
       .catch(function () {});
   }
 

@@ -154,6 +154,9 @@ class PlayerViewModel(
                 if (resumeIndex in 1..list.lastIndex && index == 0) {
                     index = resumeIndex
                 }
+                // Slide mana pun yang aktif, posisi roda selalu diselaraskan
+                // dengan pemenang tersimpan (mis. setelah aplikasi dibuka ulang).
+                syncWheelAngle()
                 resumeIndex = -1
                 notifyState()
             }
@@ -197,12 +200,14 @@ class PlayerViewModel(
         val last = slides.value.lastIndex
         if (last < 0) return
         if (index < last) index++ else autoMode = false
+        syncWheelAngle()
         persistIndex()
         notifyState()
     }
 
     fun prev() {
         if (index > 0) index--
+        syncWheelAngle()
         persistIndex()
         notifyState()
     }
@@ -223,6 +228,7 @@ class PlayerViewModel(
         val last = slides.value.lastIndex
         if (last < 0) return
         index = target.coerceIn(0, last)
+        syncWheelAngle()
         persistIndex()
         notifyState()
     }
@@ -323,6 +329,9 @@ class PlayerViewModel(
     /** Hitungan suara terbaru di memori (slide id → CSV) agar tampil seketika. */
     private val voteOverrides = mutableStateMapOf<Long, String>()
 
+    /** Kunci untuk perubahan hitungan suara (tombol layar, remote, dan web penonton). */
+    private val voteLock = Any()
+
     /** Server halaman voting penonton (HTTP lokal, tanpa internet). */
     private val voteServer = VoteServer(
         port = DEFAULT_VOTE_PORT,
@@ -342,12 +351,24 @@ class PlayerViewModel(
         private set
 
     init {
-        voteServerReady = voteServer.start()
+        openVoteServer()
+    }
+
+    /** Mencoba membuka kembali halaman voting (mis. port sempat dipakai aplikasi lain). */
+    fun ensureVoteServer() {
+        if (!voteServer.isRunning) openVoteServer()
+    }
+
+    private fun openVoteServer() {
+        voteServer.start { ok ->
+            // Hasil datang dari thread latar; state hanya diubah di thread utama.
+            viewModelScope.launch { voteServerReady = ok }
+        }
     }
 
     /** Alamat yang dibuka penonton di browser HP (hanya berarti di Wi-Fi yang sama). */
     val publicVoteUrl: String
-        get() = "http://" + (NetworkUtils.localIpv4() ?: "127.0.0.1") + ":" + DEFAULT_VOTE_PORT
+        get() = NetworkUtils.localIpv4()?.let { ip -> "http://$ip:$DEFAULT_VOTE_PORT" } ?: "" 
 
     /** Data voting untuk halaman penonton. */
     private fun publicVoteState(): PublicVotePayload {
@@ -378,11 +399,31 @@ class PlayerViewModel(
         return if (slide.layout == layout) slide else null
     }
 
+    /** Daftar peserta roda undian pada sebuah slide (satu nama per baris). */
+    fun wheelNames(slide: SlideEntity): List<String> =
+        slide.body.split('\n').map { it.trim() }.filter { it.isNotBlank() }
+
+    /**
+     * Menaruh roda pada posisi pemenang yang tersimpan, supaya gambar roda dan
+     * nama pemenang tidak pernah bertentangan saat slide dibuka kembali.
+     */
+    private fun syncWheelAngle() {
+        if (wheelSpinning) return
+        val slide = slides.value.getOrNull(index)
+        if (slide == null || slide.layout != SlideLayout.WHEEL) {
+            wheelAngle = 0f
+            return
+        }
+        val names = wheelNames(slide)
+        val winner = names.indexOfFirst { it == slide.source.trim() }
+        wheelAngle = if (winner >= 0) WheelMath.angleFor(winner, names.size) else 0f
+    }
+
     /** Memutar roda undian lalu menyimpan nama pemenang ke slide (tampil di TV). */
     fun spinWheel() {
         if (wheelSpinning) return
         val slide = currentSlideOf(SlideLayout.WHEEL) ?: return
-        val names = slide.body.split('\n').map { it.trim() }.filter { it.isNotBlank() }
+        val names = wheelNames(slide)
         if (names.isEmpty()) return
         wheelSpinning = true
         viewModelScope.launch {
@@ -404,8 +445,10 @@ class PlayerViewModel(
                 frame++
                 delay(16)
             }
-            val winner = names[WheelMath.indexAt(wheelAngle, names.size)]
-            container.slideRepo.save(slide.copy(source = winner))
+            val winnerIndex = WheelMath.indexAt(wheelAngle, names.size)
+            // Roda "dikunci" ke tengah segmen pemenang agar penunjuk & nama cocok.
+            wheelAngle = WheelMath.angleFor(winnerIndex, names.size)
+            container.slideRepo.save(slide.copy(source = names[winnerIndex]))
             wheelSpinning = false
             notifyState()
         }
@@ -416,10 +459,13 @@ class PlayerViewModel(
     fun addVote(optionIndex: Int) {
         val slide = currentSlideOf(SlideLayout.VOTE) ?: return
         if (optionIndex < 0) return
-        // Nilai terbaru di memori dipakai agar ketukan cepat tidak saling menimpa.
-        val base = voteOverrides[slide.id] ?: slide.voteCounts
-        val counts = VoteCodec.addVote(base, optionIndex)
-        voteOverrides[slide.id] = counts
+        // Nilai terbaru di memori dipakai agar ketukan cepat (atau suara dari web
+        // penonton yang datang bersamaan) tidak saling menimpa.
+        val counts = synchronized(voteLock) {
+            val base = voteOverrides[slide.id] ?: slide.voteCounts
+            VoteCodec.addVote(base, optionIndex).also { voteOverrides[slide.id] = it }
+        }
+        if (counts.isBlank()) return
         notifyState()
         viewModelScope.launch {
             container.slideRepo.save(slide.copy(voteCounts = counts))

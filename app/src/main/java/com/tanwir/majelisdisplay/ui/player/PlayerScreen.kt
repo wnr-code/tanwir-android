@@ -283,7 +283,8 @@ fun PlayerScreen(
                     playMedia = !vm.blackScreen && vm.emergencyText == null,
                     wheelAngle = vm.wheelAngle,
                     voteCountsOverride = vm.voteCountsOf(target),
-                    publicVoteUrl = if (vm.voteServerReady) vm.publicVoteUrl else ""
+                    publicVoteUrl = if (vm.voteServerReady) vm.publicVoteUrl else "",
+                    wheelSpinning = vm.wheelSpinning
                 )
             } else {
                 Box(
@@ -612,7 +613,9 @@ fun PlayerScreen(
                 colorHex = brandCurrent.brandColor,
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(bottom = 84.dp, end = 14.dp)
+                    // Naikkan chip bila panel operator & filmstrip sedang tampil
+                    // agar tidak saling menutupi.
+                    .padding(bottom = if (vm.controlsVisible) 150.dp else 84.dp, end = 14.dp)
             )
         }
 
@@ -932,9 +935,17 @@ private fun PlayerGameBar(vm: PlayerViewModel, slide: SlideEntity?) {
                     fontWeight = FontWeight.SemiBold
                 )
                 Spacer(Modifier.width(10.dp))
+                val pesertaAda = vm.wheelNames(s).isNotEmpty()
+                if (!pesertaAda) {
+                    Text(
+                        "Tambahkan nama peserta di editor slide",
+                        color = Color.White.copy(alpha = 0.7f),
+                        fontSize = 12.sp
+                    )
+                }
                 GameChip(
                     label = if (vm.wheelSpinning) "…" else "Putar",
-                    enabled = !vm.wheelSpinning
+                    enabled = !vm.wheelSpinning && pesertaAda
                 ) { vm.spinWheel() }
             }
 
@@ -955,10 +966,13 @@ private fun PlayerGameBar(vm: PlayerViewModel, slide: SlideEntity?) {
                 Spacer(Modifier.width(8.dp))
                 val options = s.body.split('\n').map { it.trim() }.filter { it.isNotBlank() }
                 options.forEachIndexed { index, _ ->
-                    GameChip(label = ('A' + index).toString()) { vm.addVote(index) }
+                    if (index < 26) GameChip(label = ('A' + index).toString()) { vm.addVote(index) }
                 }
                 Spacer(Modifier.width(6.dp))
-                GameChip(label = "QR penonton") { showJoinQr = true }
+                GameChip(label = "QR penonton") {
+                    vm.ensureVoteServer()
+                    showJoinQr = true
+                }
                 Text(
                     "Reset",
                     color = Color.White.copy(alpha = 0.75f),
@@ -978,7 +992,7 @@ private fun PlayerGameBar(vm: PlayerViewModel, slide: SlideEntity?) {
             title = { Text("Penonton ikut memilih") },
             text = {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    if (vm.voteServerReady) {
+                    if (vm.voteServerReady && vm.publicVoteUrl.isNotBlank()) {
                         QrCodeImage(payload = vm.publicVoteUrl, size = 200.dp)
                         Spacer(Modifier.height(10.dp))
                         Text(
@@ -992,6 +1006,13 @@ private fun PlayerGameBar(vm: PlayerViewModel, slide: SlideEntity?) {
                             "Penonton memindai QR ini (atau mengetik alamat di browser) " +
                                 "selama HP tersambung ke Wi-Fi yang sama dengan perangkat ini. " +
                                 "Satu perangkat satu suara; tanpa internet.",
+                            style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
+                            textAlign = TextAlign.Center
+                        )
+                    } else if (vm.voteServerReady) {
+                        Text(
+                            "Wi-Fi belum tersambung, jadi penonton belum punya alamat tujuan. " +
+                                "Sambungkan HP ke Wi-Fi/jaringan lokal lalu buka dialog ini lagi.",
                             style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
                             textAlign = TextAlign.Center
                         )

@@ -195,6 +195,28 @@ Pustaka bawaan hanya memuat teks yang sangat umum (Al-Qur'an, hadis sahih, doa h
 shalawat) beserta sumbernya dan disimpan lokal. Saat menambah materi baru, perhatikan
 sumber dan lisensi masing-masing.
 
+### Iterasi 23 — Perbaikan Bug Permainan & Voting
+1. **Roda undian kini selalu menunjuk pemenang yang benar.** Sudut roda diselaraskan dengan
+   nama pemenang tersimpan (`WheelMath.angleFor`) setiap slide roda dibuka, setelah aplikasi
+   dibuka ulang, dan setelah roda berhenti — dulu penunjuk bisa menempel di segmen lain
+   sementara teks pemenang sudah tersimpan.
+2. **Nama pemenang lama tidak lagi tampil saat roda berputar** — diganti teks "Memutar
+   roda…" agar tidak terlihat seperti hasil baru.
+3. **Total & persentase suara hanya menghitung pilihan yang tampil** (`VoteCodec.totalFor`),
+   sehingga angka tidak "bocor" dari daftar pilihan lama yang pernah dihapus.
+4. **Suara tidak hilang saat bersamaan**: ketukan di layar, remote operator, dan halaman web
+   penonton yang datang hampir bersamaan kini dilindungi kunci (`synchronized`).
+5. **Halaman voting tidak membuka server di thread UI** (Android melarang operasi jaringan di
+   main thread). Port dibuka di thread latar dengan laporan hasil; tombol QR mencoba
+   membuka ulang bila port sempat dipakai aplikasi lain.
+6. **Penonton bisa memilih lagi setelah Reset**: status "sudah memilih" kini mengikuti server,
+   bukan tersangkut di memori browser.
+7. **Alamat voting kosong bila Wi-Fi belum tersambung** — dialog menjelaskan bedanya
+   "server gagal dibuka" vs "Wi-Fi belum tersambung", bukan menampilkan `127.0.0.1`.
+8. **Panel operator roda** menonaktifkan tombol Putar dan memberi petunjuk bila slide belum
+   berisi nama peserta.
+9. **Chip Brand Kit** tidak lagi tertimpa panel operator/filmstrip.
+
 ### Iterasi 22 — Voting Penonton dari HP Masing-Masing (Lokal)
 Penonton kini bisa memilih sendiri, bukan hanya operator yang menekan tombol.
 1. **Halaman voting di jaringan lokal**: saat Layar Presentasi dibuka, perangkat layar
