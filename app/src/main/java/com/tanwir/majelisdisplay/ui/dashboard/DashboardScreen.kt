@@ -119,32 +119,27 @@ fun DashboardScreen(
             TopAppBar(
                 title = { Text("Majelis Display", fontWeight = FontWeight.Bold) },
                 actions = {
-                    IconButton(onClick = onOpenStudio) {
-                        Icon(Icons.Filled.LiveTv, contentDescription = "Tanwir Live Studio")
-                    }
+                    // Hanya pintasan yang belum ada di navigasi bawah, agar tidak
+                    // ada tombol ganda yang membingungkan.
                     IconButton(onClick = onOpenGuide) {
                         Icon(Icons.Filled.MenuBook, contentDescription = "Panduan")
                     }
-                    IconButton(onClick = onOpenTheme) {
-                        Icon(Icons.Filled.Palette, contentDescription = "Theme Studio")
-                    }
-                    IconButton(onClick = onOpenMedia) {
-                        Icon(Icons.Filled.PhotoLibrary, contentDescription = "Media Library")
-                    }
-                    IconButton(onClick = onOpenRemote) {
-                        Icon(Icons.Filled.SettingsRemote, contentDescription = "Remote Control")
-                    }
                     Box {
                         IconButton(onClick = { menuOpen = true }) {
-                            Icon(Icons.Filled.MoreVert, contentDescription = "Menu")
+                            Icon(Icons.Filled.MoreVert, contentDescription = "Menu lain")
                         }
                         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                             DropdownMenuItem(
-                                text = { Text("Tanwir Live Studio") },
+                                text = { Text("Remote Control") },
                                 leadingIcon = {
-                                    Icon(Icons.Filled.LiveTv, contentDescription = null)
+                                    Icon(Icons.Filled.SettingsRemote, contentDescription = null)
                                 },
-                                onClick = { menuOpen = false; onOpenStudio() }
+                                onClick = { menuOpen = false; onOpenRemote() }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Theme Studio") },
+                                leadingIcon = { Icon(Icons.Filled.Palette, contentDescription = null) },
+                                onClick = { menuOpen = false; onOpenTheme() }
                             )
                             DropdownMenuItem(
                                 text = { Text("Impor acara (.json)") },
@@ -153,16 +148,6 @@ fun DashboardScreen(
                                     menuOpen = false
                                     importLauncher.launch(arrayOf("application/json"))
                                 }
-                            )
-                            DropdownMenuItem(
-                                text = { Text("Panduan penggunaan") },
-                                leadingIcon = { Icon(Icons.Filled.MenuBook, contentDescription = null) },
-                                onClick = { menuOpen = false; onOpenGuide() }
-                            )
-                            DropdownMenuItem(
-                                text = { Text("Pengaturan") },
-                                leadingIcon = { Icon(Icons.Filled.Settings, contentDescription = null) },
-                                onClick = { menuOpen = false; onOpenSettings() }
                             )
                         }
                     }
@@ -240,6 +225,24 @@ fun DashboardScreen(
                         )
                     }
                 }
+            }
+
+            // Judul bagian: memperjelas bahwa area bawah adalah daftar acara.
+            Row(
+                Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    "Acara saya",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    uiState.events.size.toString() + " acara",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
 
             // Pencarian

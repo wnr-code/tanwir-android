@@ -52,12 +52,27 @@ fun GuideScreen(onBack: () -> Unit) {
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp)
         ) {
+            Section("Alur kerja 5 langkah") {
+                Bullet("1. Buat acara — tombol + Acara Baru di dasbor (nama, penyelenggara, tanggal).")
+                Bullet("2. Susun isi — tab Agenda (urutan & petugas) dan tab Slide (tampilan).")
+                Bullet("3. Sambungkan layar — HDMI, layar eksternal, atau Cast/Miracast (lihat gambar di bawah).")
+                Bullet("4. Jalankan — buka Layar Presentasi; ketuk layar untuk memunculkan/menyembunyikan kontrol.")
+                Bullet("5. Kendalikan — HP kedua membuka Remote Control, pindai QR di layar presentasi.")
+            }
             Section("Mulai cepat") {
                 Bullet("Buat acara dari tombol + Acara Baru di dasbor (nama, penyelenggara, tanggal).")
-                Bullet("Buka acara → tab Agenda: susun urutan acara, petugas, durasi, dan tautkan slide bila perlu.")
-                Bullet("Tab Slide: buat slide dari 12 template bawaan atau sisipkan dari Pustaka Islami.")
+                Bullet("Tab Agenda: susun urutan acara, petugas, durasi, dan tautkan slide bila perlu.")
+                Bullet("Tab Slide: pakai template bawaan Tanwir Live Studio (lebih dari 30 gaya) atau Pustaka Islami.")
                 Bullet("Untuk kebebasan penuh, gunakan Studio Objek: teks & gambar bebas, grup, dan animasi keyframe.")
                 Bullet("Buka Layar Presentasi untuk mulai tayang.")
+            }
+            Section("Permainan di panggung: undian, voting, papan skor") {
+                Bullet("Slide Roda undian: isi daftar peserta (satu per baris) di editor, lalu Putar dari layar atau remote.")
+                Bullet("Pemenang roda muncul besar di TV dan tersimpan di slide — aman walau aplikasi ditutup.")
+                Bullet("Slide Voting: isi pilihan (A, B, C…) satu per baris; tambah suara lewat tombol di panel operator atau remote.")
+                Bullet("Hasil voting tampil sebagai bilah persen + jumlah suara; tombol Reset memulai sesi baru.")
+                Bullet("Slide Papan skor: tombol −/+ di panel operator (bawah layar) atau di remote operator.")
+                Bullet("Semua panel permainan hanya muncul pada slide yang sesuai, jadi tampilan TV tetap bersih.")
             }
             Section("Panduan bergambar — semua cara koneksi") {
                 Text(

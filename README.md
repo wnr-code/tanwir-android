@@ -195,6 +195,28 @@ Pustaka bawaan hanya memuat teks yang sangat umum (Al-Qur'an, hadis sahih, doa h
 shalawat) beserta sumbernya dan disimpan lokal. Saat menambah materi baru, perhatikan
 sumber dan lisensi masing-masing.
 
+### Iterasi 21 — Tata Letak Dijernihkan (Anti-Bingung)
+Fokus: satu hal di satu tempat, tidak ada tombol ganda, dan panel operator tidak
+mengacaukan tampilan yang ditonton jamaah.
+1. **Panel permainan pindah ke bar bawah layar presentasi** — skor, roda, dan voting kini
+   satu kartu ringkas bertanda **OPERATOR** di bawah (di atas filmstrip), bukan lagi
+   bertumpuk dengan jam, agenda, dan timer di kiri atas. Panel ini **hanya muncul saat
+   kontrol ditampilkan**, jadi tampilan TV/proyektor tetap bersih saat presentasi berjalan.
+2. **Remote Control diberi strip status** di bawah judul: *Terhubung · Slide 3/12 ·
+   Roda undian · Layar hitam* — operator tahu posisi kendali tanpa menggulir.
+3. **Remote Control dikelompokkan** dengan label pemisah: **Layar TV** (pratinjau),
+   **Pindah slide**, **Permainan di layar** (papan skor / roda / voting — otomatis sesuai
+   slide aktif), **Kendali siaran**, dan **Bila perlu** (layar darurat).
+4. **Dasbor tanpa tombol ganda**: bilah atas hanya berisi **Panduan** + menu
+   (Remote Control, Theme Studio, Impor acara) karena Studio, Media, dan Pengaturan sudah
+   ada di navigasi bawah. Daftar acara kini berjudul **"Acara saya"** dengan jumlah acara.
+5. **Editor slide**: pilihan tata letak dipisah menjadi **"Tata letak dasar"** dan
+   **"Permainan & live (bisa dijalankan dari remote)"**, sehingga roda undian dan voting
+   tidak tercampur dengan pilihan Judul/Teks/Arab.
+6. **Panduan** mendapat **"Alur kerja 5 langkah"** (buat → susun → sambungkan → jalankan →
+   kendalikan) dan seksi **"Permainan di panggung"**; jumlah template bawaan tidak lagi
+   disebut angka lama yang menyesatkan.
+
 ### Iterasi 20 — Roda Undian (Lucky Wheel) & Voting Penonton
 Dua fitur permainan yang sebelumnya kosong kini berjalan penuh, **offline** dan bisa
 dikendalikan dari HP presentasi maupun remote operator.

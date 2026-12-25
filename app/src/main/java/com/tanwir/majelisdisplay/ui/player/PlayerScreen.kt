@@ -18,6 +18,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,6 +35,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BrandingWatermark
@@ -379,142 +381,6 @@ fun PlayerScreen(
                 }
                 Spacer(Modifier.height(8.dp))
             }
-            // Papan skor langsung (game show): operator menambah/mengurangi skor.
-            val scoreSlide = slides.getOrNull(vm.index)
-                ?.takeIf { it.layout == SlideLayout.SCOREBOARD }
-            scoreSlide?.let { score ->
-                if (!overlayBlocked) {
-                    Row(
-                        Modifier
-                            .background(Color.Black.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            Icons.Filled.Scoreboard,
-                            contentDescription = null,
-                            tint = AccentTint,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        ScoreControl(
-                            name = score.teamA.ifBlank { "Tim A" },
-                            score = score.scoreA,
-                            onDelta = { delta -> vm.adjustScore(true, delta) }
-                        )
-                        Spacer(Modifier.width(10.dp))
-                        Text(
-                            ":",
-                            color = Color.White.copy(alpha = 0.7f),
-                            fontWeight = FontWeight.Bold
-                        )
-                        Spacer(Modifier.width(10.dp))
-                        ScoreControl(
-                            name = score.teamB.ifBlank { "Tim B" },
-                            score = score.scoreB,
-                            onDelta = { delta -> vm.adjustScore(false, delta) }
-                        )
-                    }
-                    Spacer(Modifier.height(8.dp))
-                }
-            }
-            // Roda undian: putar langsung dari layar presentasi.
-            val wheelSlide = slides.getOrNull(vm.index)
-                ?.takeIf { it.layout == SlideLayout.WHEEL }
-            if (wheelSlide != null && !overlayBlocked) {
-                Row(
-                    Modifier
-                        .background(Color.Black.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        Icons.Filled.Casino,
-                        contentDescription = null,
-                        tint = AccentTint,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Column {
-                        Text(
-                            if (vm.wheelSpinning) "Memutar roda…"
-                            else wheelSlide.source.ifBlank { "Roda undian siap" },
-                            color = Color.White,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Text(
-                            wheelSlide.body.split('\n').count { it.isNotBlank() }.toString() + " peserta",
-                            color = Color.White.copy(alpha = 0.7f),
-                            fontSize = 11.sp
-                        )
-                    }
-                    Spacer(Modifier.width(12.dp))
-                    Text(
-                        if (vm.wheelSpinning) "…" else "Putar",
-                        color = AccentTint,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier
-                            .background(AccentTint.copy(alpha = 0.18f), RoundedCornerShape(10.dp))
-                            .clickable(enabled = !vm.wheelSpinning) { vm.spinWheel() }
-                            .padding(horizontal = 14.dp, vertical = 8.dp)
-                    )
-                }
-                Spacer(Modifier.height(8.dp))
-            }
-
-            // Voting penonton: tombol pilihan + reset sesi.
-            val voteSlide = slides.getOrNull(vm.index)
-                ?.takeIf { it.layout == SlideLayout.VOTE }
-            if (voteSlide != null && !overlayBlocked) {
-                val options = voteSlide.body.split('\n').map { it.trim() }.filter { it.isNotBlank() }
-                Row(
-                    Modifier
-                        .background(Color.Black.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        Icons.Filled.Poll,
-                        contentDescription = null,
-                        tint = AccentTint,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        VoteCodec.total(vm.voteCountsOf(voteSlide)).toString() + " suara",
-                        color = Color.White,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Spacer(Modifier.width(10.dp))
-                    options.forEachIndexed { index, _ ->
-                        Text(
-                            ('A' + index).toString(),
-                            color = Color.White,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier
-                                .padding(horizontal = 3.dp)
-                                .background(Color.White.copy(alpha = 0.14f), RoundedCornerShape(8.dp))
-                                .clickable { vm.addVote(index) }
-                                .padding(horizontal = 12.dp, vertical = 6.dp)
-                        )
-                    }
-                    Text(
-                        "Reset",
-                        color = Color.White.copy(alpha = 0.75f),
-                        fontSize = 12.sp,
-                        modifier = Modifier
-                            .padding(start = 6.dp)
-                            .clickable { vm.resetVotes() }
-                            .padding(horizontal = 8.dp, vertical = 6.dp)
-                    )
-                }
-                Spacer(Modifier.height(8.dp))
-            }
-
             if (vm.timerVisible && !overlayBlocked) {
                 Row(
                     Modifier
@@ -553,6 +419,11 @@ fun PlayerScreen(
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
         ) {
+            // Panel permainan (skor / roda / voting) — hanya untuk operator,
+            // muncul saat kontrol ditampilkan agar tampilan TV tetap bersih.
+            if (vm.controlsVisible && !overlayBlocked) {
+                PlayerGameBar(vm = vm, slide = slides.getOrNull(vm.index))
+            }
             if (vm.controlsVisible && vm.filmstripVisible && slides.isNotEmpty()) {
                 FilmstripRow(
                     slides = slides,
@@ -980,5 +851,141 @@ private fun ScoreControl(name: String, score: Int, onDelta: (Int) -> Unit) {
                 tint = AccentTint
             )
         }
+    }
+}
+
+/**
+ * Panel operator untuk slide permainan: skor dua tim, putar roda undian, atau
+ * tambah suara voting. Diletakkan di bar bawah agar tidak bertumpuk dengan jam,
+ * agenda, dan teks berjalan di bagian atas layar.
+ */
+@Composable
+private fun PlayerGameBar(vm: PlayerViewModel, slide: SlideEntity?) {
+    val s = slide ?: return
+    if (s.layout != SlideLayout.SCOREBOARD &&
+        s.layout != SlideLayout.WHEEL &&
+        s.layout != SlideLayout.VOTE
+    ) {
+        return
+    }
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 8.dp, vertical = 4.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(Color.Black.copy(alpha = 0.62f))
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            "OPERATOR",
+            color = AccentTint,
+            fontSize = 9.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 1.2.sp
+        )
+        Spacer(Modifier.width(10.dp))
+        when (s.layout) {
+            SlideLayout.SCOREBOARD -> {
+                Icon(
+                    Icons.Filled.Scoreboard,
+                    contentDescription = null,
+                    tint = AccentTint,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(Modifier.width(6.dp))
+                ScoreControl(
+                    name = s.teamA.ifBlank { "Tim A" },
+                    score = s.scoreA,
+                    onDelta = { delta -> vm.adjustScore(true, delta) }
+                )
+                Text(
+                    ":",
+                    color = Color.White.copy(alpha = 0.7f),
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(horizontal = 6.dp)
+                )
+                ScoreControl(
+                    name = s.teamB.ifBlank { "Tim B" },
+                    score = s.scoreB,
+                    onDelta = { delta -> vm.adjustScore(false, delta) }
+                )
+            }
+
+            SlideLayout.WHEEL -> {
+                Icon(
+                    Icons.Filled.Casino,
+                    contentDescription = null,
+                    tint = AccentTint,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    if (vm.wheelSpinning) "Memutar roda…"
+                    else s.source.ifBlank { "Roda siap diputar" },
+                    color = Color.White,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Spacer(Modifier.width(10.dp))
+                GameChip(
+                    label = if (vm.wheelSpinning) "…" else "Putar",
+                    enabled = !vm.wheelSpinning
+                ) { vm.spinWheel() }
+            }
+
+            else -> {
+                Icon(
+                    Icons.Filled.Poll,
+                    contentDescription = null,
+                    tint = AccentTint,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    VoteCodec.total(vm.voteCountsOf(s)).toString() + " suara",
+                    color = Color.White,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Spacer(Modifier.width(8.dp))
+                val options = s.body.split('\n').map { it.trim() }.filter { it.isNotBlank() }
+                options.forEachIndexed { index, _ ->
+                    GameChip(label = ('A' + index).toString()) { vm.addVote(index) }
+                }
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    "Reset",
+                    color = Color.White.copy(alpha = 0.75f),
+                    fontSize = 12.sp,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable { vm.resetVotes() }
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                )
+            }
+        }
+    }
+}
+
+/** Tombol kecil di panel operator (tetap ≥ 48 dp tinggi sentuh). */
+@Composable
+private fun GameChip(label: String, enabled: Boolean = true, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .padding(horizontal = 3.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .background(AccentTint.copy(alpha = if (enabled) 0.20f else 0.08f))
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            label,
+            color = if (enabled) AccentTint else Color.White.copy(alpha = 0.4f),
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Bold
+        )
     }
 }

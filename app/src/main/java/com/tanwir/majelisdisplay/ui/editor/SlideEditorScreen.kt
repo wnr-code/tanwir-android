@@ -228,7 +228,14 @@ fun SlideEditorScreen(
             )
             Spacer(Modifier.height(16.dp))
 
-            // Pilihan tata letak
+            // Pilihan tata letak — dibagi dua kelompok agar tidak membingungkan.
+            Text(
+                "Tata letak dasar",
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary
+            )
+            Spacer(Modifier.height(6.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 FilterChip(
                     selected = slide.layout == SlideLayout.TITLE,
@@ -258,6 +265,14 @@ fun SlideEditorScreen(
                     label = { Text("Gambar") }
                 )
             }
+            Spacer(Modifier.height(10.dp))
+            Text(
+                "Permainan & live (bisa dijalankan dari remote)",
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary
+            )
+            Spacer(Modifier.height(6.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 FilterChip(
                     selected = slide.layout == SlideLayout.WHEEL,
@@ -458,7 +473,8 @@ fun SlideEditorScreen(
                 SectionHeader(
                     title = "Konten layout live",
                     info = "Isian ini hanya muncul untuk layout hidup: QR siaran, hitung mundur, " +
-                        "papan skor dua tim, dan kuis. Semua tersimpan offline di slide ini."
+                        "papan skor dua tim, kuis, roda undian, dan voting. " +
+                        "Semua tersimpan offline di slide ini."
                 )
                 Spacer(Modifier.height(8.dp))
 

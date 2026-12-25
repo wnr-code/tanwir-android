@@ -116,6 +116,43 @@ fun RemoteScreen(
                 .padding(horizontal = 16.dp)
                 .verticalScroll(rememberScrollState())
         ) {
+            // Strip status: satu baris, selalu terlihat, supaya operator tahu
+            // sedang mengendalikan apa tanpa menggulir.
+            val statusLayout = state?.let { s -> s.slides.getOrNull(s.index)?.layout }
+            Row(
+                Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                StatusBadge(
+                    text = when {
+                        status == "connected" -> "Terhubung"
+                        status.isBlank() -> "Belum tersambung"
+                        else -> status
+                    },
+                    color = if (status == "connected") MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.error
+                )
+                if (state != null) {
+                    Text(
+                        "Slide " + (state.index + 1) + "/" + state.total,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text("·", style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        layoutLabel(statusLayout.orEmpty()),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    if (state.black) {
+                        Text("· Layar hitam", style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.error)
+                    }
+                }
+            }
+
             SectionCard("Koneksi") {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     OutlinedTextField(
@@ -237,6 +274,7 @@ fun RemoteScreen(
             }
             Spacer(Modifier.height(16.dp))
 
+            ClusterLabel("Layar TV")
             SectionCard("Pratinjau tampilan TV") {
                 val current = state
                 if (current == null) {
@@ -421,6 +459,7 @@ fun RemoteScreen(
             }
             Spacer(Modifier.height(16.dp))
 
+            ClusterLabel("Pindah slide")
             SectionCard("Pilih slide") {
                 val current = state
                 if (current == null || current.slides.isEmpty()) {
@@ -470,6 +509,15 @@ fun RemoteScreen(
                 }
             }
             Spacer(Modifier.height(16.dp))
+
+            // Kelompok permainan: hanya muncul untuk slide skor/roda/voting.
+            val gameLayoutActive = state?.let { s ->
+                val l = s.slides.getOrNull(s.index)?.layout
+                l == SlideLayout.SCOREBOARD || l == SlideLayout.WHEEL || l == SlideLayout.VOTE
+            } == true
+            if (gameLayoutActive) {
+                ClusterLabel("Permainan di layar")
+            }
 
             // Skor langsung untuk game show (terlihat di TV saat slide papan skor).
             val scoreInfo = state?.let { s ->
@@ -615,6 +663,7 @@ fun RemoteScreen(
                 }
             }
 
+            ClusterLabel("Kendali siaran")
             SectionCard("Kendali") {
                 val current = state
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -712,6 +761,7 @@ fun RemoteScreen(
             }
             Spacer(Modifier.height(16.dp))
 
+            ClusterLabel("Bila perlu")
             SectionCard("Layar Darurat") {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
@@ -815,5 +865,29 @@ private fun ScorePad(
                 PrimaryButton(text = "+", onClick = { onDelta(1) })
             }
         }
+    }
+}
+
+/** Label kecil pemisah kelompok kartu di remote, agar alur kerja tidak membingungkan. */
+@Composable
+private fun ClusterLabel(text: String) {
+    Row(
+        Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 2.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text.uppercase(),
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 1.2.sp,
+            color = MaterialTheme.colorScheme.primary
+        )
+        Spacer(Modifier.width(8.dp))
+        Box(
+            Modifier
+                .weight(1f)
+                .height(1.dp)
+                .background(MaterialTheme.colorScheme.outlineVariant)
+        )
     }
 }
