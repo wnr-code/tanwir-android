@@ -202,8 +202,13 @@ sumber dan lisensi masing-masing.
      dependensi, lalu **`./gradlew assembleDebug`** dengan Android SDK di runner.
 2. **APK debug diunggah sebagai artefak** setiap build (retensi 14 hari) — bisa diunduh
    langsung dari tab Actions untuk dicoba di HP tanpa perlu build lokal.
-3. Build gagal = CI merah dengan log lengkap; ini verifikasi kompilasi sungguhan yang
-   tidak mungkin di lingkungan pengembangan ini (tanpa Android SDK).
+3. **Status: HIJAU** ✅ — kompilasi nyata berhasil (`majelis-display-debug-apk`,
+   ±21,8 MB). Error Gradle otomatis dilaporkan sebagai anotasi check-run.
+4. **~18 bug laten ditangkap & diperbaiki** oleh kompilasi nyata (semua tersisa dari
+   iterasi sebelumnya): paket `Lifecycle`/`SavedStateRegistry`/`Shapes` yang salah,
+   `setViewTree*Owner` (API extension, bukan objek), benturan setter JVM
+   (`setX` vs `var x private set`), snapshot undo/redo `List<Any>`, signature
+   `PropertySlider`, dan ±12 import hilang.
 
 ### Iterasi 12 — Perburuan Bug (linter diperluas + audit logika)
 1. **Linter diperluas** — sekarang juga memverifikasi unit (`dp`/`sp`), `roundToInt`,
