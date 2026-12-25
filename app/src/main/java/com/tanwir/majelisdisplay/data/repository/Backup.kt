@@ -68,7 +68,7 @@ class BackupManager(
         val configList = mutableListOf<RunningTextConfigEntity>()
         val messageList = mutableListOf<RunningTextMessageEntity>()
 
-        eventRepo.observeAllSnapshot().forEach { event ->
+        eventRepo.getAllSnapshot().forEach { event ->
             eventList += event
             agendaList += agendaRepo.getByEvent(event.id)
             slideList += slideRepo.getByEvent(event.id)

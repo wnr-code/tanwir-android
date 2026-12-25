@@ -225,6 +225,7 @@ object SlideMedia {
  * Metadata berkas media di Media Library.
  * Berkas fisik tetap tersimpan di penyimpanan internal (lihat MediaStorage).
  */
+@Serializable
 @Entity(tableName = "media_items")
 data class MediaItemEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
