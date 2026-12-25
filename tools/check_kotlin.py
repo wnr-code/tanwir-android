@@ -143,6 +143,7 @@ def main():
             (r'(?<![\w\.])AsyncImage\(', ["coil.compose.AsyncImage"]),
             (r'(?<![\w\.])rememberLazyListState\(', ["androidx.compose.foundation.lazy.rememberLazyListState"]),
             (r'(?<![\w\.])ContentScale\.', ["androidx.compose.ui.layout.ContentScale"]),
+            (r'\.background\(', ["androidx.compose.foundation.background"]),
             (r'(?<![\w\.])File\(', ["java.io.File"]),
             (r'(?<![\w\.])StatFs\(', ["android.os.StatFs"]),
             (r'(?<![\w\.])Uri\.', ["android.net.Uri"]),

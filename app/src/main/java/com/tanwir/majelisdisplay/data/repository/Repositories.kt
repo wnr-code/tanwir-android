@@ -101,6 +101,9 @@ class RunningTextRepository(private val dao: RunningTextDao) {
     suspend fun upsertMessage(message: RunningTextMessageEntity): Long = dao.upsertMessage(message)
     suspend fun deleteMessage(message: RunningTextMessageEntity) = dao.deleteMessage(message)
 
+    suspend fun deleteConfig(eventId: Long) = dao.deleteConfig(eventId)
+    suspend fun deleteMessagesByEvent(eventId: Long) = dao.deleteMessagesByEvent(eventId)
+
     private fun defaultConfig(eventId: Long) = RunningTextConfigEntity(eventId = eventId)
 }
 
