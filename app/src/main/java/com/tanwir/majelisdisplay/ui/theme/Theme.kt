@@ -153,12 +153,12 @@ fun MajelisTheme(settings: SettingsEntity?, content: @Composable () -> Unit) {
 
     // Warna ikon bilah status & navigasi mengikuti tema aplikasi (bukan tema sistem),
     // agar tetap terbaca pada mode terang/gelap pilihan pengguna.
-    if (!LocalView.current.isInEditMode) {
+    val localView = LocalView.current
+    if (!localView.isInEditMode) {
         SideEffect {
-            val view = LocalView.current
-            val window = findActivity(view.context)?.window
+            val window = findActivity(localView.context)?.window
             if (window != null) {
-                WindowCompat.getInsetsController(window, view).apply {
+                WindowCompat.getInsetsController(window, localView).apply {
                     isAppearanceLightStatusBars = !dark
                     isAppearanceLightNavigationBars = !dark
                 }
