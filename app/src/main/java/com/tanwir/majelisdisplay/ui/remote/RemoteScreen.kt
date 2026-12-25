@@ -118,7 +118,8 @@ fun RemoteScreen(
         ) {
             // Strip status: satu baris, selalu terlihat, supaya operator tahu
             // sedang mengendalikan apa tanpa menggulir.
-            val statusLayout = state?.let { s -> s.slides.getOrNull(s.index)?.layout }
+            val statusState = state
+            val statusLayout = statusState?.let { s -> s.slides.getOrNull(s.index)?.layout }
             Row(
                 Modifier.fillMaxWidth().padding(vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -133,9 +134,9 @@ fun RemoteScreen(
                     color = if (status == "connected") MaterialTheme.colorScheme.primary
                     else MaterialTheme.colorScheme.error
                 )
-                if (state != null) {
+                if (statusState != null) {
                     Text(
-                        "Slide " + (state.index + 1) + "/" + state.total,
+                        "Slide " + (statusState.index + 1) + "/" + statusState.total,
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -146,7 +147,7 @@ fun RemoteScreen(
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    if (state.black) {
+                    if (statusState.black) {
                         Text("· Layar hitam", style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.error)
                     }
