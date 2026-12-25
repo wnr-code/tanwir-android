@@ -287,7 +287,7 @@ private fun TemplateRowCard(
                 }
             }
             Spacer(Modifier.width(8.dp))
-            if (template.id == selectedId) {
+            if (selected) {
                 Icon(
                     Icons.Filled.CheckCircle,
                     contentDescription = "Terpilih",
