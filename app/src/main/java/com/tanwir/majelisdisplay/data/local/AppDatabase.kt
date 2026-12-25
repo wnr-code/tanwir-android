@@ -6,6 +6,7 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.tanwir.majelisdisplay.data.local.dao.AgendaDao
 import com.tanwir.majelisdisplay.data.local.dao.EventDao
+import com.tanwir.majelisdisplay.data.local.dao.GameActionDao
 import com.tanwir.majelisdisplay.data.local.dao.IslamicContentDao
 import com.tanwir.majelisdisplay.data.local.dao.MediaItemDao
 import com.tanwir.majelisdisplay.data.local.dao.RunningTextDao
@@ -15,6 +16,7 @@ import com.tanwir.majelisdisplay.data.local.dao.TemplateDao
 import com.tanwir.majelisdisplay.data.local.entity.AgendaItemEntity
 import com.tanwir.majelisdisplay.data.local.entity.EventEntity
 import com.tanwir.majelisdisplay.data.local.entity.EventTemplateEntity
+import com.tanwir.majelisdisplay.data.local.entity.GameActionEntity
 import com.tanwir.majelisdisplay.data.local.entity.IslamicContentEntity
 import com.tanwir.majelisdisplay.data.local.entity.MediaItemEntity
 import com.tanwir.majelisdisplay.data.local.entity.RunningTextConfigEntity
