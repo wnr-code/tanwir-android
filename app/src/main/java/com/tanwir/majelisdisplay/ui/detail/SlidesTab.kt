@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Notes
+import androidx.compose.material.icons.filled.Slideshow
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Title
 import androidx.compose.material.icons.filled.Translate
@@ -157,6 +158,10 @@ fun SlidesTab(
                     LayoutOption(Icons.Filled.Dashboard, "Objek Bebas (Lanjutan)", "Teks & gambar bebas: geser, rotasi, lapisan, undo/redo") {
                         showLayoutPicker = false
                         vm.addSlide(SlideLayout.OBJECT) { id -> onOpenSlideEditor(id, SlideLayout.OBJECT) }
+                    }
+                    LayoutOption(Icons.Filled.Slideshow, "Siaran (Lower Third)", "Topik & pembicara di bawah layar, ala berita TV") {
+                        showLayoutPicker = false
+                        vm.addSlide(SlideLayout.BROADCAST) { id -> onOpenSlideEditor(id, SlideLayout.BROADCAST) }
                     }
                 }
             },
@@ -303,6 +308,7 @@ private fun SlideRow(
         SlideLayout.QUOTE -> "Kutipan"
         SlideLayout.IMAGE -> "Gambar"
         SlideLayout.OBJECT -> "Objek bebas"
+        SlideLayout.BROADCAST -> "Siaran"
         else -> slide.layout
     }
     val preview = when (slide.layout) {

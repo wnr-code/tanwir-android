@@ -105,6 +105,34 @@ object BuiltinTemplates {
         )
     )
 
+
+    /** Slide khusus siaran live (lower third ala berita TV). */
+    private fun broadcastSlides(): List<TemplateSlide> = listOf(
+        TemplateSlide(
+            layout = "TITLE",
+            title = "Judul Acara",
+            subtitle = "Nama Masjid / Panitia"
+        ),
+        TemplateSlide(
+            layout = "BROADCAST",
+            title = "Nama Topik Kajian",
+            subtitle = "LIVE \u2022 Kajian Langsung",
+            body = "Pemateri: Ust. Fulan Fulana"
+        ),
+        TemplateSlide(
+            layout = "BROADCAST",
+            title = "Sesi Tanya Jawab",
+            subtitle = "LIVE \u2022 Kajian Langsung",
+            body = "Sampaikan pertanyaan melalui moderator"
+        ),
+        TemplateSlide(
+            layout = "ARABIC",
+            title = "Doa Penutup",
+            arabic = "\u0628\u0627\u0631\u0643\u0627\u0644\u0644\u0647\u064f \u0641\u064a\u0643\u0645\u064e \u0648\u062c\u0632\u0627\u0643\u064f\u0645\u0652 \u0627\u0644\u0644\u0651\u064e\u0647\u064f \u062e\u064a\u0631\u0627\u064b",
+            latin = "Barakallahu fikum wajazakumullahu khaira"
+        )
+    )
+
     private fun entity(
         id: String,
         name: String,
@@ -170,6 +198,10 @@ object BuiltinTemplates {
         entity(
             "seminar", "Seminar", "Seminar, pelatihan & workshop",
             pSeminar, agendaSeminar, defaultSlides("Nama Penyelenggara")
+        ),
+        entity(
+            "live-broadcast", "Live Broadcast (Lower Third)", "Siaran live & berita majelis",
+            pSeminar, agendaPengajian, broadcastSlides()
         )
     )
 }

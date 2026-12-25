@@ -305,6 +305,34 @@ fun ExternalDisplayContent(vm: PlayerViewModel) {
                     )
                 }
             }
+                // Bar breaking-news ala siaran berita di bagian bawah.
+                Row(
+                    Modifier
+                        .align(Alignment.BottomStart)
+                        .fillMaxWidth()
+                        .background(Color(0xFF1A0202)),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        "SIARAN DARURAT",
+                        modifier = Modifier
+                            .background(Color(0xFFE02424))
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        color = Color.White,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    MarqueeBanner(
+                        messages = listOf(message),
+                        speedLevel = 4,
+                        textSizeSp = 20,
+                        textColorHex = "#FFFFFF",
+                        bgColorHex = "#00000000",
+                        opacityPercent = 100,
+                        gapSeconds = 1,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
         }
     }
 }

@@ -503,6 +503,10 @@ fun SlideCanvas(
                 }
             }
 
+            SlideLayout.BROADCAST -> BroadcastLowerThird(
+                slide, textColor = textColor, muted = muted, accent = accent, scale = scale
+            )
+
             SlideLayout.TEXT -> Column(
                 Modifier.fillMaxSize().padding(40.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -913,5 +917,62 @@ private fun MediaPlaceholder(slide: SlideEntity, modifier: Modifier = Modifier) 
             fontSize = 12.sp,
             maxLines = 1
         )
+    }
+}
+
+/**
+ * Lower third ala siaran berita TV: bar aksen + kicker "LIVE" + judul topik
+ * + nama pembicara, ditempatkan di kiri-bawah layar lebar.
+ */
+@Composable
+private fun BroadcastLowerThird(
+    slide: SlideEntity,
+    textColor: Color,
+    muted: Color,
+    accent: Color,
+    scale: Float
+) {
+    Box(Modifier.fillMaxSize()) {
+        Row(
+            Modifier
+                .align(Alignment.BottomStart)
+                .padding(24.dp)
+                .fillMaxWidth(0.72f),
+            verticalAlignment = Alignment.Bottom
+        ) {
+            Box(
+                Modifier
+                    .padding(bottom = 12.dp)
+                    .size(width = 8.dp, height = 92.dp)
+                    .background(accent, RoundedCornerShape(4.dp))
+            )
+            Spacer(Modifier.width(14.dp))
+            Column(
+                Modifier
+                    .background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(12.dp))
+                    .padding(horizontal = 18.dp, vertical = 14.dp)
+            ) {
+                if (slide.subtitle.isNotBlank()) {
+                    Text(
+                        slide.subtitle.uppercase(),
+                        color = accent,
+                        fontSize = 13.sp * scale,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.5.sp
+                    )
+                    Spacer(Modifier.height(6.dp))
+                }
+                Text(
+                    slide.title.ifBlank { "Judul Topik" },
+                    color = Color.White,
+                    fontSize = 30.sp * scale,
+                    fontWeight = FontWeight.Bold
+                )
+                if (slide.body.isNotBlank()) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(slide.body, color = muted, fontSize = 16.sp * scale)
+                }
+            }
+        }
     }
 }

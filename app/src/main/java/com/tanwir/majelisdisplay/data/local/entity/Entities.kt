@@ -188,6 +188,8 @@ object SlideLayout {
     const val QUOTE = "QUOTE"
     const val IMAGE = "IMAGE"
     const val OBJECT = "OBJECT"
+    /** Lower third ala siaran berita: topik & pembicara di bawah layar. */
+    const val BROADCAST = "BROADCAST"
 }
 
 /** Transisi antar-slide pada layar presentasi. */

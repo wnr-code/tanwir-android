@@ -195,6 +195,20 @@ Pustaka bawaan hanya memuat teks yang sangat umum (Al-Qur'an, hadis sahih, doa h
 shalawat) beserta sumbernya dan disimpan lokal. Saat menambah materi baru, perhatikan
 sumber dan lisensi masing-masing.
 
+### Iterasi 14 — Paket Siaran Live ala TV Berita
+1. **Layout "Siaran (Lower Third)"** — slide baru ala berita TV: bar aksen + kicker
+   "LIVE • …" + judul topik + nama pembicara di **kiri-bawah layar**, latar panel
+   semi-transparan — pas untuk menampilkan identitas pemateri saat acara berjalan.
+2. **Template "Live Broadcast (Lower Third)"** — template acara khusus siaran langsung:
+   slide judul, lower-third topik/pemateri, lower-third sesi tanya-jawab, dan doa penutup.
+3. **Layar darurat bergaya breaking news** — overlay darurat kini punya **bar merah
+   "SIARAN DARURAT"** di bawah layar dengan pesan **berjalan (marquee)**, tetap tampil
+   penuh di layar utama & layar eksternal.
+4. Pratinjau remote merender lower-third; label layout konsisten di daftar slide & remote.
+5. Pengingat: **running text** multi-pesan (arah/kecepatan/ukuran/warna/posisi/opasitas/
+   penjadwalan) sudah tersedia sejak awal — kombinasi ticker + lower third menghasilkan
+   tampilan siaran berita pada acara langsung.
+
 ### Iterasi 13 — CI GitHub Actions (kompilasi nyata + APK artefak)
 1. **Workflow CI** (`.github/workflows/ci.yml`) berjalan pada setiap push & pull request:
    - **Job 1 — pemeriksaan statis**: `tools/check_kotlin.py` (struktur + linter semantik).

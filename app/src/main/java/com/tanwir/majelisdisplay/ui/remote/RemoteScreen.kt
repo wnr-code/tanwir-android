@@ -309,6 +309,37 @@ fun RemoteScreen(
                                             overflow = TextOverflow.Ellipsis
                                         )
                                     }
+                                    com.tanwir.majelisdisplay.data.local.entity.SlideLayout.BROADCAST -> {
+                                        Column(
+                                            horizontalAlignment = Alignment.Start,
+                                            verticalArrangement = Arrangement.Center
+                                        ) {
+                                            Text(
+                                                currentRemoteSlide.subtitle.uppercase(),
+                                                color = currentRemoteSlide.accent.toColorSafe(),
+                                                fontSize = 9.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            Spacer(Modifier.height(2.dp))
+                                            Text(
+                                                currentRemoteSlide.title,
+                                                color = currentRemoteSlide.text.toColorSafe(),
+                                                fontSize = 12.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            Text(
+                                                currentRemoteSlide.body,
+                                                color = currentRemoteSlide.text.toColorSafe().copy(alpha = 0.85f),
+                                                fontSize = 9.sp,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                    }
                                     com.tanwir.majelisdisplay.data.local.entity.SlideLayout.TITLE -> {
                                         Text(
                                             currentRemoteSlide.subtitle,
@@ -596,6 +627,7 @@ private fun layoutLabel(layout: String): String = when (layout) {
     SlideLayout.TEXT -> "Teks"
     SlideLayout.ARABIC -> "Arab"
     SlideLayout.QUOTE -> "Kutipan"
+    SlideLayout.BROADCAST -> "Siaran (lower third)"
     SlideLayout.IMAGE -> "Gambar"
     else -> "Slide"
 }
