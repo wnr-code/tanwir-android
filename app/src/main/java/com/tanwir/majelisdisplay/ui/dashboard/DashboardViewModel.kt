@@ -1,17 +1,22 @@
 package com.tanwir.majelisdisplay.ui.dashboard
 
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.tanwir.majelisdisplay.data.local.entity.EventEntity
 import com.tanwir.majelisdisplay.data.local.entity.EventStatus
 import com.tanwir.majelisdisplay.data.local.entity.SettingsEntity
+import com.tanwir.majelisdisplay.data.repository.EventBackup
 import com.tanwir.majelisdisplay.di.AppContainer
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.decodeFromString
 
 enum class EventFilter(val label: String) {
     SEMUA("Semua"),
@@ -30,6 +35,9 @@ data class DashboardUiState(
 class DashboardViewModel(private val container: AppContainer) : ViewModel() {
 
     private val filter = MutableStateFlow(EventFilter.SEMUA)
+    private val query = MutableStateFlow("")
+
+    val searchQuery: StateFlow<String> = query
 
     val settings: StateFlow<SettingsEntity?> = container.settingsRepo.observe()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -37,8 +45,9 @@ class DashboardViewModel(private val container: AppContainer) : ViewModel() {
     val uiState: StateFlow<DashboardUiState> = combine(
         container.eventRepo.observeAll(),
         filter,
-        settings
-    ) { events, f, s ->
+        settings,
+        query
+    ) { events, f, s, q ->
         val filtered = when (f) {
             EventFilter.SEMUA -> events.filter { !it.archived }
             EventFilter.DRAFT -> events.filter { !it.archived && it.status == EventStatus.DRAFT }
@@ -46,10 +55,19 @@ class DashboardViewModel(private val container: AppContainer) : ViewModel() {
             EventFilter.SELESAI -> events.filter { !it.archived && it.status == EventStatus.SELESAI }
             EventFilter.ARSIP -> events.filter { it.archived }
         }
+        val searched = if (q.isBlank()) filtered else filtered.filter {
+            it.name.contains(q, ignoreCase = true) ||
+                it.location.contains(q, ignoreCase = true) ||
+                it.organizer.contains(q, ignoreCase = true)
+        }
         val last = s?.lastEventId?.takeIf { it > 0 }
             ?.let { id -> events.firstOrNull { it.id == id && !it.archived } }
-        DashboardUiState(events = filtered, lastEvent = last, filter = f)
+        DashboardUiState(events = searched, lastEvent = last, filter = f)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DashboardUiState())
+
+    fun setSearch(value: String) {
+        query.value = value
+    }
 
     fun setFilter(f: EventFilter) {
         filter.value = f
@@ -69,5 +87,21 @@ class DashboardViewModel(private val container: AppContainer) : ViewModel() {
 
     fun markDone(event: EventEntity) = viewModelScope.launch {
         container.eventRepo.setStatus(event.id, EventStatus.SELESAI)
+    }
+
+    /**
+     * Impor acara dari berkas JSON hasil ekspor (backup & restore lokal).
+     */
+    fun importFromUri(uri: Uri, onResult: (Boolean) -> Unit) = viewModelScope.launch {
+        val ok = runCatching {
+            val text = withContext(Dispatchers.IO) {
+                container.appContext.contentResolver.openInputStream(uri)
+                    ?.bufferedReader()?.use { it.readText() }
+            } ?: error("berkas kosong")
+            val backup = container.json.decodeFromString<EventBackup>(text)
+            container.eventOps.import(backup)
+            true
+        }.getOrDefault(false)
+        onResult(ok)
     }
 }

@@ -49,11 +49,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.tanwir.majelisdisplay.data.local.entity.SlideEntity
 import com.tanwir.majelisdisplay.data.local.entity.SlideLayout
+import com.tanwir.majelisdisplay.di.LocalAppContainer
 import com.tanwir.majelisdisplay.domain.toColor
 import com.tanwir.majelisdisplay.ui.common.ColorSwatchPickerDialog
 import com.tanwir.majelisdisplay.ui.common.SlidePreviewBox
+import com.tanwir.majelisdisplay.ui.media.MediaLibraryViewModel
+import com.tanwir.majelisdisplay.ui.media.MediaPickerDialog
 import com.tanwir.majelisdisplay.util.MediaStorage
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.debounce
@@ -68,7 +73,16 @@ fun SlideEditorScreen(
 ) {
     var draft by remember { mutableStateOf<SlideEntity?>(null) }
     var colorField by remember { mutableStateOf<String?>(null) }
+    var showMediaPicker by remember { mutableStateOf(false) }
     val context = LocalContext.current
+
+    // Media Library untuk memilih gambar yang sudah tersimpan internal.
+    val container = LocalAppContainer.current
+    val mediaVm: MediaLibraryViewModel = viewModel(
+        key = "media-picker",
+        initializer = { MediaLibraryViewModel(container) }
+    )
+    val mediaFiles by mediaVm.files.collectAsStateWithLifecycle()
 
     val pickImage = rememberLauncherForActivityResult(
         ActivityResultContracts.PickVisualMedia()
@@ -196,6 +210,9 @@ fun SlideEditorScreen(
                             PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                         )
                     }) { Text("Pilih gambar") }
+                    TextButton(onClick = { showMediaPicker = true }) {
+                        Text("Dari Media Library")
+                    }
                     if (slide.imagePath.isNotBlank()) {
                         IconButton(onClick = { update { it.copy(imagePath = "") } }) {
                             Icon(Icons.Filled.Close, contentDescription = "Hapus gambar")
@@ -258,6 +275,20 @@ fun SlideEditorScreen(
         } else {
             colorField = null
         }
+    }
+
+    if (showMediaPicker) {
+        MediaPickerDialog(
+            files = mediaFiles,
+            onPick = { path ->
+                draft = draft?.copy(imagePath = path)
+                showMediaPicker = false
+            },
+            onDismiss = {
+                showMediaPicker = false
+                mediaVm.refresh()
+            }
+        )
     }
 }
 

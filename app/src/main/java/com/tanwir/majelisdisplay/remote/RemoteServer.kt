@@ -1,0 +1,110 @@
+package com.tanwir.majelisdisplay.remote
+
+import java.io.BufferedReader
+import java.io.BufferedWriter
+import java.io.InputStreamReader
+import java.io.OutputStreamWriter
+import java.net.ServerSocket
+import java.net.Socket
+import java.util.concurrent.CopyOnWriteArrayList
+import kotlinx.serialization.encodeToString
+import kotlin.concurrent.thread
+
+/**
+ * Server kendali jarak jauh yang berjalan di perangkat presentasi (TV/HP layar).
+ * Mendukung lebih dari satu operator tersambung sekaligus (dual device).
+ */
+class RemoteServer(private val port: Int = 57823) {
+
+    private class Client(val socket: Socket) {
+        val writer = BufferedWriter(OutputStreamWriter(socket.getOutputStream()))
+
+        @Volatile
+        var alive = true
+
+        fun sendJson(line: String): Boolean = synchronized(writer) {
+            if (!alive) return false
+            runCatching {
+                writer.write(line)
+                writer.write("\n")
+                writer.flush()
+                true
+            }.getOrElse {
+                alive = false
+                false
+            }
+        }
+
+        fun close() {
+            alive = false
+            runCatching { socket.close() }
+        }
+    }
+
+    private val clients = CopyOnWriteArrayList<Client>()
+    private var serverSocket: ServerSocket? = null
+
+    @Volatile
+    private var running = false
+
+    var onCommand: ((RemoteCommand) -> Unit)? = null
+    var stateProvider: (() -> RemoteState)? = null
+
+    fun start() {
+        if (running) return
+        running = true
+        thread(isDaemon = true, name = "remote-server") { acceptLoop() }
+    }
+
+    private fun acceptLoop() {
+        while (running) {
+            runCatching {
+                val socket = ServerSocket(port).also { serverSocket = it }
+                while (running) {
+                    val client = Client(socket.accept())
+                    clients.add(client)
+                    stateProvider?.let { client.sendJson(RemoteJson.encodeToString(it)) }
+                    thread(isDaemon = true, name = "remote-client") { listen(client) }
+                }
+            }.onFailure {
+                runCatching { serverSocket?.close() }
+                serverSocket = null
+                if (running) runCatching { Thread.sleep(2000) }
+            }
+        }
+    }
+
+    /** Mengirim kondisi terkini ke semua operator yang terhubung. */
+    fun broadcast(state: RemoteState) {
+        if (!running) return
+        val line = RemoteJson.encodeToString(state)
+        clients.forEach { client ->
+            if (!client.sendJson(line)) {
+                client.close()
+                clients.remove(client)
+            }
+        }
+    }
+
+    fun stop() {
+        running = false
+        runCatching { serverSocket?.close() }
+        serverSocket = null
+        clients.forEach { it.close() }
+        clients.clear()
+    }
+
+    private fun listen(client: Client) {
+        runCatching {
+            val reader = BufferedReader(InputStreamReader(client.socket.getInputStream()))
+            while (running && client.alive) {
+                val line = reader.readLine() ?: break
+                if (line.isBlank()) continue
+                runCatching { RemoteJson.decodeFromString<RemoteCommand>(line) }
+                    .onSuccess { command -> onCommand?.invoke(command) }
+            }
+        }
+        client.close()
+        clients.remove(client)
+    }
+}

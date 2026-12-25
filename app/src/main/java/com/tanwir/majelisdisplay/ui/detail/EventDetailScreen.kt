@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
@@ -50,6 +51,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -64,6 +66,9 @@ import com.tanwir.majelisdisplay.ui.common.PrimaryButton
 import com.tanwir.majelisdisplay.ui.common.StatusBadge
 import com.tanwir.majelisdisplay.util.Format
 import java.io.File
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -85,6 +90,21 @@ fun EventDetailScreen(
     var showApplyTemplate by remember { mutableStateOf(false) }
     var showSaveTemplate by remember { mutableStateOf(false) }
     var showDelete by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+
+    val exportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri != null) {
+            vm.exportTo(uri) { ok ->
+                Toast.makeText(
+                    context,
+                    if (ok) "Acara diekspor — berkas siap dibagikan" else "Gagal mengekspor acara",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -121,6 +141,19 @@ fun EventDetailScreen(
                                 text = { Text("Simpan sebagai template") },
                                 leadingIcon = { Icon(Icons.Filled.Save, contentDescription = null) },
                                 onClick = { menuOpen = false; showSaveTemplate = true }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Ekspor acara (.json)") },
+                                leadingIcon = { Icon(Icons.Filled.Upload, contentDescription = null) },
+                                onClick = {
+                                    menuOpen = false
+                                    exportLauncher.launch(
+                                        "majelis-display-" +
+                                            (event?.name ?: "acara").lowercase()
+                                                .replace(Regex("[^a-z0-9]+"), "-")
+                                                .trim('-') + ".json"
+                                    )
+                                }
                             )
                             if (event?.archived == true) {
                                 DropdownMenuItem(

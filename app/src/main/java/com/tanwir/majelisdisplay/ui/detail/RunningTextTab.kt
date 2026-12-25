@@ -33,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.tanwir.majelisdisplay.data.local.entity.RunningTextConfigEntity
@@ -40,6 +41,7 @@ import com.tanwir.majelisdisplay.data.local.entity.RunningTextMessageEntity
 import com.tanwir.majelisdisplay.data.local.entity.RunningTextPosition
 import com.tanwir.majelisdisplay.domain.toColor
 import com.tanwir.majelisdisplay.ui.common.ColorSwatchPickerDialog
+import com.tanwir.majelisdisplay.ui.common.MarqueeBanner
 import com.tanwir.majelisdisplay.ui.common.PrimaryButton
 import com.tanwir.majelisdisplay.ui.common.SectionCard
 import com.tanwir.majelisdisplay.util.parseHhMm
@@ -155,6 +157,40 @@ fun RunningTextTab(
                 Spacer(Modifier.height(8.dp))
                 ConfigColorRow("Warna teks", config.textColor) { colorField = "text" }
                 ConfigColorRow("Warna latar", config.bgColor) { colorField = "bg" }
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+
+        // Pratinjau langsung tampilan teks berjalan dengan pengaturan saat ini.
+        draft?.let { config ->
+            SectionCard("Pratinjau tampilan") {
+                val enabledTexts = messages.filter { it.enabled }.map { it.text }
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(64.dp)
+                        .clip(MaterialTheme.shapes.medium)
+                ) {
+                    if (enabledTexts.isEmpty()) {
+                        Text(
+                            "Belum ada pesan aktif untuk dipratinjau.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(12.dp)
+                        )
+                    } else {
+                        MarqueeBanner(
+                            messages = enabledTexts,
+                            speedLevel = config.speedLevel,
+                            textSizeSp = config.textSizeSp.coerceAtMost(18),
+                            textColorHex = config.textColor,
+                            bgColorHex = config.bgColor,
+                            opacityPercent = config.opacityPercent,
+                            gapSeconds = config.gapSeconds,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
             }
         }
         Spacer(Modifier.height(16.dp))

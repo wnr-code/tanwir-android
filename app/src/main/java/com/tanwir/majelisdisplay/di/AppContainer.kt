@@ -19,6 +19,8 @@ import kotlinx.serialization.json.Json
  */
 class AppContainer(context: Context) {
 
+    val appContext: Context = context.applicationContext
+
     val json: Json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
     val db: AppDatabase = Room.databaseBuilder(

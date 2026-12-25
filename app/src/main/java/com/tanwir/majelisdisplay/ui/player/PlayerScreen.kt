@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -37,6 +38,7 @@ import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.SettingsRemote
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.Subtitles
@@ -78,6 +80,7 @@ import com.tanwir.majelisdisplay.ui.common.SlideCanvas
 import com.tanwir.majelisdisplay.ui.common.rememberNowMillis
 import com.tanwir.majelisdisplay.util.Format
 import com.tanwir.majelisdisplay.util.HijriDateFormatter
+import com.tanwir.majelisdisplay.util.NetworkUtils
 import com.tanwir.majelisdisplay.util.findActivity
 import com.tanwir.majelisdisplay.util.formatCountdown
 import com.tanwir.majelisdisplay.util.isWithinSchedule
@@ -87,6 +90,7 @@ import java.time.ZoneId
 
 private val AccentTint = Color(0xFF54D9A0)
 private val DangerTint = Color(0xFFFF7043)
+private const val REMOTE_PORT = 57823
 
 @Composable
 fun PlayerScreen(
@@ -129,7 +133,12 @@ fun PlayerScreen(
         }
     }
 
-    BackHandler { onExit() }
+    BackHandler { vm.requestExit() }
+
+    // Keluar dari layar presentasi (tombol lokal atau perintah remote).
+    LaunchedEffect(vm.exitRequested) {
+        if (vm.exitRequested) onExit()
+    }
 
     // Maju otomatis sesuai durasi tiap slide.
     LaunchedEffect(vm.autoMode, vm.index, slides.size) {
@@ -140,12 +149,20 @@ fun PlayerScreen(
         }
     }
 
+    // Filmstrip mengikuti slide aktif.
+    val filmstripState = rememberLazyListState()
+    LaunchedEffect(vm.index, slides.size) {
+        if (slides.isNotEmpty()) {
+            filmstripState.animateScrollToItem(vm.index.coerceIn(0, slides.lastIndex))
+        }
+    }
+
     Box(
         Modifier
             .fillMaxSize()
             .background(Color.Black)
             .pointerInput(Unit) {
-                detectTapGestures { vm.controlsVisible = !vm.controlsVisible }
+                detectTapGestures { vm.toggleControls() }
             }
     ) {
         // Konten slide dengan transisi lembut.
@@ -161,7 +178,10 @@ fun PlayerScreen(
             if (target != null) {
                 SlideCanvas(target, Modifier.fillMaxSize())
             } else {
-                Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
+                Box(
+                    Modifier.fillMaxSize().background(Color.Black),
+                    contentAlignment = Alignment.Center
+                ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(
                             Icons.Filled.Image,
@@ -260,7 +280,12 @@ fun PlayerScreen(
                 .fillMaxWidth()
         ) {
             if (vm.controlsVisible && vm.filmstripVisible && slides.isNotEmpty()) {
-                FilmstripRow(slides = slides, currentIndex = vm.index, onJump = { vm.jump(it) })
+                FilmstripRow(
+                    slides = slides,
+                    currentIndex = vm.index,
+                    state = filmstripState,
+                    onJump = { vm.jump(it) }
+                )
             }
             if (vm.runningVisible && activeMessages.isNotEmpty() && !marqueeOnTop) {
                 MarqueeBanner(
@@ -283,7 +308,7 @@ fun PlayerScreen(
                 Modifier
                     .align(Alignment.TopCenter)
                     .fillMaxWidth()
-                    .padding(top = if (vm.controlsVisible) 108.dp else 4.dp)
+                    .padding(top = if (vm.controlsVisible) 124.dp else 4.dp)
             ) {
                 MarqueeBanner(
                     messages = activeMessages,
@@ -312,7 +337,7 @@ fun PlayerScreen(
                     .padding(horizontal = 4.dp, vertical = 2.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = onExit) {
+                    IconButton(onClick = { vm.requestExit() }) {
                         Icon(Icons.Filled.Close, contentDescription = "Keluar", tint = Color.White)
                     }
                     Text(
@@ -327,22 +352,22 @@ fun PlayerScreen(
                         icon = Icons.Filled.Schedule,
                         description = "Tampilkan/sembunyikan jam",
                         active = vm.clockVisible,
-                        onClick = { vm.clockVisible = !vm.clockVisible }
+                        onClick = { vm.toggleClock() }
                     )
                     PlayerIconToggle(
                         icon = Icons.Filled.Subtitles,
                         description = "Teks berjalan",
                         active = vm.runningVisible,
-                        onClick = { vm.runningVisible = !vm.runningVisible }
+                        onClick = { vm.toggleRunning() }
                     )
                     PlayerIconToggle(
                         icon = Icons.Filled.DarkMode,
                         description = "Layar hitam",
                         active = vm.blackScreen,
-                        onClick = { vm.blackScreen = !vm.blackScreen }
+                        onClick = { vm.toggleBlack() }
                     )
                     IconButton(onClick = {
-                        if (vm.emergencyText != null) vm.emergencyText = null
+                        if (vm.emergencyText != null) vm.clearEmergency()
                         else showEmergencyDialog = true
                     }) {
                         Icon(
@@ -355,10 +380,23 @@ fun PlayerScreen(
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     PlayerIconToggle(
+                        icon = Icons.Filled.SettingsRemote,
+                        description = "Remote control",
+                        active = vm.remoteEnabled,
+                        onClick = { vm.toggleRemote() }
+                    )
+                    PlayerIconToggle(
                         icon = Icons.Filled.GridView,
                         description = "Filmstrip slide",
                         active = vm.filmstripVisible,
-                        onClick = { vm.filmstripVisible = !vm.filmstripVisible }
+                        onClick = { vm.toggleFilmstrip() }
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        "Slide ${vm.index + 1}/${slides.size}",
+                        color = Color.White.copy(alpha = 0.8f),
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold
                     )
                     Spacer(Modifier.weight(1f))
                     IconButton(onClick = { vm.jump(0) }) {
@@ -377,6 +415,15 @@ fun PlayerScreen(
                     IconButton(onClick = { vm.next() }) {
                         Icon(Icons.Filled.SkipNext, contentDescription = "Slide berikutnya", tint = Color.White)
                     }
+                }
+                if (vm.remoteEnabled) {
+                    Text(
+                        "Remote: ${NetworkUtils.localIpv4() ?: "IP tidak tersedia"} port $REMOTE_PORT",
+                        color = Color.White.copy(alpha = 0.6f),
+                        fontSize = 11.sp,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp),
+                        textAlign = TextAlign.Center
+                    )
                 }
             }
         }
@@ -447,7 +494,7 @@ fun PlayerScreen(
             },
             confirmButton = {
                 TextButton(onClick = {
-                    vm.emergencyText = emergencyInput.trim().ifBlank { null }
+                    vm.showEmergency(emergencyInput)
                     showEmergencyDialog = false
                 }) { Text("Tampilkan") }
             },
@@ -478,9 +525,11 @@ private fun PlayerIconToggle(
 private fun FilmstripRow(
     slides: List<SlideEntity>,
     currentIndex: Int,
+    state: androidx.compose.foundation.lazy.LazyListState,
     onJump: (Int) -> Unit
 ) {
     LazyRow(
+        state = state,
         contentPadding = PaddingValues(horizontal = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)

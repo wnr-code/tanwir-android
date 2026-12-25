@@ -1,5 +1,6 @@
 package com.tanwir.majelisdisplay.ui.detail
 
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.tanwir.majelisdisplay.data.local.entity.AgendaItemEntity
@@ -21,6 +22,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.serialization.encodeToString
 
 class EventDetailViewModel(
     private val container: AppContainer,
@@ -271,5 +273,20 @@ class EventDetailViewModel(
         val current = event.value ?: return@launch
         container.eventOps.deleteCascade(current)
         onDone()
+    }
+
+    /**
+     * Ekspor acara (beserta agenda, slide, teks berjalan) ke berkas JSON.
+     */
+    fun exportTo(uri: Uri, onResult: (Boolean) -> Unit) = viewModelScope.launch {
+        val ok = runCatching {
+            val backup = container.eventOps.export(eventId) ?: error("acara tidak ditemukan")
+            container.appContext.contentResolver.openOutputStream(uri)
+                ?.bufferedWriter()?.use { writer ->
+                    writer.write(container.json.encodeToString(backup))
+                } ?: error("gagal membuka berkas keluaran")
+            true
+        }.getOrDefault(false)
+        onResult(ok)
     }
 }

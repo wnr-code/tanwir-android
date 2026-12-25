@@ -200,4 +200,45 @@ class EventOps(
         runningTextRepo.deleteConfig(event.id)
         eventRepo.delete(event)
     }
+
+    /**
+     * Menyiapkan cadangan acara untuk diekspor ke berkas JSON.
+     */
+    suspend fun export(eventId: Long): EventBackup? {
+        val current = eventRepo.get(eventId) ?: return null
+        return EventBackup(
+            event = current.copy(id = 0, logoPath = "", archived = false),
+            agenda = agendaRepo.getByEvent(eventId).map { it.copy(id = 0, eventId = 0) },
+            slides = slideRepo.getByEvent(eventId).map { it.copy(id = 0, eventId = 0, imagePath = "") },
+            runningConfig = runningTextRepo.getConfigOrDefault(eventId).copy(eventId = 0),
+            messages = runningTextRepo.getMessages(eventId).map { it.copy(id = 0, eventId = 0) }
+        )
+    }
+
+    /**
+     * Memulihkan acara dari hasil ekspor sebagai acara baru (status draft).
+     */
+    suspend fun import(backup: EventBackup): Long {
+        val now = System.currentTimeMillis()
+        val newId = eventRepo.save(
+            backup.event.copy(
+                id = 0,
+                logoPath = "",
+                status = EventStatus.DRAFT,
+                archived = false,
+                createdAt = now,
+                updatedAt = now
+            )
+        )
+        backup.agenda.forEach { agendaRepo.upsert(it.copy(id = 0, eventId = newId)) }
+        backup.slides.forEach { slideRepo.save(it.copy(id = 0, eventId = newId, imagePath = "")) }
+        val config = backup.runningConfig
+        if (config != null) {
+            runningTextRepo.upsertConfig(config.copy(eventId = newId))
+        } else {
+            runningTextRepo.ensureConfig(newId)
+        }
+        backup.messages.forEach { runningTextRepo.upsertMessage(it.copy(id = 0, eventId = newId)) }
+        return newId
+    }
 }

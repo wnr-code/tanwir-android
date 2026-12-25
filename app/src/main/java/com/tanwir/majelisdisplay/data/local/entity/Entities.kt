@@ -3,10 +3,12 @@ package com.tanwir.majelisdisplay.data.local.entity
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import kotlinx.serialization.Serializable
 
 /**
  * Acara: pengajian, majelis taklim, tabligh akbar, haul, pernikahan, seminar, dll.
  */
+@Serializable
 @Entity(tableName = "events")
 data class EventEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -25,6 +27,7 @@ data class EventEntity(
 /**
  * Satu butir susunan acara (agenda).
  */
+@Serializable
 @Entity(tableName = "agenda_items", indices = [Index("eventId")])
 data class AgendaItemEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -40,6 +43,7 @@ data class AgendaItemEntity(
 /**
  * Satu slide presentasi milik sebuah acara.
  */
+@Serializable
 @Entity(tableName = "slides", indices = [Index("eventId")])
 data class SlideEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -65,6 +69,7 @@ data class SlideEntity(
 /**
  * Pesan teks berjalan.
  */
+@Serializable
 @Entity(tableName = "running_text_messages", indices = [Index("eventId")])
 data class RunningTextMessageEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -78,6 +83,7 @@ data class RunningTextMessageEntity(
 /**
  * Konfigurasi tampilan teks berjalan untuk satu acara.
  */
+@Serializable
 @Entity(tableName = "running_text_config")
 data class RunningTextConfigEntity(
     @PrimaryKey val eventId: Long,

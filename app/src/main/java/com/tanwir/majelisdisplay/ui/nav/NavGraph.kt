@@ -19,8 +19,12 @@ import com.tanwir.majelisdisplay.ui.editor.EventEditorScreen
 import com.tanwir.majelisdisplay.ui.editor.EventEditorViewModel
 import com.tanwir.majelisdisplay.ui.editor.SlideEditorScreen
 import com.tanwir.majelisdisplay.ui.editor.SlideEditorViewModel
+import com.tanwir.majelisdisplay.ui.media.MediaLibraryScreen
+import com.tanwir.majelisdisplay.ui.media.MediaLibraryViewModel
 import com.tanwir.majelisdisplay.ui.player.PlayerScreen
 import com.tanwir.majelisdisplay.ui.player.PlayerViewModel
+import com.tanwir.majelisdisplay.ui.remote.RemoteScreen
+import com.tanwir.majelisdisplay.ui.remote.RemoteViewModel
 import com.tanwir.majelisdisplay.ui.theme.MajelisTheme
 import com.tanwir.majelisdisplay.ui.theme.ThemeStudioScreen
 import com.tanwir.majelisdisplay.ui.theme.ThemeStudioViewModel
@@ -28,6 +32,8 @@ import com.tanwir.majelisdisplay.ui.theme.ThemeStudioViewModel
 object Routes {
     const val DASHBOARD = "dashboard"
     const val THEME = "theme"
+    const val MEDIA = "media"
+    const val REMOTE = "remote"
     const val EVENT_EDITOR = "eventEditor?eventId={eventId}"
     const val EVENT_DETAIL = "event/{eventId}"
     const val SLIDE_EDITOR = "slideEditor/{slideId}"
@@ -64,7 +70,9 @@ fun MajelisNavHost(navController: NavHostController) {
                 onOpenEvent = { id -> navController.navigate(Routes.eventDetail(id)) },
                 onNewEvent = { navController.navigate(Routes.eventEditor()) },
                 onEditEvent = { id -> navController.navigate(Routes.eventEditor(id)) },
-                onOpenTheme = { navController.navigate(Routes.THEME) }
+                onOpenTheme = { navController.navigate(Routes.THEME) },
+                onOpenMedia = { navController.navigate(Routes.MEDIA) },
+                onOpenRemote = { navController.navigate(Routes.REMOTE) }
             )
         }
 
@@ -139,6 +147,20 @@ fun MajelisNavHost(navController: NavHostController) {
                 initializer = { ThemeStudioViewModel(container) }
             )
             ThemeStudioScreen(vm = vm, onBack = { navController.popBackStack() })
+        }
+
+        composable(Routes.MEDIA) {
+            val vm: MediaLibraryViewModel = viewModel(
+                initializer = { MediaLibraryViewModel(container) }
+            )
+            MediaLibraryScreen(vm = vm, onBack = { navController.popBackStack() })
+        }
+
+        composable(Routes.REMOTE) {
+            val vm: RemoteViewModel = viewModel(
+                initializer = { RemoteViewModel(container) }
+            )
+            RemoteScreen(vm = vm, onBack = { navController.popBackStack() })
         }
     }
 }

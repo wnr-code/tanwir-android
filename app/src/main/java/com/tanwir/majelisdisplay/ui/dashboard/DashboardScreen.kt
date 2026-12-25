@@ -1,5 +1,7 @@
 package com.tanwir.majelisdisplay.ui.dashboard
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -29,8 +31,12 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Restore
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.SettingsRemote
+import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
@@ -53,6 +59,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -65,6 +72,7 @@ import com.tanwir.majelisdisplay.ui.common.CountdownText
 import com.tanwir.majelisdisplay.ui.common.EmptyState
 import com.tanwir.majelisdisplay.util.Format
 import java.io.File
+import android.widget.Toast
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -73,16 +81,43 @@ fun DashboardScreen(
     onOpenEvent: (Long) -> Unit,
     onNewEvent: () -> Unit,
     onEditEvent: (Long) -> Unit,
-    onOpenTheme: () -> Unit
+    onOpenTheme: () -> Unit,
+    onOpenMedia: () -> Unit,
+    onOpenRemote: () -> Unit
 ) {
     val uiState by vm.uiState.collectAsStateWithLifecycle()
+    val searchQuery by vm.searchQuery.collectAsStateWithLifecycle()
     var deleteCandidate by remember { mutableStateOf<EventEntity?>(null) }
+    val context = LocalContext.current
+
+    val importLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            vm.importFromUri(uri) { ok ->
+                Toast.makeText(
+                    context,
+                    if (ok) "Acara berhasil diimpor sebagai draft" else "Gagal membaca berkas acara",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+    }
 
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text("Majelis Display", fontWeight = FontWeight.Bold) },
                 actions = {
+                    IconButton(onClick = { importLauncher.launch(arrayOf("application/json")) }) {
+                        Icon(Icons.Filled.Upload, contentDescription = "Impor acara")
+                    }
+                    IconButton(onClick = onOpenMedia) {
+                        Icon(Icons.Filled.PhotoLibrary, contentDescription = "Media Library")
+                    }
+                    IconButton(onClick = onOpenRemote) {
+                        Icon(Icons.Filled.SettingsRemote, contentDescription = "Remote Control")
+                    }
                     IconButton(onClick = onOpenTheme) {
                         Icon(Icons.Filled.Palette, contentDescription = "Theme Studio")
                     }
@@ -134,6 +169,19 @@ fun DashboardScreen(
                 }
             }
 
+            // Pencarian
+            androidx.compose.material3.OutlinedTextField(
+                value = searchQuery,
+                onValueChange = { vm.setSearch(it) },
+                placeholder = { Text("Cari acara, lokasi, penyelenggara…") },
+                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                singleLine = true,
+                shape = MaterialTheme.shapes.large,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 6.dp)
+            )
+
             // Filter
             LazyRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -152,9 +200,13 @@ fun DashboardScreen(
             if (uiState.events.isEmpty()) {
                 EmptyState(
                     icon = Icons.Filled.Event,
-                    title = if (uiState.filter == EventFilter.ARSIP) "Belum ada acara diarsipkan"
-                    else "Belum ada acara",
-                    subtitle = "Buat acara baru untuk mulai menyusun agenda, slide, dan presentasi."
+                    title = when {
+                        searchQuery.isNotBlank() -> "Tidak ada hasil"
+                        uiState.filter == EventFilter.ARSIP -> "Belum ada acara diarsipkan"
+                        else -> "Belum ada acara"
+                    },
+                    subtitle = if (searchQuery.isNotBlank()) "Coba kata kunci lain."
+                    else "Buat acara baru untuk mulai menyusun agenda, slide, dan presentasi."
                 )
             } else {
                 LazyColumn(
