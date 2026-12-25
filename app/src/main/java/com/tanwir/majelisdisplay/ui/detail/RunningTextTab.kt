@@ -43,6 +43,7 @@ import com.tanwir.majelisdisplay.data.local.entity.RunningTextPosition
 import com.tanwir.majelisdisplay.domain.toColor
 import com.tanwir.majelisdisplay.ui.common.ColorSwatchPickerDialog
 import com.tanwir.majelisdisplay.ui.common.MarqueeBanner
+import com.tanwir.majelisdisplay.ui.common.InfoHint
 import com.tanwir.majelisdisplay.ui.common.PrimaryButton
 import com.tanwir.majelisdisplay.ui.common.SectionCard
 import com.tanwir.majelisdisplay.util.parseHhMm
@@ -106,6 +107,10 @@ fun RunningTextTab(
                 }
                 Spacer(Modifier.height(12.dp))
                 Text("Posisi", style = MaterialTheme.typography.titleSmall)
+                InfoHint(
+                    "Bawah = ticker ala berita TV (disarankan). Atas = pengumuman ringan " +
+                        "agar tidak menutupi lower third pembicara."
+                )
                 Spacer(Modifier.height(6.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(
@@ -121,6 +126,10 @@ fun RunningTextTab(
                 }
                 Spacer(Modifier.height(12.dp))
                 Text("Kecepatan: ${config.speedLevel}", style = MaterialTheme.typography.titleSmall)
+                InfoHint(
+                    "1–2 = terbaca santai untuk ayat/pengumuman panjang; 4–5 = cepat untuk " +
+                        "info singkat seperti nomor rekening atau jadwal."
+                )
                 Slider(
                     value = config.speedLevel.toFloat(),
                     onValueChange = { value ->
@@ -130,6 +139,7 @@ fun RunningTextTab(
                     steps = 3
                 )
                 Text("Ukuran teks: ${config.textSizeSp} sp", style = MaterialTheme.typography.titleSmall)
+                InfoHint("Ukuran 20–28 sp aman terbaca dari 10–15 meter pada TV 43\"-55\".")
                 Slider(
                     value = config.textSizeSp.toFloat(),
                     onValueChange = { value ->
@@ -141,6 +151,10 @@ fun RunningTextTab(
                     "Transparansi latar: ${config.opacityPercent}%",
                     style = MaterialTheme.typography.titleSmall
                 )
+                InfoHint(
+                    "Semakin kecil nilainya, semakin tembus pandang latar ticker sehingga " +
+                        "slide tetap terlihat di belakangnya."
+                )
                 Slider(
                     value = config.opacityPercent.toFloat(),
                     onValueChange = { value ->
@@ -149,6 +163,7 @@ fun RunningTextTab(
                     valueRange = 30f..100f
                 )
                 Text("Jeda antar pesan: ${config.gapSeconds} detik", style = MaterialTheme.typography.titleSmall)
+                InfoHint("Jeda kosong sebelum pesan berikutnya masuk — beri 2–3 detik agar tidak sesak.")
                 Slider(
                     value = config.gapSeconds.toFloat(),
                     onValueChange = { value ->
