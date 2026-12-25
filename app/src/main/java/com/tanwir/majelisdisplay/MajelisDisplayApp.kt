@@ -1,6 +1,7 @@
 package com.tanwir.majelisdisplay
 
 import android.app.Application
+import com.tanwir.majelisdisplay.data.report.BugReportRelay
 import com.tanwir.majelisdisplay.di.AppContainer
 import com.tanwir.majelisdisplay.util.AutoBackup
 import com.tanwir.majelisdisplay.util.CrashLogger
@@ -30,6 +31,14 @@ class MajelisDisplayApp : Application() {
             container.seedAll()
             // Cadangan otomatis harian bila diaktifkan di Pengaturan.
             AutoBackup.maybeRun(container)
+            // Kirim otomatis laporan kerusakan sesi lalu (bila relay diaktifkan
+            // dan kredensial tersedia). Gagal jaringan tidak mengganggu aplikasi.
+            runCatching {
+                BugReportRelay.autoSendPendingCrash(
+                    context = this@MajelisDisplayApp,
+                    settings = container.settingsRepo.getSnapshot()
+                )
+            }
         }
     }
 }

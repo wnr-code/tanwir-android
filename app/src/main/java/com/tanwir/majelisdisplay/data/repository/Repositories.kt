@@ -215,6 +215,23 @@ class SettingsRepository(private val dao: SettingsDao) {
 
     suspend fun setAutoBackup(enabled: Boolean) = update { it.copy(autoBackupEnabled = enabled) }
 
+    // Relay laporan bug/kerusakan
+    suspend fun setReportEnabled(enabled: Boolean) = update { it.copy(reportEnabled = enabled) }
+
+    suspend fun setReportEndpoint(url: String) = update {
+        val clean = url.trim()
+        it.copy(
+            reportEndpoint = if (clean.startsWith("https://") || clean.startsWith("http://")) clean
+            else it.reportEndpoint
+        )
+    }
+
+    suspend fun setReportCredentials(appId: String, appKey: String) = update {
+        it.copy(reportAppId = appId.trim(), reportAppKey = appKey.trim())
+    }
+
+    suspend fun setReportAutoSend(enabled: Boolean) = update { it.copy(reportAutoSend = enabled) }
+
     // Server voting penonton (halaman HTML lokal)
     suspend fun setVoteServerEnabled(enabled: Boolean) = update { it.copy(voteServerEnabled = enabled) }
 

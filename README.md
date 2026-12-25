@@ -195,6 +195,30 @@ Pustaka bawaan hanya memuat teks yang sangat umum (Al-Qur'an, hadis sahih, doa h
 shalawat) beserta sumbernya dan disimpan lokal. Saat menambah materi baru, perhatikan
 sumber dan lisensi masing-masing.
 
+### Iterasi 32 — Laporan Bug & Kerusakan Lewat Relay
+1. **Relay laporan** (`data/report/BugReportRelay.kt`): POST JSON ke
+   `https://laporan.appwnr.workers.dev/api/v1/report` dengan header **`x-app-id`**,
+   **`x-app-key`**, dan **`idempotency-key`** (UUID per kiriman, sehingga percobaan ulang tidak
+   membuat laporan ganda). Badan laporan: `type`, `title`, `description`, `app_version`,
+   `platform: android`, `metadata` (model perangkat, versi Android, sumber laporan).
+2. **Kredensial tidak ditanam di kode**: App ID & App Key diisi pengguna di
+   **Pengaturan → Relay laporan bug**, disimpan lokal (DB perangkat). Tanpa kredensial,
+   tombol kirim menolak dengan pesan jelas.
+3. **Kirim laporan kerusakan** satu ketukan: isi `crash_log.txt` dikirim apa adanya;
+   sukses menampilkan `id` dari relay, gagal menampilkan pesan `error` dari server
+   (atau `HTTP <kode>`).
+4. **Kirim otomatis** (dapat dimatikan): saat aplikasi dibuka lagi setelah berhenti mendadak,
+   laporan dikirim **sekali** — penanda `sent_millis` mencegah pengiriman berulang untuk
+   laporan yang sama, tetapi laporan baru tetap terkirim.
+5. **Laporan bug manual**: dialog "Laporkan bug / fitur tidak berfungsi" (judul + uraian
+   langkah/pesan galat) untuk kasus fitur tidak bekerja tanpa crash.
+6. **Offline-first dijaga**: seluruh kegagalan jaringan hanya menghasilkan pesan status;
+   tidak ada exception yang dilempar ke UI. Privasi: hanya teks laporan + info perangkat,
+   **tanpa** data acara, nama jamaah, atau isi media.
+7. **DB v13**: kolom `reportEnabled`, `reportEndpoint`, `reportAppId`, `reportAppKey`,
+   `reportAutoSend` pada `app_settings` (migrasi 12 → 13).
+8. Panduan diperbarui: cara mengisi relay, apa yang dikirim, dan batas privasi.
+
 ### Iterasi 31 — Pengerasan Anti-Crash & Pemulihan Setelah Berhenti Mendadak
 1. **Deteksi berhenti mendadak**: `CrashLogger` kini mencatat laporan sekaligus menyimpan
    penanda "sudah dilihat". Bila sesi sebelumnya berakhir karena kerusakan, dashboard menampilkan

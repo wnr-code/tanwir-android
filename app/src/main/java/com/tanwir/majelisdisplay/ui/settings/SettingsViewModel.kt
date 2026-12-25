@@ -9,6 +9,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.tanwir.majelisdisplay.data.local.entity.SettingsEntity
 import com.tanwir.majelisdisplay.data.repository.FullBackup
+import com.tanwir.majelisdisplay.data.report.BugReportRelay
 import com.tanwir.majelisdisplay.di.AppContainer
 import com.tanwir.majelisdisplay.util.ArchiveBackup
 import com.tanwir.majelisdisplay.util.CrashLogger
@@ -296,5 +297,91 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     fun clearCrashReport() {
         CrashLogger.clear(container.appContext)
         refresh()
+    }
+
+    // ------------------------------------------------ relay laporan bug
+
+    var reportStatus by mutableStateOf<String?>(null)
+        private set
+
+    var reportBusy by mutableStateOf(false)
+        private set
+
+    fun setReportEnabled(enabled: Boolean) = viewModelScope.launch {
+        container.settingsRepo.setReportEnabled(enabled)
+        reportStatus = null
+    }
+
+    fun setReportAutoSend(enabled: Boolean) = viewModelScope.launch {
+        container.settingsRepo.setReportAutoSend(enabled)
+    }
+
+    fun setReportEndpoint(url: String) = viewModelScope.launch {
+        container.settingsRepo.setReportEndpoint(url)
+    }
+
+    fun setReportCredentials(appId: String, appKey: String) = viewModelScope.launch {
+        container.settingsRepo.setReportCredentials(appId, appKey)
+        reportStatus = if (appId.isBlank() || appKey.isBlank()) {
+            "App ID dan App Key harus diisi agar laporan bisa dikirim."
+        } else {
+            "Kredensial relay tersimpan di perangkat ini."
+        }
+    }
+
+    /** Kirim laporan kerusakan terakhir ke relay (butuh internet). */
+    fun sendCrashReportNow() {
+        if (reportBusy) return
+        viewModelScope.launch {
+            val report = CrashLogger.lastReport(container.appContext)
+            if (report == null) {
+                reportStatus = "Belum ada laporan kerusakan untuk dikirim."
+                return@launch
+            }
+            reportBusy = true
+            reportStatus = "Mengirim…"
+            val result = BugReportRelay.send(
+                context = container.appContext,
+                settings = container.settingsRepo.getSnapshot(),
+                title = "Laporan kerusakan aplikasi",
+                description = report,
+                metadata = mapOf("source" to "manual-crash")
+            )
+            reportBusy = false
+            result
+                .onSuccess { id ->
+                    CrashLogger.markSent(container.appContext)
+                    reportStatus = if (id.isBlank()) "Laporan terkirim ke relay."
+                    else "Laporan terkirim (id $id)."
+                }
+                .onFailure { error ->
+                    reportStatus = "Gagal mengirim: ${error.message ?: "galat tak diketahui"}"
+                }
+        }
+    }
+
+    /** Kirim laporan bug manual (tanpa lampiran crash). */
+    fun sendManualReport(title: String, description: String) {
+        if (reportBusy) return
+        viewModelScope.launch {
+            reportBusy = true
+            reportStatus = "Mengirim…"
+            val result = BugReportRelay.send(
+                context = container.appContext,
+                settings = container.settingsRepo.getSnapshot(),
+                title = title.ifBlank { "Laporan bug" },
+                description = description,
+                metadata = mapOf("source" to "manual-bug")
+            )
+            reportBusy = false
+            result
+                .onSuccess { id ->
+                    reportStatus = if (id.isBlank()) "Laporan terkirim ke relay."
+                    else "Laporan terkirim (id $id)."
+                }
+                .onFailure { error ->
+                    reportStatus = "Gagal mengirim: ${error.message ?: "galat tak diketahui"}"
+                }
+        }
     }
 }

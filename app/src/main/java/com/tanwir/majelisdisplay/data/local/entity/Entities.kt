@@ -182,7 +182,16 @@ data class SettingsEntity(
     /** Halaman voting penonton (Wi-Fi lokal) aktif saat presentasi dibuka. */
     val voteServerEnabled: Boolean = true,
     /** Port halaman voting penonton; ubah bila bentrok dengan aplikasi lain. */
-    val votePort: Int = 8081
+    val votePort: Int = 8081,
+    /** Kirim laporan bug/kerusakan ke relay (opsional, butuh internet). */
+    val reportEnabled: Boolean = true,
+    /** Alamat relay laporan bug. */
+    val reportEndpoint: String = "https://laporan.appwnr.workers.dev/api/v1/report",
+    /** Kredensial aplikasi pada relay (x-app-id / x-app-key). */
+    val reportAppId: String = "",
+    val reportAppKey: String = "",
+    /** Kirim otomatis laporan kerusakan saat aplikasi dibuka lagi. */
+    val reportAutoSend: Boolean = true
 )
 
 object EventStatus {

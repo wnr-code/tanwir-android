@@ -92,6 +92,8 @@ fun GuideScreen(onBack: () -> Unit) {
                 Bullet("Grafik partisipasi bisa diganti rentangnya: 15, 30, atau 60 menit terakhir.")
                 Bullet("Bila aplikasi berhenti mendadak, dashboard menampilkan kartu pemulihan dan laporan kerusakan tersimpan offline (Pengaturan → Laporan Kerusakan).")
                 Bullet("Berkas media yang sudah terhapus/dipindah tidak lagi membuat pemutar crash — slide hanya menampilkan latar tanpa video/audio.")
+                Bullet("Pengaturan → Relay laporan bug: tempel App ID & App Key relay, lalu 'Kirim laporan kerusakan sekarang'. Ada juga 'Laporkan bug / fitur tidak berfungsi' untuk laporan manual.")
+                Bullet("Laporan hanya berisi teks kerusakan + versi aplikasi + model perangkat; data acara, nama jamaah, dan media tidak dikirim. Tanpa internet, pengiriman hanya gagal dengan pesan.")
             }
             Section("Panduan bergambar — semua cara koneksi") {
                 Text(

@@ -125,6 +125,20 @@ private class Migrasi10Ke11 : Migration(10, 11) {
     }
 }
 
+/** v12 → v13: pengaturan relay laporan bug/kerusakan (opsional, butuh internet). */
+private class Migrasi12Ke13 : Migration(12, 13) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE app_settings ADD COLUMN reportEnabled INTEGER NOT NULL DEFAULT 1")
+        db.execSQL(
+            "ALTER TABLE app_settings ADD COLUMN reportEndpoint TEXT NOT NULL " +
+                "DEFAULT 'https://laporan.appwnr.workers.dev/api/v1/report'"
+        )
+        db.execSQL("ALTER TABLE app_settings ADD COLUMN reportAppId TEXT NOT NULL DEFAULT ''")
+        db.execSQL("ALTER TABLE app_settings ADD COLUMN reportAppKey TEXT NOT NULL DEFAULT ''")
+        db.execSQL("ALTER TABLE app_settings ADD COLUMN reportAutoSend INTEGER NOT NULL DEFAULT 1")
+    }
+}
+
 /** v11 → v12: jejak aksi permainan (undian/voting/skor) beserta pelakunya. */
 private class Migrasi11Ke12 : Migration(11, 12) {
     override fun migrate(db: SupportSQLiteDatabase) {
@@ -157,7 +171,7 @@ private class Migrasi11Ke12 : Migration(11, 12) {
         MediaItemEntity::class,
         GameActionEntity::class
     ],
-    version = 12,
+    version = 13,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -176,7 +190,8 @@ abstract class AppDatabase : RoomDatabase() {
             Migrasi1Ke2(), Migrasi2Ke3(), Migrasi3Ke4(), Migrasi4Ke5(),
             Migrasi5Ke6(), Migrasi6Ke7(), Migrasi7Ke8(), Migrasi8Ke9(), Migrasi9Ke10(),
             Migrasi10Ke11(),
-            Migrasi11Ke12()
+            Migrasi11Ke12(),
+            Migrasi12Ke13()
         )
     }
 }

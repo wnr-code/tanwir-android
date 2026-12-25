@@ -70,6 +70,20 @@ object CrashLogger {
         return file.lastModified() > seen
     }
 
+    /** True bila laporan terbaru sudah pernah dikirim ke relay. */
+    fun reportAlreadySent(context: Context): Boolean {
+        val file = File(context.filesDir, FILE_NAME)
+        if (!file.exists()) return false
+        return prefs(context).getLong("sent_millis", 0L) >= file.lastModified()
+    }
+
+    /** Menandai laporan saat ini sudah terkirim ke relay. */
+    fun markSent(context: Context) {
+        val file = File(context.filesDir, FILE_NAME)
+        val stamp = if (file.exists()) file.lastModified() else System.currentTimeMillis()
+        prefs(context).edit().putLong("sent_millis", stamp).apply()
+    }
+
     /** Menandai laporan sudah dilihat agar tawaran pemulihan tidak muncul terus. */
     fun acknowledge(context: Context) {
         val file = File(context.filesDir, FILE_NAME)
