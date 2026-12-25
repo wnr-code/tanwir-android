@@ -454,7 +454,7 @@ class ObjectSlideEditorViewModel(
         val start = gestureStart
         gestureStart = null
         if (start != null && start != objects) {
-            undoStack = (undoStack + start).takeLast(100)
+            undoStack = (undoStack + listOf(start)).takeLast(100)
         }
         saveSnapshot(objects)
     }
@@ -968,7 +968,8 @@ fun ObjectSlideEditorScreen(
 private fun PropertySlider(
     label: String,
     value: Float,
-    range: ClosedFloatingPointRange<Float>,
+    min: Float,
+    max: Float,
     decimals: Int = 2,
     suffix: String = "",
     onChange: (Float) -> Unit,
@@ -981,7 +982,7 @@ private fun PropertySlider(
         value = value,
         onValueChange = onChange,
         onValueChangeFinished = onCommit,
-        valueRange = range
+        valueRange = min..max
     )
 }
 
