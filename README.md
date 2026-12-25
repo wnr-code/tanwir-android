@@ -209,6 +209,13 @@ sumber dan lisensi masing-masing.
 5. **Bilah sistem mengikuti tema aplikasi**: warna ikon status bar & navigation bar
    dihitung dari tema Tanwir (bukan tema sistem), termasuk saat mode gelap dipaksa.
 6. **Panduan** mendapat bagian "Tampilan & tema (Soft Tactile 3D)".
+7. **Kendali skor dari remote**: HP operator kini bisa menambah/mengurangi skor papan skor
+   (protokol `score` + angka skor terkirim ke remote), jadi game show bisa dijalankan
+   tanpa menyentuh HP presentasi.
+8. **Pengaman hapus**: dialog hapus acara menawarkan **Arsipkan** (data tersimpan,
+   bisa dikembalikan) selain hapus permanen.
+9. **Pratinjau tema langsung** di Theme Studio: setiap kartu tema menampilkan permukaan,
+   contoh teks, dan tombol timbul dengan palet tersebut, plus penanda "Tema resmi".
 
 ### Iterasi 18 — Tema Resmi "Soft Tactile 3D" + Panduan Koneksi Bergambar
 1. **Soft Tactile 3D menjadi tema default resmi Tanwir** (preset pertama, aktif saat

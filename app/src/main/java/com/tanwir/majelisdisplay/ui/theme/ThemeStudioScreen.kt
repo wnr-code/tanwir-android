@@ -202,9 +202,45 @@ private fun ThemeCard(
             )
         }
         Spacer(Modifier.height(8.dp))
+        // Pratinjau mini: permukaan tema + contoh tombol timbul.
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(46.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(preset.palette.bg2.toColor()),
+            contentAlignment = Alignment.CenterStart
+        ) {
+            Row(
+                Modifier.padding(horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    "Aa",
+                    color = preset.palette.onBg.toColor(),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(Modifier.width(8.dp))
+                Box(
+                    Modifier
+                        .clip(RoundedCornerShape(7.dp))
+                        .background(preset.palette.accent.toColor())
+                        .padding(horizontal = 8.dp, vertical = 3.dp)
+                ) {
+                    Text(
+                        "Tayang",
+                        color = preset.palette.onAccent.toColor(),
+                        style = MaterialTheme.typography.labelSmall
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.height(6.dp))
         Text(preset.name, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
         Text(
-            if (preset.darkDefault) "Gelap" else "Terang",
+            (if (preset.darkDefault) "Gelap" else "Terang") +
+                if (preset.id == AppThemes.DEFAULT_ID) " • Tema resmi" else "",
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
