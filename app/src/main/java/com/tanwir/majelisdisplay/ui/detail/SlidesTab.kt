@@ -319,6 +319,13 @@ private fun SlideRow(
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                if (slide.sceneLabel.isNotBlank()) {
+                    Text(
+                        "Scene: ${slide.sceneLabel}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Row {

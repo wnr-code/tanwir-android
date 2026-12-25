@@ -92,6 +92,33 @@ class MediaLibraryViewModel(private val container: AppContainer) : ViewModel() {
         File(item.path).delete()
         container.mediaRepo.delete(item)
     }
+
+    /** Ganti nama tampilan berkas media (metadata). */
+    fun rename(item: MediaItemEntity, newName: String) = viewModelScope.launch(Dispatchers.IO) {
+        val clean = newName.trim()
+        if (clean.isBlank()) return@launch
+        container.mediaRepo.upsert(item.copy(name = clean))
+    }
+
+    /** Duplikat berkas media (salinan berkas + metadata baru). */
+    fun duplicate(item: MediaItemEntity) = viewModelScope.launch(Dispatchers.IO) {
+        val src = File(item.path)
+        if (!src.exists()) return@launch
+        val dst = File(
+            MediaStorage.mediaDir(container.appContext),
+            "salinan_${System.currentTimeMillis()}.${src.extension}"
+        )
+        src.copyTo(dst, overwrite = true)
+        container.mediaRepo.upsert(
+            MediaItemEntity(
+                path = dst.absolutePath,
+                name = dst.name,
+                category = item.category,
+                sizeBytes = dst.length(),
+                addedAt = System.currentTimeMillis()
+            )
+        )
+    }
 }
 
 /** Kategori awal ditebak dari nama berkas; pengguna dapat mengubahnya saat impor. */

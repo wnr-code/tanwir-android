@@ -310,7 +310,19 @@ class PlayerViewModel(
             timerMillis = timerElapsed(),
             timerRunning = timerRunning,
             slides = list.mapIndexed { i, s ->
-                RemoteSlide(id = s.id, index = i, title = s.title.ifBlank { "Slide ${i + 1}" }, layout = s.layout)
+                RemoteSlide(
+                    id = s.id,
+                    index = i,
+                    title = s.title.ifBlank { "Slide ${i + 1}" },
+                    layout = s.layout,
+                    subtitle = s.subtitle.take(120),
+                    body = s.body.take(220),
+                    arabic = s.arabic.take(160),
+                    bg = s.bgColor,
+                    text = s.textColor,
+                    accent = s.accentColor,
+                    scene = s.sceneLabel
+                )
             }
         )
     }

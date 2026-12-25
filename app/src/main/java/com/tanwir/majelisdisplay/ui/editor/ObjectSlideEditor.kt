@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -78,6 +79,7 @@ import com.tanwir.majelisdisplay.di.AppContainer
 import com.tanwir.majelisdisplay.di.LocalAppContainer
 import com.tanwir.majelisdisplay.domain.ObjectCodec
 import com.tanwir.majelisdisplay.domain.SlideObject
+import com.tanwir.majelisdisplay.domain.evaluateAt
 import com.tanwir.majelisdisplay.domain.toColor
 import com.tanwir.majelisdisplay.ui.common.ColorSwatchPickerDialog
 import com.tanwir.majelisdisplay.ui.common.SectionCard
@@ -110,6 +112,10 @@ class ObjectSlideEditorViewModel(
     var multiSelect by mutableStateOf(false)
         private set
     var safeAreaVisible by mutableStateOf(true)
+
+    /** Waktu pratinjau timeline keyframe (ms); -1 = pratinjau nonaktif. */
+    var previewTime by mutableStateOf(-1)
+        private set
 
     var undoStack by mutableStateOf<List<List<SlideObject>>>(emptyList())
         private set
@@ -277,6 +283,71 @@ class ObjectSlideEditorViewModel(
         val obj = selected ?: return
         updateOnce { list ->
             list.map { if (it.id == obj.id) it.copy(locked = !it.locked) else it }
+        }
+    }
+
+    // --------------------------------------------------- timeline keyframe (P2/Tahap 4)
+
+    fun setPreviewTime(value: Int) {
+        previewTime = value
+    }
+
+    fun clearPreview() {
+        previewTime = -1
+    }
+
+    /** Objek yang dirender kanvas (dengan evaluasi keyframe saat pratinjau aktif). */
+    fun objectsForCanvas(): List<SlideObject> {
+        if (previewTime < 0) return objects
+        return objects.map { obj ->
+            if (obj.id in selectedIds) obj.evaluateAt(previewTime) else obj
+        }
+    }
+
+    fun addKeyframe() {
+        val obj = selected ?: return
+        val t = previewTime.coerceAtLeast(0)
+        val kf = obj.keyframes + com.tanwir.majelisdisplay.domain.ObjKeyframe(
+            tMs = t.coerceAtMost(SlideObject.TIMELINE_MAX_MS),
+            x = obj.x, y = obj.y,
+            rotation = obj.rotation, opacity = obj.opacity
+        )
+        updateOnce { list ->
+            list.map { if (it.id == obj.id) it.copy(keyframes = kf.sortedBy { k -> k.tMs }) else it }
+        }
+    }
+
+    fun removeKeyframe(index: Int) {
+        val obj = selected ?: return
+        val kf = obj.keyframes.toMutableList()
+        if (index !in kf.indices) return
+        kf.removeAt(index)
+        updateOnce { list ->
+            list.map { if (it.id == obj.id) it.copy(keyframes = kf) else it }
+        }
+    }
+
+    fun clearKeyframes() {
+        val obj = selected ?: return
+        updateOnce { list ->
+            list.map { if (it.id == obj.id) it.copy(keyframes = emptyList()) else it }
+        }
+    }
+
+    /** Mengubah properti teks seluruh anggota grup sesuai objek terpilih. */
+    fun applyToGroup() {
+        val obj = selected ?: return
+        val gid = obj.groupId ?: return
+        updateOnce { list ->
+            list.map {
+                if (it.groupId == gid) it.copy(
+                    colorHex = obj.colorHex,
+                    fontSizeSp = obj.fontSizeSp,
+                    bold = obj.bold,
+                    italic = obj.italic,
+                    align = obj.align
+                ) else it
+            }
         }
     }
 
@@ -451,7 +522,7 @@ fun ObjectSlideEditorScreen(
                     )
                 }
 
-                vm.objects.sortedBy { it.layer }.forEach { obj ->
+                vm.objectsForCanvas().sortedBy { it.layer }.forEach { obj ->
                     EditableObjectBox(
                         obj = obj,
                         canvasW = canvasW,
@@ -688,6 +759,61 @@ fun ObjectSlideEditorScreen(
                         onChange = { v -> vm.beginGesture(); vm.updateObject(sel.id) { it.copy(animDurationMs = v.roundToInt()) } },
                         onCommit = { vm.endGesture() }
                     )
+                    Spacer(Modifier.height(10.dp))
+
+                    // Timeline keyframe (Tahap 4 — editor profesional).
+                    Text("Timeline keyframe", style = MaterialTheme.typography.titleSmall)
+                    Spacer(Modifier.height(4.dp))
+                    if (sel.keyframes.isEmpty()) {
+                        Text(
+                            "Atur posisi objek, geser waktu, lalu tambahkan keyframe — objek bergerak mengikuti garis waktu saat slide tampil.",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        TextButton(onClick = {
+                            vm.setPreviewTime(0)
+                            vm.addKeyframe()
+                        }) { Text("+ Keyframe awal") }
+                    } else {
+                        Text(
+                            "Waktu pratinjau: " + "%.1f".format(vm.previewTime.coerceAtLeast(0) / 1000f) + " s",
+                            style = MaterialTheme.typography.titleSmall
+                        )
+                        Slider(
+                            value = vm.previewTime.coerceAtLeast(0).toFloat(),
+                            onValueChange = { vm.setPreviewTime(it.roundToInt()) },
+                            valueRange = 0f..SlideObject.TIMELINE_MAX_MS.toFloat()
+                        )
+                        Column(
+                            Modifier
+                                .heightIn(max = 110.dp)
+                                .verticalScroll(rememberScrollState())
+                        ) {
+                            sel.keyframes.forEachIndexed { index, kf ->
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        "%.1f".format(kf.tMs / 1000f) + " s • x ${(kf.x * 100).roundToInt()}% • y ${(kf.y * 100).roundToInt()}%",
+                                        Modifier.weight(1f),
+                                        style = MaterialTheme.typography.labelSmall
+                                    )
+                                    TextButton(onClick = { vm.removeKeyframe(index) }) {
+                                        Text("Hapus", color = MaterialTheme.colorScheme.error)
+                                    }
+                                }
+                            }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            TextButton(onClick = { vm.addKeyframe() }) { Text("+ Keyframe di waktu ini") }
+                            TextButton(onClick = { vm.clearKeyframes(); vm.clearPreview() }) {
+                                Text("Hapus semua", color = MaterialTheme.colorScheme.error)
+                            }
+                        }
+                    }
+                    if (sel.groupId != null) {
+                        TextButton(onClick = { vm.applyToGroup() }) {
+                            Text("Terapkan gaya teks ke seluruh grup")
+                        }
+                    }
                     Spacer(Modifier.height(6.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         TextButton(onClick = { vm.duplicateSelected() }) {

@@ -67,6 +67,8 @@ data class SlideEntity(
     val mediaLoop: Boolean = false,
     /** Font Arab kustom (berkas TTF di penyimpanan internal), kosong = font sistem. */
     val fontPath: String = "",
+    /** Label scene untuk pengelompokan multi-scene (Tahap 7 — scene manager). */
+    val sceneLabel: String = "",
     val bgColor: String = "#0A1712",
     val textColor: String = "#F1F7F3",
     val accentColor: String = "#34B27B",

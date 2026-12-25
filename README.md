@@ -195,12 +195,35 @@ Pustaka bawaan hanya memuat teks yang sangat umum (Al-Qur'an, hadis sahih, doa h
 shalawat) beserta sumbernya dan disimpan lokal. Saat menambah materi baru, perhatikan
 sumber dan lisensi masing-masing.
 
+### Iterasi 6 — Keyframe, Scene Manager, Pratinjau Remote Realistis, Manajemen Media, Rilis
+1. **Keyframe animasi (Tahap 4/P2)** — tiap objek punya **garis waktu keyframe** (0–15 s):
+   geser slider waktu, atur posisi/rotasi/opasitas, tambahkan keyframe; di layar presentasi
+   objek **bergerak mengikuti interpolasi** antar keyframe (menggantikan animIn).
+2. **Scene manager dasar (Tahap 7/P2)** — tiap slide bisa diberi **label scene**
+   ("Opening", "Tausiyah", "Doa"); label tampil di daftar slide dan di remote.
+   Gabungan scene + tautan agenda = pergantian tampilan otomatis.
+3. **Grup lanjutan** — tombol **"Terapkan gaya teks ke seluruh grup"** (warna, ukuran,
+   tebal/miring, perataan ikut disamakan).
+4. **Pratinjau remote realistis (Tahap 2)** — RemoteSlide kini membawa warna & isi
+   ringkas slide asli; pratinjau di HP operator dirender sebagai **mini-slide 16:9**
+   sesuai warna latar/aksen/teks dan tata letak slide berjalan + label scene.
+5. **Manajemen media (Tahap 3)** — **Ganti Nama** dan **Duplikat** berkas langsung dari
+   dialog pratinjau Media Library.
+6. **Pratinjau video/audio di editor (Tahap 3)** — tombol **"Mainkan media"** di editor
+   slide memutar video/audio langsung pada pratinjau.
+7. **Pustaka Islami diperluas** — +5 konten (doa sebelum/sesudah makan, doa naik kendaraan,
+   QS Hud:112, doa keluarga sakinah QS Al-Furqan:74) — total 19 konten bersumber.
+8. **Tahap 8 — rilis** — konfigurasi **signing release**: buat `keystore.properties`
+   (di luar Git) → `./gradlew assembleRelease` menghasilkan APK bertanda tangan.
+   `keystore.properties`, `*.jks`, `*.keystore` dikecualikan dari Git.
+
 ## Rencana Iterasi Berikutnya
 
-1. **Tahap 4 editor profesional** — keyframe animasi (per titik waktu), pengelompokan lanjutan
-   (ubah properti seluruh grup), scene manager multi-komposisi, transisi antar-scene.
-2. **Tahap 2 lanjutan** — uji lapangan HDMI/TV: frame asli di pratinjau remote (snapshot),
-   rotasi layar, dan pengujian koneksi putus/screen-off secara menyeluruh.
-3. **Tahap 3 lanjutan** — preview video/audio di editor, manajemen media (ganti nama,
-   duplikat), perluasan pustaka konten Islami.
-4. **Tahap 8** — signing release APK, uji performa, dan rilis.
+1. **Tahap 4 lanjutan** — keyframe untuk width/height/opacity per objek secara visual
+   (drag langsung di garis waktu), keyframe grup, dan transisi antar-scene khusus.
+2. **Tahap 2 lanjutan** — uji lapangan menyeluruh: HDMI, rotasi, screen-off, koneksi
+   putus, dan pengujian performa di perangkat kelas bawah.
+3. **Tahap 6 lanjutan** — kategori kustom media, pencarian konten Islami berdasarkan
+   kategori, dan mode gelap penuh untuk TV.
+4. **Tahap 8 lanjutan** — R8/minify release + uji kebocoran memori (ExoPlayer),
+   dan rilis Play Store / distribusi APK.

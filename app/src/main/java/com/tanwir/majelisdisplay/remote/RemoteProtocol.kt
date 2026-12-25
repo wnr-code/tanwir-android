@@ -24,7 +24,15 @@ data class RemoteSlide(
     val id: Long,
     val index: Int,
     val title: String,
-    val layout: String
+    val layout: String,
+    /** Isi ringkas untuk pratinjau mini-slide di remote (Tahap 2). */
+    val subtitle: String = "",
+    val body: String = "",
+    val arabic: String = "",
+    val bg: String = "#0A1712",
+    val text: String = "#F1F7F3",
+    val accent: String = "#34B27B",
+    val scene: String = ""
 )
 
 @Serializable

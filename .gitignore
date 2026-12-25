@@ -9,3 +9,6 @@
 .cxx
 app/build
 *.apk.idsig
+/keystore.properties
+*.jks
+*.keystore

@@ -33,7 +33,12 @@ data class SlideObject(
     /** Timeline animasi: animasi masuk objek saat slide tampil. */
     val animIn: String = ANIM_NONE,
     val animDelayMs: Int = 0,
-    val animDurationMs: Int = 600
+    val animDurationMs: Int = 600,
+    /**
+     * Keyframe (Tahap 4 — editor profesional): titik animasi pada garis waktu.
+     * Bila terisi, keyframe menggantikan animIn (evaluasi interpolasi).
+     */
+    val keyframes: List<ObjKeyframe> = emptyList()
 ) {
     companion object {
         const val TYPE_TEXT = "TEXT"
@@ -47,7 +52,49 @@ data class SlideObject(
         const val ANIM_SLIDE = "SLIDE"
         const val ANIM_UP = "UP"
         const val ANIM_ZOOM = "ZOOM"
+
+        /** Panjang garis waktu keyframe maksimum (ms) — 15 detik. */
+        const val TIMELINE_MAX_MS = 15_000
     }
+}
+
+/**
+ * Satu keyframe: keadaan objek pada waktu tertentu (relatif awal slide).
+ */
+@Serializable
+data class ObjKeyframe(
+    val tMs: Int,
+    val x: Float,
+    val y: Float,
+    val rotation: Float = 0f,
+    val opacity: Float = 1f
+)
+
+/** Menghitung keadaan objek pada waktu [tMs] dengan interpolasi antar keyframe. */
+fun SlideObject.evaluateAt(tMs: Int): SlideObject {
+    val kf = keyframes.sortedBy { it.tMs }
+    if (kf.isEmpty()) return this
+    val t = tMs.coerceIn(0, kf.last().tMs)
+    if (t <= kf.first().tMs) {
+        val first = kf.first()
+        return copy(x = first.x, y = first.y, rotation = first.rotation, opacity = first.opacity)
+    }
+    if (t >= kf.last().tMs) {
+        val last = kf.last()
+        return copy(x = last.x, y = last.y, rotation = last.rotation, opacity = last.opacity)
+    }
+    val upper = kf.first { it.tMs >= t }
+    val lowerIndex = kf.indexOfFirst { it.tMs >= t } - 1
+    val lower = kf[lowerIndex.coerceAtLeast(0)]
+    val span = (upper.tMs - lower.tMs).coerceAtLeast(1)
+    val p = (t - lower.tMs).toFloat() / span
+    fun lerp(a: Float, b: Float) = a + (b - a) * p
+    return copy(
+        x = lerp(lower.x, upper.x),
+        y = lerp(lower.y, upper.y),
+        rotation = lerp(lower.rotation, upper.rotation),
+        opacity = lerp(lower.opacity, upper.opacity)
+    )
 }
 
 /** Kodek objek slide ke/dari JSON yang disimpan di kolom `objectsJson`. */

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -245,11 +246,90 @@ fun RemoteScreen(
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        layoutLabel(current.layout) + " • Slide ${current.index + 1} dari ${current.total}",
+                        layoutLabel(current.layout) +
+                            (if (current.slides.getOrNull(current.index)?.scene?.isNotBlank() == true)
+                                " • Scene: ${current.slides[current.index].scene}" else "") +
+                            " • Slide ${current.index + 1} dari ${current.total}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(Modifier.height(10.dp))
+
+                    // Pratinjau mini-slide mengikuti warna & isi slide asli (Tahap 2).
+                    val currentRemoteSlide = current.slides.getOrNull(current.index)
+                    if (currentRemoteSlide != null) {
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .aspectRatio(16f / 9f)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(currentRemoteSlide.bg.toColorSafe())
+                                .border(
+                                    1.dp,
+                                    MaterialTheme.colorScheme.outlineVariant,
+                                    RoundedCornerShape(12.dp)
+                                )
+                                .padding(12.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
+                            ) {
+                                Text(
+                                    currentRemoteSlide.title,
+                                    color = currentRemoteSlide.accent.toColorSafe(),
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    textAlign = TextAlign.Center,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Spacer(Modifier.height(4.dp))
+                                when (currentRemoteSlide.layout) {
+                                    com.tanwir.majelisdisplay.data.local.entity.SlideLayout.ARABIC -> {
+                                        Text(
+                                            currentRemoteSlide.arabic,
+                                            color = currentRemoteSlide.text.toColorSafe(),
+                                            fontSize = 16.sp,
+                                            textAlign = TextAlign.Center,
+                                            maxLines = 3,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            currentRemoteSlide.body,
+                                            color = currentRemoteSlide.text.toColorSafe().copy(alpha = 0.85f),
+                                            fontSize = 10.sp,
+                                            textAlign = TextAlign.Center,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                    com.tanwir.majelisdisplay.data.local.entity.SlideLayout.TITLE -> {
+                                        Text(
+                                            currentRemoteSlide.subtitle,
+                                            color = currentRemoteSlide.text.toColorSafe().copy(alpha = 0.85f),
+                                            fontSize = 11.sp,
+                                            textAlign = TextAlign.Center,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                    else -> {
+                                        Text(
+                                            currentRemoteSlide.body.ifBlank { currentRemoteSlide.subtitle },
+                                            color = currentRemoteSlide.text.toColorSafe(),
+                                            fontSize = 11.sp,
+                                            textAlign = TextAlign.Center,
+                                            maxLines = 4,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        Spacer(Modifier.height(10.dp))
+                    }
                     if (current.emergency.isNotBlank()) {
                         Box(
                             Modifier
@@ -477,6 +557,11 @@ fun RemoteScreen(
         }
     }
 }
+
+private fun String.toColorSafe(): Color =
+    runCatching {
+        Color(android.graphics.Color.parseColor(this))
+    }.getOrDefault(Color(0xFF0A1712))
 
 private fun formatTimerRemote(millis: Long): String {
     val totalSeconds = millis / 1000

@@ -60,6 +60,13 @@ private class Migrasi3Ke4 : Migration(3, 4) {
     }
 }
 
+/** v4 → v5: label scene pada slide (scene manager multi-scene). */
+private class Migrasi4Ke5 : Migration(4, 5) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE slides ADD COLUMN sceneLabel TEXT NOT NULL DEFAULT ''")
+    }
+}
+
 @Database(
     entities = [
         EventEntity::class,
@@ -72,7 +79,7 @@ private class Migrasi3Ke4 : Migration(3, 4) {
         SettingsEntity::class,
         MediaItemEntity::class
     ],
-    version = 4,
+    version = 5,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -86,6 +93,6 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun mediaItemDao(): MediaItemDao
 
     companion object {
-        val MIGRATIONS = arrayOf<Migration>(Migrasi1Ke2(), Migrasi2Ke3(), Migrasi3Ke4())
+        val MIGRATIONS = arrayOf<Migration>(Migrasi1Ke2(), Migrasi2Ke3(), Migrasi3Ke4(), Migrasi4Ke5())
     }
 }

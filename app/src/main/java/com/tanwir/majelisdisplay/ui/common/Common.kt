@@ -667,8 +667,16 @@ fun SlideCanvas(
 }
 
 @Composable
-fun SlidePreviewBox(slide: SlideEntity, modifier: Modifier = Modifier) {
-    SlideCanvas(slide = slide, modifier = modifier.aspectRatio(16f / 9f))
+fun SlidePreviewBox(
+    slide: SlideEntity,
+    modifier: Modifier = Modifier,
+    playMedia: Boolean = false
+) {
+    SlideCanvas(
+        slide = slide,
+        modifier = modifier.aspectRatio(16f / 9f),
+        playMedia = playMedia
+    )
 }
 
 // ---------------------------------------------------------------------------
@@ -699,6 +707,18 @@ private fun AnimatedObjectWrapper(
     w: androidx.compose.ui.unit.Dp,
     h: androidx.compose.ui.unit.Dp
 ) {
+    // Keyframe (Tahap 4): timeline dinilai dari detik ke-0 saat slide tampil.
+    if (animate && obj.keyframes.isNotEmpty()) {
+        val maxT = obj.keyframes.maxOf { it.tMs }.coerceAtLeast(1)
+        val clock = remember { Animatable(0) }
+        LaunchedEffect(obj.keyframes) {
+            clock.animateTo(maxT, tween(maxT, easing = LinearEasing))
+        }
+        val evaluated = obj.evaluateAt(clock.value)
+        ObjectBoxFrame(evaluated, w, h, alpha = evaluated.opacity, scale = 1f, dx = 0f, dy = 0f)
+        return
+    }
+
     if (!animate || obj.animIn == SlideObject.ANIM_NONE) {
         ObjectBoxFrame(obj, w, h, alpha = obj.opacity, scale = 1f, dx = 0f, dy = 0f)
         return

@@ -121,6 +121,46 @@ object IslamicContentSeed {
             latin = "Wa man salaka thariqan yathlubu fihi 'ilman sahhalallahu lahu thariqan ilal jannah",
             translation = "Dan siapa yang menempuh jalan untuk mencari ilmu, Allah akan memudahkan baginya jalan menuju surga.",
             source = "HR. Muslim no. 2699"
+        ),
+        IslamicContentEntity(
+            category = "DOA",
+            title = "Doa Sebelum Makan",
+            arabic = "بِسْمِ اللَّهِ وَعَلَى بَرَكَةِ اللَّهِ",
+            latin = "Bismillahi wa 'ala barakatillah",
+            translation = "Dengan nama Allah dan dengan berkah Allah.",
+            source = "HR. Ibnu Sunni"
+        ),
+        IslamicContentEntity(
+            category = "DOA",
+            title = "Doa Sesudah Makan",
+            arabic = "الْحَمْدُ لِلَّهِ الَّذِي أَطْعَمَنَا وَسَقَانَا وَجَعَلَنَا مُسْلِمِينَ",
+            latin = "Alhamdulillahilladzi ath'amana wa saqana waja'alana muslimin",
+            translation = "Segala puji bagi Allah yang telah memberi kami makan dan minum, serta menjadikan kami muslim.",
+            source = "HR. Tirmidzi"
+        ),
+        IslamicContentEntity(
+            category = "DOA",
+            title = "Doa Naik Kendaraan",
+            arabic = "سُبْحَانَ الَّذِي سَخَّرَ لَنَا هَٰذَا وَمَا كُنَّا لَهُ مُقْرِنِينَ وَإِنَّا إِلَىٰ رَبِّنَا لَمُنْقَلِبُونَ",
+            latin = "Subhanalladzi sakhkhara lana hadza wa ma kunna lahu muqrinin, wa inna ila rabbina lamunqalibun",
+            translation = "Maha Suci Allah yang telah menundukkan (kendaraan) ini bagi kami, padahal kami tidak mampu menguasainya, dan sesungguhnya hanya kepada Tuhan kami kami akan kembali.",
+            source = "HR. Muslim no. 1342"
+        ),
+        IslamicContentEntity(
+            category = "AYAT",
+            title = "Perintah Istiqamah",
+            arabic = "فَاسْتَقِمْ كَمَا أُمِرْتَ وَمَنْ تَابَ مَعَكَ وَلَا تَطْغَوْا",
+            latin = "Faastaqim kama umirta wa man taba ma'aka wala tatghau",
+            translation = "Maka tetaplah engkau (istiqamah) di atas jalan yang benar sebagaimana diperintahkan kepadamu, (juga) orang yang bertobat bersamamu, dan janganlah kamu melampaui batas.",
+            source = "QS. Hud: 112"
+        ),
+        IslamicContentEntity(
+            category = "DOA",
+            title = "Doa Keluarga Sakinah",
+            arabic = "رَبَّنَا هَبْ لَنَا مِنْ أَزْوَاجِنَا وَذُرِّيَّاتِنَا قُرَّةَ أَعْيُنٍ وَاجْعَلْنَا لِلْمُتَّقِينَ إِمَامًا",
+            latin = "Rabbana hab lana min azwajina wa dzurriyyatina qurrata a'yunin waj'alna lilmuttaqina imama",
+            translation = "Ya Tuhan kami, anugerahkanlah kepada kami pasangan dan keturunan sebagai penyederhana (hati), dan jadikanlah kami pemimpin bagi orang-orang yang bertakwa.",
+            source = "QS. Al-Furqan: 74"
         )
     )
 }

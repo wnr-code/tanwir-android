@@ -282,6 +282,27 @@ fun MediaLibraryScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
+                    Spacer(Modifier.height(10.dp))
+                    // Manajemen media (Tahap 3): ganti nama & duplikat.
+                    var renameValue by remember(item.id) { mutableStateOf(item.name) }
+                    OutlinedTextField(
+                        value = renameValue,
+                        onValueChange = { renameValue = it },
+                        label = { Text("Nama berkas") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        TextButton(onClick = {
+                            vm.rename(item, renameValue)
+                            previewItem = null
+                        }) { Text("Ganti Nama") }
+                        TextButton(onClick = {
+                            vm.duplicate(item)
+                            previewItem = null
+                        }) { Text("Duplikat") }
+                    }
                 }
             },
             confirmButton = {

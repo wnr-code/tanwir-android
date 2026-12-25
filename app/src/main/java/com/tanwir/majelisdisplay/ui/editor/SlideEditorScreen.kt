@@ -80,6 +80,7 @@ fun SlideEditorScreen(
     var showMediaPicker by remember { mutableStateOf(false) }
     var showVideoPicker by remember { mutableStateOf(false) }
     var showAudioPicker by remember { mutableStateOf(false) }
+    var previewMedia by remember { mutableStateOf(false) }
     val context = LocalContext.current
 
     // Media Library untuk memilih gambar yang sudah tersimpan internal.
@@ -177,12 +178,23 @@ fun SlideEditorScreen(
                 .verticalScroll(rememberScrollState())
         ) {
             // Pratinjau
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "Pratinjau",
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.weight(1f)
+                )
+                TextButton(onClick = { previewMedia = !previewMedia }) {
+                    Text(if (previewMedia) "Hentikan media" else "Mainkan media")
+                }
+            }
             SlidePreviewBox(
                 slide = slide,
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(MaterialTheme.shapes.large)
-                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.large)
+                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.large),
+                playMedia = previewMedia
             )
             Spacer(Modifier.height(16.dp))
 
@@ -301,6 +313,23 @@ fun SlideEditorScreen(
                     label = { Text("Tanpa") }
                 )
             }
+            Spacer(Modifier.height(16.dp))
+
+            // Label scene (Tahap 7 — multi-scene / scene manager)
+            Text("Label scene (multi-scene)", style = MaterialTheme.typography.titleSmall)
+            Text(
+                "Kelompokkan slide menjadi scene, mis. \"Opening\", \"Tausiyah\", \"Doa\".",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(4.dp))
+            OutlinedTextField(
+                value = slide.sceneLabel,
+                onValueChange = { value -> update { it.copy(sceneLabel = value) } },
+                label = { Text("Nama scene slide ini") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
             Spacer(Modifier.height(16.dp))
 
             // Materi video / audio (Tahap 3 — media profesional)
