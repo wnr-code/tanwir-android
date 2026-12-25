@@ -246,10 +246,9 @@ fun PlayerScreen(
                 val incoming = slides.firstOrNull { it.id == targetState }
                 val outgoing = slides.firstOrNull { it.id == initialState }
                 if (incoming?.sceneLabel?.isNotBlank() == true && incoming.sceneLabel != outgoing?.sceneLabel) {
-                    return@transitionSpec
-                        (scaleIn(initialScale = 0.96f, animationSpec = tween(420)) + fadeIn(tween(420))) togetherWith
+                    (scaleIn(initialScale = 0.96f, animationSpec = tween(420)) + fadeIn(tween(420))) togetherWith
                         fadeOut(tween(320))
-                }
+                } else {
                 when (slides.firstOrNull { it.id == targetState }?.transition ?: SlideTransition.FADE) {
                     SlideTransition.SLIDE ->
                         slideInHorizontally(tween(300)) { it } togetherWith
@@ -259,6 +258,7 @@ fun PlayerScreen(
                             (scaleOut(targetScale = 1.08f, animationSpec = tween(250)) + fadeOut(tween(250)))
                     SlideTransition.NONE -> EnterTransition.None togetherWith ExitTransition.None
                     else -> fadeIn(tween(350)) togetherWith fadeOut(tween(250))
+                }
                 }
             },
             label = "slideTransition",
