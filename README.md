@@ -195,6 +195,26 @@ Pustaka bawaan hanya memuat teks yang sangat umum (Al-Qur'an, hadis sahih, doa h
 shalawat) beserta sumbernya dan disimpan lokal. Saat menambah materi baru, perhatikan
 sumber dan lisensi masing-masing.
 
+### Iterasi 16 — Perbaikan "Tambah Font Gagal" + 3 Font Baru
+Penyebab nyata ditemukan dan diperbaiki semua:
+1. **Batas font ikut batas media besar** — pada HP yang ruang bebasnya lebih kecil dari
+   cadangan sistem (2 GB), batas per-berkas menjadi **0**, sehingga *semua* impor font
+   ditolak ("Ruang penyimpanan tidak cukup"). Kini font punya jalur batas sendiri
+   (`fontLimitBytes` = min(100 MB, ½ ruang bebas)) — tetap tidak menghabiskan cadangan sistem.
+2. **MIME tidak dikenali** — banyak pemilih dokumen Android melaporkan `.ttf/.otf` sebagai
+   `application/octet-stream`/`application/vnd.ms-opentype`. Deteksi kini memakai MIME **dan**
+   nama berkas (`FontFile.looksLikeFontName`), dengan daftar MIME font yang jauh lebih lengkap.
+3. **Berkas tersimpan dengan ekstensi salah** (`.bin`) sehingga tidak dikenali sebagai font.
+   Ekstensi kini diambil dari nama aslinya.
+4. **Validasi isi berkas** (magic bytes `0x00010000`/`OTTO`/`true`/`ttcf`) — berkas rusak atau
+   halaman galat HTML tidak lagi tersimpan sebagai "font"; WOFF/WOFF2 ditolak dengan pesan jelas.
+5. **Unduhan font memakai 3 cermin** (jsDelivr → GitHub raw → cermin jsDelivr kedua) dengan
+   pindah otomatis bila satu diblokir/lambat — relevan untuk jaringan yang memblokir GitHub raw.
+6. **Panel font lebih informatif**: progres %, status gagal + tombol **Coba lagi** tanpa menutup
+   panel, tombol **Unduh semua**, serta pemilih berkas `.ttf/.otf` dari HP yang menerima semua
+   jenis berkas (`*/*`) lalu divalidasi isinya.
+7. **3 font Arab baru**: Katibeh, Aref Ruqaa, Harmattan → total **11 font unduhan** + 6 bawaan.
+
 ### Iterasi 15 — Galeri Template + Pratinjau Hidup, Bottom Sheet, Font Unduhan
 1. **21 template acara** (naik dari 13): gaya tampilan (Emerald, Luxury Gold, Modern
    Minimal, Classic Islamic, Modern Neon, Elegant, Pesantren, Seminar, Live Broadcast),

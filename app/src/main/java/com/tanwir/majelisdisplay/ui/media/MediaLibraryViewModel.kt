@@ -190,10 +190,11 @@ class MediaLibraryViewModel(private val container: AppContainer) : ViewModel() {
         val checked = uris.map { uri ->
             val name = MediaStorage.queryName(container.appContext, uri) ?: uri.lastPathSegment ?: "berkas"
             val mime = container.appContext.contentResolver.getType(uri)
-            val kind = MediaStorage.kindOf(mime)
+            val kind = MediaStorage.kindOf(mime, name)
             val size = MediaStorage.querySize(container.appContext, uri)
+            // Font punya batas sendiri: tidak ikut batas media besar yang bisa 0.
             val fileLimit = if (kind == "font") {
-                minOf(limit, StoragePolicy.FONT_MAX_BYTES)
+                StoragePolicy.fontLimitBytes(container.appContext)
             } else {
                 limit
             }

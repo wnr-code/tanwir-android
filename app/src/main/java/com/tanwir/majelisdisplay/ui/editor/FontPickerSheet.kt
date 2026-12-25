@@ -17,6 +17,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -52,7 +53,9 @@ import kotlinx.coroutines.launch
 /**
  * Bottom sheet pemilih font: font bawaan (tanpa unduhan), katalog font yang bisa
  * **diunduh langsung di dalam aplikasi**, serta opsi memakai berkas TTF/OTF dari HP.
- * Setelah diunduh, font tersimpan internal dan dipakai offline.
+ *
+ * Unduhan memakai beberapa cermin (mirror) sekaligus dan bisa diulang per font;
+ * bila gagal, alasannya ditampilkan dan tombol coba-lagi tersedia.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -69,13 +72,40 @@ fun FontPickerSheet(
     // 0..1 saat mengunduh; null = tidak sedang mengunduh.
     val progress = remember { mutableStateMapOf<String, Float>() }
     val installedPaths = remember { mutableStateMapOf<String, String>() }
+    val failed = remember { mutableStateMapOf<String, Boolean>() }
     var message by remember { mutableStateOf<String?>(null) }
+    var lastFailed by remember { mutableStateOf<DownloadableFont?>(null) }
 
     remember {
         FontCatalog.downloadable.forEach { font ->
             FontInstaller.installedPathOrNull(context, font)?.let { installedPaths[font.id] = it }
         }
         true
+    }
+
+    /** Satu alur unduh dipakai oleh tombol per font, coba-lagi, dan unduh semua. */
+    fun startDownload(font: DownloadableFont) {
+        if (progress.containsKey(font.id)) return
+        message = null
+        lastFailed = null
+        failed.remove(font.id)
+        progress[font.id] = 0f
+        scope.launch {
+            FontInstaller.download(context, font) { p -> progress[font.id] = p }
+                .onSuccess { saved ->
+                    progress.remove(font.id)
+                    installedPaths[font.id] = saved
+                    message = "${font.label} berhasil dipasang dan langsung dipakai."
+                    onPick(saved)
+                }
+                .onFailure { error ->
+                    progress.remove(font.id)
+                    failed[font.id] = true
+                    lastFailed = font
+                    message = (error.message ?: "Unduhan gagal.") +
+                        " Ketuk ikon ulangi, atau pakai berkas .ttf/.otf dari HP."
+                }
+        }
     }
 
     ModalBottomSheet(
@@ -90,9 +120,9 @@ fun FontPickerSheet(
                 fontWeight = FontWeight.Bold
             )
             InfoHint(
-                "Font hanya berlaku untuk slide ini. Font unduhan disimpan di penyimpanan " +
-                    "internal HP sehingga tampil sama saat offline. Sumber: Google Fonts " +
-                    "(lisensi OFL, bebas dipakai)."
+                "Font hanya berlaku untuk slide ini. Unduhan memakai tiga cermin server " +
+                    "(otomatis pindah bila satu diblokir), lalu diperiksa isinya sebelum dipakai. " +
+                    "Sesudah terpasang, font 100% offline. Sumber: Google Fonts (OFL)."
             )
             Spacer(Modifier.height(10.dp))
 
@@ -125,19 +155,40 @@ fun FontPickerSheet(
             }
 
             Spacer(Modifier.height(14.dp))
-            Text("Unduh font (Arab & Latin)", style = MaterialTheme.typography.labelLarge)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "Unduh font (Arab & Latin)",
+                    style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.weight(1f)
+                )
+                TextButton(
+                    onClick = {
+                        FontCatalog.downloadable
+                            .filter { !installedPaths.containsKey(it.id) }
+                            .forEach { startDownload(it) }
+                    },
+                    enabled = progress.isEmpty() && installedPaths.size < FontCatalog.downloadable.size
+                ) { Text("Unduh semua") }
+            }
             InfoHint(
-                "Ketuk ikon unduh sekali saat ada internet. Ukuran ±100–500 KB per font; " +
-                    "sesudahnya tidak butuh internet lagi."
+                "Butuh internet sekali saja; tiap font ±90–520 KB (total ±2 MB). " +
+                    "Bila gagal, pesan galat tampil dan bisa diulang tanpa menutup panel."
             )
             Spacer(Modifier.height(6.dp))
 
             message?.let { msg ->
-                Text(
-                    msg,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.error
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        msg,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (lastFailed != null) MaterialTheme.colorScheme.error
+                        else MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.weight(1f)
+                    )
+                    lastFailed?.let { font ->
+                        TextButton(onClick = { startDownload(font) }) { Text("Coba lagi") }
+                    }
+                }
                 Spacer(Modifier.height(6.dp))
             }
 
@@ -153,28 +204,13 @@ fun FontPickerSheet(
                         installedPath = path,
                         isSelected = path != null && current == path,
                         progress = progress[font.id],
+                        failed = failed[font.id] == true,
                         onPick = { path?.let(onPick) },
-                        onDownload = {
-                            message = null
-                            progress[font.id] = 0f
-                            scope.launch {
-                                FontInstaller.download(context, font) { p ->
-                                    progress[font.id] = p
-                                }.onSuccess { saved ->
-                                    progress.remove(font.id)
-                                    installedPaths[font.id] = saved
-                                    message = "${font.label} siap dipakai."
-                                    onPick(saved)
-                                }.onFailure { error ->
-                                    progress.remove(font.id)
-                                    message = "Gagal mengunduh ${font.label}: " +
-                                        (error.message ?: "periksa koneksi internet")
-                                }
-                            }
-                        },
+                        onDownload = { startDownload(font) },
                         onDelete = {
                             FontInstaller.delete(context, font)
                             installedPaths.remove(font.id)
+                            failed.remove(font.id)
                             if (current == path) onPick("")
                         }
                     )
@@ -196,6 +232,7 @@ private fun FontRow(
     installedPath: String?,
     isSelected: Boolean,
     progress: Float?,
+    failed: Boolean,
     onPick: () -> Unit,
     onDownload: () -> Unit,
     onDelete: () -> Unit
@@ -262,9 +299,10 @@ private fun FontRow(
             }
             else -> IconButton(onClick = onDownload) {
                 Icon(
-                    Icons.Filled.CloudDownload,
-                    contentDescription = "Unduh",
-                    tint = MaterialTheme.colorScheme.primary
+                    if (failed) Icons.Filled.Refresh else Icons.Filled.CloudDownload,
+                    contentDescription = if (failed) "Coba unduh lagi" else "Unduh",
+                    tint = if (failed) MaterialTheme.colorScheme.error
+                    else MaterialTheme.colorScheme.primary
                 )
             }
         }

@@ -87,6 +87,17 @@ object StoragePolicy {
     fun isSpaceLow(context: Context, policy: Policy): Boolean =
         usableBytes(context, policy) < LOW_SPACE_BYTES
 
+    /**
+     * Batas ukuran berkas font: tidak mengikuti batas media besar (yang bisa menjadi
+     * 0 pada HP dengan ruang hampir penuh) karena font hanya ratusan KB. Tetap aman:
+     * paling banyak **setengah dari ruang bebas** dipakai, sisanya untuk sistem.
+     */
+    fun fontLimitBytes(context: Context): Long =
+        minOf(FONT_MAX_BYTES, (freeBytes(context) / 2).coerceAtLeast(0L))
+
+    /** Anggaran ruang untuk impor font (setengah ruang bebas, bukan "ruang bisa dipakai"). */
+    fun fontBudgetBytes(context: Context): Long = (freeBytes(context) / 2).coerceAtLeast(0L)
+
     /** Teks ramah untuk ukuran berkas. */
     fun formatSize(bytes: Long): String = when {
         bytes >= GB -> "%.1f GB".format(bytes / GB.toFloat())
@@ -112,18 +123,41 @@ sealed class MediaImport {
  */
 object MediaStorage {
 
-    /** Jenis media berdasarkan MIME; null bila tidak didukung. */
-    fun kindOf(mime: String?): String? = when {
-        mime == null -> null
+    /** MIME yang dipakai berbagai aplikasi dokumen untuk TTF/OTF. */
+    private val FONT_MIMES = setOf(
+        "application/x-font-ttf", "application/x-truetype-font", "application/font-ttf",
+        "application/font-sfnt", "application/x-font-sfnt",
+        "application/vnd.ms-opentype", "application/x-font-opentype",
+        "application/x-font-otf", "application/font-otf",
+        "font/ttf", "font/otf", "font/sfnt", "font/collection",
+        "application/octet-stream", "application/binary", "binary/octet-stream"
+    )
+
+    /**
+     * Jenis media berdasarkan MIME **dan** nama berkas.
+     *
+     * Banyak pemilih dokumen di Android melaporkan TTF/OTF sebagai
+     * `application/octet-stream`; karena itu nama berkas ikut diperiksa agar impor
+     * font tidak gagal hanya karena MIME-nya umum.
+     */
+    fun kindOf(mime: String?, fileName: String? = null): String? = when {
+        mime == null -> if (FontFile.looksLikeFontName(fileName)) "font" else null
         mime.startsWith("image/") -> "image"
         mime.startsWith("video/") -> "video"
         mime.startsWith("audio/") -> "audio"
-        mime in setOf(
-            "application/x-font-ttf", "application/x-truetype-font",
-            "font/ttf", "font/otf", "application/octet-stream"
-        ) -> "font"
+        mime in FONT_MIMES && FontFile.looksLikeFontName(fileName) -> "font"
+        mime.contains("font", ignoreCase = true) || mime.contains("opentype", ignoreCase = true) ->
+            if (FontFile.looksLikeFontName(fileName)) "font" else null
         else -> null
     }
+
+    /** Ekstensi tujuan simpan: untuk font ikuti nama aslinya, selain itu dari MIME. */
+    private fun targetExtension(mime: String?, name: String, kind: String): String =
+        if (kind == "font") {
+            FontFile.extensionOf(name).takeIf { it in FontFile.EXTENSIONS } ?: "ttf"
+        } else {
+            extensionOf(mime ?: "")
+        }
 
     private fun extensionOf(mime: String): String = when (mime) {
         "image/png" -> "png"
@@ -187,27 +221,35 @@ object MediaStorage {
         return runCatching {
             val resolver = context.contentResolver
             val mime = resolver.getType(uri)
-            val kind = kindOf(mime)
-                ?: return MediaImport.Rejected("Jenis berkas tidak didukung (${mime ?: "tidak diketahui"})")
+            val name = queryName(context, uri) ?: uri.lastPathSegment ?: "berkas"
+            val kind = kindOf(mime, name)
+                ?: return MediaImport.Rejected(
+                    "Jenis berkas tidak didukung (${mime ?: "tidak diketahui"}). " +
+                        "Untuk font, pilih berkas .ttf atau .otf."
+                )
             if (kinds != null && kind !in kinds) {
                 return MediaImport.Rejected("Jenis ${mime ?: "?"} tidak sesuai slot impor ini")
             }
 
-            val limit = if (kind == "font") {
-                minOf(maxBytes, StoragePolicy.FONT_MAX_BYTES)
+            // Font punya jalur batas sendiri: kecil, sering gagal bila mengikuti
+            // batas media besar yang bisa menjadi 0 pada HP dengan ruang menipis.
+            val isFont = kind == "font"
+            val limit = if (isFont) {
+                minOf(maxBytes.coerceAtLeast(0L), StoragePolicy.fontLimitBytes(context))
+                    .takeIf { it > 0L } ?: StoragePolicy.FONT_MAX_BYTES
             } else {
                 maxBytes
             }
+            val budget = if (isFont) StoragePolicy.fontBudgetBytes(context) else usableBytes
             if (limit <= 0) {
                 return MediaImport.Rejected("Ruang penyimpanan tidak cukup (cadangan sistem dijaga)")
             }
 
-            val name = queryName(context, uri) ?: uri.lastPathSegment ?: "berkas"
             val size = querySize(context, uri)
-            if (size != null && size > usableBytes) {
+            if (size != null && size > budget) {
                 return MediaImport.Rejected(
                     "$name butuh ${StoragePolicy.formatSize(size)}, ruang bisa dipakai hanya " +
-                        StoragePolicy.formatSize(usableBytes)
+                        StoragePolicy.formatSize(budget)
                 )
             }
             if (size != null && size > limit) {
@@ -217,7 +259,10 @@ object MediaStorage {
                 )
             }
 
-            val file = File(mediaDir(context), "${kind}_${System.currentTimeMillis()}.${extensionOf(mime ?: "")}")
+            val file = File(
+                mediaDir(context),
+                "${kind}_${System.currentTimeMillis()}.${targetExtension(mime, name, kind)}"
+            )
             val input = resolver.openInputStream(uri)
                 ?: return MediaImport.Rejected("Tidak dapat membuka $name")
             input.use { stream ->
@@ -230,6 +275,11 @@ object MediaStorage {
                         )
                     }
                 }
+            }
+            if (isFont && !FontFile.isValid(file)) {
+                val reason = FontFile.rejectionReason(file)
+                file.delete()
+                return MediaImport.Rejected("$name: $reason")
             }
             MediaImport.Success(file.absolutePath, file.length())
         }.getOrElse { throwable ->

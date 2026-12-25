@@ -443,16 +443,9 @@ fun SlideEditorScreen(
             onPick = { picked -> update { it.copy(fontPath = picked) } },
             onPickFile = {
                 showFontSheet = false
-                pickFont.launch(
-                    arrayOf(
-                        "font/*",
-                        "application/x-font-ttf",
-                        "application/x-truetype-font",
-                        "font/ttf",
-                        "font/otf",
-                        "application/octet-stream"
-                    )
-                )
+                // "*/*" agar berkas .ttf/.otf selalu bisa dipilih di semua pemilih dokumen;
+                // validasi isi berkas (magic bytes) dilakukan setelah pemilihan.
+                pickFont.launch(arrayOf("*/*"))
             },
             onDismiss = { showFontSheet = false }
         )

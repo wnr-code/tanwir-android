@@ -81,6 +81,18 @@ object FontCatalog {
         DownloadableFont(
             "cairo", "Cairo", "Arab + Latin", "Sans populer, pas untuk teks berjalan (variabel).",
             "ofl/cairo", "Cairo%5Bslnt%2Cwght%5D.ttf", 320
+        ),
+        DownloadableFont(
+            "katibeh", "Katibeh", "Arab", "Kaligrafi dekoratif untuk judul acara.",
+            "ofl/katibeh", "Katibeh-Regular.ttf", 120
+        ),
+        DownloadableFont(
+            "aref-ruqaa", "Aref Ruqaa", "Arab", "Gaya Ruq'ah klasik, tegas & berwibawa.",
+            "ofl/arefruqaa", "ArefRuqaa-Regular.ttf", 210
+        ),
+        DownloadableFont(
+            "harmattan", "Harmattan", "Arab + Latin", "Ringan & cepat dirender di HP lama.",
+            "ofl/harmattan", "Harmattan-Regular.ttf", 180
         )
     )
 
