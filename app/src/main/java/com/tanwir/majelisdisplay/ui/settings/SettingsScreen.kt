@@ -48,11 +48,14 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import android.widget.Toast
 import com.tanwir.majelisdisplay.data.local.entity.DarkMode
+import com.tanwir.majelisdisplay.di.LocalAppContainer
 import com.tanwir.majelisdisplay.domain.toColor
 import com.tanwir.majelisdisplay.ui.common.PrimaryButton
 import com.tanwir.majelisdisplay.ui.common.SecondaryButton
 import com.tanwir.majelisdisplay.ui.common.SectionCard
 import com.tanwir.majelisdisplay.util.MediaStorage
+import com.tanwir.majelisdisplay.util.MediaImport
+import com.tanwir.majelisdisplay.util.StoragePolicy
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -668,7 +671,3 @@ private fun NumberField(label: String, value: String, onChange: (String) -> Unit
         modifier = Modifier.fillMaxWidth()
     )
 }
-
-import com.tanwir.majelisdisplay.util.MediaImport
-import com.tanwir.majelisdisplay.util.StoragePolicy
-import com.tanwir.majelisdisplay.di.LocalAppContainer

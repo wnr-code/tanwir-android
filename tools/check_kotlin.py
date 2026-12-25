@@ -153,6 +153,42 @@ def main():
                     if need not in imports:
                         problems.append(f"{rel}: {need} hilang dipakai ({pat})")
 
+    # import hanya boleh di awal berkas (setelah package/komentar)
+    for path in files:
+        rel = os.path.relpath(path, ROOT)
+        for lineno, line in enumerate(
+                open(path, encoding="utf-8").read().splitlines(), start=1):
+            s = line.strip()
+            if re.match(r'^import\s+[\w\.]+$', s):
+                pass
+            elif s.startswith("import"):
+                # bukan pernyataan import (mis. importLauncher.launch) -> abaikan
+                if re.match(r'^import\s+[\w\.]+$',
+                            "import " + s[6:].strip() if s[6:].strip() and
+                            re.match(r'^[\w\.]+$', s[6:].strip()) else ""):
+                    continue
+                continue
+            if s.startswith("package "):
+                continue
+            if re.match(r'^import\s+[\w\.]+$', s):
+                continue
+        # pemindaian posisi (paket diperlakukan non-kode)
+        seen_code = False
+        for lineno, line in enumerate(
+                open(path, encoding="utf-8").read().splitlines(), start=1):
+            s = line.strip()
+            if s == "" or s.startswith("//") or s.startswith("/*") or s.startswith("*"):
+                continue
+            if s.startswith("package "):
+                continue
+            if s.startswith("@"):
+                continue
+            if re.match(r'^import\s+[\w\.]+$', s):
+                if seen_code:
+                    problems.append(f"{rel}: import di tengah berkas (baris {lineno}): {s}")
+                continue
+            seen_code = True
+
     print(f"Kotlin files: {len(files)}")
     if problems:
         print("PROBLEMS:", len(problems))
