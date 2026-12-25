@@ -8,6 +8,7 @@ import com.tanwir.majelisdisplay.data.local.entity.AgendaItemEntity
 import com.tanwir.majelisdisplay.data.local.entity.EventEntity
 import com.tanwir.majelisdisplay.data.local.entity.EventTemplateEntity
 import com.tanwir.majelisdisplay.data.local.entity.IslamicContentEntity
+import com.tanwir.majelisdisplay.data.local.entity.MediaItemEntity
 import com.tanwir.majelisdisplay.data.local.entity.RunningTextConfigEntity
 import com.tanwir.majelisdisplay.data.local.entity.RunningTextMessageEntity
 import com.tanwir.majelisdisplay.data.local.entity.SettingsEntity
@@ -183,6 +184,24 @@ interface IslamicContentDao {
 
     @Upsert
     suspend fun insertAll(items: List<IslamicContentEntity>)
+}
+
+@Dao
+interface MediaItemDao {
+    @Query("SELECT * FROM media_items ORDER BY addedAt DESC")
+    fun observeAll(): Flow<List<MediaItemEntity>>
+
+    @Query("SELECT COUNT(*) FROM media_items")
+    suspend fun count(): Int
+
+    @Query("SELECT path FROM media_items")
+    suspend fun allPaths(): List<String>
+
+    @Upsert
+    suspend fun upsert(item: MediaItemEntity)
+
+    @Delete
+    suspend fun delete(item: MediaItemEntity)
 }
 
 @Dao

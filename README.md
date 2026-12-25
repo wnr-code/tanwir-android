@@ -57,6 +57,23 @@ slide terstruktur, pustaka konten Islami.
 5. **Dashboard** — menu atas dirapikan: ikon Theme/Media/Remote + menu titik tiga
    (Impor acara, Pengaturan).
 
+### Iterasi 4 — Keamanan remote, Timer, D-pad TV, Transisi, Media Library penuh
+1. **Keamanan Remote (pairing kode sementara)** — perangkat layar menampilkan **kode
+   pairing 6 digit** yang diacak setiap sesi di HUD operator. HP operator wajib memasukkan
+   kode tersebut; **perintah dari klien tanpa kode yang cocok diabaikan server** (state juga
+   tidak dikirim). Kode dikirim ulang otomatis setiap kali klien reconnect — operator tidak
+   perlu memasang ulang saat Wi-Fi kredup.
+2. **Timer pemateri / sesi (Tahap 13)** — overlay besar `mm:ss` di layar TV (ikon timer di
+   HUD), mulai/jeda/reset, dan kendali penuh dari remote (Mulai/Jeda, Reset, Tampil/Sembunyi).
+3. **Dukungan D-pad Android TV (Tahap 4)** — di layar presentasi: **kanan = slide berikutnya,
+   kiri = sebelumnya, tengah/enter = tampil/sembunyikan kontrol, atas/bawah = filmstrip**.
+4. **Transisi antar-slide** — tiap slide dapat memilih transisi **Lebur (fade) / Geser /
+   Zoom / Tanpa animasi** di editor slide; dijalankan oleh presentation engine.
+5. **Media Library penuh (Tahap 6)** — metadata media dipindah ke basis data (migrasi v2→v3):
+   **kategori** (Foto/Logo/Background/Ornamen — dipilih saat impor, tebakan otomatis dari
+   nama berkas), **pencarian nama**, filter chip, dan pemindahan otomatis berkas lama ke
+   kategori yang sesuai. Picker di editor slide & studio objek ikut mendapat pencarian.
+
 | Grup fitur rancangan | Status | Catatan |
 | --- | --- | --- |
 | 1. Dashboard & manajemen acara | ✅ | + pencarian, ekspor/impor acara |
@@ -65,14 +82,14 @@ slide terstruktur, pustaka konten Islami.
 | 4. Template presentasi | ✅ | 12 bawaan + template pribadi |
 | 5. Theme Studio | ✅ | 12 preset, terang/gelap, radius, kedalaman 3D |
 | 6. Running text | ✅ | multi-pesan, jadwal, warna, kecepatan, posisi + pratinjau langsung |
-| 7. Presentation engine | ✅ (dasar) | fullscreen, transisi, otomatis/manual, jam & Hijriah, agenda, layar hitam, layar darurat |
-| 8. Remote control HP | ✅ (dasar) | via Wi-Fi lokal, pratinjau status, kontrol lengkap |
-| 9. Dual device control | ✅ (dasar) | multi-operator, sinkron state, reconnect otomatis |
-| 10. Media library | 🚧 | gambar (impor/pratinjau/hapus/pakai di slide & objek); video/audio/font menyusul |
+| 7. Presentation engine | ✅ (dasar) | fullscreen, **transisi per slide**, otomatis/manual, jam & Hijriah, agenda, layar hitam, layar darurat |
+| 8. Remote control HP | ✅ | Wi-Fi lokal + **pairing kode 6 digit**, pratinjau status, kontrol lengkap + timer |
+| 9. Dual device control | ✅ (dasar) | multi-operator, sinkron state, reconnect otomatis, izin via kode |
+| 10. Media library | ✅ (dasar) | gambar dengan **kategori & pencarian**, impor/pratinjau/hapus/pakai; video/audio/font menyusul |
 | 11. Pustaka konten Islami | 🚧 | 14 konten bawaan siap disisipkan; perluasan menyusul |
 | 12. Multi scene & layout | ⏳ | Tahap 7 |
-| 13. Countdown & jam | ✅ (dasar) | jam, tanggal, countdown; timer pemateri menyusul |
-| 14. Output display | ✅ (dasar) | cast/HDMI USB-C via sistem + **launcher Android TV (leanback)** |
+| 13. Countdown & jam | ✅ (dasar) | jam, tanggal, countdown, **timer pemateri** |
+| 14. Output display | ✅ (dasar) | cast/HDMI USB-C + launcher Android TV + **navigasi D-pad** |
 | 15. Pengaturan & keamanan | ✅ (dasar) | backup/restore penuh, statistik, reset, ekspor/impor acara |
 | 16. Mode penggunaan | 🚧 | Basic searah; Advanced (warna/font/posisi objek) hadir via Studio Objek; Professional menyusul |
 | 17. Fitur tambahan | 🚧 | auto save ✅, undo/redo ✅, safe area ✅, live preview ✅; lainnya menyusul |

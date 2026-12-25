@@ -14,15 +14,18 @@ import com.tanwir.majelisdisplay.data.local.entity.RunningTextConfigEntity
 import com.tanwir.majelisdisplay.data.local.entity.RunningTextMessageEntity
 import com.tanwir.majelisdisplay.data.local.entity.SlideEntity
 import com.tanwir.majelisdisplay.di.AppContainer
+import com.tanwir.majelisdisplay.remote.DEFAULT_REMOTE_PORT
 import com.tanwir.majelisdisplay.remote.RemoteCommand
 import com.tanwir.majelisdisplay.remote.RemoteCommands
 import com.tanwir.majelisdisplay.remote.RemoteServer
 import com.tanwir.majelisdisplay.remote.RemoteSlide
 import com.tanwir.majelisdisplay.remote.RemoteState
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlin.random.Random
 
 class PlayerViewModel(
     private val container: AppContainer,
@@ -50,6 +53,9 @@ class PlayerViewModel(
         container.runningTextRepo.observeMessages(eventId)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    /** Kode pairing 6 digit untuk sesi ini; ditampilkan di HUD operator. */
+    val pairCode: String = Random.nextInt(1_000_000).toString().padStart(6, '0')
+
     var index by mutableIntStateOf(0)
         private set
     var autoMode by mutableStateOf(false)
@@ -71,10 +77,18 @@ class PlayerViewModel(
     var exitRequested by mutableStateOf(false)
         private set
 
+    // Timer pemateri / sesi (Tahap 13).
+    var timerVisible by mutableStateOf(false)
+        private set
+    var timerRunning by mutableStateOf(false)
+        private set
+    private var timerAccumulated = 0L
+    private var timerStartedAt = 0L
+
     private val audio =
         container.appContext.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
 
-    private val server = RemoteServer()
+    private val server = RemoteServer(DEFAULT_REMOTE_PORT, pairCode)
 
     init {
         viewModelScope.launch {
@@ -84,6 +98,13 @@ class PlayerViewModel(
         server.stateProvider = { currentState() }
         if (remoteEnabled) server.start()
         viewModelScope.launch { slides.collect { notifyState() } }
+        // Menjaga jam timer di perangkat operator tetap segar.
+        viewModelScope.launch {
+            while (true) {
+                delay(1000)
+                if (timerRunning) notifyState()
+            }
+        }
     }
 
     // ---------------------------------------------------------------- navigasi
@@ -156,6 +177,37 @@ class PlayerViewModel(
         exitRequested = true
     }
 
+    // --------------------------------------------------------- timer pemateri
+
+    fun timerElapsed(): Long =
+        if (timerRunning) {
+            timerAccumulated + (System.currentTimeMillis() - timerStartedAt)
+        } else {
+            timerAccumulated
+        }
+
+    fun toggleTimer() {
+        if (timerRunning) {
+            timerAccumulated += System.currentTimeMillis() - timerStartedAt
+            timerRunning = false
+        } else {
+            timerStartedAt = System.currentTimeMillis()
+            timerRunning = true
+        }
+        notifyState()
+    }
+
+    fun resetTimer() {
+        timerRunning = false
+        timerAccumulated = 0
+        notifyState()
+    }
+
+    fun toggleTimerVisible() {
+        timerVisible = !timerVisible
+        notifyState()
+    }
+
     // -------------------------------------------------------- kendali jarak jauh
 
     private fun currentState(): RemoteState {
@@ -171,6 +223,8 @@ class PlayerViewModel(
             running = runningVisible,
             clock = clockVisible,
             emergency = emergencyText ?: "",
+            timerMillis = timerElapsed(),
+            timerRunning = timerRunning,
             slides = list.mapIndexed { i, s ->
                 RemoteSlide(id = s.id, index = i, title = s.title.ifBlank { "Slide ${i + 1}" }, layout = s.layout)
             }
@@ -204,6 +258,9 @@ class PlayerViewModel(
             RemoteCommands.VOLUME_DOWN -> audio?.adjustStreamVolume(
                 AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, 0
             )
+            RemoteCommands.TIMER_TOGGLE -> toggleTimer()
+            RemoteCommands.TIMER_RESET -> resetTimer()
+            RemoteCommands.TIMER_SHOW -> toggleTimerVisible()
             RemoteCommands.GET_STATE -> notifyState()
         }
         notifyState()

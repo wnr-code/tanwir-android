@@ -3,13 +3,20 @@ package com.tanwir.majelisdisplay.ui.player
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,6 +49,7 @@ import androidx.compose.material.icons.filled.SettingsRemote
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.Subtitles
+import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -58,9 +66,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
@@ -75,6 +90,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tanwir.majelisdisplay.data.local.entity.AgendaStatus
 import com.tanwir.majelisdisplay.data.local.entity.RunningTextPosition
 import com.tanwir.majelisdisplay.data.local.entity.SlideEntity
+import com.tanwir.majelisdisplay.data.local.entity.SlideTransition
+import com.tanwir.majelisdisplay.remote.DEFAULT_REMOTE_PORT
 import com.tanwir.majelisdisplay.ui.common.MarqueeBanner
 import com.tanwir.majelisdisplay.ui.common.SlideCanvas
 import com.tanwir.majelisdisplay.ui.common.rememberNowMillis
@@ -90,7 +107,11 @@ import java.time.ZoneId
 
 private val AccentTint = Color(0xFF54D9A0)
 private val DangerTint = Color(0xFFFF7043)
-private const val REMOTE_PORT = 57823
+
+private fun formatTimer(millis: Long): String {
+    val totalSeconds = millis / 1000
+    return "%02d:%02d".format(totalSeconds / 60, totalSeconds % 60)
+}
 
 @Composable
 fun PlayerScreen(
@@ -135,7 +156,6 @@ fun PlayerScreen(
 
     BackHandler { vm.requestExit() }
 
-    // Keluar dari layar presentasi (tombol lokal atau perintah remote).
     LaunchedEffect(vm.exitRequested) {
         if (vm.exitRequested) onExit()
     }
@@ -157,19 +177,58 @@ fun PlayerScreen(
         }
     }
 
+    // Dukungan D-pad Android TV (Tahap 4).
+    val focusRequester = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focusRequester.requestFocus() }
+
     Box(
         Modifier
             .fillMaxSize()
             .background(Color.Black)
+            .focusRequester(focusRequester)
+            .focusable()
+            .onPreviewKeyEvent { keyEvent ->
+                if (keyEvent.type == KeyEventType.KeyUp) {
+                    when (keyEvent.key) {
+                        Key.DirectionRight -> {
+                            vm.next(); true
+                        }
+                        Key.DirectionLeft -> {
+                            vm.prev(); true
+                        }
+                        Key.DirectionCenter, Key.Enter -> {
+                            vm.toggleControls(); true
+                        }
+                        Key.DirectionUp -> {
+                            vm.toggleFilmstrip(); true
+                        }
+                        Key.DirectionDown -> {
+                            vm.toggleFilmstrip(); true
+                        }
+                        else -> false
+                    }
+                } else {
+                    false
+                }
+            }
             .pointerInput(Unit) {
                 detectTapGestures { vm.toggleControls() }
             }
     ) {
-        // Konten slide dengan transisi lembut.
+        // Konten slide dengan transisi sesuai pengaturan tiap slide.
         AnimatedContent(
             targetState = slide?.id,
             transitionSpec = {
-                fadeIn(tween(350)) togetherWith fadeOut(tween(250))
+                when (slides.firstOrNull { it.id == targetState }?.transition ?: SlideTransition.FADE) {
+                    SlideTransition.SLIDE ->
+                        slideInHorizontally(tween(300)) { it } togetherWith
+                            slideOutHorizontally(tween(300)) { -it }
+                    SlideTransition.WIPE ->
+                        (scaleIn(initialScale = 0.85f, animationSpec = tween(300)) + fadeIn(tween(300))) togetherWith
+                            (scaleOut(targetScale = 1.08f, animationSpec = tween(250)) + fadeOut(tween(250)))
+                    SlideTransition.NONE -> EnterTransition.None togetherWith ExitTransition.None
+                    else -> fadeIn(tween(350)) togetherWith fadeOut(tween(250))
+                }
             },
             label = "slideTransition",
             modifier = Modifier.fillMaxSize()
@@ -242,32 +301,66 @@ fun PlayerScreen(
             }
         }
 
-        // Chip agenda berlangsung & berikutnya.
-        if (!overlayBlocked && (activeAgenda != null || nextAgenda != null)) {
-            Column(
-                Modifier
-                    .align(Alignment.TopStart)
-                    .padding(16.dp)
-                    .background(Color.Black.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
-                    .padding(horizontal = 14.dp, vertical = 10.dp)
-            ) {
-                activeAgenda?.let { agendaItem ->
-                    Text(
-                        "Sedang: ${agendaItem.title}",
-                        color = Color.White,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    if (agendaItem.officer.isNotBlank()) {
-                        Text(agendaItem.officer, color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp)
+        // Kartu kiri atas: agenda berlangsung/berikutnya + timer sesi (pemateri).
+        Column(
+            Modifier
+                .align(Alignment.TopStart)
+                .padding(16.dp)
+        ) {
+            if (!overlayBlocked && (activeAgenda != null || nextAgenda != null)) {
+                Column(
+                    Modifier
+                        .background(Color.Black.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
+                        .padding(horizontal = 14.dp, vertical = 10.dp)
+                ) {
+                    activeAgenda?.let { agendaItem ->
+                        Text(
+                            "Sedang: ${agendaItem.title}",
+                            color = Color.White,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        if (agendaItem.officer.isNotBlank()) {
+                            Text(agendaItem.officer, color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp)
+                        }
+                    }
+                    nextAgenda?.let { agendaItem ->
+                        Text(
+                            "Berikutnya: ${agendaItem.title}",
+                            color = Color.White.copy(alpha = 0.7f),
+                            fontSize = 12.sp
+                        )
                     }
                 }
-                nextAgenda?.let { agendaItem ->
-                    Text(
-                        "Berikutnya: ${agendaItem.title}",
-                        color = Color.White.copy(alpha = 0.7f),
-                        fontSize = 12.sp
+                Spacer(Modifier.height(8.dp))
+            }
+            if (vm.timerVisible && !overlayBlocked) {
+                Row(
+                    Modifier
+                        .background(Color.Black.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        Icons.Filled.Timer,
+                        contentDescription = null,
+                        tint = if (vm.timerRunning) AccentTint else Color.White.copy(alpha = 0.6f),
+                        modifier = Modifier.size(18.dp)
                     )
+                    Spacer(Modifier.width(8.dp))
+                    Column {
+                        Text(
+                            "Timer pemateri",
+                            color = Color.White.copy(alpha = 0.7f),
+                            fontSize = 11.sp
+                        )
+                        Text(
+                            formatTimer(vm.timerElapsed()),
+                            color = if (vm.timerRunning) AccentTint else Color.White,
+                            fontSize = 22.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                 }
             }
         }
@@ -391,6 +484,12 @@ fun PlayerScreen(
                         active = vm.filmstripVisible,
                         onClick = { vm.toggleFilmstrip() }
                     )
+                    PlayerIconToggle(
+                        icon = Icons.Filled.Timer,
+                        description = "Timer pemateri",
+                        active = vm.timerVisible,
+                        onClick = { vm.toggleTimerVisible() }
+                    )
                     Spacer(Modifier.width(8.dp))
                     Text(
                         "Slide ${vm.index + 1}/${slides.size}",
@@ -418,7 +517,8 @@ fun PlayerScreen(
                 }
                 if (vm.remoteEnabled) {
                     Text(
-                        "Remote: ${NetworkUtils.localIpv4() ?: "IP tidak tersedia"} port $REMOTE_PORT",
+                        "Remote: ${NetworkUtils.localIpv4() ?: "IP tidak tersedia"} " +
+                            "port $DEFAULT_REMOTE_PORT • kode pairing $vm.pairCode",
                         color = Color.White.copy(alpha = 0.6f),
                         fontSize = 11.sp,
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp),

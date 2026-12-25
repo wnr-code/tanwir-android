@@ -3,6 +3,7 @@ package com.tanwir.majelisdisplay.data.repository
 import com.tanwir.majelisdisplay.data.local.dao.AgendaDao
 import com.tanwir.majelisdisplay.data.local.dao.EventDao
 import com.tanwir.majelisdisplay.data.local.dao.IslamicContentDao
+import com.tanwir.majelisdisplay.data.local.dao.MediaItemDao
 import com.tanwir.majelisdisplay.data.local.dao.RunningTextDao
 import com.tanwir.majelisdisplay.data.local.dao.SettingsDao
 import com.tanwir.majelisdisplay.data.local.dao.SlideDao
@@ -11,6 +12,7 @@ import com.tanwir.majelisdisplay.data.local.entity.AgendaItemEntity
 import com.tanwir.majelisdisplay.data.local.entity.EventEntity
 import com.tanwir.majelisdisplay.data.local.entity.EventStatus
 import com.tanwir.majelisdisplay.data.local.entity.IslamicContentEntity
+import com.tanwir.majelisdisplay.data.local.entity.MediaItemEntity
 import com.tanwir.majelisdisplay.data.local.entity.RunningTextConfigEntity
 import com.tanwir.majelisdisplay.data.local.entity.RunningTextMessageEntity
 import com.tanwir.majelisdisplay.data.local.entity.SettingsEntity
@@ -159,6 +161,14 @@ class ContentRepository(private val dao: IslamicContentDao) {
         val missing = IslamicContentSeed.items.filter { it.title !in existing }
         if (missing.isNotEmpty()) dao.insertAll(missing)
     }
+}
+
+class MediaRepository(private val dao: MediaItemDao) {
+    fun observeAll(): Flow<List<MediaItemEntity>> = dao.observeAll()
+    suspend fun count(): Int = dao.count()
+    suspend fun allPaths(): Set<String> = dao.allPaths().toSet()
+    suspend fun upsert(item: MediaItemEntity) = dao.upsert(item)
+    suspend fun delete(item: MediaItemEntity) = dao.delete(item)
 }
 
 class SettingsRepository(private val dao: SettingsDao) {

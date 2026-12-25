@@ -11,7 +11,8 @@ import kotlinx.serialization.encodeToString
 
 /**
  * Klien kendali jarak jauh di HP operator.
- * Reconnect otomatis bila koneksi terputus.
+ * Reconnect otomatis bila koneksi terputus, dan mengirim ulang kode
+ * pairing setiap kali tersambung kembali.
  */
 class RemoteClient {
 
@@ -20,6 +21,7 @@ class RemoteClient {
 
     private var socket: Socket? = null
     private var writer: BufferedWriter? = null
+    private var pairCode: String = ""
     private val sendLock = Any()
 
     var onState: ((RemoteState) -> Unit)? = null
@@ -27,9 +29,10 @@ class RemoteClient {
     /** "disconnected" | "connecting" | "connected" */
     var onStatus: ((String) -> Unit)? = null
 
-    fun connect(host: String, port: Int) {
+    fun connect(host: String, port: Int, code: String) {
         stop()
         running = true
+        pairCode = code
         thread(isDaemon = true, name = "remote-client") { loop(host, port) }
     }
 
@@ -45,6 +48,10 @@ class RemoteClient {
                 socket = sock
                 val w = BufferedWriter(OutputStreamWriter(sock.getOutputStream()))
                 writer = w
+                // Kirim kode pairing sebelum apapun lainnya.
+                if (pairCode.isNotBlank()) {
+                    sendInternal(RemoteCommand(cmd = RemoteCommands.PAIR, text = pairCode))
+                }
                 onStatus?.invoke("connected")
                 try {
                     val reader = BufferedReader(InputStreamReader(sock.getInputStream()))
@@ -64,7 +71,7 @@ class RemoteClient {
         onStatus?.invoke("disconnected")
     }
 
-    fun send(command: RemoteCommand) {
+    private fun sendInternal(command: RemoteCommand) {
         synchronized(sendLock) {
             val w = writer ?: return
             runCatching {
@@ -73,6 +80,10 @@ class RemoteClient {
                 w.flush()
             }.onFailure { runCatching { socket?.close() } }
         }
+    }
+
+    fun send(command: RemoteCommand) {
+        sendInternal(command)
     }
 
     fun stop() {

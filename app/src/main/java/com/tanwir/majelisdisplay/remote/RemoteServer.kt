@@ -13,14 +13,24 @@ import kotlin.concurrent.thread
 /**
  * Server kendali jarak jauh yang berjalan di perangkat presentasi (TV/HP layar).
  * Mendukung lebih dari satu operator tersambung sekaligus (dual device).
+ *
+ * Keamanan: klien hanya dianggap berwenang setelah mengirim perintah PAIR
+ * dengan kode yang cocok. Perintah dari klien tanpa pairing diabaikan.
+ * Bila [pairCode] kosong, mode tanpa kode (kompatibel versi lama).
  */
-class RemoteServer(private val port: Int = 57823) {
+class RemoteServer(
+    private val port: Int = DEFAULT_REMOTE_PORT,
+    private val pairCode: String = ""
+) {
 
     private class Client(val socket: Socket) {
         val writer = BufferedWriter(OutputStreamWriter(socket.getOutputStream()))
 
         @Volatile
         var alive = true
+
+        @Volatile
+        var paired = false
 
         fun sendJson(line: String): Boolean = synchronized(writer) {
             if (!alive) return false
@@ -63,7 +73,11 @@ class RemoteServer(private val port: Int = 57823) {
                 while (running) {
                     val client = Client(socket.accept())
                     clients.add(client)
-                    stateProvider?.let { client.sendJson(RemoteJson.encodeToString(it)) }
+                    if (pairCode.isBlank()) {
+                        // Mode tanpa kode: langsung berwenang & kirim kondisi awal.
+                        client.paired = true
+                        stateProvider?.let { client.sendJson(RemoteJson.encodeToString(it)) }
+                    }
                     thread(isDaemon = true, name = "remote-client") { listen(client) }
                 }
             }.onFailure {
@@ -74,14 +88,16 @@ class RemoteServer(private val port: Int = 57823) {
         }
     }
 
-    /** Mengirim kondisi terkini ke semua operator yang terhubung. */
+    /** Mengirim kondisi terkini ke semua operator berwenang yang terhubung. */
     fun broadcast(state: RemoteState) {
         if (!running) return
         val line = RemoteJson.encodeToString(state)
         clients.forEach { client ->
-            if (!client.sendJson(line)) {
-                client.close()
-                clients.remove(client)
+            if (client.paired) {
+                if (!client.sendJson(line)) {
+                    client.close()
+                    clients.remove(client)
+                }
             }
         }
     }
@@ -100,8 +116,20 @@ class RemoteServer(private val port: Int = 57823) {
             while (running && client.alive) {
                 val line = reader.readLine() ?: break
                 if (line.isBlank()) continue
-                runCatching { RemoteJson.decodeFromString<RemoteCommand>(line) }
-                    .onSuccess { command -> onCommand?.invoke(command) }
+                val command = runCatching {
+                    RemoteJson.decodeFromString<RemoteCommand>(line)
+                }.getOrNull() ?: continue
+
+                if (command.cmd == RemoteCommands.PAIR) {
+                    if (command.text == pairCode) {
+                        client.paired = true
+                        stateProvider?.let { client.sendJson(RemoteJson.encodeToString(it)) }
+                    }
+                    // Kode salah: koneksi dibiarkan terbuka tetapi tetap tak berwenang.
+                    continue
+                }
+                if (!client.paired) continue
+                onCommand?.invoke(command)
             }
         }
         client.close()

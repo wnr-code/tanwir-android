@@ -7,6 +7,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import com.tanwir.majelisdisplay.data.local.dao.AgendaDao
 import com.tanwir.majelisdisplay.data.local.dao.EventDao
 import com.tanwir.majelisdisplay.data.local.dao.IslamicContentDao
+import com.tanwir.majelisdisplay.data.local.dao.MediaItemDao
 import com.tanwir.majelisdisplay.data.local.dao.RunningTextDao
 import com.tanwir.majelisdisplay.data.local.dao.SettingsDao
 import com.tanwir.majelisdisplay.data.local.dao.SlideDao
@@ -15,6 +16,7 @@ import com.tanwir.majelisdisplay.data.local.entity.AgendaItemEntity
 import com.tanwir.majelisdisplay.data.local.entity.EventEntity
 import com.tanwir.majelisdisplay.data.local.entity.EventTemplateEntity
 import com.tanwir.majelisdisplay.data.local.entity.IslamicContentEntity
+import com.tanwir.majelisdisplay.data.local.entity.MediaItemEntity
 import com.tanwir.majelisdisplay.data.local.entity.RunningTextConfigEntity
 import com.tanwir.majelisdisplay.data.local.entity.RunningTextMessageEntity
 import com.tanwir.majelisdisplay.data.local.entity.SettingsEntity
@@ -27,6 +29,22 @@ private class Migrasi1Ke2 : Migration(1, 2) {
     }
 }
 
+/** v2 → v3: transisi antar-slide + tabel metadata Media Library. */
+private class Migrasi2Ke3 : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE slides ADD COLUMN transition TEXT NOT NULL DEFAULT 'FADE'")
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS media_items (" +
+                "id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "path TEXT NOT NULL, " +
+                "name TEXT NOT NULL, " +
+                "category TEXT NOT NULL, " +
+                "sizeBytes INTEGER NOT NULL, " +
+                "addedAt INTEGER NOT NULL)"
+        )
+    }
+}
+
 @Database(
     entities = [
         EventEntity::class,
@@ -36,9 +54,10 @@ private class Migrasi1Ke2 : Migration(1, 2) {
         RunningTextConfigEntity::class,
         EventTemplateEntity::class,
         IslamicContentEntity::class,
-        SettingsEntity::class
+        SettingsEntity::class,
+        MediaItemEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -49,8 +68,9 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun templateDao(): TemplateDao
     abstract fun islamicContentDao(): IslamicContentDao
     abstract fun settingsDao(): SettingsDao
+    abstract fun mediaItemDao(): MediaItemDao
 
     companion object {
-        val MIGRATIONS = arrayOf<Migration>(Migrasi1Ke2())
+        val MIGRATIONS = arrayOf<Migration>(Migrasi1Ke2(), Migrasi2Ke3())
     }
 }

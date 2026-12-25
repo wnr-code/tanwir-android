@@ -6,7 +6,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,9 +15,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
@@ -27,13 +28,14 @@ import androidx.compose.material.icons.filled.Image
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -48,6 +50,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
+import com.tanwir.majelisdisplay.data.local.entity.MediaCategory
+import com.tanwir.majelisdisplay.data.local.entity.MediaItemEntity
 import com.tanwir.majelisdisplay.ui.common.EmptyState
 import com.tanwir.majelisdisplay.util.Format
 import java.io.File
@@ -58,18 +62,21 @@ fun MediaLibraryScreen(
     vm: MediaLibraryViewModel,
     onBack: () -> Unit
 ) {
-    val files by vm.files.collectAsStateWithLifecycle()
-    var previewFile by remember { mutableStateOf<File?>(null) }
+    val items by vm.items.collectAsStateWithLifecycle()
+    val searchQuery by vm.searchQuery.collectAsStateWithLifecycle()
+    val categoryFilter by vm.categoryFilter.collectAsStateWithLifecycle()
+    var previewItem by remember { mutableStateOf<MediaItemEntity?>(null) }
+    var importCategory by remember { mutableStateOf(MediaCategory.FOTO) }
 
     val pickMedia = rememberLauncherForActivityResult(
         ActivityResultContracts.PickMultipleVisualMedia(10)
     ) { uris ->
-        if (uris.isNotEmpty()) vm.import(uris)
+        if (uris.isNotEmpty()) vm.import(uris, importCategory)
     }
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            androidx.compose.material3.TopAppBar(
                 title = { Text("Media Library") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
@@ -97,14 +104,50 @@ fun MediaLibraryScreen(
                 .padding(horizontal = 16.dp)
         ) {
             Text(
-                "Semua media tersimpan di penyimpanan internal aplikasi dan siap dipakai 100% offline: logo, foto, background, dan ornamen.",
+                "Kategori dapat dipilih sebelum impor; pencarian menyaring nama berkas.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(vertical = 8.dp)
+                modifier = Modifier.padding(vertical = 6.dp)
             )
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = { vm.setQuery(it) },
+                placeholder = { Text("Cari berkas media…") },
+                singleLine = true,
+                shape = MaterialTheme.shapes.large,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(8.dp))
 
-            if (files.isEmpty()) {
-                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+            // Pilih kategori untuk impor berikutnya + filter tampilan.
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(listOf(null, MediaCategory.FOTO, MediaCategory.LOGO, MediaCategory.BACKGROUND, MediaCategory.ORNAMEN)) { cat ->
+                    FilterChip(
+                        selected = categoryFilter == cat && (cat == null || importCategory == cat) ||
+                            (cat != null && importCategory == cat),
+                        onClick = {
+                            vm.setCategory(cat)
+                            if (cat != null) importCategory = cat
+                        },
+                        label = { Text(categoryLabel(cat)) }
+                    )
+                }
+            }
+            if (importCategory.isNotBlank()) {
+                Text(
+                    "Impor berikutnya masuk kategori: ${categoryLabel(importCategory)}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 4.dp)
+                )
+            }
+            Spacer(Modifier.height(10.dp))
+
+            if (items.isEmpty()) {
+                androidx.compose.foundation.layout.Box(
+                    Modifier.weight(1f),
+                    contentAlignment = Alignment.Center
+                ) {
                     EmptyState(
                         icon = Icons.Filled.Image,
                         title = "Belum ada media",
@@ -119,11 +162,9 @@ fun MediaLibraryScreen(
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 96.dp),
                     modifier = Modifier.weight(1f)
                 ) {
-                    items(files, key = { it.absolutePath }) { file ->
-                        Column(
-                            Modifier.clickable { previewFile = file }
-                        ) {
-                            Box(
+                    items(items, key = { it.id }) { item ->
+                        Column(Modifier.clickable { previewItem = item }) {
+                            androidx.compose.foundation.layout.Box(
                                 Modifier
                                     .fillMaxWidth()
                                     .aspectRatio(1f)
@@ -131,21 +172,21 @@ fun MediaLibraryScreen(
                                     .background(MaterialTheme.colorScheme.surfaceVariant)
                             ) {
                                 AsyncImage(
-                                    model = File(file.absolutePath),
-                                    contentDescription = file.name,
+                                    model = File(item.path),
+                                    contentDescription = item.name,
                                     contentScale = ContentScale.Crop,
                                     modifier = Modifier.fillMaxSize()
                                 )
                             }
                             Spacer(Modifier.height(4.dp))
                             Text(
-                                file.name,
+                                item.name,
                                 style = MaterialTheme.typography.labelSmall,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                "${file.length() / 1024} KB • ${Format.dateShort(file.lastModified())}",
+                                "${categoryLabel(item.category)} • ${item.sizeBytes / 1024} KB",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
@@ -158,12 +199,12 @@ fun MediaLibraryScreen(
         }
     }
 
-    previewFile?.let { file ->
+    previewItem?.let { item ->
         AlertDialog(
-            onDismissRequest = { previewFile = null },
+            onDismissRequest = { previewItem = null },
             title = {
                 Text(
-                    file.name,
+                    item.name,
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
@@ -173,7 +214,7 @@ fun MediaLibraryScreen(
             text = {
                 Column {
                     AsyncImage(
-                        model = File(file.absolutePath),
+                        model = File(item.path),
                         contentDescription = null,
                         contentScale = ContentScale.Fit,
                         modifier = Modifier.fillMaxWidth().height(240.dp)
@@ -181,12 +222,12 @@ fun MediaLibraryScreen(
                     Spacer(Modifier.height(8.dp))
                     Row {
                         Text(
-                            "${file.length() / 1024} KB",
+                            categoryLabel(item.category),
                             style = MaterialTheme.typography.labelSmall
                         )
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            Format.dateShort(file.lastModified()),
+                            "${item.sizeBytes / 1024} KB • ${Format.dateShort(item.addedAt)}",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -194,10 +235,10 @@ fun MediaLibraryScreen(
                 }
             },
             confirmButton = {
-                TextButton(onClick = { previewFile = null }) { Text("Tutup") }
+                TextButton(onClick = { previewItem = null }) { Text("Tutup") }
             },
             dismissButton = {
-                IconButton(onClick = { vm.delete(file); previewFile = null }) {
+                IconButton(onClick = { vm.delete(item); previewItem = null }) {
                     Icon(
                         Icons.Filled.Delete,
                         contentDescription = "Hapus",
@@ -207,4 +248,14 @@ fun MediaLibraryScreen(
             }
         )
     }
+}
+
+@Composable
+fun categoryLabel(category: String?): String = when (category) {
+    null -> "Semua"
+    MediaCategory.FOTO -> "Foto"
+    MediaCategory.LOGO -> "Logo"
+    MediaCategory.BACKGROUND -> "Background"
+    MediaCategory.ORNAMEN -> "Ornamen"
+    else -> category
 }

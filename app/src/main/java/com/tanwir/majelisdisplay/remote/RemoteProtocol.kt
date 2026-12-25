@@ -6,6 +6,9 @@ import kotlinx.serialization.json.Json
 /**
  * Protokol kendali jarak jauh via Wi-Fi lokal (socket TCP, JSON per baris).
  * 100% berjalan di jaringan lokal; tidak ada data keluar dari LAN.
+ *
+ * Keamanan: klien harus mengirim perintah PAIR dengan kode 6 digit yang
+ * ditampilkan di layar presentasi sebelum kendali diterima.
  */
 @Serializable
 data class RemoteCommand(
@@ -33,12 +36,18 @@ data class RemoteState(
     val running: Boolean = true,
     val clock: Boolean = true,
     val emergency: String = "",
+    val timerMillis: Long = 0,
+    val timerRunning: Boolean = false,
     val slides: List<RemoteSlide> = emptyList()
 )
 
 val RemoteJson: Json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
+/** Port bawaan server remote (gunakan yang sama di perangkat layar & operator). */
+const val DEFAULT_REMOTE_PORT = 57823
+
 object RemoteCommands {
+    const val PAIR = "pair"
     const val NEXT = "next"
     const val PREV = "prev"
     const val JUMP = "jump"
@@ -51,5 +60,8 @@ object RemoteCommands {
     const val EXIT = "exit"
     const val VOLUME_UP = "volume_up"
     const val VOLUME_DOWN = "volume_down"
+    const val TIMER_TOGGLE = "timer_toggle"
+    const val TIMER_RESET = "timer_reset"
+    const val TIMER_SHOW = "timer_show"
     const val GET_STATE = "get_state"
 }

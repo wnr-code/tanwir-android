@@ -53,6 +53,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.tanwir.majelisdisplay.data.local.entity.SlideEntity
 import com.tanwir.majelisdisplay.data.local.entity.SlideLayout
+import com.tanwir.majelisdisplay.data.local.entity.SlideTransition
 import com.tanwir.majelisdisplay.di.LocalAppContainer
 import com.tanwir.majelisdisplay.domain.toColor
 import com.tanwir.majelisdisplay.ui.common.ColorSwatchPickerDialog
@@ -82,7 +83,7 @@ fun SlideEditorScreen(
         key = "media-picker",
         initializer = { MediaLibraryViewModel(container) }
     )
-    val mediaFiles by mediaVm.files.collectAsStateWithLifecycle()
+    val mediaItems by mediaVm.items.collectAsStateWithLifecycle()
 
     val pickImage = rememberLauncherForActivityResult(
         ActivityResultContracts.PickVisualMedia()
@@ -245,6 +246,30 @@ fun SlideEditorScreen(
                 },
                 valueRange = 5f..120f
             )
+            Text("Transisi saat masuk slide", style = MaterialTheme.typography.titleSmall)
+            Spacer(Modifier.height(4.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                FilterChip(
+                    selected = slide.transition == SlideTransition.FADE,
+                    onClick = { update { it.copy(transition = SlideTransition.FADE) } },
+                    label = { Text("Lebur") }
+                )
+                FilterChip(
+                    selected = slide.transition == SlideTransition.SLIDE,
+                    onClick = { update { it.copy(transition = SlideTransition.SLIDE) } },
+                    label = { Text("Geser") }
+                )
+                FilterChip(
+                    selected = slide.transition == SlideTransition.WIPE,
+                    onClick = { update { it.copy(transition = SlideTransition.WIPE) } },
+                    label = { Text("Zoom") }
+                )
+                FilterChip(
+                    selected = slide.transition == SlideTransition.NONE,
+                    onClick = { update { it.copy(transition = SlideTransition.NONE) } },
+                    label = { Text("Tanpa") }
+                )
+            }
             Spacer(Modifier.height(32.dp))
         }
     }
@@ -279,7 +304,7 @@ fun SlideEditorScreen(
 
     if (showMediaPicker) {
         MediaPickerDialog(
-            files = mediaFiles,
+            files = mediaItems,
             onPick = { path ->
                 draft = draft?.copy(imagePath = path)
                 showMediaPicker = false

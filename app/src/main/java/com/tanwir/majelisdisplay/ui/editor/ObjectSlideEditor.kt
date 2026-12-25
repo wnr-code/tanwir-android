@@ -643,9 +643,9 @@ fun ObjectSlideEditorScreen(
             key = "media-picker-object",
             initializer = { MediaLibraryViewModel(container) }
         )
-        val mediaFiles by mediaVm.files.collectAsStateWithLifecycle()
+        val mediaItems by mediaVm.items.collectAsStateWithLifecycle()
         MediaPickerDialog(
-            files = mediaFiles,
+            files = mediaItems,
             onPick = { path ->
                 vm.addImage(path)
                 showMediaPicker = false

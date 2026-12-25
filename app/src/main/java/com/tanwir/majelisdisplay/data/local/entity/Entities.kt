@@ -64,6 +64,7 @@ data class SlideEntity(
     val accentColor: String = "#34B27B",
     val fontScale: Float = 1f,
     val durationSeconds: Int = 10,
+    val transition: String = SlideTransition.FADE,
     val updatedAt: Long = System.currentTimeMillis()
 )
 
@@ -163,6 +164,36 @@ object SlideLayout {
     const val IMAGE = "IMAGE"
     const val OBJECT = "OBJECT"
 }
+
+/** Transisi antar-slide pada layar presentasi. */
+object SlideTransition {
+    const val FADE = "FADE"
+    const val SLIDE = "SLIDE"
+    const val WIPE = "WIPE"
+    const val NONE = "NONE"
+}
+
+/** Kategori media di Media Library. */
+object MediaCategory {
+    const val FOTO = "FOTO"
+    const val LOGO = "LOGO"
+    const val BACKGROUND = "BACKGROUND"
+    const val ORNAMEN = "ORNAMEN"
+}
+
+/**
+ * Metadata berkas media di Media Library.
+ * Berkas fisik tetap tersimpan di penyimpanan internal (lihat MediaStorage).
+ */
+@Entity(tableName = "media_items")
+data class MediaItemEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val path: String,
+    val name: String,
+    val category: String = MediaCategory.FOTO,
+    val sizeBytes: Long = 0,
+    val addedAt: Long = System.currentTimeMillis()
+)
 
 object RunningTextPosition {
     const val TOP = "TOP"

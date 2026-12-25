@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.LinkOff
 import androidx.compose.material.icons.filled.NotificationImportant
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Replay
+import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.VolumeDown
 import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -113,6 +114,15 @@ fun RemoteScreen(
                     }
                 }
                 Spacer(Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = vm.pairCode,
+                    onValueChange = { vm.setPairCode(it) },
+                    label = { Text("Kode pairing (6 digit)") },
+                    placeholder = { Text("Tertera di layar presentasi") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(Modifier.height(8.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     StatusBadge(
                         text = when (status) {
@@ -128,7 +138,7 @@ fun RemoteScreen(
                     )
                     Spacer(Modifier.width(10.dp))
                     Text(
-                        "Port ${RemoteViewModel.REMOTE_PORT} • beberapa HP operator dapat terhubung bersamaan • reconnect otomatis",
+                        "Port ${RemoteViewModel.REMOTE_PORT} • kode pairing wajib • beberapa HP dapat terhubung • reconnect otomatis",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -315,6 +325,33 @@ fun RemoteScreen(
                         Icon(Icons.Filled.Close, contentDescription = "Keluar presentasi", tint = DangerTint)
                     }
                 }
+                Spacer(Modifier.height(8.dp))
+                val timerState = state
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        Icons.Filled.Timer,
+                        contentDescription = null,
+                        tint = if (timerState?.timerRunning == true) AccentTint
+                        else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        "Timer pemateri: " + formatTimerRemote(timerState?.timerMillis ?: 0),
+                        Modifier.weight(1f),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    TextButton(onClick = {
+                        vm.send(RemoteCommand(cmd = RemoteCommands.TIMER_TOGGLE))
+                    }) {
+                        Text(if (timerState?.timerRunning == true) "Jeda" else "Mulai")
+                    }
+                    TextButton(onClick = {
+                        vm.send(RemoteCommand(cmd = RemoteCommands.TIMER_RESET))
+                    }) { Text("Reset") }
+                    TextButton(onClick = {
+                        vm.send(RemoteCommand(cmd = RemoteCommands.TIMER_SHOW))
+                    }) { Text(if (timerState?.timerRunning == true || (timerState?.timerMillis ?: 0) > 0) "Sembunyi" else "Tampil") }
+                }
             }
             Spacer(Modifier.height(16.dp))
 
@@ -363,6 +400,11 @@ fun RemoteScreen(
             Spacer(Modifier.height(48.dp))
         }
     }
+}
+
+private fun formatTimerRemote(millis: Long): String {
+    val totalSeconds = millis / 1000
+    return "%02d:%02d".format(totalSeconds / 60, totalSeconds % 60)
 }
 
 private fun layoutLabel(layout: String): String = when (layout) {
