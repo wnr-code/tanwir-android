@@ -282,6 +282,7 @@ object DarkMode {
  * Jejak aksi permainan (undian, voting, papan skor) agar panitia bisa menelusuri
  * siapa melakukan apa dan kapan — dipakai untuk rekap CSV.
  */
+@Serializable
 @Entity(tableName = "game_actions", indices = [Index("eventId")])
 data class GameActionEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,

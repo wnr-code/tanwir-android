@@ -74,14 +74,6 @@ class SlideRepository(private val dao: SlideDao) {
         dao.upsert(slide.copy(updatedAt = System.currentTimeMillis()))
 
     suspend fun delete(slide: SlideEntity) = dao.delete(slide)
-    /** Snapshot untuk cadangan (urut lama→baru). */
-    suspend fun snapshot(eventId: Long): List<GameActionEntity> = dao.snapshot(eventId)
-
-    /** Memulihkan aksi dari cadangan (id dipertahankan bila acara ikut dipulihkan). */
-    suspend fun restoreAll(items: List<GameActionEntity>) {
-        items.forEach { dao.insert(it) }
-    }
-
     suspend fun deleteByEvent(eventId: Long) = dao.deleteByEvent(eventId)
     suspend fun clearAll() = dao.clearAll()
     suspend fun updateOrder(id: Long, orderIndex: Int) = dao.updateOrder(id, orderIndex)
@@ -236,6 +228,14 @@ class SettingsRepository(private val dao: SettingsDao) {
 class GameActionRepository(private val dao: GameActionDao) {
 
     fun observeByEvent(eventId: Long): Flow<List<GameActionEntity>> = dao.observeByEvent(eventId)
+
+    /** Snapshot untuk cadangan (urut lama→baru). */
+    suspend fun snapshot(eventId: Long): List<GameActionEntity> = dao.snapshot(eventId)
+
+    /** Memulihkan aksi dari cadangan. */
+    suspend fun restoreAll(items: List<GameActionEntity>) {
+        items.forEach { dao.insert(it) }
+    }
 
     suspend fun record(action: GameActionEntity) {
         dao.insert(action)
