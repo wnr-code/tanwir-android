@@ -2,6 +2,7 @@ package com.tanwir.majelisdisplay
 
 import android.app.Application
 import com.tanwir.majelisdisplay.di.AppContainer
+import com.tanwir.majelisdisplay.util.CrashLogger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -20,6 +21,8 @@ class MajelisDisplayApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        // Catat kerusakan ke berkas internal (dapat dilihat di Pengaturan).
+        CrashLogger.install(this)
         container = AppContainer(this)
         // Isi data awal (template bawaan, pustaka konten Islami, pengaturan) sekali saja.
         applicationScope.launch { container.seedAll() }

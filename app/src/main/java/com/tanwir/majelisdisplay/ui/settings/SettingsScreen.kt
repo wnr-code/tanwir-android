@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -35,10 +36,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -61,10 +65,12 @@ fun SettingsScreen(
     val stats by vm.stats.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val container = com.tanwir.majelisdisplay.di.LocalAppContainer.current
+    val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
 
     var showRestoreConfirm by remember { mutableStateOf(false) }
     var showResetConfirm by remember { mutableStateOf(false) }
     var pendingRestoreUri by remember { mutableStateOf<android.net.Uri?>(null) }
+    var pendingRestoreIsZip by remember { mutableStateOf(false) }
     var brandColorPicker by remember { mutableStateOf(false) }
 
     // Form Brand Kit diinisialisasi dari pengaturan tersimpan.
@@ -105,6 +111,33 @@ fun SettingsScreen(
     ) { uri ->
         if (uri != null) {
             pendingRestoreUri = uri
+            pendingRestoreIsZip = false
+            showRestoreConfirm = true
+        }
+    }
+
+    // Cadangan ZIP: JSON basis data + seluruh berkas media.
+    val zipExportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/zip")
+    ) { uri ->
+        if (uri != null) {
+            vm.exportAllZip(uri) { count ->
+                Toast.makeText(
+                    context,
+                    if (count != null) "Cadangan ZIP tersimpan ($count berkas media)"
+                    else "Gagal membuat cadangan ZIP",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+    }
+
+    val zipImportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            pendingRestoreUri = uri
+            pendingRestoreIsZip = true
             showRestoreConfirm = true
         }
     }
@@ -262,7 +295,8 @@ fun SettingsScreen(
                     Text(
                         "Cadangan berisi semua acara (agenda, slide, teks berjalan), " +
                             "template pribadi, dan pengaturan. Berkas JSON dapat dipindah " +
-                            "antar perangkat untuk restore.",
+                            "antar perangkat; pilih ZIP bila berkas media (gambar, " +
+                            "video, audio, font) ikut dibawa.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -281,12 +315,61 @@ fun SettingsScreen(
                     onClick = { importLauncher.launch(arrayOf("application/json")) },
                     modifier = Modifier.fillMaxWidth()
                 )
+                Spacer(Modifier.height(8.dp))
+                SecondaryButton(
+                    text = "Ekspor Cadangan ZIP (termasuk media)",
+                    enabled = !vm.busy,
+                    onClick = { zipExportLauncher.launch("majelis-display-backup.zip") },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(Modifier.height(8.dp))
+                SecondaryButton(
+                    text = "Pulihkan dari ZIP (media lengkap)",
+                    enabled = !vm.busy,
+                    onClick = {
+                        zipImportLauncher.launch(
+                            arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
                 Text(
-                    "Catatan: memulihkan akan MENGGANTI seluruh data acara saat ini.",
+                    "Catatan: memulihkan akan MENGGANTI seluruh data acara saat ini. " +
+                        "Restore ZIP memeriksa ruang tersisa (batas adaptif) sebelum media dipindahkan.",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.error,
                     modifier = Modifier.padding(top = 6.dp)
                 )
+            }
+            Spacer(Modifier.height(16.dp))
+
+            SectionCard("Laporan Kerusakan") {
+                val report = vm.lastCrash
+                if (report != null) {
+                    Text(
+                        report.takeLast(1200),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.heightIn(max = 140.dp)
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextButton(onClick = {
+                            clipboard.setText(AnnotatedString(report))
+                            Toast.makeText(context, "Laporan disalin", Toast.LENGTH_SHORT).show()
+                        }) { Text("Salin") }
+                        TextButton(onClick = { vm.clearCrashReport() }) {
+                            Text("Hapus", color = MaterialTheme.colorScheme.error)
+                        }
+                    }
+                } else {
+                    Text(
+                        "Tidak ada kerusakan tercatat. Bila aplikasi berhenti mendadak, " +
+                            "laporannya tersimpan di sini (offline) untuk dilaporkan/diperbaiki.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
             Spacer(Modifier.height(16.dp))
 
@@ -434,14 +517,26 @@ fun SettingsScreen(
                 TextButton(onClick = {
                     showRestoreConfirm = false
                     val uri = pendingRestoreUri
+                    val isZip = pendingRestoreIsZip
                     pendingRestoreUri = null
+                    pendingRestoreIsZip = false
                     if (uri != null) {
-                        vm.importAll(uri) { count ->
-                            Toast.makeText(
-                                context,
-                                if (count != null) "$count acara dipulihkan" else "Berkas cadangan tidak valid",
-                                Toast.LENGTH_SHORT
-                            ).show()
+                        if (isZip) {
+                            vm.importZip(uri) { count ->
+                                Toast.makeText(
+                                    context,
+                                    if (count != null) "$count acara dipulihkan + media" else "Berkas ZIP tidak valid / ruang tidak cukup",
+                                    Toast.LENGTH_LONG
+                                ).show()
+                            }
+                        } else {
+                            vm.importAll(uri) { count ->
+                                Toast.makeText(
+                                    context,
+                                    if (count != null) "$count acara dipulihkan" else "Berkas cadangan tidak valid",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            }
                         }
                     }
                 }) {

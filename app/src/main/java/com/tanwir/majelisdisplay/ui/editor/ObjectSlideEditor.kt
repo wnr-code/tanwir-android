@@ -2,9 +2,11 @@ package com.tanwir.majelisdisplay.ui.editor
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -63,6 +65,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontStyle
@@ -77,6 +80,7 @@ import androidx.lifecycle.viewModelScope
 import com.tanwir.majelisdisplay.data.local.entity.SlideEntity
 import com.tanwir.majelisdisplay.di.AppContainer
 import com.tanwir.majelisdisplay.di.LocalAppContainer
+import com.tanwir.majelisdisplay.domain.ObjKeyframe
 import com.tanwir.majelisdisplay.domain.ObjectCodec
 import com.tanwir.majelisdisplay.domain.SlideObject
 import com.tanwir.majelisdisplay.domain.evaluateAt
@@ -331,6 +335,27 @@ class ObjectSlideEditorViewModel(
         val obj = selected ?: return
         updateOnce { list ->
             list.map { if (it.id == obj.id) it.copy(keyframes = emptyList()) else it }
+        }
+    }
+
+    /** Menggeser waktu keyframe (drag visual di garis waktu). */
+    fun moveKeyframe(index: Int, newTMs: Int) {
+        val obj = selected ?: return
+        val kf = obj.keyframes.toMutableList()
+        if (index !in kf.indices) return
+        kf[index] = kf[index].copy(tMs = newTMs.coerceIn(0, SlideObject.TIMELINE_MAX_MS))
+        updateOnce { list ->
+            list.map { if (it.id == obj.id) it.copy(keyframes = kf) else it }
+        }
+    }
+
+    /** Merapikan urutan keyframe setelah gesture selesai. */
+    fun settleKeyframes() {
+        val obj = selected ?: return
+        updateOnce { list ->
+            list.map {
+                if (it.id == obj.id) it.copy(keyframes = it.keyframes.sortedBy { k -> k.tMs }) else it
+            }
         }
     }
 
@@ -775,14 +800,16 @@ fun ObjectSlideEditorScreen(
                             vm.addKeyframe()
                         }) { Text("+ Keyframe awal") }
                     } else {
-                        Text(
-                            "Waktu pratinjau: " + "%.1f".format(vm.previewTime.coerceAtLeast(0) / 1000f) + " s",
-                            style = MaterialTheme.typography.titleSmall
-                        )
-                        Slider(
-                            value = vm.previewTime.coerceAtLeast(0).toFloat(),
-                            onValueChange = { vm.setPreviewTime(it.roundToInt()) },
-                            valueRange = 0f..SlideObject.TIMELINE_MAX_MS.toFloat()
+                        KeyframeTimeline(
+                            keyframes = sel.keyframes,
+                            previewTime = vm.previewTime.coerceAtLeast(0),
+                            onScrub = { vm.setPreviewTime(it) },
+                            onMoveStart = { vm.beginGesture() },
+                            onMove = { index, t -> vm.moveKeyframe(index, t) },
+                            onMoveEnd = {
+                                vm.settleKeyframes()
+                                vm.endGesture()
+                            }
                         )
                         Column(
                             Modifier
@@ -1018,6 +1045,100 @@ private fun EditableObjectBox(
                     .padding(2.dp)
                     .size(14.dp)
             )
+        }
+    }
+}
+
+
+/**
+ * Garis waktu keyframe visual: ketuk rel untuk lompat pratinjau,
+ * seret titik keyframe untuk mengubah waktunya.
+ */
+@Composable
+private fun KeyframeTimeline(
+    keyframes: List<ObjKeyframe>,
+    previewTime: Int,
+    onScrub: (Int) -> Unit,
+    onMoveStart: () -> Unit,
+    onMove: (Int, Int) -> Unit,
+    onMoveEnd: () -> Unit
+) {
+    var widthPx by remember { mutableStateOf(1f) }
+    val maxMs = SlideObject.TIMELINE_MAX_MS.toFloat()
+    Column {
+        Text(
+            "Waktu pratinjau: " + "%.1f".format(previewTime / 1000f) + " s",
+            style = MaterialTheme.typography.titleSmall
+        )
+        Spacer(Modifier.height(6.dp))
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(40.dp)
+                .onSizeChanged { widthPx = it.width.coerceAtLeast(1).toFloat() }
+                .pointerInput(Unit) {
+                    detectTapGestures { offset ->
+                        onScrub(((offset.x / size.width) * SlideObject.TIMELINE_MAX_MS).roundToInt())
+                    }
+                }
+        ) {
+            // Rel garis waktu
+            Box(
+                Modifier
+                    .align(Alignment.CenterStart)
+                    .fillMaxWidth()
+                    .height(2.dp)
+                    .background(MaterialTheme.colorScheme.outlineVariant)
+            )
+            // Penanda waktu pratinjau
+            Box(
+                Modifier
+                    .align(Alignment.CenterStart)
+                    .width(2.dp)
+                    .height(40.dp)
+                    .graphicsLayer { translationX = widthPx * (previewTime / maxMs) }
+                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.5f))
+            )
+            // Titik keyframe yang bisa diseret
+            keyframes.forEachIndexed { index, kf ->
+                Box(
+                    Modifier
+                        .align(Alignment.CenterStart)
+                        .size(16.dp)
+                        .graphicsLayer {
+                            translationX = widthPx * (kf.tMs / maxMs) - 8.dp.toPx() / 2f
+                        }
+                        .pointerInput(index) {
+                            var base = 0
+                            detectHorizontalDragGestures(
+                                onDragStart = { _ ->
+                                    base = kf.tMs
+                                    onMoveStart()
+                                },
+                                onDragEnd = { onMoveEnd() },
+                                onDragCancel = { onMoveEnd() }
+                            ) { change, amount ->
+                                change.consume()
+                                val deltaMs =
+                                    (amount / size.width * SlideObject.TIMELINE_MAX_MS).roundToInt()
+                                onMove(index, base + deltaMs)
+                            }
+                        }
+                        .clip(CircleShape)
+                        .background(
+                            if (previewTime >= kf.tMs) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.tertiary
+                        )
+                )
+            }
+        }
+        Spacer(Modifier.height(2.dp))
+        Row(
+            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("0 s", style = MaterialTheme.typography.labelSmall)
+            Text("%.0f s".format(maxMs / 1000f), style = MaterialTheme.typography.labelSmall)
         }
     }
 }

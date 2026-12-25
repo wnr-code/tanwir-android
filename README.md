@@ -121,9 +121,9 @@ slide terstruktur, pustaka konten Islami.
 | 12. Multi scene & layout | 🚧 | **scene scheduler (agenda→slide, ikuti otomatis)** ✅; multi-scene penuh menyusul |
 | 13. Countdown & jam | ✅ (dasar) | jam, tanggal, countdown, **timer pemateri** |
 | 14. Output display | ✅ (dasar) | cast/HDMI USB-C + launcher Android TV + **navigasi D-pad** |
-| 15. Pengaturan & keamanan | ✅ (dasar) | backup/restore penuh + **atomik**, statistik, reset, ekspor/impor acara, **Brand Kit** |
-| 16. Mode penggunaan | 🚧 | Basic searah; Advanced/Professional via Studio Objek (**grouping + timeline animasi** ✅) |
-| 17. Fitur tambahan | 🚧 | auto save ✅, undo/redo ✅, safe area ✅, live preview ✅, **pemulihan sesi ✅** |
+| 15. Pengaturan & keamanan | ✅ (dasar) | backup/restore penuh + **atomik** (**ZIP JSON+media**), statistik, reset, ekspor/impor acara, **Brand Kit** |
+| 16. Mode penggunaan | 🚧 | Basic searah; Advanced/Professional via Studio Objek (**grouping + keyframe visual** ✅) |
+| 17. Fitur tambahan | 🚧 | auto save ✅, undo/redo ✅, safe area ✅, live preview ✅, pemulihan sesi ✅, **crash log ✅** |
 
 Legenda: ✅ selesai · 🚧 sebagian · ⏳ belum (menyusul sesuai tahap)
 
@@ -195,6 +195,25 @@ Pustaka bawaan hanya memuat teks yang sangat umum (Al-Qur'an, hadis sahih, doa h
 shalawat) beserta sumbernya dan disimpan lokal. Saat menambah materi baru, perhatikan
 sumber dan lisensi masing-masing.
 
+### Iterasi 8 — Cadangan ZIP (media lengkap), Crash Log, Keyframe Visual, R8
+1. **Cadangan ZIP lengkap** — satu berkas ZIP berisi `backup.json` (seluruh basis data,
+   kini termasuk metadata media) **+ seluruh berkas media** (gambar/video/audio/font) —
+   pindah perangkat tanpa kehilangan media, tetap 100% offline.
+2. **Restore ZIP aman & adaptif** — berkas diekstrak dulu ke penampungan sementara,
+   **ruang diperiksa dengan batas adaptif** (cadangan sistem dijaga) SEBELUM diterapkan,
+   basis data dipulihkan **atomik**, baru berkas dipindahkan ke folder media. Metadata
+   media digabung tanpa menggandakan berkas yang sudah ada.
+3. **Garis waktu keyframe visual** — panel keyframe kini punya **rel dengan titik yang
+   bisa diseret** untuk mengubah waktu keyframe; ketuk rel untuk melompat ke waktu
+   pratinjau; penanda garis menunjukkan posisi pratinjau; urutan dirapikan otomatis
+   setelah seretan selesai (masuk undo).
+4. **Laporan Kerusakan (crash log) offline** — uncaught exception dicatat ke berkas
+   internal (maks ~200 KB); di Pengaturan ada kartu "Laporan Kerusakan" dengan tombol
+   **Salin** (bagikan ke pengembang) dan **Hapus** — tanpa layanan cloud apa pun.
+5. **Build release diperkuat (Tahap 8)** — **R8 minify + shrink resources** diaktifkan
+   dengan aturan proguard untuk kotlinx.serialization/zxing (protokol remote, backup,
+   dan objek slide tetap aman saat diobfusksi).
+
 ### Iterasi 7 — Adaptive Media Limit (batas mengikuti ruang HP, bukan angka tetap)
 1. **Batas impor adaptif** — per berkas dihitung dari ruang HP: **ruang bisa dipakai =
    ruang bebas − cadangan sistem**. Mode **Otomatis**: satu berkas maksimal ½ ruang bisa
@@ -243,11 +262,11 @@ sumber dan lisensi masing-masing.
 
 ## Rencana Iterasi Berikutnya
 
-1. **Tahap 4 lanjutan** — keyframe untuk width/height/opacity per objek secara visual
-   (drag langsung di garis waktu), keyframe grup, dan transisi antar-scene khusus.
-2. **Tahap 2 lanjutan** — uji lapangan menyeluruh: HDMI, rotasi, screen-off, koneksi
-   putus, dan pengujian performa di perangkat kelas bawah.
-3. **Tahap 6 lanjutan** — kategori kustom media, pencarian konten Islami berdasarkan
-   kategori, dan mode gelap penuh untuk TV.
-4. **Tahap 8 lanjutan** — R8/minify release + uji kebocoran memori (ExoPlayer),
-   dan rilis Play Store / distribusi APK.
+1. **Tahap 8 — uji rilis** — build `assembleRelease` bertanda tangan dengan R8 aktif,
+   uji kebocoran memori (ExoPlayer di slide video), dan distribusi APK.
+2. **Tahap 2 — uji lapangan** — HDMI, rotasi, screen-off, koneksi putus, dan performa
+   di perangkat kelas bawah.
+3. **Tahap 4 — penyempurnaan keyframe** — keyframe opacity/rotasi langsung dari garis
+   waktu, keyframe grup, dan transisi antar-scene khusus.
+4. **Tahap 6 — media lanjutan** — kategori kustom, pencarian konten Islami, dan mode
+   gelap penuh untuk TV.

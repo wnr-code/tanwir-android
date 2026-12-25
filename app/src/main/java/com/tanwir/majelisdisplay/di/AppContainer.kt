@@ -45,8 +45,9 @@ class AppContainer(context: Context) {
     val eventOps = EventOps(eventRepo, agendaRepo, slideRepo, runningTextRepo)
     val backupManager = BackupManager(
         db, eventRepo, agendaRepo, slideRepo, runningTextRepo,
-        templateRepo, settingsRepo, eventOps
-    )
+        templateRepo, settingsRepo, eventOps,
+        mediaRepo
+
 
     suspend fun seedAll() {
         templateRepo.seedIfEmpty()

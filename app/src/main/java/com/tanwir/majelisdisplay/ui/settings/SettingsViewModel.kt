@@ -9,8 +9,11 @@ import androidx.lifecycle.viewModelScope
 import com.tanwir.majelisdisplay.data.local.entity.SettingsEntity
 import com.tanwir.majelisdisplay.data.repository.FullBackup
 import com.tanwir.majelisdisplay.di.AppContainer
+import com.tanwir.majelisdisplay.util.ArchiveBackup
+import com.tanwir.majelisdisplay.util.CrashLogger
 import com.tanwir.majelisdisplay.util.MediaStorage
 import com.tanwir.majelisdisplay.util.StoragePolicy
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -55,6 +58,7 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         val media = MediaStorage.mediaDir(container.appContext).listFiles()
             ?.filter { it.isFile }
         val settings = container.settingsRepo.getSnapshot()
+        lastCrash = CrashLogger.lastReport(container.appContext)
         val policy = StoragePolicy.fromSettings(
             settings?.mediaMode ?: StoragePolicy.MODE_AUTO,
             settings?.mediaReserveMb ?: StoragePolicy.DEFAULT_RESERVE_MB,
@@ -154,5 +158,94 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         busy = false
         refresh()
         onResult(count)
+    }
+
+    // ------------------------------------------------ backup ZIP + media
+
+    /**
+     * Ekspor cadangan lengkap ZIP: JSON basis data + seluruh berkas media.
+     * Mengembalikan jumlah berkas media yang disertakan (null = gagal).
+     */
+    fun exportAllZip(uri: Uri, onResult: (Int?) -> Unit) = viewModelScope.launch {
+        busy = true
+        val count = runCatching {
+            val backup = container.backupManager.exportAll()
+            val json = container.json.encodeToString(backup)
+            withContext(Dispatchers.IO) {
+                container.appContext.contentResolver.openOutputStream(uri)?.use { out ->
+                    ArchiveBackup.exportToZip(
+                        json,
+                        MediaStorage.mediaDir(container.appContext),
+                        out
+                    )
+                } ?: error("gagal membuka berkas keluaran")
+            }
+        }.getOrNull()
+        busy = false
+        onResult(count)
+    }
+
+    /**
+     * Pulihkan cadangan ZIP: ruang diperiksa dulu (batas adaptif), basis data
+     * dipulihkan atomik, lalu berkas media dipindahkan ke folder media.
+     * Mengembalikan jumlah acara (null = gagal).
+     */
+    fun importZip(uri: Uri, onResult: (Int?) -> Unit) = viewModelScope.launch {
+        busy = true
+        val count = runCatching {
+            withContext(Dispatchers.IO) {
+                val staging = File(
+                    container.appContext.cacheDir,
+                    "zip_restore_${System.currentTimeMillis()}"
+                )
+                try {
+                    val restore = container.appContext.contentResolver.openInputStream(uri)
+                        ?.use { input -> ArchiveBackup.importFromZip(input, staging) }
+                        ?: error("gagal membuka berkas ZIP")
+
+                    // Pemeriksaan ruang adaptif SEBELUM diterapkan.
+                    val settings = container.settingsRepo.getSnapshot()
+                    val policy = StoragePolicy.fromSettings(
+                        settings?.mediaMode ?: StoragePolicy.MODE_AUTO,
+                        settings?.mediaReserveMb ?: StoragePolicy.DEFAULT_RESERVE_MB,
+                        settings?.mediaHardMaxMb ?: StoragePolicy.DEFAULT_HARD_MAX_MB,
+                        settings?.mediaManualMaxMb ?: StoragePolicy.DEFAULT_MANUAL_MAX_MB
+                    )
+                    val usable = StoragePolicy.usableBytes(container.appContext, policy)
+                    if (restore.totalBytes > usable) {
+                        error(
+                            "Ruang tidak cukup untuk berkas media " +
+                                "(${StoragePolicy.formatSize(restore.totalBytes)} > " +
+                                StoragePolicy.formatSize(usable) + " bisa dipakai)"
+                        )
+                    }
+
+                    // Pulihkan basis data secara atomik, baru pindahkan media.
+                    val events = container.backupManager.importAll(
+                        container.json.decodeFromString<FullBackup>(restore.json)
+                    )
+                    ArchiveBackup.restoreStaged(
+                        restore.stagedFiles,
+                        MediaStorage.mediaDir(container.appContext)
+                    )
+                    events
+                } finally {
+                    ArchiveBackup.deleteRecursive(staging)
+                }
+            }
+        }.getOrNull()
+        busy = false
+        refresh()
+        onResult(count)
+    }
+
+    // ------------------------------------------------ laporan kerusakan
+
+    var lastCrash by mutableStateOf<String?>(null)
+        private set
+
+    fun clearCrashReport() {
+        CrashLogger.clear(container.appContext)
+        refresh()
     }
 }

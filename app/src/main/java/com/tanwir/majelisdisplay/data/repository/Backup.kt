@@ -3,6 +3,7 @@ package com.tanwir.majelisdisplay.data.repository
 import com.tanwir.majelisdisplay.data.local.entity.AgendaItemEntity
 import com.tanwir.majelisdisplay.data.local.entity.EventEntity
 import com.tanwir.majelisdisplay.data.local.entity.EventTemplateEntity
+import com.tanwir.majelisdisplay.data.local.entity.MediaItemEntity
 import com.tanwir.majelisdisplay.data.local.entity.RunningTextConfigEntity
 import com.tanwir.majelisdisplay.data.local.entity.RunningTextMessageEntity
 import com.tanwir.majelisdisplay.data.local.entity.SettingsEntity
@@ -37,7 +38,9 @@ data class FullBackup(
     val runningConfigs: List<RunningTextConfigEntity> = emptyList(),
     val runningMessages: List<RunningTextMessageEntity> = emptyList(),
     val customTemplates: List<EventTemplateEntity> = emptyList(),
-    val settings: SettingsEntity? = null
+    val settings: SettingsEntity? = null,
+    /** Metadata media (berkas fisiknya disertakan pada cadangan ZIP). */
+    val media: List<MediaItemEntity> = emptyList()
 )
 
 /**
@@ -53,7 +56,8 @@ class BackupManager(
     private val runningTextRepo: RunningTextRepository,
     private val templateRepo: TemplateRepository,
     private val settingsRepo: SettingsRepository,
-    private val eventOps: EventOps
+    private val eventOps: EventOps,
+    private val mediaRepo: MediaRepository
 ) {
 
     /** Mengumpulkan seluruh data aplikasi menjadi satu objek cadangan. */
@@ -81,7 +85,8 @@ class BackupManager(
             runningConfigs = configList,
             runningMessages = messageList,
             customTemplates = customs,
-            settings = settingsRepo.getSnapshot()
+            settings = settingsRepo.getSnapshot(),
+            media = mediaRepo.observeAllSnapshot()
         )
     }
 
@@ -103,6 +108,11 @@ class BackupManager(
             templateRepo.upsertCustoms(backup.customTemplates)
         }
         backup.settings?.let { settingsRepo.upsert(it) }
+        // Metadata media digabung (tidak mengganti) agar berkas yang sudah ada
+        // di perangkat ini tidak hilang dari daftar Media Library.
+        backup.media.forEach { item ->
+            if (item.path !in mediaRepo.allPaths()) mediaRepo.upsert(item)
+        }
         backup.events.size
     }
 }
