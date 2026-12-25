@@ -72,6 +72,8 @@ fun MediaLibraryScreen(
     val categoryFilter by vm.categoryFilter.collectAsStateWithLifecycle()
     var previewItem by remember { mutableStateOf<MediaItemEntity?>(null) }
     var importCategory by remember { mutableStateOf(MediaCategory.FOTO) }
+    var showCustomCategoryDialog by remember { mutableStateOf(false) }
+    var customCategoryName by remember { mutableStateOf("") }
     var fabMenuOpen by remember { mutableStateOf(false) }
 
     val pickMedia = rememberLauncherForActivityResult(
@@ -233,8 +235,6 @@ fun MediaLibraryScreen(
                 .map { it.category }
                 .filter { it.isNotBlank() && it !in knownCategories }
                 .distinct()
-            var showCustomCategoryDialog by remember { mutableStateOf(false) }
-            var customCategoryName by remember { mutableStateOf("") }
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(listOf<String?>(null) + knownCategories + customCategories) { cat ->
                     FilterChip(
