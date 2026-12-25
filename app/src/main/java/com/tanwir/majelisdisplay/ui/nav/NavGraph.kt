@@ -5,8 +5,17 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
@@ -74,10 +83,23 @@ fun AppRoot() {
 @Composable
 fun MajelisNavHost(navController: NavHostController) {
     val container = LocalAppContainer.current
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = backStackEntry?.destination?.route
+    // Navigasi melayang hanya di layar tingkat atas; presentasi & editor tetap fokus.
+    val showNavBar = topLevelDestinations.any { it.route == currentRoute }
 
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
     NavHost(
         navController = navController,
         startDestination = Routes.DASHBOARD,
+        // Ruang untuk kapsul navigasi melayang agar konten tidak tertutup.
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(bottom = if (showNavBar) 86.dp else 0.dp),
         // Perpindahan layar halus: masuk dari kanan sedikit, keluar memudar.
         enterTransition = {
             fadeIn(tween(220)) + slideInHorizontally(tween(220)) { it / 18 }
@@ -241,6 +263,27 @@ fun MajelisNavHost(navController: NavHostController) {
                 vm = vm,
                 onBack = { navController.popBackStack() },
                 onOpenTheme = { navController.navigate(Routes.THEME) }
+            )
+        }
+    }
+
+        androidx.compose.animation.AnimatedVisibility(
+            visible = showNavBar,
+            modifier = Modifier.align(Alignment.BottomCenter),
+            enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(200)) +
+                androidx.compose.animation.slideInVertically(androidx.compose.animation.core.tween(240)) { it / 2 },
+            exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(140))
+        ) {
+            FloatingNavBar(
+                currentRoute = currentRoute,
+                onSelect = { route ->
+                    navController.navigate(route) {
+                        // Kembali ke kerangka utama agar tumpukan tidak menumpuk.
+                        popUpTo(Routes.DASHBOARD) { saveState = true }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
+                }
             )
         }
     }

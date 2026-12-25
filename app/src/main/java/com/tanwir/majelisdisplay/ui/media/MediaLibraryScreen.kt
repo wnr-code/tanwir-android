@@ -101,7 +101,8 @@ fun MediaLibraryScreen(
             )
         },
         floatingActionButton = {
-            Box {
+            // Naik sedikit agar tidak tertutup navigasi melayang.
+            Box(Modifier.padding(bottom = 78.dp)) {
                 ExtendedFloatingActionButton(
                     onClick = { fabMenuOpen = true },
                     icon = { Icon(Icons.Filled.Add, contentDescription = null) },

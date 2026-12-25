@@ -65,6 +65,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.tanwir.majelisdisplay.data.local.entity.AgendaItemEntity
@@ -108,6 +109,7 @@ fun EventDetailScreen(
     var showRecap by remember { mutableStateOf(false) }
     var recapFilter by remember { mutableStateOf(RecapFilter.SEMUA) }
     var recapRange by remember { mutableStateOf(RecapRange.SEMUA) }
+    var sparkMinutes by remember { mutableStateOf(30) }
     val context = LocalContext.current
 
     // Ekspor rekap hasil permainan (undian, voting, papan skor) sebagai CSV.
@@ -307,13 +309,24 @@ fun EventDetailScreen(
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.primary
                             )
-                            val perMinute = vm.votesPerMinute(30)
+                            val perMinute = vm.votesPerMinute(sparkMinutes)
                             if (perMinute.any { it > 0 }) {
-                                Text(
-                                    "Suara per menit (30 menit terakhir)",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        "Suara per menit ($sparkMinutes menit terakhir)",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    listOf(15, 30, 60).forEach { minutes ->
+                                        FilterChip(
+                                            selected = sparkMinutes == minutes,
+                                            onClick = { sparkMinutes = minutes },
+                                            label = { Text("$minutes m", fontSize = 10.sp) },
+                                            modifier = Modifier.padding(start = 4.dp)
+                                        )
+                                    }
+                                }
                                 SparklineBars(values = perMinute)
                             }
                         }

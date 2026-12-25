@@ -195,6 +195,23 @@ Pustaka bawaan hanya memuat teks yang sangat umum (Al-Qur'an, hadis sahih, doa h
 shalawat) beserta sumbernya dan disimpan lokal. Saat menambah materi baru, perhatikan
 sumber dan lisensi masing-masing.
 
+### Iterasi 30 — Navigasi Melayang Modern & Grafik Berentang
+1. **Navigasi melayang (floating pill)**: kapsul membulat dengan sudut 30 dp, bayangan lembut,
+   dan pil penanda tujuan aktif yang melebar halus. Isinya **Acara · Studio · Media · Remote ·
+   Atur**. Muncul dengan animasi naik-memudar, aman terhadap garis gestur
+   (`navigationBarsPadding`), dan **hanya tampil di layar tingkat atas** — presentasi, editor,
+   dan player tetap bersih tanpa gangguan.
+2. **Satu kerangka navigasi**: `NavigationBar` lama di dashboard diganti kapsul bersama
+   (`FloatingNavBar.kt`), sehingga perpindahan antar layar utama konsisten dan tidak menumpuk
+   tumpukan kembali (`popUpTo(DASHBOARD) { saveState } + restoreState`).
+3. **Anti tumpang-tindih**: tombol mengambang dashboard & pustaka media dinaikkan 78 dp agar
+   tidak tertutup kapsul; konten NavHost diberi ruang bawah 86 dp saat kapsul tampil.
+4. **Lebar aman untuk layar kecil**: ukuran pil & padding diringkas sehingga kelima tujuan tetap
+   muat di layar 320 dp tanpa label terpotong.
+5. **Grafik berentang**: chip **15 m / 30 m / 60 m** pada grafik "suara per menit" di dialog
+   ringkasan player maupun dialog rekap acara.
+6. Panduan diperbarui: isi navigasi melayang dan pilihan rentang grafik.
+
 ### Iterasi 29 — Grafik Partisipasi, Ringkasan di CSV & Pengingat Ekspor
 1. **Grafik batang per menit** (`SparklineBars`, digambar langsung dengan Canvas, tanpa file
    gambar): memperlihatkan irama 30 menit terakhir di dialog ringkasan player maupun dialog

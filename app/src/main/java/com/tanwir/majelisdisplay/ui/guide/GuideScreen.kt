@@ -88,6 +88,8 @@ fun GuideScreen(onBack: () -> Unit) {
                 Bullet("Grafik batang kecil 'Suara per menit (30 menit terakhir)' memperlihatkan irama partisipasi penonton.")
                 Bullet("CSV memuat blok RINGKASAN di bawah tabel (total suara, porsi web, putaran, reset, skor, menit aktivitas).")
                 Bullet("Bila rekap belum diekspor, dialog keluar memperingatkan dan tombolnya berubah menjadi 'Keluar tanpa ekspor'.")
+                Bullet("Navigasi melayang di bawah: Acara · Studio · Media · Remote · Atur. Kapsul membulat ini hanya muncul di layar utama, jadi presentasi tetap bersih.")
+                Bullet("Grafik partisipasi bisa diganti rentangnya: 15, 30, atau 60 menit terakhir.")
             }
             Section("Panduan bergambar — semua cara koneksi") {
                 Text(

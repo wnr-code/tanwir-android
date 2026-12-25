@@ -214,6 +214,7 @@ fun PlayerScreen(
     var showSummary by remember { mutableStateOf(false) }
     var summaryFilter by remember { mutableStateOf(RecapFilter.SEMUA) }
     var showEndPractice by remember { mutableStateOf(false) }
+    var sparkMinutes by remember { mutableStateOf(30) }
 
     // Ekspor rekap hasil permainan langsung dari layar presentasi.
     val recapLauncher = rememberLauncherForActivityResult(
@@ -837,14 +838,25 @@ fun PlayerScreen(
                                 color = Color.Gray
                             )
                         }
-                        val perMinute = vm.votesPerMinute(30)
+                        val perMinute = vm.votesPerMinute(sparkMinutes)
                         if (perMinute.any { it > 0 }) {
                             Spacer(Modifier.height(6.dp))
-                            Text(
-                                "Suara per menit (30 menit terakhir)",
-                                style = androidx.compose.material3.MaterialTheme.typography.labelSmall,
-                                color = Color.Gray
-                            )
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    "Suara per menit ($sparkMinutes menit terakhir)",
+                                    style = androidx.compose.material3.MaterialTheme.typography.labelSmall,
+                                    color = Color.Gray,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                listOf(15, 30, 60).forEach { minutes ->
+                                    FilterChip(
+                                        selected = sparkMinutes == minutes,
+                                        onClick = { sparkMinutes = minutes },
+                                        label = { Text("$minutes m", fontSize = 10.sp) },
+                                        modifier = Modifier.padding(start = 4.dp)
+                                    )
+                                }
+                            }
                             SparklineBars(values = perMinute)
                         }
                     }

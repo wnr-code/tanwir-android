@@ -31,14 +31,12 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.LiveTv
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.SettingsRemote
 import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
@@ -50,7 +48,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -130,13 +127,6 @@ fun DashboardScreen(
                         }
                         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                             DropdownMenuItem(
-                                text = { Text("Remote Control") },
-                                leadingIcon = {
-                                    Icon(Icons.Filled.SettingsRemote, contentDescription = null)
-                                },
-                                onClick = { menuOpen = false; onOpenRemote() }
-                            )
-                            DropdownMenuItem(
                                 text = { Text("Theme Studio") },
                                 leadingIcon = { Icon(Icons.Filled.Palette, contentDescription = null) },
                                 onClick = { menuOpen = false; onOpenTheme() }
@@ -154,40 +144,15 @@ fun DashboardScreen(
                 }
             )
         },
-        bottomBar = {
-            NavigationBar {
-                NavigationBarItem(
-                    selected = true,
-                    onClick = { },
-                    icon = { Icon(Icons.Filled.Event, contentDescription = null) },
-                    label = { Text("Acara") }
-                )
-                NavigationBarItem(
-                    selected = false,
-                    onClick = onOpenStudio,
-                    icon = { Icon(Icons.Filled.LiveTv, contentDescription = null) },
-                    label = { Text("Studio") }
-                )
-                NavigationBarItem(
-                    selected = false,
-                    onClick = onOpenMedia,
-                    icon = { Icon(Icons.Filled.PhotoLibrary, contentDescription = null) },
-                    label = { Text("Media") }
-                )
-                NavigationBarItem(
-                    selected = false,
-                    onClick = onOpenSettings,
-                    icon = { Icon(Icons.Filled.Settings, contentDescription = null) },
-                    label = { Text("Pengaturan") }
+        floatingActionButton = {
+            // Duduk di atas kapsul navigasi melayang agar tidak bertumpuk.
+            androidx.compose.foundation.layout.Box(Modifier.padding(bottom = 78.dp)) {
+                ExtendedFloatingActionButton(
+                    onClick = onNewEvent,
+                    icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+                    text = { Text("Acara Baru") }
                 )
             }
-        },
-        floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = onNewEvent,
-                icon = { Icon(Icons.Filled.Add, contentDescription = null) },
-                text = { Text("Acara Baru") }
-            )
         }
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
