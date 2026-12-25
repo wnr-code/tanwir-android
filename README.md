@@ -195,6 +195,20 @@ Pustaka bawaan hanya memuat teks yang sangat umum (Al-Qur'an, hadis sahih, doa h
 shalawat) beserta sumbernya dan disimpan lokal. Saat menambah materi baru, perhatikan
 sumber dan lisensi masing-masing.
 
+### Iterasi 28 — Selesai Latihan, Statistik Partisipasi & Rekap per Rentang Waktu
+1. **"Selesai latihan" satu ketukan**: lencana MODE LATIHAN kini bisa diketuk → dialog
+   konfirmasi. Selesai latihan membuang seluruh nilai latihan (skor/roda/suara), mengembalikan
+   layar ke slide 1, dan mengaktifkan penyimpanan normal lagi. Data acara tetap tidak tersentuh.
+2. **Statistik partisipasi** di dialog ringkasan (player) dan dialog rekap (halaman acara):
+   - jumlah suara masuk dengan pembagian **penonton web / panggung / remote operator**,
+   - jumlah putaran roda, reset suara, dan perubahan skor,
+   - menit aktivitas permainan serta **porsi suara dari HP penonton (%)**.
+3. **Rekap per rentang waktu**: chip **Semua waktu / 10 / 30 / 60 menit** menyaring jejak aksi;
+   baris hasil (undian & papan skor) tetap tampil karena mencerminkan keadaan terakhir.
+4. Logika penyaring & statistik dipisah di `domain/GameRecap.kt` (`RecapRange`, `GameStats`,
+   `filterRange`, `stats`) sehingga angka di dialog dan CSV selalu sejalan.
+5. Panduan diperbarui: cara menutup latihan, arti statistik, dan penyaring waktu.
+
 ### Iterasi 27 — Mode Latihan, Rekap Berpenyaring & Jejak Aksi Ikut Dicadangkan
 1. **Mode latihan (gladi bersih)**: ikon topi di bar kontrol presentasi. Saat aktif, semua
    hasil permainan (skor, roda, suara) hanya hidup di memori — **tidak disimpan**, tidak masuk

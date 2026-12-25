@@ -82,6 +82,9 @@ fun GuideScreen(onBack: () -> Unit) {
                 Bullet("Dialog rekap punya penyaring: Semua, Hasil, Jejak aksi, Undian, Voting, Papan skor (CSV tetap memuat semua baris).")
                 Bullet("Jejak aksi ikut tersimpan di cadangan JSON/ZIP, jadi riwayat tidak hilang saat data dipulihkan.")
                 Bullet("Mode latihan (ikon topi di bar kontrol) membuat semua hasil hanya di memori: lencana oranye 'MODE LATIHAN' tampil, data asli tidak berubah, remote menandai 'Latihan'.")
+                Bullet("Ketuk lencana MODE LATIHAN untuk 'Selesai latihan': nilai latihan dibuang, layar kembali ke slide 1, penyimpanan normal aktif lagi.")
+                Bullet("Statistik ringkas (suara web vs panggung vs remote, jumlah putaran roda, ubah skor, menit aktivitas) muncul di dialog ringkasan/rekap.")
+                Bullet("Dialog rekap punya penyaring waktu: Semua waktu / 10 / 30 / 60 menit terakhir untuk jejak aksi.")
             }
             Section("Panduan bergambar — semua cara koneksi") {
                 Text(

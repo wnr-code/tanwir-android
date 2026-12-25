@@ -212,6 +212,7 @@ fun PlayerScreen(
     val activityContext = LocalContext.current
     var showSummary by remember { mutableStateOf(false) }
     var summaryFilter by remember { mutableStateOf(RecapFilter.SEMUA) }
+    var showEndPractice by remember { mutableStateOf(false) }
 
     // Ekspor rekap hasil permainan langsung dari layar presentasi.
     val recapLauncher = rememberLauncherForActivityResult(
@@ -349,6 +350,7 @@ fun PlayerScreen(
                     .padding(top = if (vm.controlsVisible) 108.dp else 12.dp)
                     .clip(RoundedCornerShape(50))
                     .background(Color(0xFF8A5A00).copy(alpha = 0.92f))
+                    .clickable { showEndPractice = true }
                     .padding(horizontal = 14.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -360,7 +362,7 @@ fun PlayerScreen(
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    "MODE LATIHAN · hasil tidak disimpan",
+                    "MODE LATIHAN · hasil tidak disimpan · ketuk untuk selesai",
                     color = Color.White,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold
@@ -762,6 +764,29 @@ fun PlayerScreen(
         }
     }
 
+    if (showEndPractice) {
+        AlertDialog(
+            onDismissRequest = { showEndPractice = false },
+            title = { Text("Selesai latihan?") },
+            text = {
+                Text(
+                    "Nilai latihan (skor, roda, suara) akan dibuang, layar kembali ke slide 1, " +
+                        "dan penyimpanan normal aktif lagi. Data acara asli tidak pernah berubah.",
+                    style = androidx.compose.material3.MaterialTheme.typography.bodySmall
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    showEndPractice = false
+                    vm.endPractice()
+                }) { Text("Selesai latihan") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showEndPractice = false }) { Text("Lanjut latihan") }
+            }
+        )
+    }
+
     if (showSummary) {
         val allRows = vm.recapRows()
         val rows = GameRecap.filter(allRows, summaryFilter)
@@ -781,6 +806,37 @@ fun PlayerScreen(
                         style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
                         color = Color.Gray
                     )
+                    val stats = vm.stats()
+                    if (stats.totalVotes > 0 || stats.spins > 0 || stats.scoreChanges > 0) {
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            "Partisipasi & aktivitas",
+                            style = androidx.compose.material3.MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            buildString {
+                                append("Suara masuk: ${stats.totalVotes} (")
+                                append("penonton web ${stats.votesWeb}")
+                                append(" · panggung ${stats.votesStage}")
+                                append(" · remote ${stats.votesRemote})")
+                            },
+                            style = androidx.compose.material3.MaterialTheme.typography.bodySmall
+                        )
+                        Text(
+                            "Putaran roda: ${stats.spins} · Reset suara: ${stats.voteResets} · " +
+                                "Ubah skor: ${stats.scoreChanges}",
+                            style = androidx.compose.material3.MaterialTheme.typography.bodySmall
+                        )
+                        if (stats.activeMinutes > 0) {
+                            Text(
+                                "Aktivitas permainan: ${stats.activeMinutes} menit · " +
+                                    "porsi suara dari HP penonton: ${stats.webSharePercent}%",
+                                style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
+                                color = Color.Gray
+                            )
+                        }
+                    }
                     Spacer(Modifier.height(8.dp))
                     Row(
                         Modifier.horizontalScroll(rememberScrollState()),

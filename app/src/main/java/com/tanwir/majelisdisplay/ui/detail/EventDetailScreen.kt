@@ -71,6 +71,7 @@ import com.tanwir.majelisdisplay.data.local.entity.AgendaItemEntity
 import com.tanwir.majelisdisplay.data.local.entity.EventEntity
 import com.tanwir.majelisdisplay.data.local.entity.EventStatus
 import com.tanwir.majelisdisplay.domain.RecapFilter
+import com.tanwir.majelisdisplay.domain.RecapRange
 import com.tanwir.majelisdisplay.domain.GameRecap
 import com.tanwir.majelisdisplay.ui.common.ConfirmDialog
 import com.tanwir.majelisdisplay.ui.common.CountdownText
@@ -105,6 +106,7 @@ fun EventDetailScreen(
     var showDelete by remember { mutableStateOf(false) }
     var showRecap by remember { mutableStateOf(false) }
     var recapFilter by remember { mutableStateOf(RecapFilter.SEMUA) }
+    var recapRange by remember { mutableStateOf(RecapRange.SEMUA) }
     val context = LocalContext.current
 
     // Ekspor rekap hasil permainan (undian, voting, papan skor) sebagai CSV.
@@ -272,7 +274,9 @@ fun EventDetailScreen(
 
     if (showRecap) {
         val allRows = vm.recapRows()
-        val rows = GameRecap.filter(allRows, recapFilter)
+        val inRange = GameRecap.filterRange(allRows, recapRange)
+        val rows = GameRecap.filter(inRange, recapFilter)
+        val stats = vm.stats()
         AlertDialog(
             onDismissRequest = { showRecap = false },
             title = { Text("Rekap hasil permainan") },
@@ -294,6 +298,15 @@ fun EventDetailScreen(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                        if (stats.totalVotes > 0 || stats.spins > 0) {
+                            Text(
+                                "Suara: ${stats.totalVotes} (web ${stats.votesWeb} · panggung " +
+                                    "${stats.votesStage} · remote ${stats.votesRemote}) · " +
+                                    "roda ${stats.spins}× · skor ${stats.scoreChanges}×",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
                         Spacer(Modifier.height(8.dp))
                         Row(
                             Modifier.horizontalScroll(rememberScrollState()),
@@ -303,6 +316,21 @@ fun EventDetailScreen(
                                 FilterChip(
                                     selected = recapFilter == option,
                                     onClick = { recapFilter = option },
+                                    label = {
+                                        Text(option.label, style = MaterialTheme.typography.labelSmall)
+                                    }
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(6.dp))
+                        Row(
+                            Modifier.horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            RecapRange.entries.forEach { option ->
+                                FilterChip(
+                                    selected = recapRange == option,
+                                    onClick = { recapRange = option },
                                     label = {
                                         Text(option.label, style = MaterialTheme.typography.labelSmall)
                                     }

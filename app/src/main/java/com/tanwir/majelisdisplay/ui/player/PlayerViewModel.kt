@@ -20,6 +20,7 @@ import com.tanwir.majelisdisplay.data.local.entity.SlideLayout
 import com.tanwir.majelisdisplay.data.local.entity.AgendaStatus
 import com.tanwir.majelisdisplay.domain.GameActionRow
 import com.tanwir.majelisdisplay.domain.GameRecap
+import com.tanwir.majelisdisplay.domain.GameStats
 import com.tanwir.majelisdisplay.domain.RecapRow
 import com.tanwir.majelisdisplay.domain.VoteCodec
 import com.tanwir.majelisdisplay.domain.WheelMath
@@ -351,6 +352,21 @@ class PlayerViewModel(
 
     fun togglePracticeMode() {
         practiceMode = !practiceMode
+        notifyState()
+    }
+
+    /**
+     * Menutup mode latihan: nilai latihan dibuang, kembali ke slide pertama, dan
+     * penyimpanan normal diaktifkan lagi — data acara tetap tidak pernah tersentuh.
+     */
+    fun endPractice() {
+        scoreOverrides.clear()
+        winnerOverrides.clear()
+        practiceMode = false
+        if (slides.value.isNotEmpty()) {
+            index = 0
+            persistIndex()
+        }
         notifyState()
     }
 
@@ -728,12 +744,14 @@ class PlayerViewModel(
     fun sessionDurationMillis(): Long = System.currentTimeMillis() - sessionStartedAt
 
     /** Ringkasan hasil permainan pada acara ini (dipakai dialog setelah presentasi). */
-    fun recapRows(): List<RecapRow> = GameRecap.build(
-        slides = slides.value,
-        actions = actions.value.map { action ->
-            GameActionRow(action.atMillis, action.actor, action.action, action.detail, action.slideNumber)
-        }
-    )
+    private fun actionRows(): List<GameActionRow> = actions.value.map { action ->
+        GameActionRow(action.atMillis, action.actor, action.action, action.detail, action.slideNumber)
+    }
+
+    fun recapRows(): List<RecapRow> = GameRecap.build(slides.value, actionRows())
+
+    /** Statistik ringkas: partisipasi penonton web, jumlah putaran, reset, ubah skor. */
+    fun stats(): GameStats = GameRecap.stats(actionRows())
 
     /** Ekspor rekap hasil ke CSV dari layar presentasi (tanpa keluar ke halaman acara). */
     fun exportRecap(uri: android.net.Uri, onResult: (Boolean) -> Unit) = viewModelScope.launch {

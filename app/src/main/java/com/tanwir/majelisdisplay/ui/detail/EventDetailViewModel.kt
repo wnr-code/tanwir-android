@@ -19,6 +19,7 @@ import com.tanwir.majelisdisplay.domain.TemplateApplier
 import com.tanwir.majelisdisplay.data.local.entity.GameActionEntity
 import com.tanwir.majelisdisplay.domain.GameActionRow
 import com.tanwir.majelisdisplay.domain.GameRecap
+import com.tanwir.majelisdisplay.domain.GameStats
 import com.tanwir.majelisdisplay.domain.RecapRow
 import com.tanwir.majelisdisplay.domain.TemplateSlide
 import kotlinx.coroutines.flow.SharingStarted
@@ -279,12 +280,14 @@ class EventDetailViewModel(
             .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     /** Baris rekap hasil permainan (undian, voting, papan skor) + jejak aksi. */
-    fun recapRows(): List<RecapRow> = GameRecap.build(
-        slides = slides.value,
-        actions = actions.value.map { action ->
-            GameActionRow(action.atMillis, action.actor, action.action, action.detail, action.slideNumber)
-        }
-    )
+    private fun actionRows(): List<GameActionRow> = actions.value.map { action ->
+        GameActionRow(action.atMillis, action.actor, action.action, action.detail, action.slideNumber)
+    }
+
+    fun recapRows(): List<RecapRow> = GameRecap.build(slides.value, actionRows())
+
+    /** Statistik ringkas acara (partisipasi & aktivitas permainan). */
+    fun stats(): GameStats = GameRecap.stats(actionRows())
 
     /** Ekspor rekap hasil permainan sebagai CSV (bisa dibuka di Excel/Sheets). */
     fun exportRecap(uri: Uri, onResult: (Boolean) -> Unit) = viewModelScope.launch {

@@ -17,8 +17,40 @@ data class RecapRow(
     /** Jam aksi (HH:mm) untuk baris jejak; kosong untuk baris hasil. */
     val time: String = "",
     /** Pelaku aksi ("Layar presentasi", nama operator, "Halaman penonton"). */
-    val actor: String = ""
+    val actor: String = "",
+    /** Waktu aksi (0 untuk baris hasil yang bukan aksi). */
+    val atMillis: Long = 0
 )
+
+/** Rentang waktu untuk menyaring jejak aksi pada dialog rekap. */
+enum class RecapRange(val label: String, val minutes: Int) {
+    SEMUA("Semua waktu", 0),
+    M10("10 menit", 10),
+    M30("30 menit", 30),
+    M60("60 menit", 60)
+}
+
+/** Statistik ringkas acara: partisipasi penonton web vs tombol panggung. */
+data class GameStats(
+    val totalVotes: Int = 0,
+    val votesWeb: Int = 0,
+    val votesStage: Int = 0,
+    val votesRemote: Int = 0,
+    val spins: Int = 0,
+    val voteResets: Int = 0,
+    val scoreChanges: Int = 0,
+    val firstActionMillis: Long = 0,
+    val lastActionMillis: Long = 0
+) {
+    /** Lama aktivitas permainan (menit) dari aksi pertama sampai terakhir. */
+    val activeMinutes: Int
+        get() = if (firstActionMillis <= 0 || lastActionMillis < firstActionMillis) 0
+        else ((lastActionMillis - firstActionMillis) / 60_000L).toInt()
+
+    /** Persentase suara yang datang dari HP penonton. */
+    val webSharePercent: Int
+        get() = if (totalVotes > 0) votesWeb * 100 / totalVotes else 0
+}
 
 /** Jejak aksi permainan yang masuk ke rekap (tanpa bergantung pada kelas Room). */
 data class GameActionRow(
@@ -135,7 +167,8 @@ object GameRecap {
                 detail = action.detail,
                 value = "",
                 time = clock(action.atMillis),
-                actor = action.actor
+                actor = action.actor,
+                atMillis = action.atMillis
             )
         }
         return rows
@@ -152,6 +185,52 @@ object GameRecap {
         RecapFilter.UNDIAN -> rows.filter { it.type == TYPE_WHEEL }
         RecapFilter.VOTING -> rows.filter { it.type == TYPE_VOTE }
         RecapFilter.SKOR -> rows.filter { it.type == TYPE_SCORE }
+    }
+
+    /**
+     * Menyaring jejak aksi berdasarkan rentang waktu terakhir. Baris hasil
+     * (undian/papan skor) tetap ditampilkan karena mencerminkan keadaan terakhir.
+     */
+    fun filterRange(
+        rows: List<RecapRow>,
+        range: RecapRange,
+        now: Long = System.currentTimeMillis()
+    ): List<RecapRow> {
+        if (range.minutes <= 0) return rows
+        val threshold = now - range.minutes * 60_000L
+        return rows.filter { it.type != "Aksi" || it.atMillis == 0L || it.atMillis >= threshold }
+    }
+
+    /** Statistik partisipasi & aktivitas permainan dari jejak aksi. */
+    fun stats(actions: List<GameActionRow>): GameStats {
+        if (actions.isEmpty()) return GameStats()
+        var web = 0
+        var stage = 0
+        var remote = 0
+        actions.forEach { action ->
+            if (action.action.startsWith("Tambah suara")) {
+                when {
+                    action.actor.contains("penonton", ignoreCase = true) -> web++
+                    action.actor.contains("layar", ignoreCase = true) -> stage++
+                    else -> remote++
+                }
+            }
+        }
+        val sorted = actions.sortedBy { it.atMillis }
+        return GameStats(
+            totalVotes = web + stage + remote,
+            votesWeb = web,
+            votesStage = stage,
+            votesRemote = remote,
+            spins = actions.count {
+                it.action.contains("roda", ignoreCase = true) ||
+                    it.action.contains("undian", ignoreCase = true)
+            },
+            voteResets = actions.count { it.action.startsWith("Reset") },
+            scoreChanges = actions.count { it.action.startsWith("Ubah skor") },
+            firstActionMillis = sorted.first().atMillis,
+            lastActionMillis = sorted.last().atMillis
+        )
     }
 
     /** Ringkasan satu baris untuk ditampilkan di dialog (tanpa membuka CSV). */
