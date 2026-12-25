@@ -146,6 +146,8 @@ def main():
             (r'\.background\(', ["androidx.compose.foundation.background"]),
             (r'(?<![\w\.])FontFamily\(', ["androidx.compose.ui.text.font.FontFamily"]),
             (r'(?<![\w\.])Icons\.', ["androidx.compose.material.icons.Icons"]),
+            (r'(?<![\w\.])TextOverflow\.', ["androidx.compose.ui.text.style.TextOverflow"]),
+            (r'(?<![\w\.])lifecycleScope\b', ["androidx.lifecycle.lifecycleScope"]),
             (r'(?<![\w\.])File\(', ["java.io.File"]),
             (r'(?<![\w\.])StatFs\(', ["android.os.StatFs"]),
             (r'(?<![\w\.])Uri\.', ["android.net.Uri"]),
