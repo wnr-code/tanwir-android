@@ -148,6 +148,7 @@ def main():
             (r'(?<![\w\.])Icons\.', ["androidx.compose.material.icons.Icons"]),
             (r'(?<![\w\.])TextOverflow\.', ["androidx.compose.ui.text.style.TextOverflow"]),
             (r'(?<![\w\.])lifecycleScope\b', ["androidx.lifecycle.lifecycleScope"]),
+            (r'(?<![\w\.])TextButton\(', ["androidx.compose.material3.TextButton"]),
             (r'(?<![\w\.])File\(', ["java.io.File"]),
             (r'(?<![\w\.])StatFs\(', ["android.os.StatFs"]),
             (r'(?<![\w\.])Uri\.', ["android.net.Uri"]),

@@ -40,7 +40,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.setViewTreeLifecycleOwner
-import androidx.lifecycle.viewmodel.setViewTreeViewModelStoreOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import androidx.savedstate.SavedStateRegistry
 import androidx.savedstate.SavedStateRegistryController
@@ -82,7 +81,6 @@ class ComposablePresentation(
             // Pemilik siklus hidup untuk ComposeView di dalam Presentation.
             setViewTreeLifecycleOwner(owners)
             setViewTreeSavedStateRegistryOwner(owners)
-            setViewTreeViewModelStoreOwner(owners)
             setContent {
                 androidx.compose.runtime.CompositionLocalProvider(
                     androidx.compose.ui.platform.LocalLifecycleOwner provides owners
