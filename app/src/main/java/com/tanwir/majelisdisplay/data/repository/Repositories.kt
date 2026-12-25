@@ -60,6 +60,7 @@ class AgendaRepository(private val dao: AgendaDao) {
     suspend fun updateStatus(id: Long, status: String) = dao.updateStatus(id, status)
     suspend fun updateStatusByEvent(eventId: Long, status: String) =
         dao.updateStatusByEvent(eventId, status)
+    suspend fun clearAll() = dao.clearAll()
 }
 
 class SlideRepository(private val dao: SlideDao) {
