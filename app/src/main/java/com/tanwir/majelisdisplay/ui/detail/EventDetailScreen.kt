@@ -64,6 +64,7 @@ import com.tanwir.majelisdisplay.ui.common.ConfirmDialog
 import com.tanwir.majelisdisplay.ui.common.CountdownText
 import com.tanwir.majelisdisplay.ui.common.PrimaryButton
 import com.tanwir.majelisdisplay.ui.common.StatusBadge
+import com.tanwir.majelisdisplay.ui.common.SoftCard
 import com.tanwir.majelisdisplay.util.Format
 import java.io.File
 import android.widget.Toast
@@ -332,7 +333,7 @@ private fun EventHeader(
         else -> event.status
     }
 
-    Card(
+    SoftCard(
         Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp)

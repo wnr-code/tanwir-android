@@ -49,6 +49,8 @@ import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -166,6 +168,34 @@ fun DashboardScreen(
                     }
                 }
             )
+        },
+        bottomBar = {
+            NavigationBar {
+                NavigationBarItem(
+                    selected = true,
+                    onClick = { },
+                    icon = { Icon(Icons.Filled.Event, contentDescription = null) },
+                    label = { Text("Acara") }
+                )
+                NavigationBarItem(
+                    selected = false,
+                    onClick = onOpenStudio,
+                    icon = { Icon(Icons.Filled.LiveTv, contentDescription = null) },
+                    label = { Text("Studio") }
+                )
+                NavigationBarItem(
+                    selected = false,
+                    onClick = onOpenMedia,
+                    icon = { Icon(Icons.Filled.PhotoLibrary, contentDescription = null) },
+                    label = { Text("Media") }
+                )
+                NavigationBarItem(
+                    selected = false,
+                    onClick = onOpenSettings,
+                    icon = { Icon(Icons.Filled.Settings, contentDescription = null) },
+                    label = { Text("Pengaturan") }
+                )
+            }
         },
         floatingActionButton = {
             ExtendedFloatingActionButton(

@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tanwir.majelisdisplay.data.local.entity.DarkMode
 import com.tanwir.majelisdisplay.domain.toColor
+import com.tanwir.majelisdisplay.ui.common.softSurface
 import com.tanwir.majelisdisplay.ui.common.PrimaryButton
 import com.tanwir.majelisdisplay.ui.common.SectionCard
 import kotlin.math.roundToInt
@@ -174,16 +175,12 @@ private fun ThemeCard(
 ) {
     Column(
         modifier
-            .clip(MaterialTheme.shapes.medium)
-            .background(
-                if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
-                else MaterialTheme.colorScheme.surface
-            )
-            .border(
-                width = if (selected) 2.dp else 1.dp,
-                color = if (selected) MaterialTheme.colorScheme.primary
-                else MaterialTheme.colorScheme.outlineVariant,
-                shape = MaterialTheme.shapes.medium
+            .softSurface(
+                shape = MaterialTheme.shapes.medium,
+                color = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+                else MaterialTheme.colorScheme.surface,
+                borderColor = if (selected) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.outlineVariant
             )
             .clickable(onClick = onClick)
             .padding(12.dp)
