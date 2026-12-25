@@ -195,6 +195,30 @@ Pustaka bawaan hanya memuat teks yang sangat umum (Al-Qur'an, hadis sahih, doa h
 shalawat) beserta sumbernya dan disimpan lokal. Saat menambah materi baru, perhatikan
 sumber dan lisensi masing-masing.
 
+### Iterasi 20 — Roda Undian (Lucky Wheel) & Voting Penonton
+Dua fitur permainan yang sebelumnya kosong kini berjalan penuh, **offline** dan bisa
+dikendalikan dari HP presentasi maupun remote operator.
+1. **Roda undian (layout `WHEEL`)**: roda 8 warna berpenunjuk tetap di atas, daftar peserta
+   diambil dari isi slide (satu nama per baris). Ketuk **Putar** — roda berputar 4–6 putaran
+   dengan perlambatan halus (±2,6 detik), lalu nama pemenang otomatis muncul besar di layar,
+   terkirim ke TV, dan **tersimpan di slide** (`source`), jadi tahan aplikasi ditutup.
+2. **Voting penonton (layout `VOTE`)**: pertanyaan + hingga 6 pilihan (A, B, C, …). Setiap
+   ketukan menambah satu suara; bilah hasil, persentase, dan jumlah suara tampil langsung di
+   TV. Hitungan disimpan offline di slide (kolom `voteCounts`), dengan tombol **Reset suara**
+   untuk memulai sesi baru.
+3. **Kendali dari remote operator**: panel **Roda undian** (tombol putar + status "Roda
+   berputar…" + nama pemenang) dan panel **Voting penonton** (tombol +1 per pilihan, bilah
+   hasil, reset) muncul otomatis saat slide aktif berlayout roda/voting. Perintah protokol
+   baru: `wheel_spin`, `vote`, `vote_reset`.
+4. **Editor slide**: chip tata letak **Roda undian** & **Voting**, bidang peserta/pilihan,
+   bidang pemenang, serta info hitungan suara + reset — semua penyuntingan tanpa koneksi.
+5. **Migrasi DB v9 → v10**: kolom `slides.voteCounts` (CSV) ditambahkan, aman untuk data lama
+   (default kosong). Cadangan acara ikut menyimpan hasil undian & suara.
+6. **Template bawaan baru**: *Undian Berhadiah* dan *Voting Penonton* (kategori baru
+   "Undian & Voting" di Tanwir Live Studio) — panitia bisa langsung pakai tanpa menyusun slide.
+7. Matematika roda & pengodean suara diuji terpisah di `domain/GameMath.kt`
+   (`WheelMath`, `VoteCodec`) sehingga hasil putaran dan hitungan suara konsisten.
+
 ### Iterasi 19 — Penyempurnaan Interaksi & Konsistensi
 1. **Umpan balik haptic** pada tombol timbul, kartu yang bisa diketuk, dan tombol ikon
    (getaran ringan `TextHandleMove`; tanpa izin tambahan) — aksi terasa seperti tombol fisik.

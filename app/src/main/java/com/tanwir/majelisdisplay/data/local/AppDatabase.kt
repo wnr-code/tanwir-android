@@ -108,6 +108,13 @@ private class Migrasi8Ke9 : Migration(8, 9) {
     }
 }
 
+/** v9 → v10: hitungan suara untuk slide voting/polling. */
+private class Migrasi9Ke10 : Migration(9, 10) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE slides ADD COLUMN voteCounts TEXT NOT NULL DEFAULT ''")
+    }
+}
+
 @Database(
     entities = [
         EventEntity::class,
@@ -120,7 +127,7 @@ private class Migrasi8Ke9 : Migration(8, 9) {
         SettingsEntity::class,
         MediaItemEntity::class
     ],
-    version = 9,
+    version = 10,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -136,7 +143,7 @@ abstract class AppDatabase : RoomDatabase() {
     companion object {
         val MIGRATIONS = arrayOf<Migration>(
             Migrasi1Ke2(), Migrasi2Ke3(), Migrasi3Ke4(), Migrasi4Ke5(),
-            Migrasi5Ke6(), Migrasi6Ke7(), Migrasi7Ke8(), Migrasi8Ke9()
+            Migrasi5Ke6(), Migrasi6Ke7(), Migrasi7Ke8(), Migrasi8Ke9(), Migrasi9Ke10()
         )
     }
 }

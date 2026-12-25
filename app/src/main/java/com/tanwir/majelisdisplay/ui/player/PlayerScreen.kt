@@ -37,6 +37,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BrandingWatermark
+import androidx.compose.material.icons.filled.Casino
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.GridView
@@ -45,6 +46,7 @@ import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.NotificationImportant
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Poll
 import androidx.compose.material.icons.filled.QrCode2
 import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.filled.Schedule
@@ -99,6 +101,7 @@ import com.tanwir.majelisdisplay.data.local.entity.RunningTextPosition
 import com.tanwir.majelisdisplay.data.local.entity.SlideEntity
 import com.tanwir.majelisdisplay.data.local.entity.SlideLayout
 import com.tanwir.majelisdisplay.data.local.entity.SlideTransition
+import com.tanwir.majelisdisplay.domain.VoteCodec
 import com.tanwir.majelisdisplay.remote.DEFAULT_REMOTE_PORT
 import com.tanwir.majelisdisplay.remote.QrCodeImage
 import com.tanwir.majelisdisplay.remote.QrPairing
@@ -274,7 +277,9 @@ fun PlayerScreen(
                 SlideCanvas(
                     slide = target,
                     modifier = Modifier.fillMaxSize(),
-                    playMedia = !vm.blackScreen && vm.emergencyText == null
+                    playMedia = !vm.blackScreen && vm.emergencyText == null,
+                    wheelAngle = vm.wheelAngle,
+                    voteCountsOverride = vm.voteCountsOf(target)
                 )
             } else {
                 Box(
@@ -413,6 +418,103 @@ fun PlayerScreen(
                     Spacer(Modifier.height(8.dp))
                 }
             }
+            // Roda undian: putar langsung dari layar presentasi.
+            val wheelSlide = slides.getOrNull(vm.index)
+                ?.takeIf { it.layout == SlideLayout.WHEEL }
+            if (wheelSlide != null && !overlayBlocked) {
+                Row(
+                    Modifier
+                        .background(Color.Black.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        Icons.Filled.Casino,
+                        contentDescription = null,
+                        tint = AccentTint,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Column {
+                        Text(
+                            if (vm.wheelSpinning) "Memutar roda…"
+                            else wheelSlide.source.ifBlank { "Roda undian siap" },
+                            color = Color.White,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            wheelSlide.body.split('\n').count { it.isNotBlank() }.toString() + " peserta",
+                            color = Color.White.copy(alpha = 0.7f),
+                            fontSize = 11.sp
+                        )
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Text(
+                        if (vm.wheelSpinning) "…" else "Putar",
+                        color = AccentTint,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier
+                            .background(AccentTint.copy(alpha = 0.18f), RoundedCornerShape(10.dp))
+                            .clickable(enabled = !vm.wheelSpinning) { vm.spinWheel() }
+                            .padding(horizontal = 14.dp, vertical = 8.dp)
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+            }
+
+            // Voting penonton: tombol pilihan + reset sesi.
+            val voteSlide = slides.getOrNull(vm.index)
+                ?.takeIf { it.layout == SlideLayout.VOTE }
+            if (voteSlide != null && !overlayBlocked) {
+                val options = voteSlide.body.split('\n').map { it.trim() }.filter { it.isNotBlank() }
+                Row(
+                    Modifier
+                        .background(Color.Black.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        Icons.Filled.Poll,
+                        contentDescription = null,
+                        tint = AccentTint,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        VoteCodec.total(vm.voteCountsOf(voteSlide)).toString() + " suara",
+                        color = Color.White,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    options.forEachIndexed { index, _ ->
+                        Text(
+                            ('A' + index).toString(),
+                            color = Color.White,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier
+                                .padding(horizontal = 3.dp)
+                                .background(Color.White.copy(alpha = 0.14f), RoundedCornerShape(8.dp))
+                                .clickable { vm.addVote(index) }
+                                .padding(horizontal = 12.dp, vertical = 6.dp)
+                        )
+                    }
+                    Text(
+                        "Reset",
+                        color = Color.White.copy(alpha = 0.75f),
+                        fontSize = 12.sp,
+                        modifier = Modifier
+                            .padding(start = 6.dp)
+                            .clickable { vm.resetVotes() }
+                            .padding(horizontal = 8.dp, vertical = 6.dp)
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+            }
+
             if (vm.timerVisible && !overlayBlocked) {
                 Row(
                     Modifier

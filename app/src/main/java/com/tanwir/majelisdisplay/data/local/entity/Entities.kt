@@ -84,6 +84,8 @@ data class SlideEntity(
     val quizAnswer: Int = -1,
     /** Hitung mundur (layout COUNTDOWN): waktu target (epoch millis), 0 = belum diatur. */
     val targetEpochMillis: Long = 0L,
+    /** Suara per pilihan pada layout VOTE, disimpan sebagai CSV: "3,5,0,2". */
+    val voteCounts: String = "",
     val durationSeconds: Int = 10,
     val transition: String = SlideTransition.FADE,
     val updatedAt: Long = System.currentTimeMillis()
@@ -209,6 +211,10 @@ object SlideLayout {
     const val SCOREBOARD = "SCOREBOARD"
     /** Slide kuis dengan pertanyaan & 4 pilihan jawaban. */
     const val QUIZ = "QUIZ"
+    /** Undian roda keberuntungan (lucky wheel) untuk pembagian hadiah. */
+    const val WHEEL = "WHEEL"
+    /** Voting/polling penonton dengan bilah hasil. */
+    const val VOTE = "VOTE"
 }
 
 /** Transisi antar-slide pada layar presentasi. */

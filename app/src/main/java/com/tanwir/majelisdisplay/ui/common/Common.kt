@@ -5,6 +5,7 @@ import androidx.compose.material.icons.filled.Image
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -82,6 +83,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import coil.request.ImageRequest
 import com.tanwir.majelisdisplay.data.local.entity.SlideEntity
+import com.tanwir.majelisdisplay.domain.VoteCodec
 import com.tanwir.majelisdisplay.remote.QrPairing
 import com.tanwir.majelisdisplay.data.local.entity.SlideMedia
 import com.tanwir.majelisdisplay.domain.ObjectCodec
@@ -471,7 +473,11 @@ fun MarqueeBanner(
 fun SlideCanvas(
     slide: SlideEntity,
     modifier: Modifier = Modifier,
-    playMedia: Boolean = false
+    playMedia: Boolean = false,
+    /** Sudut roda undian (layout WHEEL); diabaikan pada layout lain. */
+    wheelAngle: Float = 0f,
+    /** Hitungan suara terbaru di memori (layout VOTE); null = pakai data slide. */
+    voteCountsOverride: String? = null
 ) {
     val bg = slide.bgColor.toColor()
     val bgDeep = lerp(bg, Color.Black, 0.4f)
@@ -540,6 +546,16 @@ fun SlideCanvas(
             SlideLayout.QUIZ -> QuizCanvas(
                 slide, textColor = textColor, muted = muted, accent = accent,
                 scale = scale, fontFamily = customFont
+            )
+
+            SlideLayout.WHEEL -> WheelSlideCanvas(
+                slide, textColor = textColor, muted = muted, accent = accent,
+                scale = scale, angle = wheelAngle
+            )
+
+            SlideLayout.VOTE -> VoteSlideCanvas(
+                slide, textColor = textColor, muted = muted, accent = accent, scale = scale,
+                countsCsv = voteCountsOverride ?: slide.voteCounts
             )
 
             SlideLayout.BROADCAST -> BroadcastLowerThird(
@@ -1331,6 +1347,216 @@ private fun QuizCanvas(
                     fontSize = 17.sp * scale,
                     fontFamily = fontFamily
                 )
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Game: roda undian (lucky wheel) & voting penonton
+// ---------------------------------------------------------------------------
+
+/** Palet segmen roda — selalu kontras di latar gelap maupun terang. */
+private val WheelPalette = listOf(
+    Color(0xFF1E7A57), Color(0xFFD9A94A), Color(0xFF3E7CB1), Color(0xFFB4566A),
+    Color(0xFF6C5CA8), Color(0xFF2F8F8A), Color(0xFFC4713C), Color(0xFF4C7A3F)
+)
+
+/**
+ * Roda undian: segmen berwarna, penunjuk di atas, dan nama pemenang besar
+ * di bawah roda. Sudut [angle] dianimasikan oleh layer player/remote.
+ */
+@Composable
+private fun WheelSlideCanvas(
+    slide: SlideEntity,
+    textColor: Color,
+    muted: Color,
+    accent: Color,
+    scale: Float,
+    angle: Float
+) {
+    val names = slide.body.split('\n').map { it.trim() }.filter { it.isNotBlank() }
+    Row(
+        Modifier.fillMaxSize().padding(24.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(Modifier.size(210.dp), contentAlignment = Alignment.Center) {
+            Canvas(Modifier.fillMaxSize()) {
+                val radius = size.minDimension / 2f
+                val center = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f)
+                val sweep = if (names.isEmpty()) 360f else 360f / names.size
+                if (names.isEmpty()) {
+                    drawCircle(color = muted.copy(alpha = 0.25f), radius = radius, center = center)
+                } else {
+                    names.indices.forEach { index ->
+                        val segmentColor = WheelPalette[index % WheelPalette.size]
+                        drawArc(
+                            color = segmentColor,
+                            startAngle = angle + index * sweep,
+                            sweepAngle = sweep - 1.5f,
+                            useCenter = true,
+                            topLeft = androidx.compose.ui.geometry.Offset(
+                                center.x - radius, center.y - radius
+                            ),
+                            size = androidx.compose.ui.geometry.Size(radius * 2f, radius * 2f)
+                        )
+                    }
+                    drawCircle(
+                        color = Color.White.copy(alpha = 0.9f),
+                        radius = radius * 0.17f,
+                        center = center
+                    )
+                }
+            }
+            // Penunjuk tetap di atas roda.
+            Canvas(Modifier.fillMaxSize()) {
+                val w = size.width / 2f
+                val path = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(w - 13f, 0f)
+                    lineTo(w + 13f, 0f)
+                    lineTo(w, 26f)
+                    close()
+                }
+                drawPath(path, accent)
+            }
+        }
+        Spacer(Modifier.width(24.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                slide.title.ifBlank { "Undian Berhadiah" },
+                color = textColor,
+                fontSize = 26.sp * scale,
+                fontWeight = FontWeight.Bold
+            )
+            if (slide.subtitle.isNotBlank()) {
+                Spacer(Modifier.height(4.dp))
+                Text(slide.subtitle, color = muted, fontSize = 14.sp * scale)
+            }
+            Spacer(Modifier.height(14.dp))
+            if (slide.source.isNotBlank()) {
+                Text("Pemenang", color = accent, fontSize = 13.sp, letterSpacing = 1.5.sp)
+                Text(
+                    slide.source,
+                    color = textColor,
+                    fontSize = 30.sp * scale,
+                    fontWeight = FontWeight.Bold,
+                    lineHeight = 36.sp * scale
+                )
+            } else if (names.isEmpty()) {
+                Text(
+                    "Tambahkan nama peserta di editor slide.",
+                    color = muted,
+                    fontSize = 14.sp * scale
+                )
+            } else {
+                Text(
+                    names.size.toString() + " peserta siap diundi",
+                    color = muted,
+                    fontSize = 14.sp * scale
+                )
+            }
+            Spacer(Modifier.height(12.dp))
+            names.take(6).forEachIndexed { index, name ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        Modifier
+                            .size(10.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(WheelPalette[index % WheelPalette.size])
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(name, color = muted, fontSize = 12.sp)
+                }
+            }
+            if (names.size > 6) {
+                Text("+${names.size - 6} peserta lain", color = muted, fontSize = 11.sp)
+            }
+        }
+    }
+}
+
+/** Voting penonton: pertanyaan + pilihan dengan bilah hasil & jumlah suara. */
+@Composable
+private fun VoteSlideCanvas(
+    slide: SlideEntity,
+    textColor: Color,
+    muted: Color,
+    accent: Color,
+    scale: Float,
+    countsCsv: String
+) {
+    val options = slide.body.split('\n').map { it.trim() }.filter { it.isNotBlank() }
+    val total = VoteCodec.total(countsCsv)
+    val counts = VoteCodec.parse(countsCsv)
+    Column(Modifier.fillMaxSize().padding(26.dp)) {
+        if (slide.subtitle.isNotBlank()) {
+            Text(
+                slide.subtitle.uppercase(),
+                color = accent,
+                fontSize = 12.sp * scale,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.5.sp
+            )
+            Spacer(Modifier.height(4.dp))
+        }
+        Text(
+            slide.title.ifBlank { "Pilih salah satu" },
+            color = textColor,
+            fontSize = 24.sp * scale,
+            fontWeight = FontWeight.Bold,
+            lineHeight = 30.sp * scale
+        )
+        Spacer(Modifier.height(6.dp))
+        Text("$total suara masuk", color = muted, fontSize = 12.sp * scale)
+        Spacer(Modifier.height(12.dp))
+        options.forEachIndexed { index, option ->
+            val fraction = VoteCodec.fraction(countsCsv, index)
+            val count = counts.getOrNull(index) ?: 0
+            Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        Modifier
+                            .size(22.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(accent.copy(alpha = 0.22f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            ('A' + index).toString(),
+                            color = textColor,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        option,
+                        color = textColor,
+                        fontSize = 15.sp * scale,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        (fraction * 100).toInt().toString() + "% • " + count,
+                        color = muted,
+                        fontSize = 12.sp
+                    )
+                }
+                Spacer(Modifier.height(4.dp))
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(8.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(muted.copy(alpha = 0.18f))
+                ) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth(fraction.coerceIn(0f, 1f))
+                            .height(8.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(accent)
+                    )
+                }
             }
         }
     }

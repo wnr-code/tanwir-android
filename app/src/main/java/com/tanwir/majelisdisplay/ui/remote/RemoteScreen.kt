@@ -63,6 +63,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tanwir.majelisdisplay.data.local.entity.SlideLayout
+import com.tanwir.majelisdisplay.domain.VoteCodec
 import com.tanwir.majelisdisplay.remote.RemoteCommand
 import com.tanwir.majelisdisplay.remote.RemoteCommands
 import com.tanwir.majelisdisplay.remote.RemoteState
@@ -522,6 +523,98 @@ fun RemoteScreen(
                 }
             }
 
+            // Game: roda undian (layout WHEEL) — operator memutar dari HP.
+            val wheelInfo = state?.let { s ->
+                val current = s.slides.getOrNull(s.index)
+                if (current?.layout == SlideLayout.WHEEL) current else null
+            }
+            if (wheelInfo != null) {
+                SectionCard("Roda undian") {
+                    Text(
+                        "Pemenang: " + wheelInfo.winner.ifBlank { "belum diundi" },
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    InfoHint(
+                        "Ketuk putar — roda berputar di layar TV lalu nama pemenang " +
+                            "otomatis tampil dan tersimpan di slide."
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    PrimaryButton(
+                        text = if (wheelInfo.wheelSpinning) "Roda berputar…" else "Putar roda",
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !wheelInfo.wheelSpinning,
+                        onClick = { vm.send(RemoteCommand(cmd = RemoteCommands.WHEEL_SPIN)) }
+                    )
+                }
+            }
+
+            // Voting penonton (layout VOTE) — operator menambah suara per pilihan.
+            val voteInfo = state?.let { s ->
+                val current = s.slides.getOrNull(s.index)
+                if (current?.layout == SlideLayout.VOTE) current else null
+            }
+            if (voteInfo != null) {
+                SectionCard("Voting penonton") {
+                    val options = voteInfo.body.split('\n')
+                        .map { it.trim() }.filter { it.isNotBlank() }
+                    Text(
+                        VoteCodec.total(voteInfo.voteCounts).toString() + " suara masuk",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    InfoHint(
+                        "Setiap ketukan menambah satu suara dan langsung tampil di TV. " +
+                            "Gunakan Reset untuk memulai sesi voting baru."
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    options.forEachIndexed { index, option ->
+                        val fraction = VoteCodec.fraction(voteInfo.voteCounts, index)
+                        Row(
+                            Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                ('A' + index).toString(),
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.width(18.dp)
+                            )
+                            Column(Modifier.weight(1f)) {
+                                Text(option, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
+                                Spacer(Modifier.height(4.dp))
+                                Box(
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .height(6.dp)
+                                        .clip(MaterialTheme.shapes.small)
+                                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                                ) {
+                                    Box(
+                                        Modifier
+                                            .fillMaxWidth(fraction.coerceIn(0f, 1f))
+                                            .height(6.dp)
+                                            .clip(MaterialTheme.shapes.small)
+                                            .background(MaterialTheme.colorScheme.primary)
+                                    )
+                                }
+                            }
+                            TextButton(
+                                onClick = {
+                                    vm.send(
+                                        RemoteCommand(cmd = RemoteCommands.VOTE, value = index + 1)
+                                    )
+                                }
+                            ) { Text("+1") }
+                        }
+                    }
+                    SecondaryButton(
+                        text = "Reset suara",
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = { vm.send(RemoteCommand(cmd = RemoteCommands.VOTE_RESET)) }
+                    )
+                }
+            }
+
             SectionCard("Kendali") {
                 val current = state
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -687,6 +780,8 @@ private fun layoutLabel(layout: String): String = when (layout) {
     SlideLayout.SCOREBOARD -> "Papan skor"
     SlideLayout.QUIZ -> "Kuis"
     SlideLayout.IMAGE -> "Gambar"
+    SlideLayout.WHEEL -> "Roda undian"
+    SlideLayout.VOTE -> "Voting"
     else -> "Slide"
 }
 

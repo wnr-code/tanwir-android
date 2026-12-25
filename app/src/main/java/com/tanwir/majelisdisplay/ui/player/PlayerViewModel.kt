@@ -4,6 +4,8 @@ import android.content.Context
 import android.media.AudioManager
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
@@ -15,6 +17,8 @@ import com.tanwir.majelisdisplay.data.local.entity.RunningTextMessageEntity
 import com.tanwir.majelisdisplay.data.local.entity.SlideEntity
 import com.tanwir.majelisdisplay.data.local.entity.SlideLayout
 import com.tanwir.majelisdisplay.data.local.entity.AgendaStatus
+import com.tanwir.majelisdisplay.domain.VoteCodec
+import com.tanwir.majelisdisplay.domain.WheelMath
 import com.tanwir.majelisdisplay.di.AppContainer
 import com.tanwir.majelisdisplay.remote.DEFAULT_REMOTE_PORT
 import com.tanwir.majelisdisplay.remote.DiscoveryBroadcaster
@@ -311,6 +315,84 @@ class PlayerViewModel(
         return if (slide.layout == SlideLayout.SCOREBOARD) slide else null
     }
 
+    // ------------------------------------------------------------ game: undian
+    /** Hitungan suara terbaru di memori (slide id → CSV) agar tampil seketika. */
+    private val voteOverrides = mutableStateMapOf<Long, String>()
+
+    /** Sudut roda undian untuk slide WHEEL yang sedang tampil. */
+    var wheelAngle by mutableFloatStateOf(0f)
+        private set
+    var wheelSpinning by mutableStateOf(false)
+        private set
+
+    /** Slide dengan [layout] tertentu yang sedang tampil (null bila berbeda). */
+    fun currentSlideOf(layout: String): SlideEntity? {
+        val slide = slides.value.getOrNull(index) ?: return null
+        return if (slide.layout == layout) slide else null
+    }
+
+    /** Memutar roda undian lalu menyimpan nama pemenang ke slide (tampil di TV). */
+    fun spinWheel() {
+        if (wheelSpinning) return
+        val slide = currentSlideOf(SlideLayout.WHEEL) ?: return
+        val names = slide.body.split('\n').map { it.trim() }.filter { it.isNotBlank() }
+        if (names.isEmpty()) return
+        wheelSpinning = true
+        viewModelScope.launch {
+            val start = wheelAngle
+            val turns = 4 + kotlin.random.Random.nextInt(3)
+            val extra = kotlin.random.Random.nextInt(360).toFloat()
+            val total = 360f * turns + extra
+            val duration = 2600f
+            val begin = System.currentTimeMillis()
+            var frame = 0
+            while (true) {
+                val t = ((System.currentTimeMillis() - begin) / duration).coerceIn(0f, 1f)
+                // Ease-out kubik: cepat di awal, melambat di akhir.
+                val eased = 1f - (1f - t) * (1f - t) * (1f - t)
+                wheelAngle = start + total * eased
+                if (t >= 1f) break
+                // Kirim sudut ke remote sesekali (bukan setiap frame) agar hemat.
+                if (frame % 8 == 0) notifyState()
+                frame++
+                delay(16)
+            }
+            val winner = names[WheelMath.indexAt(wheelAngle, names.size)]
+            container.slideRepo.save(slide.copy(source = winner))
+            wheelSpinning = false
+            notifyState()
+        }
+    }
+
+    // ------------------------------------------------------------- game: voting
+    /** Menambah satu suara pilihan ke-[optionIndex] pada slide VOTE. */
+    fun addVote(optionIndex: Int) {
+        val slide = currentSlideOf(SlideLayout.VOTE) ?: return
+        if (optionIndex < 0) return
+        // Nilai terbaru di memori dipakai agar ketukan cepat tidak saling menimpa.
+        val base = voteOverrides[slide.id] ?: slide.voteCounts
+        val counts = VoteCodec.addVote(base, optionIndex)
+        voteOverrides[slide.id] = counts
+        notifyState()
+        viewModelScope.launch {
+            container.slideRepo.save(slide.copy(voteCounts = counts))
+        }
+    }
+
+    /** Mengosongkan suara (mulai sesi voting baru). */
+    fun resetVotes() {
+        val slide = currentSlideOf(SlideLayout.VOTE) ?: return
+        voteOverrides[slide.id] = ""
+        notifyState()
+        viewModelScope.launch {
+            container.slideRepo.save(slide.copy(voteCounts = ""))
+        }
+    }
+
+    /** Hitungan suara terbaru (memori) untuk slide tertentu. */
+    fun voteCountsOf(slide: SlideEntity): String = voteOverrides[slide.id] ?: slide.voteCounts
+
+
     /**
      * Menambah/mengurangi skor tim pada slide papan skor yang sedang tampil.
      * Perubahan langsung tersimpan sehingga ikut terlihat di layar eksternal.
@@ -358,6 +440,10 @@ class PlayerViewModel(
                     scoreB = s.scoreB,
                     teamA = s.teamA,
                     teamB = s.teamB,
+                    voteCounts = voteOverrides[s.id] ?: s.voteCounts,
+                    winner = s.source,
+                    wheelAngle = if (s.id == slides.value.getOrNull(index)?.id) wheelAngle else 0f,
+                    wheelSpinning = wheelSpinning,
                     scene = s.sceneLabel
                 )
             }
@@ -395,6 +481,9 @@ class PlayerViewModel(
             RemoteCommands.TIMER_RESET -> resetTimer()
             RemoteCommands.TIMER_SHOW -> toggleTimerVisible()
             RemoteCommands.SCENE_NEXT -> jumpToNextScene()
+            RemoteCommands.WHEEL_SPIN -> spinWheel()
+            RemoteCommands.VOTE -> addVote(command.value - 1)
+            RemoteCommands.VOTE_RESET -> resetVotes()
             RemoteCommands.SCORE -> {
                 val delta = if (command.valueSafe(1) > 0) 1 else -1
                 adjustScore(teamA = command.text.equals("A", ignoreCase = true), delta = delta)

@@ -258,6 +258,18 @@ fun SlideEditorScreen(
                     label = { Text("Gambar") }
                 )
             }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                FilterChip(
+                    selected = slide.layout == SlideLayout.WHEEL,
+                    onClick = { update { it.copy(layout = SlideLayout.WHEEL) } },
+                    label = { Text("Roda undian") }
+                )
+                FilterChip(
+                    selected = slide.layout == SlideLayout.VOTE,
+                    onClick = { update { it.copy(layout = SlideLayout.VOTE) } },
+                    label = { Text("Voting") }
+                )
+            }
             Spacer(Modifier.height(16.dp))
 
             // Bidang sesuai tata letak
@@ -438,7 +450,8 @@ fun SlideEditorScreen(
             // Pengaturan khusus layout live (QR, hitung mundur, papan skor, kuis)
             if (slide.layout in setOf(
                     SlideLayout.QR, SlideLayout.COUNTDOWN,
-                    SlideLayout.SCOREBOARD, SlideLayout.QUIZ
+                    SlideLayout.SCOREBOARD, SlideLayout.QUIZ,
+                    SlideLayout.WHEEL, SlideLayout.VOTE
                 )
             ) {
                 Spacer(Modifier.height(18.dp))
@@ -530,6 +543,60 @@ fun SlideEditorScreen(
                                 onChange = { value -> update { it.copy(scoreB = value) } }
                             )
                         }
+                    }
+
+                    SlideLayout.WHEEL -> {
+                        OutlinedTextField(
+                            value = slide.body,
+                            onValueChange = { value -> update { it.copy(body = value) } },
+                            label = { Text("Daftar peserta (satu nama per baris)") },
+                            minLines = 5,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        OutlinedTextField(
+                            value = slide.source,
+                            onValueChange = { value -> update { it.copy(source = value) } },
+                            label = { Text("Pemenang (terisi otomatis saat roda diputar)") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Text(
+                            "Roda diputar dari layar presentasi atau remote operator; " +
+                                "nama pemenang tersimpan di slide ini.",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+
+                    SlideLayout.VOTE -> {
+                        OutlinedTextField(
+                            value = slide.body,
+                            onValueChange = { value -> update { it.copy(body = value) } },
+                            label = { Text("Pilihan voting (satu per baris, maks 6)") },
+                            minLines = 4,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                "Suara: " + slide.voteCounts.split(',').filter { it.isNotBlank() }
+                                    .joinToString(" / ").ifBlank { "belum ada" },
+                                style = MaterialTheme.typography.bodySmall,
+                                modifier = Modifier.weight(1f)
+                            )
+                            TextButton(onClick = { update { it.copy(voteCounts = "") } }) {
+                                Text("Reset suara")
+                            }
+                        }
+                        Text(
+                            "Suara ditambah dari layar presentasi atau remote operator " +
+                                "dan tersimpan offline di slide ini.",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
 
                     SlideLayout.QUIZ -> {

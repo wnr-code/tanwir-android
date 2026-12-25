@@ -307,6 +307,24 @@ object BuiltinTemplates {
             targetEpochMillis = System.currentTimeMillis() + minutesFromNow * 60_000L
         )
 
+    /** Slide roda undian (lucky wheel) dengan daftar peserta. */
+    private fun wheelSlide(title: String, subtitle: String, peserta: List<String>): TemplateSlide =
+        TemplateSlide(
+            layout = "WHEEL",
+            title = title,
+            subtitle = subtitle,
+            body = peserta.joinToString("\n")
+        )
+
+    /** Slide voting penonton dengan daftar pilihan. */
+    private fun voteSlide(title: String, subtitle: String, pilihan: List<String>): TemplateSlide =
+        TemplateSlide(
+            layout = "VOTE",
+            title = title,
+            subtitle = subtitle,
+            body = pilihan.joinToString("\n")
+        )
+
     private fun entity(
         id: String,
         name: String,
@@ -496,6 +514,54 @@ object BuiltinTemplates {
                     listOf("Imam Muslim", "Imam Bukhari", "Imam Tirmidzi", "Imam Nasai"), 1
                 ),
                 scoreboardSlide("Regu Merah", "Regu Hijau", 10, 8, "Babak Final")
+            )
+        ),
+        entity(
+            "undian-hadiah", "Undian Berhadiah", "Undian & Voting",
+            pHaul, agendaHaul,
+            listOf(
+                TemplateSlide(
+                    layout = "TITLE",
+                    title = "Undian Berhadiah",
+                    subtitle = "Nama Majelis / Panitia"
+                ),
+                wheelSlide(
+                    "Roda Undian", "Hadiah utama",
+                    listOf(
+                        "Peserta 01", "Peserta 02", "Peserta 03", "Peserta 04",
+                        "Peserta 05", "Peserta 06", "Peserta 07", "Peserta 08"
+                    )
+                ),
+                voteSlide(
+                    "Siapa pemenang favorit?", "Voting penonton",
+                    listOf("Peserta 01", "Peserta 02", "Peserta 03")
+                ),
+                TemplateSlide(
+                    layout = "TEXT",
+                    title = "Terima Kasih",
+                    body = "Selamat kepada para pemenang undian."
+                )
+            )
+        ),
+        entity(
+            "voting-penonton", "Voting Penonton", "Undian & Voting",
+            pSeminar, agendaSeminar,
+            listOf(
+                TemplateSlide(
+                    layout = "TITLE",
+                    title = "Voting Penonton",
+                    subtitle = "Nama Majelis"
+                ),
+                voteSlide(
+                    "Materi mana yang paling bermanfaat?", "Sesi 1",
+                    listOf("Adab sehari-hari", "Ilmu tauhid", "Sirah Nabi", "Fikih ibadah")
+                ),
+                TemplateSlide(
+                    layout = "QR",
+                    title = "Hasil Voting",
+                    subtitle = "Pindai untuk rekap daring",
+                    qrPayload = "https://linktr.ee/majelis"
+                )
             )
         ),
         entity(

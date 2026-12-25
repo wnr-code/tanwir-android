@@ -25,6 +25,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Casino
 import androidx.compose.material.icons.filled.LiveTv
 import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.Quiz
@@ -86,7 +87,8 @@ fun StudioScreen(
 
     val groups = remember {
         listOf(
-            "Live Kajian", "Webinar", "Game & Quiz", "Game Show", "Broadcast Overlay"
+            "Live Kajian", "Webinar", "Game & Quiz", "Game Show",
+            "Undian & Voting", "Broadcast Overlay"
         )
     }
     var category by remember { mutableStateOf(groups.first()) }
@@ -201,6 +203,7 @@ fun StudioScreen(
                                 when (group) {
                                     "Webinar" -> Icons.Filled.Videocam
                                     "Game & Quiz" -> Icons.Filled.Quiz
+                                    "Undian & Voting" -> Icons.Filled.Casino
                                     else -> Icons.Filled.LiveTv
                                 },
                                 contentDescription = null,

@@ -369,6 +369,8 @@ private fun SlideRow(
         SlideLayout.COUNTDOWN -> "Hitung mundur"
         SlideLayout.SCOREBOARD -> "Papan skor"
         SlideLayout.QUIZ -> "Kuis"
+        SlideLayout.WHEEL -> "Roda undian"
+        SlideLayout.VOTE -> "Voting"
         else -> slide.layout
     }
     val preview = when (slide.layout) {

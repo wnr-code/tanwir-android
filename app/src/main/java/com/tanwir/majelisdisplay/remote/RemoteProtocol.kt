@@ -37,7 +37,14 @@ data class RemoteSlide(
     val scoreA: Int = 0,
     val scoreB: Int = 0,
     val teamA: String = "",
-    val teamB: String = ""
+    val teamB: String = "",
+    /** Voting: hitungan suara CSV (layout VOTE). */
+    val voteCounts: String = "",
+    /** Undian: nama pemenang terakhir (layout WHEEL). */
+    val winner: String = "",
+    /** Sudut roda undian saat ini (derajat) & status berputar. */
+    val wheelAngle: Float = 0f,
+    val wheelSpinning: Boolean = false
 )
 
 @Serializable
@@ -82,4 +89,10 @@ object RemoteCommands {
     const val GET_STATE = "get_state"
     /** Menambah/mengurangi skor tim pada slide papan skor (value = ±1, text = "A"/"B"). */
     const val SCORE = "score"
+    /** Memutar roda undian (layout WHEEL). */
+    const val WHEEL_SPIN = "wheel_spin"
+    /** Menambah suara pilihan ke-(value) pada slide VOTE. */
+    const val VOTE = "vote"
+    /** Mengosongkan suara pada slide VOTE. */
+    const val VOTE_RESET = "vote_reset"
 }
