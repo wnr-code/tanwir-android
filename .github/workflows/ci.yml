@@ -44,6 +44,11 @@ jobs:
         run: chmod +x gradlew
 
       - name: Build debug APK
+        env:
+          # Kredensial relay laporan (opsional). Bila secret belum diisi, nilainya
+          # kosong dan aplikasi memakai isian manual di Pengaturan.
+          LAPORAN_APP_ID: ${{ secrets.LAPORAN_APP_ID }}
+          LAPORAN_APP_KEY: ${{ secrets.LAPORAN_APP_KEY }}
         run: |
           set +e
           ./gradlew --no-daemon assembleDebug > gradle_output.txt 2>&1

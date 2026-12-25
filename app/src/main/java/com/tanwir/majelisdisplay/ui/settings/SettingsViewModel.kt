@@ -360,6 +360,29 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
+    /**
+     * Mengirim satu laporan uji kecil untuk memastikan App ID/App Key benar.
+     * Catatan: relay akan membuat satu entri laporan uji.
+     */
+    fun testRelayCredentials() {
+        if (reportBusy) return
+        viewModelScope.launch {
+            reportBusy = true
+            reportStatus = "Menguji kredensial relay…"
+            val (ok, message) = BugReportRelay.sendOrQueue(
+                context = container.appContext,
+                settings = container.settingsRepo.getSnapshot(),
+                title = "Uji kredensial relay",
+                description = "Pesan uji dari aplikasi Majelis Display. Boleh diabaikan/ditutup.",
+                metadata = mapOf("source" to "credential-test")
+            )
+            reportBusy = false
+            pendingReports = PendingReports.count(container.appContext)
+            reportStatus = if (ok) "Kredensial benar — $message"
+            else "Kredensial gagal: $message"
+        }
+    }
+
     /** Kirim ulang semua laporan yang tertunda (butuh internet). */
     fun flushPendingReports() {
         if (reportBusy) return

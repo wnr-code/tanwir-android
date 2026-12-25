@@ -29,6 +29,20 @@ class MajelisDisplayApp : Application() {
         // Isi data awal (template bawaan, pustaka konten Islami, pengaturan) sekali saja.
         applicationScope.launch {
             container.seedAll()
+            // Kredensial relay dari build CI (GitHub Actions secrets) dipakai hanya
+            // bila pengguna belum pernah mengisinya sendiri.
+            runCatching {
+                val stored = container.settingsRepo.getSnapshot()
+                if (stored != null && stored.reportAppId.isBlank() &&
+                    BuildConfig.REPORT_APP_ID.isNotBlank() &&
+                    BuildConfig.REPORT_APP_KEY.isNotBlank()
+                ) {
+                    container.settingsRepo.setReportCredentials(
+                        BuildConfig.REPORT_APP_ID,
+                        BuildConfig.REPORT_APP_KEY
+                    )
+                }
+            }
             // Cadangan otomatis harian bila diaktifkan di Pengaturan.
             AutoBackup.maybeRun(container)
             // Kirim otomatis laporan kerusakan sesi lalu (bila relay diaktifkan

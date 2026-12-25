@@ -12,12 +12,27 @@ android {
     namespace = "com.tanwir.majelisdisplay"
     compileSdk = 35
 
+    // Kunci relay laporan (opsional). Dibaca dari Gradle property atau environment
+    // CI (GitHub Actions secrets LAPORAN_APP_ID / LAPORAN_APP_KEY). Bila kosong,
+    // kredensial diisi manual di aplikasi (Pengaturan → Relay laporan bug).
+    fun reportSecret(name: String): String =
+        (project.findProperty(name) as String?)?.takeIf { it.isNotBlank() }
+            ?: System.getenv(name)?.takeIf { it.isNotBlank() }
+            ?: ""
+
+    // Karakter kutip/backslash dibuang agar nilai aman ditulis sebagai literal Java.
+    val reportAppId = reportSecret("LAPORAN_APP_ID").replace("\\", "").replace("\"", "")
+    val reportAppKey = reportSecret("LAPORAN_APP_KEY").replace("\\", "").replace("\"", "")
+
     defaultConfig {
         applicationId = "com.tanwir.majelisdisplay"
         minSdk = 26
         targetSdk = 35
         versionCode = 1
         versionName = "0.1.0"
+        // Ditulis sebagai BuildConfig; hanya dipakai bila pengguna belum mengisi kredensial.
+        buildConfigField("String", "REPORT_APP_ID", "\"$reportAppId\"")
+        buildConfigField("String", "REPORT_APP_KEY", "\"$reportAppKey\"")
     }
 
     // Tanda tangan rilis (Tahap 8): buat berkas keystore.properties di akar repo
@@ -57,6 +72,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
     lint {
         abortOnError = false

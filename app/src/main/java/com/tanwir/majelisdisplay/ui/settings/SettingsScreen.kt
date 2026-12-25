@@ -478,6 +478,17 @@ fun SettingsScreen(
                     visualTransformation = PasswordVisualTransformation(),
                     modifier = Modifier.fillMaxWidth()
                 )
+                val buildAppId = com.tanwir.majelisdisplay.BuildConfig.REPORT_APP_ID
+                Text(
+                    if (buildAppId.isBlank()) {
+                        "Build ini tidak membawa kredensial relay; isi App ID & App Key manual di atas."
+                    } else {
+                        "Build ini membawa App ID relay: $buildAppId (App Key tersimpan di aplikasi). " +
+                            "Kosongkan isian di atas untuk memakai bawaan build."
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TextButton(
@@ -513,9 +524,20 @@ fun SettingsScreen(
                     modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(Modifier.height(6.dp))
-                TextButton(onClick = { showBugDialog = true }) {
-                    Text("Laporkan bug / fitur tidak berfungsi")
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(
+                        enabled = !vm.reportBusy,
+                        onClick = { vm.testRelayCredentials() }
+                    ) { Text("Tes kredensial") }
+                    TextButton(onClick = { showBugDialog = true }) {
+                        Text("Laporkan bug / fitur tidak berfungsi")
+                    }
                 }
+                Text(
+                    "Tes kredensial mengirim satu laporan uji kecil ke relay.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
                 if (vm.pendingReports > 0) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(

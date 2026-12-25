@@ -96,6 +96,8 @@ fun GuideScreen(onBack: () -> Unit) {
                 Bullet("Laporan hanya berisi teks kerusakan + versi aplikasi + model perangkat; data acara, nama jamaah, dan media tidak dikirim. Tanpa internet, pengiriman hanya gagal dengan pesan.")
                 Bullet("Laporan yang gagal karena jaringan disimpan di antrean (maks 20) dan dikirim ulang otomatis saat aplikasi dibuka; ada juga tombol 'Kirim ulang' di Pengaturan.")
                 Bullet("Setiap laporan dicoba 3 kali (jeda 1,2 s & 2,4 s) dengan idempotency-key yang sama, jadi relay tidak mencatat laporan ganda.")
+                Bullet("Bila APK dibangun lewat CI dengan secret LAPORAN_APP_ID & LAPORAN_APP_KEY, kredensial relay otomatis terisi; tombol 'Tes kredensial' memastikan pasangan kunci benar.")
+                Bullet("Galat kredensial (401/403) tidak diantrekan — perbaiki App ID/App Key lalu uji lagi.")
             }
             Section("Panduan bergambar — semua cara koneksi") {
                 Text(

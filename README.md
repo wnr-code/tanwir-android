@@ -195,6 +195,21 @@ Pustaka bawaan hanya memuat teks yang sangat umum (Al-Qur'an, hadis sahih, doa h
 shalawat) beserta sumbernya dan disimpan lokal. Saat menambah materi baru, perhatikan
 sumber dan lisensi masing-masing.
 
+### Iterasi 34 — Kredensial Relay dari GitHub Actions + Tes Kredensial
+1. **Kunci dari CI**: `app/build.gradle.kts` membaca `LAPORAN_APP_ID` / `LAPORAN_APP_KEY` dari
+   Gradle property **atau environment** dan menuliskannya ke `BuildConfig.REPORT_APP_ID` /
+   `BuildConfig.REPORT_APP_KEY` (`buildConfig = true`). Workflow `ci.yml` meneruskan keduanya
+   dari `secrets` pada langkah build, tanpa pernah mencetak nilainya ke log.
+2. **Isi otomatis, manual tetap menang**: saat aplikasi pertama dibuka, kredensial build dipakai
+   **hanya bila** isian pengguna masih kosong — nilai yang pernah diisi manual tidak ditimpa.
+3. **Petunjuk di Pengaturan**: menampilkan App ID bawaan build (App Key tidak pernah
+   ditampilkan) atau memberi tahu bila build tanpa kredensial.
+4. **Tombol "Tes kredensial"**: mengirim satu laporan uji kecil untuk memastikan pasangan kunci
+   benar; hasilnya "Kredensial benar — …" atau "Kredensial gagal: …" (401/403 tidak diantrekan).
+5. **Build lokal** tetap bisa memakai kunci tanpa menyentuh Git:
+   `./gradlew assembleDebug -PLAPORAN_APP_ID=… -PLAPORAN_APP_KEY=…`.
+6. Panduan diperbarui: kredensial dari CI, tes kredensial, dan arti galat 401/403.
+
 ### Iterasi 33 — Relay Tahan Gagal: Ulang Otomatis, Antrean Offline & Balasan Toleran
 1. **Percobaan ulang** (`MAX_TRIES = 3`): kegagalan sementara (tanpa internet, timeout,
    HTTP 408/425/429/5xx) dicoba ulang dengan jeda 1,2 s lalu 2,4 s — memakai
