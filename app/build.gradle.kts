@@ -70,6 +70,14 @@ dependencies {
     implementation(libs.coil.compose)
     implementation(libs.kotlinx.serialization.json)
 
+    // QR pairing & pemindai (Wi-Fi lokal).
+    implementation(libs.zxing.core)
+    implementation(libs.zxing.embedded)
+
+    // Pemutar video & audio (materi presentasi).
+    implementation(libs.media3.exoplayer)
+    implementation(libs.media3.ui)
+
     debugImplementation(libs.androidx.compose.ui.tooling)
     testImplementation(libs.junit)
 }

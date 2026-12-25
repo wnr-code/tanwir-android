@@ -37,7 +37,9 @@ data class AgendaItemEntity(
     val startText: String = "",
     val durationMinutes: Int = 0,
     val orderIndex: Int = 0,
-    val status: String = AgendaStatus.PENDING
+    val status: String = AgendaStatus.PENDING,
+    /** Slide yang otomatis tampil saat agenda ini dimulai (Scene Scheduler); -1 = tidak ditautkan. */
+    val slideLinkIndex: Int = -1
 )
 
 /**
@@ -59,6 +61,12 @@ data class SlideEntity(
     val source: String = "",
     val imagePath: String = "",
     val objectsJson: String = "[]",
+    /** Materi video/audio pada slide (Tahap 3 — media profesional). */
+    val mediaPath: String = "",
+    val mediaType: String = SlideMedia.NONE,
+    val mediaLoop: Boolean = false,
+    /** Font Arab kustom (berkas TTF di penyimpanan internal), kosong = font sistem. */
+    val fontPath: String = "",
     val bgColor: String = "#0A1712",
     val textColor: String = "#F1F7F3",
     val accentColor: String = "#34B27B",
@@ -140,7 +148,12 @@ data class SettingsEntity(
     val darkMode: String = DarkMode.SYSTEM,
     val radiusOverride: Int = 0,
     val depthOverride: Int = 0,
-    val lastEventId: Long = 0
+    val lastEventId: Long = 0,
+    /** Brand Kit — identitas visual organisasi. */
+    val brandName: String = "",
+    val brandTagline: String = "",
+    val brandLogoPath: String = "",
+    val brandColor: String = "#F2C879"
 )
 
 object EventStatus {
@@ -179,6 +192,15 @@ object MediaCategory {
     const val LOGO = "LOGO"
     const val BACKGROUND = "BACKGROUND"
     const val ORNAMEN = "ORNAMEN"
+    const val VIDEO = "VIDEO"
+    const val AUDIO = "AUDIO"
+}
+
+/** Jenis media pada slide. */
+object SlideMedia {
+    const val NONE = "NONE"
+    const val VIDEO = "VIDEO"
+    const val AUDIO = "AUDIO"
 }
 
 /**

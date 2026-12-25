@@ -105,7 +105,10 @@ class ObjectSlideEditorViewModel(
         private set
     var objects by mutableStateOf<List<SlideObject>>(emptyList())
         private set
-    var selectedId by mutableStateOf<String?>(null)
+    var selectedIds by mutableStateOf<Set<String>>(emptySet())
+        private set
+    var multiSelect by mutableStateOf(false)
+        private set
     var safeAreaVisible by mutableStateOf(true)
 
     var undoStack by mutableStateOf<List<List<SlideObject>>>(emptyList())
@@ -119,8 +122,9 @@ class ObjectSlideEditorViewModel(
     val canUndo: Boolean get() = undoStack.isNotEmpty()
     val canRedo: Boolean get() = redoStack.isNotEmpty()
 
+    /** Objek utama (pertama yang dipilih) untuk panel properti. */
     val selected: SlideObject?
-        get() = objects.firstOrNull { it.id == selectedId }
+        get() = selectedIds.firstOrNull()?.let { id -> objects.firstOrNull { it.id == id } }
 
     suspend fun load() {
         val slide = container.slideRepo.get(slideId) ?: return
@@ -154,10 +158,33 @@ class ObjectSlideEditorViewModel(
         liveUpdate(transform)
     }
 
-    fun moveBy(id: String, dxNorm: Float, dyNorm: Float) {
+    /** Memilih objek: mode tunggal, atau tambah/kurang di mode pilih-banyak. */
+    fun tapSelect(id: String) {
+        selectedIds = if (multiSelect) {
+            if (id in selectedIds) selectedIds - id else selectedIds + id
+        } else {
+            setOf(id)
+        }
+    }
+
+    fun setMultiSelect(enabled: Boolean) {
+        multiSelect = enabled
+        if (!enabled) {
+            selectedIds = selectedIds.take(1).toSet()
+        }
+    }
+
+    /** Seluruh id yang ikut digeser saat objek ini diseret: pilihan aktif + grupnya. */
+    fun idsForDrag(obj: SlideObject): Set<String> {
+        if (obj.id in selectedIds) return selectedIds
+        val group = obj.groupId?.let { gid -> objects.filter { it.groupId == gid }.map { it.id } }
+        return setOf(obj.id) + (group ?: emptySet())
+    }
+
+    fun moveBy(ids: Set<String>, dxNorm: Float, dyNorm: Float) {
         liveUpdate { list ->
             list.map { obj ->
-                if (obj.id == id) obj.copy(
+                if (obj.id in ids) obj.copy(
                     x = (obj.x + dxNorm).coerceIn(0f, 1f),
                     y = (obj.y + dyNorm).coerceIn(0f, 1f)
                 ) else obj
@@ -180,7 +207,7 @@ class ObjectSlideEditorViewModel(
     }
 
     fun select(id: String?) {
-        selectedId = id
+        selectedIds = if (id != null) setOf(id) else emptySet()
     }
 
     fun addText(text: String) {
@@ -194,7 +221,7 @@ class ObjectSlideEditorViewModel(
             layer = nextLayer()
         )
         updateOnce { it + newObject }
-        selectedId = newObject.id
+        selectedIds = setOf(newObject.id)
     }
 
     fun addImage(path: String) {
@@ -206,7 +233,25 @@ class ObjectSlideEditorViewModel(
             layer = nextLayer()
         )
         updateOnce { it + newObject }
-        selectedId = newObject.id
+        selectedIds = setOf(newObject.id)
+    }
+
+    /** Mengelompokkan semua objek terpilih (multi-layer editor). */
+    fun groupSelected() {
+        if (selectedIds.size < 2) return
+        val gid = newId()
+        updateOnce { list ->
+            list.map { if (it.id in selectedIds) it.copy(groupId = gid) else it }
+        }
+    }
+
+    /** Membongkar grup dari objek terpilih. */
+    fun ungroupSelected() {
+        val ids = selectedIds
+        if (ids.isEmpty()) return
+        updateOnce { list ->
+            list.map { if (it.id in ids) it.copy(groupId = null) else it }
+        }
     }
 
     fun duplicateSelected() {
@@ -218,13 +263,14 @@ class ObjectSlideEditorViewModel(
             layer = nextLayer()
         )
         updateOnce { it + copy }
-        selectedId = copy.id
+        selectedIds = setOf(copy.id)
     }
 
     fun deleteSelected() {
-        val obj = selected ?: return
-        updateOnce { it.filter { o -> o.id != obj.id } }
-        selectedId = null
+        val ids = selectedIds
+        if (ids.isEmpty()) return
+        updateOnce { it.filter { o -> o.id !in ids } }
+        selectedIds = emptySet()
     }
 
     fun toggleLock() {
@@ -412,10 +458,12 @@ fun ObjectSlideEditorScreen(
                         canvasH = canvasH,
                         canvasWpx = canvasWpx,
                         canvasHpx = canvasHpx,
-                        selected = vm.selectedId == obj.id,
-                        onSelect = { vm.select(obj.id) },
+                        selected = obj.id in vm.selectedIds,
+                        onSelect = { vm.tapSelect(obj.id) },
                         onDragStart = { vm.beginGesture() },
-                        onDrag = { dx, dy -> vm.moveBy(obj.id, dx / canvasWpx, dy / canvasHpx) },
+                        onDrag = { dx, dy ->
+                            vm.moveBy(vm.idsForDrag(obj), dx / canvasWpx, dy / canvasHpx)
+                        },
                         onDragEnd = { vm.endGesture() }
                     )
                 }
@@ -439,6 +487,27 @@ fun ObjectSlideEditorScreen(
                         else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+            }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                FilterChip(
+                    selected = vm.multiSelect,
+                    onClick = { vm.setMultiSelect(!vm.multiSelect) },
+                    label = { Text(if (vm.multiSelect) "Pilih banyak ✓" else "Pilih banyak") }
+                )
+                if (vm.selectedIds.size >= 2) {
+                    TextButton(onClick = { vm.groupSelected() }) {
+                        Text("Grupkan (${vm.selectedIds.size})")
+                    }
+                }
+                val primary = vm.selected
+                if (primary?.groupId != null) {
+                    TextButton(onClick = { vm.ungroupSelected() }) { Text("Bongkar grup") }
+                }
+                Spacer(Modifier.weight(1f))
             }
             Spacer(Modifier.height(8.dp))
 
@@ -577,6 +646,48 @@ fun ObjectSlideEditorScreen(
                         )
                         Switch(checked = sel.locked, onCheckedChange = { vm.toggleLock() })
                     }
+                    Spacer(Modifier.height(6.dp))
+
+                    // Timeline animasi masuk objek (P2 — timeline animation).
+                    Text("Animasi masuk", style = MaterialTheme.typography.titleSmall)
+                    Spacer(Modifier.height(4.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                        FilterChip(
+                            selected = sel.animIn == SlideObject.ANIM_NONE,
+                            onClick = { vm.updateOnce { l -> l.map { if (it.id == sel.id) it.copy(animIn = SlideObject.ANIM_NONE) else it } } },
+                            label = { Text("Tanpa") }
+                        )
+                        FilterChip(
+                            selected = sel.animIn == SlideObject.ANIM_FADE,
+                            onClick = { vm.updateOnce { l -> l.map { if (it.id == sel.id) it.copy(animIn = SlideObject.ANIM_FADE) else it } } },
+                            label = { Text("Lebur") }
+                        )
+                        FilterChip(
+                            selected = sel.animIn == SlideObject.ANIM_SLIDE,
+                            onClick = { vm.updateOnce { l -> l.map { if (it.id == sel.id) it.copy(animIn = SlideObject.ANIM_SLIDE) else it } } },
+                            label = { Text("Dari kiri") }
+                        )
+                        FilterChip(
+                            selected = sel.animIn == SlideObject.ANIM_UP,
+                            onClick = { vm.updateOnce { l -> l.map { if (it.id == sel.id) it.copy(animIn = SlideObject.ANIM_UP) else it } } },
+                            label = { Text("Dari bawah") }
+                        )
+                        FilterChip(
+                            selected = sel.animIn == SlideObject.ANIM_ZOOM,
+                            onClick = { vm.updateOnce { l -> l.map { if (it.id == sel.id) it.copy(animIn = SlideObject.ANIM_ZOOM) else it } } },
+                            label = { Text("Zoom") }
+                        )
+                    }
+                    PropertySlider(
+                        "Tunda animasi", sel.animDelayMs.toFloat(), 0f, 2000f, decimals = 0, suffix = " ms",
+                        onChange = { v -> vm.beginGesture(); vm.updateObject(sel.id) { it.copy(animDelayMs = v.roundToInt()) } },
+                        onCommit = { vm.endGesture() }
+                    )
+                    PropertySlider(
+                        "Durasi animasi", sel.animDurationMs.toFloat(), 100f, 2000f, decimals = 0, suffix = " ms",
+                        onChange = { v -> vm.beginGesture(); vm.updateObject(sel.id) { it.copy(animDurationMs = v.roundToInt()) } },
+                        onCommit = { vm.endGesture() }
+                    )
                     Spacer(Modifier.height(6.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         TextButton(onClick = { vm.duplicateSelected() }) {

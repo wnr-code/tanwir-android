@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DragHandle
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -20,6 +21,7 @@ import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -48,7 +50,8 @@ import com.tanwir.majelisdisplay.util.parseHhMm
 fun AgendaTab(
     vm: EventDetailViewModel,
     agenda: List<AgendaItemEntity>,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    slideTitles: List<String> = emptyList()
 ) {
     var editingItem by remember { mutableStateOf<AgendaItemEntity?>(null) }
     var showAdd by remember { mutableStateOf(false) }
@@ -111,6 +114,7 @@ fun AgendaTab(
     if (showAdd) {
         AgendaDialog(
             initial = null,
+            slideTitles = slideTitles,
             onSave = { item ->
                 vm.addAgenda(item.title, item.officer, item.durationMinutes, item.startText)
             },
@@ -125,7 +129,10 @@ fun AgendaTab(
     editingItem?.let { item ->
         AgendaDialog(
             initial = item,
-            onSave = { updated -> vm.saveAgenda(updated) },
+            slideTitles = slideTitles,
+            onSave = { updated ->
+                vm.saveAgenda(updated.copy(slideLinkIndex = updated.slideLinkIndex))
+            },
             onStart = { vm.startAgenda(item) },
             onFinish = { vm.setAgendaStatus(item.id, AgendaStatus.DONE) },
             onSkip = { vm.setAgendaStatus(item.id, AgendaStatus.SKIPPED) },
@@ -252,6 +259,7 @@ private fun AgendaRow(
 @Composable
 private fun AgendaDialog(
     initial: AgendaItemEntity?,
+    slideTitles: List<String>,
     onSave: (AgendaItemEntity) -> Unit,
     onStart: () -> Unit,
     onFinish: () -> Unit,
@@ -263,6 +271,7 @@ private fun AgendaDialog(
     var officer by remember { mutableStateOf(initial?.officer ?: "") }
     var duration by remember { mutableStateOf((initial?.durationMinutes ?: 15).toString()) }
     var startText by remember { mutableStateOf(initial?.startText ?: "") }
+    var linkIndex by remember { mutableStateOf(initial?.slideLinkIndex ?: -1) }
 
     val durationValue = duration.toIntOrNull() ?: 0
     val startTimeError = startText.isNotBlank() && parseHhMm(startText) == null
@@ -306,6 +315,38 @@ private fun AgendaDialog(
                         modifier = Modifier.weight(1f)
                     )
                 }
+                if (slideTitles.isNotEmpty()) {
+                    Spacer(Modifier.height(12.dp))
+                    Text(
+                        "Tautkan slide (tampil otomatis saat agenda dimulai):",
+                        style = MaterialTheme.typography.labelMedium
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.horizontalScrollCompat()
+                    ) {
+                        FilterChip(
+                            selected = linkIndex == -1,
+                            onClick = { linkIndex = -1 },
+                            label = { Text("—") }
+                        )
+                        slideTitles.forEachIndexed { index, slideTitle ->
+                            FilterChip(
+                                selected = linkIndex == index,
+                                onClick = { linkIndex = index },
+                                label = { Text("Slide ${index + 1}") }
+                            )
+                        }
+                    }
+                    if (linkIndex in slideTitles.indices) {
+                        Text(
+                            slideTitles[linkIndex],
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
                 if (initial != null) {
                     Spacer(Modifier.height(12.dp))
                     Text("Status:", style = MaterialTheme.typography.labelMedium)
@@ -326,7 +367,8 @@ private fun AgendaDialog(
                             title = title.trim(),
                             officer = officer.trim(),
                             startText = startText.trim(),
-                            durationMinutes = durationValue
+                            durationMinutes = durationValue,
+                            slideLinkIndex = linkIndex
                         )
                     )
                     onDismiss()
@@ -345,3 +387,7 @@ private fun AgendaDialog(
         }
     )
 }
+
+@Composable
+private fun Modifier.horizontalScrollCompat(): Modifier =
+    this.then(androidx.compose.foundation.horizontalScroll(androidx.compose.foundation.rememberScrollState()))

@@ -7,6 +7,7 @@ import java.io.OutputStreamWriter
 import java.net.InetSocketAddress
 import java.net.Socket
 import kotlin.concurrent.thread
+import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 
 /**
@@ -22,6 +23,7 @@ class RemoteClient {
     private var socket: Socket? = null
     private var writer: BufferedWriter? = null
     private var pairCode: String = ""
+    private var operatorName: String = ""
     private val sendLock = Any()
 
     var onState: ((RemoteState) -> Unit)? = null
@@ -29,10 +31,11 @@ class RemoteClient {
     /** "disconnected" | "connecting" | "connected" */
     var onStatus: ((String) -> Unit)? = null
 
-    fun connect(host: String, port: Int, code: String) {
+    fun connect(host: String, port: Int, code: String, operator: String = "") {
         stop()
         running = true
         pairCode = code
+        operatorName = operator
         thread(isDaemon = true, name = "remote-client") { loop(host, port) }
     }
 
@@ -48,10 +51,14 @@ class RemoteClient {
                 socket = sock
                 val w = BufferedWriter(OutputStreamWriter(sock.getOutputStream()))
                 writer = w
-                // Kirim kode pairing sebelum apapun lainnya.
-                if (pairCode.isNotBlank()) {
-                    sendInternal(RemoteCommand(cmd = RemoteCommands.PAIR, text = pairCode))
-                }
+                // Kirim kode pairing (beserta nama operator) sebelum apapun lainnya.
+                sendInternal(
+                    RemoteCommand(
+                        cmd = RemoteCommands.PAIR,
+                        text = pairCode,
+                        who = operatorName
+                    )
+                )
                 onStatus?.invoke("connected")
                 try {
                     val reader = BufferedReader(InputStreamReader(sock.getInputStream()))

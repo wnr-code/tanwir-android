@@ -7,6 +7,7 @@ import java.io.OutputStreamWriter
 import java.net.ServerSocket
 import java.net.Socket
 import java.util.concurrent.CopyOnWriteArrayList
+import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlin.concurrent.thread
 
@@ -58,6 +59,7 @@ class RemoteServer(
     private var running = false
 
     var onCommand: ((RemoteCommand) -> Unit)? = null
+    var onPair: ((operatorName: String) -> Unit)? = null
     var stateProvider: (() -> RemoteState)? = null
 
     fun start() {
@@ -124,6 +126,7 @@ class RemoteServer(
                     if (command.text == pairCode) {
                         client.paired = true
                         stateProvider?.let { client.sendJson(RemoteJson.encodeToString(it)) }
+                        onPair?.invoke(command.who.trim())
                     }
                     // Kode salah: koneksi dibiarkan terbuka tetapi tetap tak berwenang.
                     continue

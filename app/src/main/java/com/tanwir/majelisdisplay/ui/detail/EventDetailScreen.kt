@@ -205,6 +205,9 @@ fun EventDetailScreen(
                 0 -> AgendaTab(
                     vm = vm,
                     agenda = agenda,
+                    slideTitles = slides.mapIndexed { index, slideEntity ->
+                        slideEntity.title.ifBlank { "Slide ${index + 1}" }
+                    },
                     modifier = Modifier.weight(1f)
                 )
                 1 -> SlidesTab(

@@ -57,6 +57,37 @@ slide terstruktur, pustaka konten Islami.
 5. **Dashboard** — menu atas dirapikan: ikon Theme/Media/Remote + menu titik tiga
    (Impor acara, Pengaturan).
 
+### Iterasi 5 — QR Pairing, Auto-Discovery, External Display, Video/Audio, Grouping & Timeline, Scene Scheduler, Brand Kit
+1. **QR Pairing (P1)** — ikon QR di layar presentasi menampilkan kode QR berisi
+   `ip + port + kode pairing` sesi berjalan; HP operator cukup **memindai QR** dari layar
+   Remote ("Pindai QR") — tanpa mengetik IP maupun kode.
+2. **Auto Device Discovery (P1)** — perangkat layar mengumumkan dirinya via **broadcast UDP**
+   (port 57824); tombol "Cari Otomatis" di Remote menampilkan daftar perangkat di jaringan
+   lokal untuk diketuk. Kode pairing **tidak** ikut disebarkan — kendali tetap aman.
+3. **External Display API (P1)** — saat TV HDMI/wireless display dicolok ke HP, presentasi
+   otomatis tampil di **layar kedua** (slide, jam, agenda, teks berjalan, brand) sementara
+   layar HP menjadi **konsol operator**. TV dicolok/dilepas terdeteksi langsung (DisplayListener).
+4. **Android TV D-pad (P1)** — lengkap sejak iterasi 4 (kanan/kiri/tengah/atas/bawah).
+5. **Video & Audio Player (P1)** — slide dapat memuat **video** (autoplay, fullscreen, loop
+   opsional) dan **audio** (chip indikator) via ExoPlayer/Media3. Impor video/audio lewat
+   Media Library ("Impor Media → Video & audio"), picker khusus di editor slide.
+6. **Multi-layer: grouping objek (P2)** — mode "Pilih banyak", **Grupkan/Bongkar grup**;
+   objek satu grup digeser bersama.
+7. **Timeline animasi objek (P2)** — tiap objek punya **animasi masuk** (Lebur / Dari kiri /
+   Dari bawah / Zoom) dengan **tunda & durasi** yang bisa diatur; dijalankan saat slide tampil.
+8. **Scene Scheduler (P2)** — agenda dapat **ditautkan ke slide**; saat agenda dimulai,
+   slide tertaut otomatis tampil (mode "Ikuti agenda" di HUD, bisa dimatikan).
+9. **Brand Kit (P2)** — nama, tagline, logo, dan warna aksen organisasi tersimpan di
+   Pengaturan; tampil sebagai **chip identitas di layar presentasi** (bisa dimatikan) dan
+   **mengisi acara baru secara otomatis** (penyelenggara + logo).
+10. **Tahap 1 — Keamanan & keselamatan data**: pairing kode 6 digit + nama operator di TV,
+    backup lengkap, dan **restore atomik** (`RoomDatabase.withTransaction` — gagal di tengah
+    proses tidak merusak data), migrasi database berlapis (v1→v4).
+11. **Tahap 2 — Stabilitas**: pemulihan sesi (posisi slide tersimpan & dipulihkan saat
+    aplikasi tertutup/rotasi), layar tetap menyala, reconnect otomatis, status operator.
+12. **Tahap 3 — Media profesional**: video/audio/font Arab TTF, **validasi berkas**
+    (jenis MIME gambar/video/audio/font, batas 300 MB), kategori & pencarian media.
+
 ### Iterasi 4 — Keamanan remote, Timer, D-pad TV, Transisi, Media Library penuh
 1. **Keamanan Remote (pairing kode sementara)** — perangkat layar menampilkan **kode
    pairing 6 digit** yang diacak setiap sesi di HUD operator. HP operator wajib memasukkan
@@ -83,16 +114,16 @@ slide terstruktur, pustaka konten Islami.
 | 5. Theme Studio | ✅ | 12 preset, terang/gelap, radius, kedalaman 3D |
 | 6. Running text | ✅ | multi-pesan, jadwal, warna, kecepatan, posisi + pratinjau langsung |
 | 7. Presentation engine | ✅ (dasar) | fullscreen, **transisi per slide**, otomatis/manual, jam & Hijriah, agenda, layar hitam, layar darurat |
-| 8. Remote control HP | ✅ | Wi-Fi lokal + **pairing kode 6 digit**, pratinjau status, kontrol lengkap + timer |
-| 9. Dual device control | ✅ (dasar) | multi-operator, sinkron state, reconnect otomatis, izin via kode |
-| 10. Media library | ✅ (dasar) | gambar dengan **kategori & pencarian**, impor/pratinjau/hapus/pakai; video/audio/font menyusul |
+| 8. Remote control HP | ✅ | Wi-Fi lokal + **QR pairing & auto-discovery**, pratinjau status, kontrol lengkap + timer |
+| 9. Dual device control | ✅ (dasar) | multi-operator + nama operator di TV, sinkron state, reconnect otomatis, izin via kode |
+| 10. Media library | ✅ (dasar) | **gambar + video + audio + font Arab**, kategori & pencarian, validasi berkas |
 | 11. Pustaka konten Islami | 🚧 | 14 konten bawaan siap disisipkan; perluasan menyusul |
-| 12. Multi scene & layout | ⏳ | Tahap 7 |
+| 12. Multi scene & layout | 🚧 | **scene scheduler (agenda→slide, ikuti otomatis)** ✅; multi-scene penuh menyusul |
 | 13. Countdown & jam | ✅ (dasar) | jam, tanggal, countdown, **timer pemateri** |
 | 14. Output display | ✅ (dasar) | cast/HDMI USB-C + launcher Android TV + **navigasi D-pad** |
-| 15. Pengaturan & keamanan | ✅ (dasar) | backup/restore penuh, statistik, reset, ekspor/impor acara |
-| 16. Mode penggunaan | 🚧 | Basic searah; Advanced (warna/font/posisi objek) hadir via Studio Objek; Professional menyusul |
-| 17. Fitur tambahan | 🚧 | auto save ✅, undo/redo ✅, safe area ✅, live preview ✅; lainnya menyusul |
+| 15. Pengaturan & keamanan | ✅ (dasar) | backup/restore penuh + **atomik**, statistik, reset, ekspor/impor acara, **Brand Kit** |
+| 16. Mode penggunaan | 🚧 | Basic searah; Advanced/Professional via Studio Objek (**grouping + timeline animasi** ✅) |
+| 17. Fitur tambahan | 🚧 | auto save ✅, undo/redo ✅, safe area ✅, live preview ✅, **pemulihan sesi ✅** |
 
 Legenda: ✅ selesai · 🚧 sebagian · ⏳ belum (menyusul sesuai tahap)
 
@@ -166,10 +197,10 @@ sumber dan lisensi masing-masing.
 
 ## Rencana Iterasi Berikutnya
 
-1. **Tahap 2–3 lanjutan** — Timeline animasi objek, pengelompokan objek, scene scheduler,
-   dan transisi antar scene yang kaya.
-2. **Tahap 4** — Uji menyeluruh di Android TV (navigasi D-pad) & output HDMI/wireless display.
-3. **Tahap 6 lanjutan** — Media library penuh (video/audio/font, kategori & pencarian),
-   perluasan pustaka konten Islami.
-4. **Tahap 5 lanjutan** — Pairing kode sementara, izin operator, preview frame asli di remote.
-5. **Tahap 8** — Uji performa & rilis APK (signing release).
+1. **Tahap 4 editor profesional** — keyframe animasi (per titik waktu), pengelompokan lanjutan
+   (ubah properti seluruh grup), scene manager multi-komposisi, transisi antar-scene.
+2. **Tahap 2 lanjutan** — uji lapangan HDMI/TV: frame asli di pratinjau remote (snapshot),
+   rotasi layar, dan pengujian koneksi putus/screen-off secara menyeluruh.
+3. **Tahap 3 lanjutan** — preview video/audio di editor, manajemen media (ganti nama,
+   duplikat), perluasan pustaka konten Islami.
+4. **Tahap 8** — signing release APK, uji performa, dan rilis.

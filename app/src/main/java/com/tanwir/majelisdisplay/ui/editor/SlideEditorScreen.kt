@@ -32,6 +32,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -53,11 +54,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.tanwir.majelisdisplay.data.local.entity.SlideEntity
 import com.tanwir.majelisdisplay.data.local.entity.SlideLayout
+import com.tanwir.majelisdisplay.data.local.entity.SlideMedia
 import com.tanwir.majelisdisplay.data.local.entity.SlideTransition
 import com.tanwir.majelisdisplay.di.LocalAppContainer
 import com.tanwir.majelisdisplay.domain.toColor
 import com.tanwir.majelisdisplay.ui.common.ColorSwatchPickerDialog
 import com.tanwir.majelisdisplay.ui.common.SlidePreviewBox
+import com.tanwir.majelisdisplay.ui.media.MediaFilePickerDialog
 import com.tanwir.majelisdisplay.ui.media.MediaLibraryViewModel
 import com.tanwir.majelisdisplay.ui.media.MediaPickerDialog
 import com.tanwir.majelisdisplay.util.MediaStorage
@@ -75,6 +78,8 @@ fun SlideEditorScreen(
     var draft by remember { mutableStateOf<SlideEntity?>(null) }
     var colorField by remember { mutableStateOf<String?>(null) }
     var showMediaPicker by remember { mutableStateOf(false) }
+    var showVideoPicker by remember { mutableStateOf(false) }
+    var showAudioPicker by remember { mutableStateOf(false) }
     val context = LocalContext.current
 
     // Media Library untuk memilih gambar yang sudah tersimpan internal.
@@ -84,6 +89,32 @@ fun SlideEditorScreen(
         initializer = { MediaLibraryViewModel(container) }
     )
     val mediaItems by mediaVm.items.collectAsStateWithLifecycle()
+
+    // Video: foto galeri → video; audio & font: dokumen (mime audio/font).
+    val pickVideo = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) {
+            val path = MediaStorage.importUri(context, uri, setOf("video"))
+            if (path != null) draft = draft?.copy(mediaPath = path, mediaType = SlideMedia.VIDEO)
+        }
+    }
+    val pickAudio = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            val path = MediaStorage.importUri(context, uri, setOf("audio"))
+            if (path != null) draft = draft?.copy(mediaPath = path, mediaType = SlideMedia.AUDIO)
+        }
+    }
+    val pickFont = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            val path = MediaStorage.importUri(context, uri, setOf("font"))
+            if (path != null) draft = draft?.copy(fontPath = path)
+        }
+    }
 
     val pickImage = rememberLauncherForActivityResult(
         ActivityResultContracts.PickVisualMedia()
@@ -270,6 +301,70 @@ fun SlideEditorScreen(
                     label = { Text("Tanpa") }
                 )
             }
+            Spacer(Modifier.height(16.dp))
+
+            // Materi video / audio (Tahap 3 — media profesional)
+            Text("Media video / audio", style = MaterialTheme.typography.titleSmall)
+            Spacer(Modifier.height(4.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                TextButton(onClick = { showVideoPicker = true }) { Text("Video") }
+                TextButton(onClick = { pickAudio.launch(arrayOf("audio/*")) }) { Text("Audio") }
+                if (slide.mediaPath.isNotBlank()) {
+                    TextButton(onClick = { update { it.copy(mediaPath = "", mediaType = SlideMedia.NONE, mediaLoop = false) } }) {
+                        Text("Hapus", color = MaterialTheme.colorScheme.error)
+                    }
+                }
+            }
+            if (slide.mediaPath.isNotBlank()) {
+                Text(
+                    "Terpasang: " + slide.mediaPath.substringAfterLast('/') +
+                        " (${if (slide.mediaType == SlideMedia.VIDEO) "video" else "audio"})",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Putar berulang (loop)", Modifier.weight(1f))
+                    Switch(
+                        checked = slide.mediaLoop,
+                        onCheckedChange = { value -> update { it.copy(mediaLoop = value) } }
+                    )
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+
+            // Font Arab kustom (TTF/OTF) — Tahap 3
+            Text("Font Arab kustom (TTF/OTF)", style = MaterialTheme.typography.titleSmall)
+            Text(
+                "Berlaku untuk teks Arab pada slide ini. Font tersimpan internal & dipakai offline.",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(4.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                TextButton(onClick = {
+                    pickFont.launch(
+                        arrayOf(
+                            "font/*",
+                            "application/x-font-ttf",
+                            "application/x-truetype-font",
+                            "font/ttf",
+                            "font/otf",
+                            "application/octet-stream"
+                        )
+                    )
+                }) { Text("Pilih Font") }
+                if (slide.fontPath.isNotBlank()) {
+                    Text(
+                        slide.fontPath.substringAfterLast('/'),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.align(Alignment.CenterVertically)
+                    )
+                    TextButton(onClick = { update { it.copy(fontPath = "") } }) {
+                        Text("Hapus", color = MaterialTheme.colorScheme.error)
+                    }
+                }
+            }
             Spacer(Modifier.height(32.dp))
         }
     }
@@ -313,6 +408,30 @@ fun SlideEditorScreen(
                 showMediaPicker = false
                 mediaVm.refresh()
             }
+        )
+    }
+
+    if (showVideoPicker) {
+        MediaFilePickerDialog(
+            files = mediaItems,
+            kind = "video",
+            onPick = { path ->
+                draft = draft?.copy(mediaPath = path, mediaType = SlideMedia.VIDEO)
+                showVideoPicker = false
+            },
+            onDismiss = { showVideoPicker = false }
+        )
+    }
+
+    if (showAudioPicker) {
+        MediaFilePickerDialog(
+            files = mediaItems,
+            kind = "audio",
+            onPick = { path ->
+                draft = draft?.copy(mediaPath = path, mediaType = SlideMedia.AUDIO)
+                showAudioPicker = false
+            },
+            onDismiss = { showAudioPicker = false }
         )
     }
 }

@@ -13,13 +13,16 @@ import com.tanwir.majelisdisplay.data.local.entity.EventEntity
 import com.tanwir.majelisdisplay.data.local.entity.RunningTextConfigEntity
 import com.tanwir.majelisdisplay.data.local.entity.RunningTextMessageEntity
 import com.tanwir.majelisdisplay.data.local.entity.SlideEntity
+import com.tanwir.majelisdisplay.data.local.entity.AgendaStatus
 import com.tanwir.majelisdisplay.di.AppContainer
 import com.tanwir.majelisdisplay.remote.DEFAULT_REMOTE_PORT
+import com.tanwir.majelisdisplay.remote.DiscoveryBroadcaster
 import com.tanwir.majelisdisplay.remote.RemoteCommand
 import com.tanwir.majelisdisplay.remote.RemoteCommands
 import com.tanwir.majelisdisplay.remote.RemoteServer
 import com.tanwir.majelisdisplay.remote.RemoteSlide
 import com.tanwir.majelisdisplay.remote.RemoteState
+import com.tanwir.majelisdisplay.util.NetworkUtils
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -56,6 +59,14 @@ class PlayerViewModel(
     /** Kode pairing 6 digit untuk sesi ini; ditampilkan di HUD operator. */
     val pairCode: String = Random.nextInt(1_000_000).toString().padStart(6, '0')
 
+    private val sessionPrefs =
+        container.appContext.getSharedPreferences("player_session", Context.MODE_PRIVATE)
+
+    private val broadcaster = DiscoveryBroadcaster(
+        port = DEFAULT_REMOTE_PORT,
+        deviceName = "Majelis Display (" + android.os.Build.MODEL + ")"
+    )
+
     var index by mutableIntStateOf(0)
         private set
     var autoMode by mutableStateOf(false)
@@ -85,19 +96,71 @@ class PlayerViewModel(
     private var timerAccumulated = 0L
     private var timerStartedAt = 0L
 
+    // Scene Scheduler: ikuti agenda aktif → slide tertaut otomatis tampil.
+    var autoFollowAgenda by mutableStateOf(true)
+        private set
+
+    // Brand Kit di layar presentasi.
+    var brandVisible by mutableStateOf(true)
+        private set
+
+    /** Nama operator yang berhasil pairing (ditampilkan di HUD). */
+    var operators by mutableStateOf<List<String>>(emptyList())
+        private set
+
+    private val settings: StateFlow<com.tanwir.majelisdisplay.data.local.entity.SettingsEntity?> =
+        container.settingsRepo.observe()
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    val brandSettings: StateFlow<com.tanwir.majelisdisplay.data.local.entity.SettingsEntity?> = settings
+
     private val audio =
         container.appContext.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
 
     private val server = RemoteServer(DEFAULT_REMOTE_PORT, pairCode)
+
+    private var resumeIndex = -1
 
     init {
         viewModelScope.launch {
             runningVisible = container.runningTextRepo.getConfigOrDefault(eventId).visible
         }
         server.onCommand = { command -> handleCommand(command) }
+        server.onPair = { operator ->
+            if (operator.isNotBlank() && operator !in operators) {
+                operators = operators + operator
+            } else if (operator.isBlank()) {
+                operators = if ("Operator" in operators) operators else operators + "Operator"
+            }
+        }
         server.stateProvider = { currentState() }
-        if (remoteEnabled) server.start()
-        viewModelScope.launch { slides.collect { notifyState() } }
+        if (remoteEnabled) {
+            server.start()
+            broadcaster.start(NetworkUtils.localIpv4())
+        }
+        // Pemulihan sesi: kembali ke slide terakhir saat aplikasi tertutup.
+        resumeIndex = sessionPrefs.getInt("resume_$eventId", -1)
+        viewModelScope.launch {
+            slides.collect { list ->
+                if (resumeIndex in 1..list.lastIndex && index == 0) {
+                    index = resumeIndex
+                }
+                resumeIndex = -1
+                notifyState()
+            }
+        }
+        // Scene Scheduler: mengikuti agenda aktif.
+        viewModelScope.launch {
+            agenda.collect { list ->
+                val active = list.firstOrNull { it.status == AgendaStatus.ACTIVE }
+                val target = active?.slideLinkIndex ?: -1
+                if (autoFollowAgenda && target in slides.value.indices && target != index) {
+                    index = target
+                    persistIndex()
+                    notifyState()
+                }
+            }
+        }
         // Menjaga jam timer di perangkat operator tetap segar.
         viewModelScope.launch {
             while (true) {
@@ -107,17 +170,31 @@ class PlayerViewModel(
         }
     }
 
+    private fun persistIndex() {
+        sessionPrefs.edit().putInt("resume_$eventId", index).apply()
+    }
+
+    fun toggleAutoFollow() {
+        autoFollowAgenda = !autoFollowAgenda
+    }
+
+    fun toggleBrand() {
+        brandVisible = !brandVisible
+    }
+
     // ---------------------------------------------------------------- navigasi
 
     fun next() {
         val last = slides.value.lastIndex
         if (last < 0) return
         if (index < last) index++ else autoMode = false
+        persistIndex()
         notifyState()
     }
 
     fun prev() {
         if (index > 0) index--
+        persistIndex()
         notifyState()
     }
 
@@ -125,6 +202,7 @@ class PlayerViewModel(
         val last = slides.value.lastIndex
         if (last < 0) return
         index = target.coerceIn(0, last)
+        persistIndex()
         notifyState()
     }
 
@@ -170,7 +248,13 @@ class PlayerViewModel(
 
     fun toggleRemote() {
         remoteEnabled = !remoteEnabled
-        if (remoteEnabled) server.start() else server.stop()
+        if (remoteEnabled) {
+            server.start()
+            broadcaster.start(NetworkUtils.localIpv4())
+        } else {
+            server.stop()
+            broadcaster.stop()
+        }
     }
 
     fun requestExit() {
@@ -268,6 +352,7 @@ class PlayerViewModel(
 
     override fun onCleared() {
         server.stop()
+        broadcaster.stop()
     }
 }
 

@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.LinkOff
 import androidx.compose.material.icons.filled.NotificationImportant
+import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.filled.Timer
@@ -74,7 +75,19 @@ fun RemoteScreen(
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     val status by vm.status.collectAsStateWithLifecycle()
+    val devices by vm.devices.collectAsStateWithLifecycle()
     var emergencyInput by remember { mutableStateOf("") }
+
+    // Pemindai QR pairing (memudahkan koneksi HP → TV tanpa mengetik).
+    val scanLauncher = rememberLauncherForActivityResult(
+        com.journeyapps.barcodescanner.ScanContract()
+    ) { result ->
+        val contents = result.contents ?: return@rememberLauncherForActivityResult
+        com.tanwir.majelisdisplay.remote.QrPairing.parse(contents)?.let { (ip, port, code) ->
+            vm.applyDiscovered(ip, port)
+            vm.setPairCode(code)
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -122,6 +135,69 @@ fun RemoteScreen(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = vm.operatorName,
+                    onValueChange = { vm.setOperatorName(it) },
+                    label = { Text("Nama operator (opsional)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SecondaryButton(
+                        text = "Pindai QR",
+                        onClick = {
+                            scanLauncher.launch(
+                                com.journeyapps.barcodescanner.ScanOptions()
+                                    .setDesiredBarcodeFormats(com.journeyapps.barcodescanner.ScanOptions.QR_CODE)
+                                    .setPrompt("Arahkan ke QR di layar presentasi")
+                                    .setBeepEnabled(false)
+                            )
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
+                    SecondaryButton(
+                        text = if (vm.searching) "Mencari…" else "Cari Otomatis",
+                        onClick = {
+                            if (vm.searching) vm.stopSearch() else vm.startSearch()
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                if (vm.searching && devices.isNotEmpty()) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        "Perangkat ditemukan — ketuk untuk memakai:",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    devices.forEach { device ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(MaterialTheme.shapes.small)
+                                .background(MaterialTheme.colorScheme.surfaceVariant)
+                                .clickable {
+                                    vm.applyDiscovered(device.ip, device.port)
+                                }
+                                .padding(horizontal = 10.dp, vertical = 8.dp)
+                        ) {
+                            Icon(
+                                Icons.Filled.Place,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                "${device.name} • ${device.ip}",
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                        }
+                        Spacer(Modifier.height(4.dp))
+                    }
+                }
                 Spacer(Modifier.height(8.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     StatusBadge(

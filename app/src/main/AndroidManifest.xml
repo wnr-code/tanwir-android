@@ -5,6 +5,10 @@
          Tidak ada data aplikasi yang dikirim ke internet. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- Pemindai QR pairing (paket zxing embedded meminta izin kamera saat pemindaian). -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+
     <!-- Dukungan Android TV: APK yang sama dapat dipasang & dibuka di TV. -->
     <uses-feature android:name="android.software.leanback" android:required="false" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />

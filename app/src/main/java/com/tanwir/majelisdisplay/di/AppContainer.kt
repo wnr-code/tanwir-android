@@ -44,7 +44,7 @@ class AppContainer(context: Context) {
     val settingsRepo = SettingsRepository(db.settingsDao())
     val eventOps = EventOps(eventRepo, agendaRepo, slideRepo, runningTextRepo)
     val backupManager = BackupManager(
-        eventRepo, agendaRepo, slideRepo, runningTextRepo,
+        db, eventRepo, agendaRepo, slideRepo, runningTextRepo,
         templateRepo, settingsRepo, eventOps
     )
 

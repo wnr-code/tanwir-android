@@ -45,6 +45,21 @@ private class Migrasi2Ke3 : Migration(2, 3) {
     }
 }
 
+/** v3 → v4: media video/audio & font Arab pada slide, tautan agenda→slide, Brand Kit. */
+private class Migrasi3Ke4 : Migration(3, 4) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE slides ADD COLUMN mediaPath TEXT NOT NULL DEFAULT ''")
+        db.execSQL("ALTER TABLE slides ADD COLUMN mediaType TEXT NOT NULL DEFAULT 'NONE'")
+        db.execSQL("ALTER TABLE slides ADD COLUMN mediaLoop INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE slides ADD COLUMN fontPath TEXT NOT NULL DEFAULT ''")
+        db.execSQL("ALTER TABLE agenda_items ADD COLUMN slideLinkIndex INTEGER NOT NULL DEFAULT -1")
+        db.execSQL("ALTER TABLE app_settings ADD COLUMN brandName TEXT NOT NULL DEFAULT ''")
+        db.execSQL("ALTER TABLE app_settings ADD COLUMN brandTagline TEXT NOT NULL DEFAULT ''")
+        db.execSQL("ALTER TABLE app_settings ADD COLUMN brandLogoPath TEXT NOT NULL DEFAULT ''")
+        db.execSQL("ALTER TABLE app_settings ADD COLUMN brandColor TEXT NOT NULL DEFAULT '#F2C879'")
+    }
+}
+
 @Database(
     entities = [
         EventEntity::class,
@@ -57,7 +72,7 @@ private class Migrasi2Ke3 : Migration(2, 3) {
         SettingsEntity::class,
         MediaItemEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -71,6 +86,6 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun mediaItemDao(): MediaItemDao
 
     companion object {
-        val MIGRATIONS = arrayOf<Migration>(Migrasi1Ke2(), Migrasi2Ke3())
+        val MIGRATIONS = arrayOf<Migration>(Migrasi1Ke2(), Migrasi2Ke3(), Migrasi3Ke4())
     }
 }

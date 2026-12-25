@@ -5,9 +5,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
 import com.tanwir.majelisdisplay.di.AppContainer
 import com.tanwir.majelisdisplay.remote.DEFAULT_REMOTE_PORT
+import com.tanwir.majelisdisplay.remote.DiscoveryListener
 import com.tanwir.majelisdisplay.remote.RemoteClient
 import com.tanwir.majelisdisplay.remote.RemoteCommand
 import com.tanwir.majelisdisplay.remote.RemoteState
@@ -21,6 +21,7 @@ class RemoteViewModel(private val container: AppContainer) : ViewModel() {
         private const val PREFS = "remote_prefs"
         private const val KEY_HOST = "host"
         private const val KEY_CODE = "code"
+        private const val KEY_WHO = "who"
     }
 
     private val prefs =
@@ -32,6 +33,9 @@ class RemoteViewModel(private val container: AppContainer) : ViewModel() {
     var pairCode by mutableStateOf(prefs.getString(KEY_CODE, "") ?: "")
         private set
 
+    var operatorName by mutableStateOf(prefs.getString(KEY_WHO, "") ?: "")
+        private set
+
     private val _status = MutableStateFlow("disconnected")
     val status: StateFlow<String> = _status
 
@@ -39,6 +43,12 @@ class RemoteViewModel(private val container: AppContainer) : ViewModel() {
     val state: StateFlow<RemoteState?> = _state
 
     private val client = RemoteClient()
+
+    private val discovery = DiscoveryListener()
+    val devices: StateFlow<List<com.tanwir.majelisdisplay.remote.DiscoveryInfo>> = discovery.devices
+
+    var searching by mutableStateOf(false)
+        private set
 
     init {
         client.onStatus = { status -> _status.value = status }
@@ -53,17 +63,39 @@ class RemoteViewModel(private val container: AppContainer) : ViewModel() {
         pairCode = value.filter { it.isDigit() }.take(6)
     }
 
+    fun setOperatorName(value: String) {
+        operatorName = value
+    }
+
+    /** Terapkan hasil pemindaian QR / hasil discovery. */
+    fun applyDiscovered(ip: String, port: Int) {
+        host = ip
+        if (port > 0) prefs.edit().putString(KEY_HOST, ip).apply()
+    }
+
     fun connect() {
         val target = host.trim()
         if (target.isBlank()) return
         prefs.edit().putString(KEY_HOST, target).apply()
         prefs.edit().putString(KEY_CODE, pairCode).apply()
-        client.connect(target, REMOTE_PORT, pairCode)
+        prefs.edit().putString(KEY_WHO, operatorName).apply()
+        client.connect(target, REMOTE_PORT, pairCode, operatorName)
     }
 
     fun disconnect() {
         client.stop()
         _status.value = "disconnected"
+    }
+
+    /** Mulai mencari perangkat layar di jaringan lokal (auto discovery). */
+    fun startSearch() {
+        searching = true
+        discovery.start()
+    }
+
+    fun stopSearch() {
+        searching = false
+        discovery.stop()
     }
 
     fun send(command: RemoteCommand) {
@@ -72,5 +104,6 @@ class RemoteViewModel(private val container: AppContainer) : ViewModel() {
 
     override fun onCleared() {
         client.stop()
+        discovery.stop()
     }
 }

@@ -67,6 +67,17 @@ class EventEditorViewModel(
                     )
                 }
             }
+        } else {
+            // Acara baru: isi otomatis dari Brand Kit bila tersedia.
+            viewModelScope.launch {
+                val brand = container.settingsRepo.getSnapshot() ?: return@launch
+                if (brand.brandName.isNotBlank() && form.organizer.isBlank()) {
+                    form = form.copy(organizer = brand.brandName)
+                }
+                if (brand.brandLogoPath.isNotBlank() && form.logoPath.isBlank()) {
+                    form = form.copy(logoPath = brand.brandLogoPath)
+                }
+            }
         }
     }
 

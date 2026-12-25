@@ -7,6 +7,7 @@ import com.tanwir.majelisdisplay.data.local.entity.RunningTextConfigEntity
 import com.tanwir.majelisdisplay.data.local.entity.RunningTextMessageEntity
 import com.tanwir.majelisdisplay.data.local.entity.SettingsEntity
 import com.tanwir.majelisdisplay.data.local.entity.SlideEntity
+import androidx.room.withTransaction
 import kotlinx.serialization.Serializable
 
 /**
@@ -41,8 +42,11 @@ data class FullBackup(
 
 /**
  * Backup & restore lokal seluruh data aplikasi (fitur Pengaturan & Keamanan).
+ * Restore dijalankan dalam SATU transaksi basis data (atomik): bila gagal
+ * di tengah proses, data lama tidak rusak setengah jalan.
  */
 class BackupManager(
+    private val db: androidx.room.RoomDatabase,
     private val eventRepo: EventRepository,
     private val agendaRepo: AgendaRepository,
     private val slideRepo: SlideRepository,
@@ -83,10 +87,11 @@ class BackupManager(
 
     /**
      * Memulihkan cadangan dengan MENGGANTI seluruh data saat ini
-     * (id dipertahankan agar relasi acara–agenda–slide tetap utuh).
+     * (id dipertahankan agar relasi acara–agenda–slide tetap utuh),
+     * dalam satu transaksi atomik.
      * Mengembalikan jumlah acara yang dipulihkan.
      */
-    suspend fun importAll(backup: FullBackup): Int {
+    suspend fun importAll(backup: FullBackup): Int = db.withTransaction {
         eventOps.wipeAll()
         backup.events.forEach { eventRepo.save(it) }
         backup.agenda.forEach { agendaRepo.upsert(it) }
@@ -98,6 +103,6 @@ class BackupManager(
             templateRepo.upsertCustoms(backup.customTemplates)
         }
         backup.settings?.let { settingsRepo.upsert(it) }
-        return backup.events.size
+        backup.events.size
     }
 }

@@ -60,6 +60,23 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         container.settingsRepo.setDarkMode(mode)
     }
 
+    /** Menyimpan identitas visual organisasi (Brand Kit). */
+    fun saveBrand(
+        name: String,
+        tagline: String,
+        logoPath: String,
+        colorHex: String
+    ) = viewModelScope.launch {
+        container.settingsRepo.update {
+            it.copy(
+                brandName = name.trim(),
+                brandTagline = tagline.trim(),
+                brandLogoPath = logoPath,
+                brandColor = colorHex
+            )
+        }
+    }
+
     fun resetTheme() = viewModelScope.launch {
         container.settingsRepo.setTheme("emerald")
         container.settingsRepo.setRadiusOverride(0)

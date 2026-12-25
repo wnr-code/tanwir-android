@@ -16,6 +16,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Backup
+import androidx.compose.material.icons.filled.BrandingWatermark
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.RestartAlt
@@ -36,15 +37,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import android.widget.Toast
 import com.tanwir.majelisdisplay.data.local.entity.DarkMode
+import com.tanwir.majelisdisplay.domain.toColor
 import com.tanwir.majelisdisplay.ui.common.PrimaryButton
 import com.tanwir.majelisdisplay.ui.common.SecondaryButton
 import com.tanwir.majelisdisplay.ui.common.SectionCard
+import com.tanwir.majelisdisplay.util.MediaStorage
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -60,6 +64,21 @@ fun SettingsScreen(
     var showRestoreConfirm by remember { mutableStateOf(false) }
     var showResetConfirm by remember { mutableStateOf(false) }
     var pendingRestoreUri by remember { mutableStateOf<android.net.Uri?>(null) }
+    var brandColorPicker by remember { mutableStateOf(false) }
+
+    // Form Brand Kit diinisialisasi dari pengaturan tersimpan.
+    var brandName by remember(settings) { mutableStateOf(settings?.brandName ?: "") }
+    var brandTagline by remember(settings) { mutableStateOf(settings?.brandTagline ?: "") }
+
+    val pickBrandLogo = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) {
+            MediaStorage.importUri(context, uri, setOf("image"))?.let { path ->
+                vm.saveBrand(brandName, brandTagline, path, settings?.brandColor ?: "#F2C879")
+            }
+        }
+    }
 
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/json")
@@ -153,6 +172,73 @@ fun SettingsScreen(
                     )
                     TextButton(onClick = onOpenTheme) { Text("Buka") }
                 }
+            }
+            Spacer(Modifier.height(16.dp))
+
+            SectionCard("Brand Kit — Identitas Organisasi") {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    Icon(
+                        Icons.Filled.BrandingWatermark,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        "Nama organisasi, logo, dan warna ditampilkan sebagai chip di layar presentasi, dan mengisi acara baru secara otomatis.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Spacer(Modifier.height(10.dp))
+                OutlinedTextField(
+                    value = brandName,
+                    onValueChange = { brandName = it },
+                    label = { Text("Nama organisasi / majelis") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = brandTagline,
+                    onValueChange = { brandTagline = it },
+                    label = { Text("Tagline / motto") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(Modifier.height(10.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Logo", Modifier.weight(1f))
+                    TextButton(onClick = {
+                        pickBrandLogo.launch(
+                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                        )
+                    }) { Text(if (settings?.brandLogoPath.isNullOrBlank()) "Pilih" else "Ganti") }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Warna aksen brand", Modifier.weight(1f))
+                    Box(
+                        Modifier
+                            .size(30.dp)
+                            .clip(androidx.compose.foundation.shape.CircleShape)
+                            .background((settings?.brandColor ?: "#F2C879").toColor())
+                            .border(2.dp, MaterialTheme.colorScheme.outlineVariant, androidx.compose.foundation.shape.CircleShape)
+                            .clickable { brandColorPicker = true }
+                    )
+                }
+                Spacer(Modifier.height(10.dp))
+                PrimaryButton(
+                    text = "Simpan Brand Kit",
+                    onClick = {
+                        vm.saveBrand(
+                            brandName,
+                            brandTagline,
+                            settings?.brandLogoPath ?: "",
+                            settings?.brandColor ?: "#F2C879"
+                        )
+                        Toast.makeText(context, "Brand Kit tersimpan", Toast.LENGTH_SHORT).show()
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
             Spacer(Modifier.height(16.dp))
 
@@ -296,6 +382,19 @@ fun SettingsScreen(
                     Text("Batal")
                 }
             }
+        )
+    }
+
+    if (brandColorPicker) {
+        com.tanwir.majelisdisplay.ui.common.ColorSwatchPickerDialog(
+            title = "Warna aksen brand",
+            currentHex = settings?.brandColor ?: "#F2C879",
+            onPick = { hex ->
+                vm.saveBrand(
+                    brandName, brandTagline, settings?.brandLogoPath ?: "", hex
+                )
+            },
+            onDismiss = { brandColorPicker = false }
         )
     }
 

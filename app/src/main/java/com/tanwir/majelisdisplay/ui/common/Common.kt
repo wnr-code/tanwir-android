@@ -36,6 +36,9 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.material.icons.filled.PlayCircle
+import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -65,7 +68,15 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.zIndex
 import coil.compose.AsyncImage
+import android.graphics.Typeface
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.PlayerView
+import coil.request.ImageRequest
 import com.tanwir.majelisdisplay.data.local.entity.SlideEntity
+import com.tanwir.majelisdisplay.data.local.entity.SlideMedia
 import com.tanwir.majelisdisplay.domain.ObjectCodec
 import com.tanwir.majelisdisplay.domain.SlideLayout
 import com.tanwir.majelisdisplay.domain.SlideObject
@@ -433,7 +444,11 @@ fun MarqueeBanner(
 // ---------------------------------------------------------------------------
 
 @Composable
-fun SlideCanvas(slide: SlideEntity, modifier: Modifier = Modifier) {
+fun SlideCanvas(
+    slide: SlideEntity,
+    modifier: Modifier = Modifier,
+    playMedia: Boolean = false
+) {
     val bg = slide.bgColor.toColor()
     val bgDeep = lerp(bg, Color.Black, 0.4f)
     val accent = slide.accentColor.toColor()
@@ -457,7 +472,7 @@ fun SlideCanvas(slide: SlideEntity, modifier: Modifier = Modifier) {
         val freeObjects = ObjectCodec.decode(slide.objectsJson)
         if (freeObjects.isNotEmpty()) {
             // Slide dengan objek bebas (studio desain lanjutan).
-            ObjectsLayer(freeObjects)
+            ObjectsLayer(freeObjects, animate = playMedia, slideKey = slide.id)
         } else when (slide.layout) {
             SlideLayout.TITLE -> Column(
                 Modifier.fillMaxSize().padding(32.dp),
@@ -516,12 +531,21 @@ fun SlideCanvas(slide: SlideEntity, modifier: Modifier = Modifier) {
                     Text(slide.title, color = muted, fontSize = 16.sp * scale)
                     Spacer(Modifier.height(10.dp))
                 }
+                val arabicFont = remember(slide.fontPath) {
+                    val file = File(slide.fontPath)
+                    if (slide.fontPath.isNotBlank() && file.exists()) {
+                        runCatching { FontFamily(Typeface.createFromFile(file)) }.getOrNull()
+                    } else {
+                        null
+                    }
+                }
                 Text(
                     slide.arabic,
                     color = textColor,
                     fontSize = 40.sp * scale,
                     textAlign = TextAlign.Center,
-                    lineHeight = 66.sp * scale
+                    lineHeight = 66.sp * scale,
+                    fontFamily = arabicFont
                 )
                 if (slide.latin.isNotBlank()) {
                     Spacer(Modifier.height(12.dp))
@@ -624,6 +648,21 @@ fun SlideCanvas(slide: SlideEntity, modifier: Modifier = Modifier) {
                 )
             }
         }
+
+        // Materi video/audio (Tahap 3 — media profesional).
+        if (slide.mediaPath.isNotBlank() && slide.mediaType != SlideMedia.NONE) {
+            when {
+                slide.mediaType == SlideMedia.VIDEO && playMedia ->
+                    VideoLayer(slide, Modifier.fillMaxSize())
+                playMedia ->
+                    AudioChip(slide, Modifier.align(Alignment.BottomStart).padding(14.dp))
+                else ->
+                    MediaPlaceholder(
+                        slide,
+                        Modifier.align(Alignment.BottomStart).padding(14.dp)
+                    )
+            }
+        }
     }
 }
 
@@ -632,59 +671,222 @@ fun SlidePreviewBox(slide: SlideEntity, modifier: Modifier = Modifier) {
     SlideCanvas(slide = slide, modifier = modifier.aspectRatio(16f / 9f))
 }
 
-/**
- * Lapisan objek bebas di atas slide (posisi & ukuran dinormalisasi 0..1).
- */
+// ---------------------------------------------------------------------------
+// Lapisan objek bebas + animasi masuk (timeline animation)
+// ---------------------------------------------------------------------------
+
 @Composable
-private fun ObjectsLayer(objects: List<SlideObject>) {
+private fun ObjectsLayer(
+    objects: List<SlideObject>,
+    animate: Boolean = false,
+    slideKey: Any? = null
+) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val w = maxWidth
         val h = maxHeight
         objects.sortedBy { it.layer }.forEach { obj ->
-            val alignment = when (obj.align) {
-                SlideObject.ALIGN_LEFT -> Alignment.CenterStart
-                SlideObject.ALIGN_RIGHT -> Alignment.CenterEnd
-                else -> Alignment.Center
-            }
-            if (obj.type == SlideObject.TYPE_IMAGE) {
-                AsyncImage(
-                    model = File(obj.imagePath),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .offset(x = w * obj.x, y = h * obj.y)
-                        .width(w * obj.width)
-                        .height(h * obj.height)
-                        .graphicsLayer { rotationZ = obj.rotation; alpha = obj.opacity }
-                )
-            } else {
-                Box(
-                    contentAlignment = alignment,
-                    modifier = Modifier
-                        .offset(x = w * obj.x, y = h * obj.y)
-                        .width(w * obj.width)
-                        .height(h * obj.height)
-                        .graphicsLayer { rotationZ = obj.rotation; alpha = obj.opacity }
-                ) {
-                    Text(
-                        text = obj.text,
-                        color = obj.colorHex.toColor(),
-                        fontSize = obj.fontSizeSp.sp,
-                        lineHeight = (obj.fontSizeSp * 1.35f).sp,
-                        fontWeight = if (obj.bold) FontWeight.Bold else FontWeight.Normal,
-                        fontStyle = if (obj.italic) FontStyle.Italic else FontStyle.Normal,
-                        textAlign = when (obj.align) {
-                            SlideObject.ALIGN_LEFT -> TextAlign.Left
-                            SlideObject.ALIGN_RIGHT -> TextAlign.Right
-                            else -> TextAlign.Center
-                        },
-                        softWrap = true,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(4.dp)
-                    )
-                }
+            androidx.compose.runtime.key(obj.id + "_" + (slideKey ?: "")) {
+                AnimatedObjectWrapper(obj, animate, w, h)
             }
         }
+    }
+}
+
+@Composable
+private fun AnimatedObjectWrapper(
+    obj: SlideObject,
+    animate: Boolean,
+    w: androidx.compose.ui.unit.Dp,
+    h: androidx.compose.ui.unit.Dp
+) {
+    if (!animate || obj.animIn == SlideObject.ANIM_NONE) {
+        ObjectBoxFrame(obj, w, h, alpha = obj.opacity, scale = 1f, dx = 0f, dy = 0f)
+        return
+    }
+
+    val progress = remember { Animatable(0f) }
+    LaunchedEffect(obj.animIn, obj.animDelayMs, obj.animDurationMs) {
+        kotlinx.coroutines.delay(obj.animDelayMs.coerceAtLeast(0).toLong())
+        progress.animateTo(
+            1f,
+            animationSpec = tween(
+                obj.animDurationMs.coerceIn(100, 3000),
+                easing = androidx.compose.animation.core.FastOutSlowInEasing
+            )
+        )
+    }
+    val p = progress.value
+
+    val alpha = when (obj.animIn) {
+        SlideObject.ANIM_FADE, SlideObject.ANIM_ZOOM -> p
+        else -> 1f
+    }
+    val scale = when (obj.animIn) {
+        SlideObject.ANIM_ZOOM -> 0.7f + 0.3f * p
+        else -> 1f
+    }
+    val dx = if (obj.animIn == SlideObject.ANIM_SLIDE) (p - 1f) else 0f
+    val dy = if (obj.animIn == SlideObject.ANIM_UP) (1f - p) else 0f
+
+    ObjectBoxFrame(obj, w, h, alpha = alpha * obj.opacity, scale = scale, dx = dx, dy = dy)
+}
+
+@Composable
+private fun ObjectBoxFrame(
+    obj: SlideObject,
+    w: androidx.compose.ui.unit.Dp,
+    h: androidx.compose.ui.unit.Dp,
+    alpha: Float,
+    scale: Float,
+    dx: Float,
+    dy: Float
+) {
+    Box(
+        contentAlignment = when (obj.align) {
+            SlideObject.ALIGN_LEFT -> Alignment.CenterStart
+            SlideObject.ALIGN_RIGHT -> Alignment.CenterEnd
+            else -> Alignment.Center
+        },
+        modifier = Modifier
+            .offset(x = w * (obj.x + dx), y = h * (obj.y + dy))
+            .width(w * obj.width)
+            .height(h * obj.height)
+            .graphicsLayer {
+                rotationZ = obj.rotation
+                this.alpha = alpha
+                scaleX = scale
+                scaleY = scale
+            }
+    ) {
+        ObjectBody(obj)
+    }
+}
+
+@Composable
+private fun ObjectBody(obj: SlideObject) {
+    if (obj.type == SlideObject.TYPE_IMAGE) {
+        AsyncImage(
+            model = File(obj.imagePath),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize()
+        )
+    } else {
+        Text(
+            text = obj.text,
+            color = obj.colorHex.toColor(),
+            fontSize = obj.fontSizeSp.sp,
+            lineHeight = (obj.fontSizeSp * 1.35f).sp,
+            fontWeight = if (obj.bold) FontWeight.Bold else FontWeight.Normal,
+            fontStyle = if (obj.italic) FontStyle.Italic else FontStyle.Normal,
+            textAlign = when (obj.align) {
+                SlideObject.ALIGN_LEFT -> TextAlign.Left
+                SlideObject.ALIGN_RIGHT -> TextAlign.Right
+                else -> TextAlign.Center
+            },
+            softWrap = true,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(4.dp)
+        )
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Video & audio player (Media3/ExoPlayer) + placeholder pratinjau editor
+// ---------------------------------------------------------------------------
+
+@Composable
+private fun VideoLayer(slide: SlideEntity, modifier: Modifier = Modifier) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var player by remember { mutableStateOf<ExoPlayer?>(null) }
+    DisposableEffect(slide.mediaPath, slide.mediaLoop) {
+        val newPlayer = ExoPlayer.Builder(context).build().apply {
+            setMediaItem(MediaItem.fromUri(android.net.Uri.fromFile(File(slide.mediaPath))))
+            repeatMode =
+                if (slide.mediaLoop) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
+            prepare()
+        }
+        player = newPlayer
+        onDispose {
+            newPlayer.release()
+            player = null
+        }
+    }
+    player?.let { exo ->
+        AndroidView(
+            factory = { ctx ->
+                PlayerView(ctx).apply {
+                    this.player = exo
+                    useController = false
+                }
+            },
+            modifier = modifier
+        )
+    }
+}
+
+@Composable
+private fun AudioChip(slide: SlideEntity, modifier: Modifier = Modifier) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var player by remember { mutableStateOf<ExoPlayer?>(null) }
+    DisposableEffect(slide.mediaPath, slide.mediaLoop) {
+        val newPlayer = ExoPlayer.Builder(context).build().apply {
+            setMediaItem(MediaItem.fromUri(android.net.Uri.fromFile(File(slide.mediaPath))))
+            repeatMode =
+                if (slide.mediaLoop) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
+            prepare()
+            play()
+        }
+        player = newPlayer
+        onDispose {
+            newPlayer.release()
+            player = null
+        }
+    }
+    Row(
+        modifier = modifier
+            .background(Color.Black.copy(alpha = 0.5f), RoundedCornerShape(50))
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        androidx.compose.material3.Icon(
+            imageVector = Icons.Filled.GraphicEq,
+            contentDescription = null,
+            tint = Color.White,
+            modifier = Modifier.size(16.dp)
+        )
+        Spacer(Modifier.width(6.dp))
+        Text(
+            "Audio: " + slide.mediaPath.substringAfterLast('/'),
+            color = Color.White,
+            fontSize = 12.sp,
+            maxLines = 1
+        )
+    }
+}
+
+@Composable
+private fun MediaPlaceholder(slide: SlideEntity, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier
+            .background(Color.Black.copy(alpha = 0.5f), RoundedCornerShape(50))
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        androidx.compose.material3.Icon(
+            imageVector = if (slide.mediaType == SlideMedia.VIDEO) Icons.Filled.PlayCircle else Icons.Filled.GraphicEq,
+            contentDescription = null,
+            tint = Color.White,
+            modifier = Modifier.size(16.dp)
+        )
+        Spacer(Modifier.width(6.dp))
+        Text(
+            (if (slide.mediaType == SlideMedia.VIDEO) "Video: " else "Audio: ") +
+                slide.mediaPath.substringAfterLast('/'),
+            color = Color.White,
+            fontSize = 12.sp,
+            maxLines = 1
+        )
     }
 }

@@ -36,13 +36,16 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.BrandingWatermark
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.NotificationImportant
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.QrCode2
 import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.SettingsRemote
@@ -77,6 +80,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -92,6 +96,8 @@ import com.tanwir.majelisdisplay.data.local.entity.RunningTextPosition
 import com.tanwir.majelisdisplay.data.local.entity.SlideEntity
 import com.tanwir.majelisdisplay.data.local.entity.SlideTransition
 import com.tanwir.majelisdisplay.remote.DEFAULT_REMOTE_PORT
+import com.tanwir.majelisdisplay.remote.QrCodeImage
+import com.tanwir.majelisdisplay.remote.QrPairing
 import com.tanwir.majelisdisplay.ui.common.MarqueeBanner
 import com.tanwir.majelisdisplay.ui.common.SlideCanvas
 import com.tanwir.majelisdisplay.ui.common.rememberNowMillis
@@ -130,6 +136,8 @@ fun PlayerScreen(
     val nextAgenda = agenda.firstOrNull { it.status == AgendaStatus.PENDING }
 
     var showEmergencyDialog by remember { mutableStateOf(false) }
+    var showQrDialog by remember { mutableStateOf(false) }
+    val brand by vm.brandSettings.collectAsStateWithLifecycle()
 
     val localTime = Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault()).toLocalTime()
     val activeMessages = remember(messages, localTime) {
@@ -174,6 +182,20 @@ fun PlayerScreen(
     LaunchedEffect(vm.index, slides.size) {
         if (slides.isNotEmpty()) {
             filmstripState.animateScrollToItem(vm.index.coerceIn(0, slides.lastIndex))
+        }
+    }
+
+    // External Display API: tampil di TV HDMI / wireless display sekunder.
+    val activityContext = LocalContext.current
+    val externalDisplays = rememberExternalDisplays()
+    DisposableEffect(externalDisplays) {
+        val presentations = externalDisplays.map { display ->
+            ComposablePresentation(activityContext, display) {
+                ExternalDisplayContent(vm)
+            }.apply { runCatching { show() } }
+        }
+        onDispose {
+            presentations.forEach { runCatching { it.dismiss() } }
         }
     }
 
@@ -235,7 +257,11 @@ fun PlayerScreen(
         ) { slideId ->
             val target = slides.firstOrNull { it.id == slideId }
             if (target != null) {
-                SlideCanvas(target, Modifier.fillMaxSize())
+                SlideCanvas(
+                    slide = target,
+                    modifier = Modifier.fillMaxSize(),
+                    playMedia = !vm.blackScreen && vm.emergencyText == null
+                )
             } else {
                 Box(
                     Modifier.fillMaxSize().background(Color.Black),
@@ -478,6 +504,25 @@ fun PlayerScreen(
                         active = vm.remoteEnabled,
                         onClick = { vm.toggleRemote() }
                     )
+                    IconButton(onClick = { showQrDialog = true }) {
+                        Icon(
+                            Icons.Filled.QrCode2,
+                            contentDescription = "QR pairing",
+                            tint = Color.White.copy(alpha = 0.85f)
+                        )
+                    }
+                    PlayerIconToggle(
+                        icon = Icons.Filled.BrandingWatermark,
+                        description = "Brand Kit di layar",
+                        active = vm.brandVisible,
+                        onClick = { vm.toggleBrand() }
+                    )
+                    PlayerIconToggle(
+                        icon = Icons.Filled.Link,
+                        description = "Ikuti agenda (tautan slide otomatis)",
+                        active = vm.autoFollowAgenda,
+                        onClick = { vm.toggleAutoFollow() }
+                    )
                     PlayerIconToggle(
                         icon = Icons.Filled.GridView,
                         description = "Filmstrip slide",
@@ -518,7 +563,8 @@ fun PlayerScreen(
                 if (vm.remoteEnabled) {
                     Text(
                         "Remote: ${NetworkUtils.localIpv4() ?: "IP tidak tersedia"} " +
-                            "port $DEFAULT_REMOTE_PORT • kode pairing $vm.pairCode",
+                            "port $DEFAULT_REMOTE_PORT • kode pairing $vm.pairCode" +
+                            (if (vm.operators.isNotEmpty()) " • Operator: ${vm.operators.joinToString(", ")}" else ""),
                         color = Color.White.copy(alpha = 0.6f),
                         fontSize = 11.sp,
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp),
@@ -526,6 +572,20 @@ fun PlayerScreen(
                     )
                 }
             }
+        }
+
+        // Chip Brand Kit di layar presentasi (bisa dimatikan lewat HUD).
+        val brandCurrent = brand
+        if (vm.brandVisible && !overlayBlocked && brandCurrent != null) {
+            BrandChip(
+                name = brandCurrent.brandName,
+                tagline = brandCurrent.brandTagline,
+                logoPath = brandCurrent.brandLogoPath,
+                colorHex = brandCurrent.brandColor,
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(bottom = 84.dp, end = 14.dp)
+            )
         }
 
         // Layar hitam sementara.
@@ -569,6 +629,41 @@ fun PlayerScreen(
                 }
             }
         }
+    }
+
+    if (showQrDialog) {
+        val qrPayload = QrPairing.payload(
+            ip = NetworkUtils.localIpv4() ?: "",
+            port = DEFAULT_REMOTE_PORT,
+            code = vm.pairCode
+        )
+        AlertDialog(
+            onDismissRequest = { showQrDialog = false },
+            title = { Text("QR Pairing HP Operator") },
+            text = {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    QrCodeImage(payload = qrPayload, size = 220.dp)
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        "Di HP operator: buka Remote Control → \"Pindai QR\".\n" +
+                            "Atau masukkan manual:",
+                        style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
+                        textAlign = TextAlign.Center
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        "IP ${NetworkUtils.localIpv4() ?: "-"} • Port $DEFAULT_REMOTE_PORT\n" +
+                            "Kode pairing: $vm.pairCode",
+                        style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showQrDialog = false }) { Text("Tutup") }
+            }
+        )
     }
 
     if (showEmergencyDialog) {

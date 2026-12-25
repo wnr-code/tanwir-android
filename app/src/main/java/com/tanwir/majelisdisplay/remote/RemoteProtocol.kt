@@ -14,7 +14,9 @@ import kotlinx.serialization.json.Json
 data class RemoteCommand(
     val cmd: String = "",
     val value: Int = -1,
-    val text: String = ""
+    val text: String = "",
+    /** Nama operator (dikirim bersama perintah PAIR untuk ditampilkan di TV). */
+    val who: String = ""
 )
 
 @Serializable

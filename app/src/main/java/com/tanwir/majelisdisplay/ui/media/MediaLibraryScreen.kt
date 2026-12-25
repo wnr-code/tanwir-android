@@ -24,7 +24,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -54,6 +56,7 @@ import com.tanwir.majelisdisplay.data.local.entity.MediaCategory
 import com.tanwir.majelisdisplay.data.local.entity.MediaItemEntity
 import com.tanwir.majelisdisplay.ui.common.EmptyState
 import com.tanwir.majelisdisplay.util.Format
+import com.tanwir.majelisdisplay.util.MediaStorage
 import java.io.File
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -67,9 +70,17 @@ fun MediaLibraryScreen(
     val categoryFilter by vm.categoryFilter.collectAsStateWithLifecycle()
     var previewItem by remember { mutableStateOf<MediaItemEntity?>(null) }
     var importCategory by remember { mutableStateOf(MediaCategory.FOTO) }
+    var fabMenuOpen by remember { mutableStateOf(false) }
 
     val pickMedia = rememberLauncherForActivityResult(
         ActivityResultContracts.PickMultipleVisualMedia(10)
+    ) { uris ->
+        if (uris.isNotEmpty()) vm.import(uris, importCategory)
+    }
+
+    // Video & audio dipilih lewat dokumen (mime video/* dan audio/*).
+    val pickVideoAudio = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenMultipleDocuments()
     ) { uris ->
         if (uris.isNotEmpty()) vm.import(uris, importCategory)
     }
@@ -86,15 +97,34 @@ fun MediaLibraryScreen(
             )
         },
         floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = {
-                    pickMedia.launch(
-                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+            Box {
+                ExtendedFloatingActionButton(
+                    onClick = { fabMenuOpen = true },
+                    icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+                    text = { Text("Impor Media") }
+                )
+                androidx.compose.material3.DropdownMenu(
+                    expanded = fabMenuOpen,
+                    onDismissRequest = { fabMenuOpen = false }
+                ) {
+                    androidx.compose.material3.DropdownMenuItem(
+                        text = { Text("Gambar / foto") },
+                        onClick = {
+                            fabMenuOpen = false
+                            pickMedia.launch(
+                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                            )
+                        }
                     )
-                },
-                icon = { Icon(Icons.Filled.Add, contentDescription = null) },
-                text = { Text("Impor Gambar") }
-            )
+                    androidx.compose.material3.DropdownMenuItem(
+                        text = { Text("Video & audio") },
+                        onClick = {
+                            fabMenuOpen = false
+                            pickVideoAudio.launch(arrayOf("video/*", "audio/*"))
+                        }
+                    )
+                }
+            }
         }
     ) { padding ->
         Column(
@@ -121,7 +151,10 @@ fun MediaLibraryScreen(
 
             // Pilih kategori untuk impor berikutnya + filter tampilan.
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(listOf(null, MediaCategory.FOTO, MediaCategory.LOGO, MediaCategory.BACKGROUND, MediaCategory.ORNAMEN)) { cat ->
+                items(listOf<String?>(
+                    null, MediaCategory.FOTO, MediaCategory.LOGO, MediaCategory.BACKGROUND,
+                    MediaCategory.ORNAMEN, MediaCategory.VIDEO, MediaCategory.AUDIO
+                )) { cat ->
                     FilterChip(
                         selected = categoryFilter == cat && (cat == null || importCategory == cat) ||
                             (cat != null && importCategory == cat),
@@ -169,14 +202,31 @@ fun MediaLibraryScreen(
                                     .fillMaxWidth()
                                     .aspectRatio(1f)
                                     .clip(MaterialTheme.shapes.small)
-                                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                                contentAlignment = Alignment.Center
                             ) {
-                                AsyncImage(
-                                    model = File(item.path),
-                                    contentDescription = item.name,
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier.fillMaxSize()
-                                )
+                                if (MediaStorage.isVideo(item.path)) {
+                                    Icon(
+                                        Icons.Filled.PlayCircle,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.height(42.dp)
+                                    )
+                                } else if (MediaStorage.isAudio(item.path)) {
+                                    Icon(
+                                        Icons.Filled.GraphicEq,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.height(42.dp)
+                                    )
+                                } else {
+                                    AsyncImage(
+                                        model = File(item.path),
+                                        contentDescription = item.name,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier.fillMaxSize()
+                                    )
+                                }
                             }
                             Spacer(Modifier.height(4.dp))
                             Text(
@@ -257,5 +307,7 @@ fun categoryLabel(category: String?): String = when (category) {
     MediaCategory.LOGO -> "Logo"
     MediaCategory.BACKGROUND -> "Background"
     MediaCategory.ORNAMEN -> "Ornamen"
+    MediaCategory.VIDEO -> "Video"
+    MediaCategory.AUDIO -> "Audio"
     else -> category
 }

@@ -18,9 +18,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * Media Library: metadata tersimpan di basis data, berkas di penyimpanan
- * internal. Mendukung kategori, pencarian, dan pemindahan berkas lama
- * (sebelum ada metadata) secara otomatis.
+ * Media Library: metadata di basis data, berkas di penyimpanan internal.
+ * Mendukung gambar, video, dan audio (Tahap 3) + kategori + pencarian.
  */
 class MediaLibraryViewModel(private val container: AppContainer) : ViewModel() {
 
@@ -99,6 +98,8 @@ class MediaLibraryViewModel(private val container: AppContainer) : ViewModel() {
 fun detectCategory(fileName: String): String {
     val lower = fileName.lowercase()
     return when {
+        MediaStorage.isVideo(lower) -> MediaCategory.VIDEO
+        MediaStorage.isAudio(lower) -> MediaCategory.AUDIO
         "logo" in lower -> MediaCategory.LOGO
         "latar" in lower || "background" in lower || "bg" in lower -> MediaCategory.BACKGROUND
         "ornamen" in lower || "ornament" in lower -> MediaCategory.ORNAMEN

@@ -27,7 +27,13 @@ data class SlideObject(
     val italic: Boolean = false,
     val align: String = ALIGN_CENTER,
     val locked: Boolean = false,
-    val layer: Int = 0
+    val layer: Int = 0,
+    /** Pengelompokan objek (multi-layer editor): objek satu grup digeser bersama. */
+    val groupId: String? = null,
+    /** Timeline animasi: animasi masuk objek saat slide tampil. */
+    val animIn: String = ANIM_NONE,
+    val animDelayMs: Int = 0,
+    val animDurationMs: Int = 600
 ) {
     companion object {
         const val TYPE_TEXT = "TEXT"
@@ -35,6 +41,12 @@ data class SlideObject(
         const val ALIGN_LEFT = "LEFT"
         const val ALIGN_CENTER = "CENTER"
         const val ALIGN_RIGHT = "RIGHT"
+
+        const val ANIM_NONE = "NONE"
+        const val ANIM_FADE = "FADE"
+        const val ANIM_SLIDE = "SLIDE"
+        const val ANIM_UP = "UP"
+        const val ANIM_ZOOM = "ZOOM"
     }
 }
 
