@@ -40,6 +40,7 @@ object Routes {
     const val MEDIA = "media"
     const val REMOTE = "remote"
     const val SETTINGS = "settings"
+    const val GUIDE = "guide"
     const val EVENT_EDITOR = "eventEditor?eventId={eventId}"
     const val EVENT_DETAIL = "event/{eventId}"
     const val SLIDE_EDITOR = "slideEditor/{slideId}"
@@ -81,7 +82,8 @@ fun MajelisNavHost(navController: NavHostController) {
                 onOpenTheme = { navController.navigate(Routes.THEME) },
                 onOpenMedia = { navController.navigate(Routes.MEDIA) },
                 onOpenRemote = { navController.navigate(Routes.REMOTE) },
-                onOpenSettings = { navController.navigate(Routes.SETTINGS) }
+                onOpenSettings = { navController.navigate(Routes.SETTINGS) },
+                onOpenGuide = { navController.navigate(Routes.GUIDE) }
             )
         }
 
@@ -187,6 +189,12 @@ fun MajelisNavHost(navController: NavHostController) {
                 initializer = { RemoteViewModel(container) }
             )
             RemoteScreen(vm = vm, onBack = { navController.popBackStack() })
+        }
+
+        composable(Routes.GUIDE) {
+            com.tanwir.majelisdisplay.ui.guide.GuideScreen(
+                onBack = { navController.popBackStack() }
+            )
         }
 
         composable(Routes.SETTINGS) {

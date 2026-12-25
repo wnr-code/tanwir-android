@@ -2,6 +2,7 @@ package com.tanwir.majelisdisplay
 
 import android.app.Application
 import com.tanwir.majelisdisplay.di.AppContainer
+import com.tanwir.majelisdisplay.util.AutoBackup
 import com.tanwir.majelisdisplay.util.CrashLogger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -25,6 +26,10 @@ class MajelisDisplayApp : Application() {
         CrashLogger.install(this)
         container = AppContainer(this)
         // Isi data awal (template bawaan, pustaka konten Islami, pengaturan) sekali saja.
-        applicationScope.launch { container.seedAll() }
+        applicationScope.launch {
+            container.seedAll()
+            // Cadangan otomatis harian bila diaktifkan di Pengaturan.
+            AutoBackup.maybeRun(container)
+        }
     }
 }

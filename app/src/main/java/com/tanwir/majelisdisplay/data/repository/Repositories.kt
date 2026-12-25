@@ -198,6 +198,8 @@ class SettingsRepository(private val dao: SettingsDao) {
     suspend fun setMediaReserveMb(value: Int) = update { it.copy(mediaReserveMb = value.coerceIn(256, 16384)) }
     suspend fun setMediaHardMaxMb(value: Int) = update { it.copy(mediaHardMaxMb = value.coerceIn(128, 65536)) }
     suspend fun setMediaManualMaxMb(value: Int) = update { it.copy(mediaManualMaxMb = value.coerceIn(32, 65536)) }
+
+    suspend fun setAutoBackup(enabled: Boolean) = update { it.copy(autoBackupEnabled = enabled) }
 }
 
 /**

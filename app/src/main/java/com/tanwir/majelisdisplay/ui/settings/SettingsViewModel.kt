@@ -65,6 +65,11 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
             settings?.mediaHardMaxMb ?: StoragePolicy.DEFAULT_HARD_MAX_MB,
             settings?.mediaManualMaxMb ?: StoragePolicy.DEFAULT_MANUAL_MAX_MB
         )
+        val auto = AutoBackup.latest(container.appContext)
+        latestAutoBackup = auto?.let {
+            java.text.SimpleDateFormat("d MMM yyyy HH:mm", java.util.Locale.getDefault())
+                .format(java.util.Date(it.lastModified()))
+        }
         _stats.value = StorageStats(
             events = container.eventRepo.count(),
             slides = container.slideRepo.count(),
@@ -121,6 +126,31 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     fun setMediaManualMaxMb(value: Int) = viewModelScope.launch {
         container.settingsRepo.setMediaManualMaxMb(value)
         refresh()
+    }
+
+    fun setAutoBackup(enabled: Boolean) = viewModelScope.launch {
+        container.settingsRepo.setAutoBackup(enabled)
+        refresh()
+    }
+
+    /** Tanggal cadangan otomatis terakhir (null bila belum ada). */
+    var latestAutoBackup by mutableStateOf<String?>(null)
+        private set
+
+    /** Pulihkan dari cadangan otomatis terakhir; mengembalikan jumlah acara. */
+    fun restoreAutoBackup(onResult: (Int?) -> Unit) = viewModelScope.launch {
+        busy = true
+        val count = runCatching {
+            val file = AutoBackup.latest(container.appContext)
+                ?: error("belum ada cadangan otomatis")
+            val text = withContext(Dispatchers.IO) { file.readText() }
+            container.backupManager.importAll(
+                container.json.decodeFromString<FullBackup>(text)
+            )
+        }.getOrNull()
+        busy = false
+        refresh()
+        onResult(count)
     }
 
     fun resetTheme() = viewModelScope.launch {

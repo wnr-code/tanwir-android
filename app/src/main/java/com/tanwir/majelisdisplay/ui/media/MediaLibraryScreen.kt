@@ -221,12 +221,21 @@ fun MediaLibraryScreen(
             )
             Spacer(Modifier.height(8.dp))
 
-            // Pilih kategori untuk impor berikutnya + filter tampilan.
+            // Pilih kategori untuk impor berikutnya + filter tampilan
+            // (kategori bawaan + kategori kustom dari media yang sudah ada).
+            val knownCategories = listOf(
+                MediaCategory.FOTO, MediaCategory.LOGO, MediaCategory.BACKGROUND,
+                MediaCategory.ORNAMEN, MediaCategory.VIDEO, MediaCategory.AUDIO
+            )
+            val allMedia by vm.allItems.collectAsStateWithLifecycle()
+            val customCategories = allMedia
+                .map { it.category }
+                .filter { it.isNotBlank() && it !in knownCategories }
+                .distinct()
+            var showCustomCategoryDialog by remember { mutableStateOf(false) }
+            var customCategoryName by remember { mutableStateOf("") }
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(listOf<String?>(
-                    null, MediaCategory.FOTO, MediaCategory.LOGO, MediaCategory.BACKGROUND,
-                    MediaCategory.ORNAMEN, MediaCategory.VIDEO, MediaCategory.AUDIO
-                )) { cat ->
+                items(listOf<String?>(null) + knownCategories + customCategories) { cat ->
                     FilterChip(
                         selected = categoryFilter == cat && (cat == null || importCategory == cat) ||
                             (cat != null && importCategory == cat),
@@ -235,6 +244,14 @@ fun MediaLibraryScreen(
                             if (cat != null) importCategory = cat
                         },
                         label = { Text(categoryLabel(cat)) }
+                    )
+                }
+                item {
+                    FilterChip(
+                        selected = importCategory !in knownCategories &&
+                            importCategory !in customCategories,
+                        onClick = { showCustomCategoryDialog = true },
+                        label = { Text("Lainnya…") }
                     )
                 }
             }
@@ -388,6 +405,43 @@ fun MediaLibraryScreen(
                         tint = MaterialTheme.colorScheme.error
                     )
                 }
+            }
+        )
+    }
+
+    // Dialog kategori kustom untuk impor berikutnya.
+    if (showCustomCategoryDialog) {
+        AlertDialog(
+            onDismissRequest = { showCustomCategoryDialog = false },
+            title = { Text("Kategori Kustom") },
+            text = {
+                Column {
+                    Text(
+                        "Buat kategori sendiri, mis. \"Alat Panggung\" atau \"Sertifikat\".",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = customCategoryName,
+                        onValueChange = { customCategoryName = it.take(24) },
+                        label = { Text("Nama kategori") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = customCategoryName.isNotBlank(),
+                    onClick = {
+                        importCategory = customCategoryName.trim()
+                        vm.setCategory(importCategory)
+                        showCustomCategoryDialog = false
+                    }
+                ) { Text("Pakai") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showCustomCategoryDialog = false }) { Text("Batal") }
             }
         )
     }

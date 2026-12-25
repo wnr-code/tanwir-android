@@ -77,6 +77,13 @@ private class Migrasi5Ke6 : Migration(5, 6) {
     }
 }
 
+/** v6 → v7: sakelar cadangan otomatis harian. */
+private class Migrasi6Ke7 : Migration(6, 7) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE app_settings ADD COLUMN autoBackupEnabled INTEGER NOT NULL DEFAULT 0")
+    }
+}
+
 @Database(
     entities = [
         EventEntity::class,
@@ -89,7 +96,7 @@ private class Migrasi5Ke6 : Migration(5, 6) {
         SettingsEntity::class,
         MediaItemEntity::class
     ],
-    version = 6,
+    version = 7,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -103,6 +110,6 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun mediaItemDao(): MediaItemDao
 
     companion object {
-        val MIGRATIONS = arrayOf<Migration>(Migrasi1Ke2(), Migrasi2Ke3(), Migrasi3Ke4(), Migrasi4Ke5(), Migrasi5Ke6())
+        val MIGRATIONS = arrayOf<Migration>(Migrasi1Ke2(), Migrasi2Ke3(), Migrasi3Ke4(), Migrasi4Ke5(), Migrasi5Ke6(), Migrasi6Ke7())
     }
 }

@@ -195,6 +195,23 @@ Pustaka bawaan hanya memuat teks yang sangat umum (Al-Qur'an, hadis sahih, doa h
 shalawat) beserta sumbernya dan disimpan lokal. Saat menambah materi baru, perhatikan
 sumber dan lisensi masing-masing.
 
+### Iterasi 9 — Cadangan Otomatis Harian, Kategori Kustom, Pencarian Pustaka, Transisi Scene, Panduan
+1. **Cadangan otomatis harian (Tahap 1)** — sakelar di Pengaturan: saat aplikasi dibuka,
+   salinan lengkap disimpan ke penyimpanan internal (maks 3 terbaru, interval 24 jam).
+   Tersedia tombol **Pulihkan Cadangan Terakhir** (dengan konfirmasi) — keselamatan data
+   tanpa internet.
+2. **Kategori media kustom (Tahap 6)** — chip **"Lainnya…"** di Media Library membuat
+   kategori sendiri (mis. "Alat Panggung"); kategori kustom yang sudah ada ikut tampil
+   sebagai chip filter.
+3. **Pencarian Pustaka Islami (Tahap 6)** — dialog pustaka kini punya kotak pencarian
+   (judul, kategori, latin, terjemah) dengan pesan "tidak ada yang cocok".
+4. **Transisi antar-scene (Tahap 7/4)** — saat slide berikutnya punya **label scene
+   berbeda**, pemutar memakai transisi khusus pergantian scene (lebur + zoom halus),
+   mengesampingkan transisi per slide — penanda visual antar bagian acara.
+5. **Panduan penggunaan offline** — layar **Panduan** (ikon buku di dasbor & menu):
+   mulai cepat, tayang ke TV, pairing remote, batas media adaptif, cadangan, dan
+   kendali saat acara berjalan — operator baru bisa belajar tanpa internet.
+
 ### Iterasi 8 — Cadangan ZIP (media lengkap), Crash Log, Keyframe Visual, R8
 1. **Cadangan ZIP lengkap** — satu berkas ZIP berisi `backup.json` (seluruh basis data,
    kini termasuk metadata media) **+ seluruh berkas media** (gambar/video/audio/font) —

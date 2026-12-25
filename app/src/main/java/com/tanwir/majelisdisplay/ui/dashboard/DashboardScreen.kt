@@ -35,6 +35,7 @@ import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SettingsRemote
 import androidx.compose.material.icons.filled.Upload
@@ -85,7 +86,8 @@ fun DashboardScreen(
     onOpenTheme: () -> Unit,
     onOpenMedia: () -> Unit,
     onOpenRemote: () -> Unit,
-    onOpenSettings: () -> Unit
+    onOpenSettings: () -> Unit,
+    onOpenGuide: () -> Unit
 ) {
     val uiState by vm.uiState.collectAsStateWithLifecycle()
     val searchQuery by vm.searchQuery.collectAsStateWithLifecycle()
@@ -112,6 +114,9 @@ fun DashboardScreen(
             TopAppBar(
                 title = { Text("Majelis Display", fontWeight = FontWeight.Bold) },
                 actions = {
+                    IconButton(onClick = onOpenGuide) {
+                        Icon(Icons.Filled.MenuBook, contentDescription = "Panduan")
+                    }
                     IconButton(onClick = onOpenTheme) {
                         Icon(Icons.Filled.Palette, contentDescription = "Theme Studio")
                     }
@@ -133,6 +138,11 @@ fun DashboardScreen(
                                     menuOpen = false
                                     importLauncher.launch(arrayOf("application/json"))
                                 }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Panduan penggunaan") },
+                                leadingIcon = { Icon(Icons.Filled.MenuBook, contentDescription = null) },
+                                onClick = { menuOpen = false; onOpenGuide() }
                             )
                             DropdownMenuItem(
                                 text = { Text("Pengaturan") },

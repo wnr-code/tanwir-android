@@ -241,6 +241,15 @@ fun PlayerScreen(
         AnimatedContent(
             targetState = slide?.id,
             transitionSpec = {
+                // Pergantian scene (label scene berubah): lebur + sedikit zoom
+                // sebagai penanda pergantian bagian acara, mengesampingkan transisi slide.
+                val incoming = slides.firstOrNull { it.id == targetState }
+                val outgoing = slides.firstOrNull { it.id == initialState }
+                if (incoming?.sceneLabel?.isNotBlank() == true && incoming.sceneLabel != outgoing?.sceneLabel) {
+                    return@transitionSpec
+                        (scaleIn(initialScale = 0.96f, animationSpec = tween(420)) + fadeIn(tween(420))) togetherWith
+                        fadeOut(tween(320))
+                }
                 when (slides.firstOrNull { it.id == targetState }?.transition ?: SlideTransition.FADE) {
                     SlideTransition.SLIDE ->
                         slideInHorizontally(tween(300)) { it } togetherWith

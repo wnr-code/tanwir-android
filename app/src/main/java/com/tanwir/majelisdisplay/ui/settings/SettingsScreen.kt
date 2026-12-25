@@ -28,6 +28,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -67,6 +68,7 @@ fun SettingsScreen(
     val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
 
     var showRestoreConfirm by remember { mutableStateOf(false) }
+    var showAutoRestoreConfirm by remember { mutableStateOf(false) }
     var showResetConfirm by remember { mutableStateOf(false) }
     var pendingRestoreUri by remember { mutableStateOf<android.net.Uri?>(null) }
     var pendingRestoreIsZip by remember { mutableStateOf(false) }
@@ -342,6 +344,36 @@ fun SettingsScreen(
             }
             Spacer(Modifier.height(16.dp))
 
+            SectionCard("Cadangan Otomatis Harian") {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Aktifkan cadangan otomatis", style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            "Setiap hari salinan lengkap disimpan di penyimpanan internal " +
+                                "(maks 3 terbaru). Berjalan otomatis saat aplikasi dibuka.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Switch(
+                        checked = settings?.autoBackupEnabled == true,
+                        onCheckedChange = { vm.setAutoBackup(it) }
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    if (vm.latestAutoBackup != null) "Cadangan terakhir: ${vm.latestAutoBackup}"
+                    else "Belum ada cadangan otomatis.",
+                    style = MaterialTheme.typography.labelSmall
+                )
+                Spacer(Modifier.height(6.dp))
+                TextButton(
+                    enabled = vm.latestAutoBackup != null,
+                    onClick = { showAutoRestoreConfirm = true }
+                ) { Text("Pulihkan Cadangan Terakhir") }
+            }
+            Spacer(Modifier.height(16.dp))
+
             SectionCard("Laporan Kerusakan") {
                 val report = vm.lastCrash
                 if (report != null) {
@@ -500,6 +532,35 @@ fun SettingsScreen(
             }
             Spacer(Modifier.height(48.dp))
         }
+    }
+
+    if (showAutoRestoreConfirm) {
+        AlertDialog(
+            onDismissRequest = { showAutoRestoreConfirm = false },
+            title = { Text("Pulihkan cadangan otomatis?") },
+            text = {
+                Text(
+                    "Seluruh data saat ini akan DIGANTI dengan cadangan otomatis terakhir" +
+                        (vm.latestAutoBackup?.let { " ($it)" } ?: "") + ". Lanjutkan?"
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    showAutoRestoreConfirm = false
+                    vm.restoreAutoBackup { count ->
+                        Toast.makeText(
+                            context,
+                            if (count != null) "$count acara dipulihkan dari cadangan otomatis"
+                            else "Cadangan tidak tersedia/tidak valid",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }) { Text("Pulihkan", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showAutoRestoreConfirm = false }) { Text("Batal") }
+            }
+        )
     }
 
     if (showRestoreConfirm) {

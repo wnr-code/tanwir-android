@@ -163,7 +163,9 @@ data class SettingsEntity(
     /** Batas maksimum keamanan satu berkas (MB) pada mode OTOMATIS. */
     val mediaHardMaxMb: Int = 4096,
     /** Batas per berkas (MB) bila mode MANUAL. */
-    val mediaManualMaxMb: Int = 1024
+    val mediaManualMaxMb: Int = 1024,
+    /** Cadangan otomatis harian ke penyimpanan internal (maks 3 berkas). */
+    val autoBackupEnabled: Boolean = false
 )
 
 object EventStatus {

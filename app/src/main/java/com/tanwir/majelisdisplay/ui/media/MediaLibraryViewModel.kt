@@ -54,6 +54,11 @@ class MediaLibraryViewModel(private val container: AppContainer) : ViewModel() {
             }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    /** Semua media tanpa filter — sumber chip kategori kustom. */
+    val allItems: StateFlow<List<MediaItemEntity>> =
+        container.mediaRepo.observeAll()
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
     /** Hasil pemeriksaan pra-impor; ditampilkan bila ada berkas yang ditolak. */
     var precheck by mutableStateOf<List<PrecheckItem>?>(null)
         private set

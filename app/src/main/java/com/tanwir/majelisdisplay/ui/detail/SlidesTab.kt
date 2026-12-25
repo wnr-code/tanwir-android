@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Title
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -165,12 +166,28 @@ fun SlidesTab(
     }
 
     if (showContentPicker) {
+        var contentQuery by remember { mutableStateOf("") }
+        val filteredContent = if (contentQuery.isBlank()) islamicContent else islamicContent.filter {
+            it.title.contains(contentQuery, ignoreCase = true) ||
+                it.translation.contains(contentQuery, ignoreCase = true) ||
+                it.latin.contains(contentQuery, ignoreCase = true) ||
+                it.category.contains(contentQuery, ignoreCase = true)
+        }
         AlertDialog(
             onDismissRequest = { showContentPicker = false },
             title = { Text("Pustaka Konten Islami") },
             text = {
-                LazyColumn(Modifier.heightIn(max = 380.dp)) {
-                    items(islamicContent, key = { it.id }) { content ->
+                Column {
+                    OutlinedTextField(
+                        value = contentQuery,
+                        onValueChange = { contentQuery = it },
+                        placeholder = { Text("Cari judul, kategori, atau terjemah…") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    LazyColumn(Modifier.heightIn(max = 380.dp)) {
+                        items(filteredContent, key = { it.id }) { content ->
                         Column(
                             Modifier
                                 .fillMaxWidth()
@@ -197,6 +214,14 @@ fun SlidesTab(
                                 )
                             }
                         }
+                        }
+                    }
+                    if (filteredContent.isEmpty()) {
+                        Text(
+                            "Tidak ada konten yang cocok.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
             },
