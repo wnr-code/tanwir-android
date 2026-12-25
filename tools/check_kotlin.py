@@ -129,6 +129,23 @@ def main():
             (r'(?<![\w\.])LocalAppContainer\.current',
              ["com.tanwir.majelisdisplay.di.LocalAppContainer"]),
             (r'(?<![\w\.])toColor\(', ["com.tanwir.majelisdisplay.domain.toColor"]),
+            (r'\d\.dp\b', ["androidx.compose.ui.unit.dp"]),
+            (r'\d\.sp\b', ["androidx.compose.ui.unit.sp"]),
+            (r'\.roundToInt\(', ["kotlin.math.roundToInt"]),
+            (r'(?<![\w\.])LinearProgressIndicator\(', ["androidx.compose.material3.LinearProgressIndicator"]),
+            (r'(?<![\w\.])rememberNavController\(', ["androidx.navigation.compose.rememberNavController"]),
+            (r'(?<![\w\.])detectTapGestures\s*[\({]', ["androidx.compose.foundation.gestures.detectTapGestures"]),
+            (r'(?<![\w\.])detectHorizontalDragGestures\(', ["androidx.compose.foundation.gestures.detectHorizontalDragGestures"]),
+            (r'(?<![\w\.])onSizeChanged\s*[\({]', ["androidx.compose.ui.layout.onSizeChanged"]),
+            (r'(?<![\w\.])CircleShape\b', ["androidx.compose.foundation.shape.CircleShape"]),
+            (r'(?<![\w\.])graphicsLayer\s*\{', ["androidx.compose.ui.graphics.graphicsLayer"]),
+            (r'(?<![\w\.])clip\(', ["androidx.compose.ui.draw.clip"]),
+            (r'(?<![\w\.])AsyncImage\(', ["coil.compose.AsyncImage"]),
+            (r'(?<![\w\.])rememberLazyListState\(', ["androidx.compose.foundation.lazy.rememberLazyListState"]),
+            (r'(?<![\w\.])ContentScale\.', ["androidx.compose.ui.layout.ContentScale"]),
+            (r'(?<![\w\.])File\(', ["java.io.File"]),
+            (r'(?<![\w\.])StatFs\(', ["android.os.StatFs"]),
+            (r'(?<![\w\.])Uri\.', ["android.net.Uri"]),
         ]
         for pat, needs in checks:
             if re.search(pat, s):

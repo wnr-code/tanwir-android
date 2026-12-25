@@ -195,6 +195,24 @@ Pustaka bawaan hanya memuat teks yang sangat umum (Al-Qur'an, hadis sahih, doa h
 shalawat) beserta sumbernya dan disimpan lokal. Saat menambah materi baru, perhatikan
 sumber dan lisensi masing-masing.
 
+### Iterasi 12 — Perburuan Bug (linter diperluas + audit logika)
+1. **Linter diperluas** — sekarang juga memverifikasi unit (`dp`/`sp`), `roundToInt`,
+   `ContentScale`, `File`, `StatFs`, `Uri`, gestur (`detectTapGestures`,
+   `detectHorizontalDragGestures`), `onSizeChanged`, `CircleShape`, `graphicsLayer`,
+   `clip`, `AsyncImage` (Coil), dan `LinearProgressIndicator`.
+2. **Bug nyata ditemukan & diperbaiki**:
+   - `AsyncImage` di Studio Objek dipakai **tanpa import Coil** (render gambar objek
+     tidak akan terkompilasi).
+   - **Seretan keyframe bisa melompat**: base waktu dibaca dari closure usang saat
+     drag berulang — kini dibaca dari holder state yang selalu segar.
+   - **`Animatable(0)` bertipe Int** di jalur keyframe player — overload satu argumen
+     untuk Int tidak dijamin; diamankan ke Float + `roundToInt` (import ditambahkan).
+3. **Audit yang bersih**: wrapper objek terkunci `key(id+slideKey)` → animasi & keyframe
+   replay per slide; call-site `QrPairing.payload`, `ComposablePresentation`,
+   `SlidePreviewBox(playMedia)`, `vm.delete(item){}` semuanya cocok dengan definisi;
+   `rememberNowMillis` terdefinisi & ter-import; `SettingsRepository.observe()` dan
+   `getSnapshot()` valid; entity/migrasi v7 selaras.
+
 ### Iterasi 11 — Audit Menyeluruh & Linter Statis (kualitas kode)
 1. **Linter semantik `tools/check_kotlin.py`** — pemeriksa statis buatan sendiri yang
    kini menjadi **gerbang wajib sebelum commit**: keseimbangan kurung, import ganda,

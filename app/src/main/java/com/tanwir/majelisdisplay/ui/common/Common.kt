@@ -65,6 +65,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.zIndex
@@ -712,11 +713,11 @@ private fun AnimatedObjectWrapper(
     // Keyframe (Tahap 4): timeline dinilai dari detik ke-0 saat slide tampil.
     if (animate && obj.keyframes.isNotEmpty()) {
         val maxT = obj.keyframes.maxOf { it.tMs }.coerceAtLeast(1)
-        val clock = remember { Animatable(0) }
+        val clock = remember { Animatable(0f) }
         LaunchedEffect(obj.keyframes) {
-            clock.animateTo(maxT, tween(maxT, easing = LinearEasing))
+            clock.animateTo(maxT.toFloat(), tween(maxT.coerceAtLeast(1), easing = LinearEasing))
         }
-        val evaluated = obj.evaluateAt(clock.value)
+        val evaluated = obj.evaluateAt(clock.value.roundToInt())
         ObjectBoxFrame(evaluated, w, h, alpha = evaluated.opacity, scale = 1f, dx = 0f, dy = 0f)
         return
     }

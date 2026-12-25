@@ -66,6 +66,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import coil.compose.AsyncImage
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontStyle
@@ -1127,6 +1128,8 @@ private fun KeyframeTimeline(
             )
             // Titik keyframe yang bisa diseret
             keyframes.forEachIndexed { index, kf ->
+                val latestTMs = remember(index) { mutableStateOf(kf.tMs) }
+                latestTMs.value = kf.tMs
                 Box(
                     Modifier
                         .align(Alignment.CenterStart)
@@ -1135,19 +1138,17 @@ private fun KeyframeTimeline(
                             translationX = widthPx * (kf.tMs / maxMs) - 8.dp.toPx() / 2f
                         }
                         .pointerInput(index) {
-                            var base = 0
+                            // base dibaca dari holder yang selalu segar saat komposisi,
+                            // agar drag berulang tidak memakai nilai usang.
                             detectHorizontalDragGestures(
-                                onDragStart = { _ ->
-                                    base = kf.tMs
-                                    onMoveStart()
-                                },
+                                onDragStart = { _ -> onMoveStart() },
                                 onDragEnd = { onMoveEnd() },
                                 onDragCancel = { onMoveEnd() }
                             ) { change, amount ->
                                 change.consume()
                                 val deltaMs =
                                     (amount / size.width * SlideObject.TIMELINE_MAX_MS).roundToInt()
-                                onMove(index, base + deltaMs)
+                                onMove(index, latestTMs.value + deltaMs)
                             }
                         }
                         .clip(CircleShape)
