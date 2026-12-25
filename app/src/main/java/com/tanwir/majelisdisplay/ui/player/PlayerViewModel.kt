@@ -13,6 +13,7 @@ import com.tanwir.majelisdisplay.data.local.entity.EventEntity
 import com.tanwir.majelisdisplay.data.local.entity.RunningTextConfigEntity
 import com.tanwir.majelisdisplay.data.local.entity.RunningTextMessageEntity
 import com.tanwir.majelisdisplay.data.local.entity.SlideEntity
+import com.tanwir.majelisdisplay.data.local.entity.SlideLayout
 import com.tanwir.majelisdisplay.data.local.entity.AgendaStatus
 import com.tanwir.majelisdisplay.di.AppContainer
 import com.tanwir.majelisdisplay.remote.DEFAULT_REMOTE_PORT
@@ -302,6 +303,26 @@ class PlayerViewModel(
     fun toggleTimerVisible() {
         timerVisible = !timerVisible
         notifyState()
+    }
+
+    /** Slide papan skor yang sedang tampil (null bila bukan SCOREBOARD). */
+    fun currentScoreSlide(): SlideEntity? {
+        val slide = slides.value.getOrNull(index) ?: return null
+        return if (slide.layout == SlideLayout.SCOREBOARD) slide else null
+    }
+
+    /**
+     * Menambah/mengurangi skor tim pada slide papan skor yang sedang tampil.
+     * Perubahan langsung tersimpan sehingga ikut terlihat di layar eksternal.
+     */
+    fun adjustScore(teamA: Boolean, delta: Int) {
+        val slide = currentScoreSlide() ?: return
+        val updated = if (teamA) {
+            slide.copy(scoreA = (slide.scoreA + delta).coerceAtLeast(0))
+        } else {
+            slide.copy(scoreB = (slide.scoreB + delta).coerceAtLeast(0))
+        }
+        viewModelScope.launch { container.slideRepo.save(updated) }
     }
 
     // -------------------------------------------------------- kendali jarak jauh

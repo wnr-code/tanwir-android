@@ -5,6 +5,7 @@ import androidx.compose.material.icons.filled.Image
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -54,6 +55,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -80,6 +82,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import coil.request.ImageRequest
 import com.tanwir.majelisdisplay.data.local.entity.SlideEntity
+import com.tanwir.majelisdisplay.remote.QrPairing
 import com.tanwir.majelisdisplay.data.local.entity.SlideMedia
 import com.tanwir.majelisdisplay.domain.ObjectCodec
 import com.tanwir.majelisdisplay.domain.evaluateAt
@@ -505,6 +508,23 @@ fun SlideCanvas(
                     )
                 }
             }
+
+            SlideLayout.QR -> QrSlideCanvas(
+                slide, textColor = textColor, muted = muted, scale = scale
+            )
+
+            SlideLayout.COUNTDOWN -> CountdownSlideCanvas(
+                slide, textColor = textColor, muted = muted, accent = accent, scale = scale
+            )
+
+            SlideLayout.SCOREBOARD -> ScoreBoardCanvas(
+                slide, textColor = textColor, muted = muted, accent = accent, scale = scale
+            )
+
+            SlideLayout.QUIZ -> QuizCanvas(
+                slide, textColor = textColor, muted = muted, accent = accent,
+                scale = scale, fontFamily = customFont
+            )
 
             SlideLayout.BROADCAST -> BroadcastLowerThird(
                 slide, textColor = textColor, muted = muted, accent = accent,
@@ -972,6 +992,329 @@ private fun BroadcastLowerThird(
                     Spacer(Modifier.height(4.dp))
                     Text(slide.body, color = muted, fontSize = 16.sp * scale)
                 }
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Live Studio: QR, hitung mundur, papan skor, dan kuis
+// ---------------------------------------------------------------------------
+
+/** QR besar (tautan siaran, grup, atau formulir) dengan keterangan. */
+@Composable
+private fun QrSlideCanvas(
+    slide: SlideEntity,
+    textColor: Color,
+    muted: Color,
+    scale: Float
+) {
+    val payload = slide.qrPayload.ifBlank { slide.body }
+    val qr = remember(payload) {
+        if (payload.isBlank()) null
+        else runCatching { QrPairing.generate(payload, 512) }.getOrNull()
+    }
+    Row(
+        Modifier.fillMaxSize().padding(28.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            Modifier
+                .size(190.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .background(Color.White)
+                .padding(10.dp)
+        ) {
+            if (qr != null) {
+                Image(
+                    bitmap = qr.asImageBitmap(),
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize()
+                )
+            } else {
+                Text(
+                    "Isi tautan QR di editor slide",
+                    color = Color.Black,
+                    fontSize = 11.sp,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.align(Alignment.Center)
+                )
+            }
+        }
+        Spacer(Modifier.width(22.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                slide.title.ifBlank { "Pindai QR" },
+                color = textColor,
+                fontSize = 30.sp * scale,
+                fontWeight = FontWeight.Bold,
+                lineHeight = 36.sp * scale
+            )
+            if (slide.subtitle.isNotBlank()) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    slide.subtitle,
+                    color = muted,
+                    fontSize = 16.sp * scale,
+                    lineHeight = 22.sp * scale
+                )
+            }
+            if (payload.isNotBlank()) {
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    payload,
+                    color = muted.copy(alpha = 0.8f),
+                    fontSize = 11.sp,
+                    maxLines = 2
+                )
+            }
+        }
+    }
+}
+
+/** Hitung mundur besar (hari/jam/menit/detik) menuju waktu target. */
+@Composable
+private fun CountdownSlideCanvas(
+    slide: SlideEntity,
+    textColor: Color,
+    muted: Color,
+    accent: Color,
+    scale: Float
+) {
+    val now = rememberNowMillis()
+    val target = slide.targetEpochMillis
+    val remaining = (target - now).coerceAtLeast(0L)
+    val totalSeconds = remaining / 1000
+    val days = totalSeconds / 86_400
+    val hours = (totalSeconds % 86_400) / 3_600
+    val minutes = (totalSeconds % 3_600) / 60
+    val seconds = totalSeconds % 60
+    val label = when {
+        target <= 0L -> "Atur waktu target di editor"
+        remaining <= 0L -> "WAKTU HABIS"
+        else -> null
+    }
+
+    Column(
+        Modifier.fillMaxSize().padding(30.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        if (slide.title.isNotBlank()) {
+            Text(
+                slide.title,
+                color = muted,
+                fontSize = 20.sp * scale,
+                letterSpacing = 2.sp,
+                textAlign = TextAlign.Center
+            )
+            Spacer(Modifier.height(12.dp))
+        }
+        if (label != null) {
+            Text(
+                label,
+                color = accent,
+                fontSize = 34.sp * scale,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center
+            )
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                CountdownUnit(days.toString().padStart(2, '0'), "HARI", textColor, muted, scale)
+                CountdownUnit(hours.toString().padStart(2, '0'), "JAM", textColor, muted, scale)
+                CountdownUnit(minutes.toString().padStart(2, '0'), "MENIT", textColor, muted, scale)
+                CountdownUnit(seconds.toString().padStart(2, '0'), "DETIK", textColor, muted, scale)
+            }
+        }
+        if (slide.subtitle.isNotBlank()) {
+            Spacer(Modifier.height(14.dp))
+            Text(
+                slide.subtitle,
+                color = muted,
+                fontSize = 16.sp * scale,
+                textAlign = TextAlign.Center
+            )
+        }
+    }
+}
+
+@Composable
+private fun CountdownUnit(
+    value: String,
+    unit: String,
+    textColor: Color,
+    muted: Color,
+    scale: Float
+) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            Modifier
+                .background(Color.Black.copy(alpha = 0.35f), RoundedCornerShape(14.dp))
+                .padding(horizontal = 16.dp, vertical = 10.dp)
+        ) {
+            Text(
+                value,
+                color = textColor,
+                fontSize = 40.sp * scale,
+                fontWeight = FontWeight.Bold
+            )
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(unit, color = muted, fontSize = 11.sp, letterSpacing = 1.5.sp)
+    }
+}
+
+/** Papan skor dua tim (game show) dengan tombol +/- besar. */
+@Composable
+private fun ScoreBoardCanvas(
+    slide: SlideEntity,
+    textColor: Color,
+    muted: Color,
+    accent: Color,
+    scale: Float
+) {
+    Row(
+        Modifier.fillMaxSize().padding(26.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        TeamScoreCard(
+            name = slide.teamA.ifBlank { "Tim A" },
+            score = slide.scoreA,
+            textColor = textColor,
+            muted = muted,
+            accent = accent,
+            scale = scale,
+            modifier = Modifier.weight(1f)
+        )
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("VS", color = accent, fontSize = 26.sp * scale, fontWeight = FontWeight.Bold)
+            if (slide.subtitle.isNotBlank()) {
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    slide.subtitle,
+                    color = muted,
+                    fontSize = 11.sp,
+                    textAlign = TextAlign.Center
+                )
+            }
+        }
+        TeamScoreCard(
+            name = slide.teamB.ifBlank { "Tim B" },
+            score = slide.scoreB,
+            textColor = textColor,
+            muted = muted,
+            accent = accent,
+            scale = scale,
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
+
+@Composable
+private fun TeamScoreCard(
+    name: String,
+    score: Int,
+    textColor: Color,
+    muted: Color,
+    accent: Color,
+    scale: Float,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier
+            .clip(RoundedCornerShape(18.dp))
+            .background(Color.Black.copy(alpha = 0.28f))
+            .padding(vertical = 18.dp, horizontal = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            name,
+            color = muted,
+            fontSize = 15.sp * scale,
+            maxLines = 1
+        )
+        Spacer(Modifier.height(6.dp))
+        Text(
+            score.toString(),
+            color = textColor,
+            fontSize = 52.sp * scale,
+            fontWeight = FontWeight.Bold
+        )
+        Spacer(Modifier.height(2.dp))
+        Box(
+            Modifier
+                .size(width = 34.dp, height = 4.dp)
+                .background(accent, RoundedCornerShape(2.dp))
+        )
+    }
+}
+
+/** Kuis: pertanyaan + 4 pilihan; jawaban benar disorot. */
+@Composable
+private fun QuizCanvas(
+    slide: SlideEntity,
+    textColor: Color,
+    muted: Color,
+    accent: Color,
+    scale: Float,
+    fontFamily: FontFamily?
+) {
+    val options = slide.body.split('\n').map { it.trim() }.filter { it.isNotBlank() }
+    Column(Modifier.fillMaxSize().padding(28.dp)) {
+        if (slide.subtitle.isNotBlank()) {
+            Text(
+                slide.subtitle.uppercase(),
+                color = accent,
+                fontSize = 12.sp * scale,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.5.sp
+            )
+            Spacer(Modifier.height(6.dp))
+        }
+        Text(
+            slide.title.ifBlank { "Pertanyaan" },
+            color = textColor,
+            fontSize = 26.sp * scale,
+            fontWeight = FontWeight.Bold,
+            lineHeight = 32.sp * scale,
+            fontFamily = fontFamily
+        )
+        Spacer(Modifier.height(14.dp))
+        options.forEachIndexed { index, option ->
+            val isAnswer = index == slide.quizAnswer
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 3.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(
+                        if (isAnswer) accent.copy(alpha = 0.22f) else Color.Black.copy(alpha = 0.22f)
+                    )
+                    .padding(horizontal = 12.dp, vertical = 9.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    Modifier
+                        .size(24.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(if (isAnswer) accent else muted.copy(alpha = 0.25f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        ('A' + index).toString(),
+                        color = if (isAnswer) Color.Black else textColor,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    option,
+                    color = if (isAnswer) textColor else textColor.copy(alpha = 0.88f),
+                    fontSize = 17.sp * scale,
+                    fontFamily = fontFamily
+                )
             }
         }
     }

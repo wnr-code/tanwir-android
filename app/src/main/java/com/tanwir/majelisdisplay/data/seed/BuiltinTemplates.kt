@@ -41,6 +41,14 @@ object BuiltinTemplates {
     private val pHaflah = PaletteSpec("#1B1030", "#2C1A50", "#E4B33E", "#F6F1FF", "#241A02", "#A99CC4", 18, 5, "serif")
     private val pMilad = PaletteSpec("#0E1A12", "#1B3A28", "#E88C4A", "#F4F7F0", "#2A1402", "#A3B8A9", 20, 4, "sans")
     private val pTahlil = PaletteSpec("#0A0F14", "#16212B", "#8FB8A8", "#EDF2F0", "#08120F", "#93A6A0", 14, 3, "serif")
+    // Tanwir Live Studio
+    private val pLiveKajian = PaletteSpec("#07160F", "#0E2A1D", "#4BD38C", "#F0FBF4", "#04150C", "#9BC7AE", 16, 5, "sans")
+    private val pYouTube = PaletteSpec("#0A0A0A", "#1A1A1A", "#FF3D3D", "#FFFFFF", "#2A0202", "#9E9E9E", 10, 4, "sans")
+    private val pFacebook = PaletteSpec("#0A1428", "#10305E", "#3B82F6", "#F5F9FF", "#03101F", "#A3B7CC", 12, 4, "sans")
+    private val pWebinar = PaletteSpec("#0E1224", "#1A2242", "#7C9CFF", "#EDF1FF", "#0A1330", "#A6B2D9", 14, 3, "sans")
+    private val pQuiz = PaletteSpec("#101A3D", "#1B2A63", "#FFD166", "#EEF3FF", "#20180A", "#A9B6DE", 20, 5, "sans")
+    private val pGameShow = PaletteSpec("#180A2B", "#2A1250", "#FF7AC8", "#FFF3FB", "#24021A", "#B49CCB", 16, 6, "sans")
+    private val pOverlay = PaletteSpec("#000000", "#0A0A0A", "#F2C879", "#FFFFFF", "#1A1202", "#9A9A9A", 8, 0, "sans")
 
     // Susunan agenda umum kegiatan keislaman.
     private val agendaPengajian = listOf(
@@ -232,6 +240,73 @@ object BuiltinTemplates {
         )
     )
 
+    /** Slide live kajian/streaming: judul, lower third, QR, jadwal. */
+    private fun liveSlides(
+        subtitlePlaceholder: String,
+        url: String,
+        session: String = "Kajian Langsung",
+        speaker: String = "Ust. Fulan Fulana"
+    ): List<TemplateSlide> = listOf(
+        TemplateSlide(
+            layout = "TITLE",
+            title = "Judul Kajian",
+            subtitle = subtitlePlaceholder
+        ),
+        TemplateSlide(
+            layout = "BROADCAST",
+            title = "Nama Topik Kajian",
+            subtitle = "LIVE \u2022 " + session,
+            body = "Pemateri: " + speaker
+        ),
+        TemplateSlide(
+            layout = "QR",
+            title = "Tonton & Ikuti Siaran",
+            subtitle = "Pindai untuk membuka tautan siaran, grup, atau formulir peserta",
+            qrPayload = url
+        ),
+        TemplateSlide(
+            layout = "TEXT",
+            title = "Susunan Singkat",
+            body = "\u2022 Pembukaan\n\u2022 Tilawah\n\u2022 Tausiyah\n\u2022 Tanya Jawab\n\u2022 Doa"
+        )
+    )
+
+    /** Slide kuis: pertanyaan + 4 pilihan (jawaban benar ditandai). */
+    private fun quizSlide(question: String, options: List<String>, answer: Int): TemplateSlide =
+        TemplateSlide(
+            layout = "QUIZ",
+            title = question,
+            subtitle = "Kuis",
+            body = options.joinToString("\n"),
+            quizAnswer = answer
+        )
+
+    /** Slide papan skor dua tim. */
+    private fun scoreboardSlide(
+        teamA: String,
+        teamB: String,
+        scoreA: Int,
+        scoreB: Int,
+        round: String
+    ): TemplateSlide = TemplateSlide(
+        layout = "SCOREBOARD",
+        title = "$teamA vs $teamB",
+        subtitle = round,
+        teamA = teamA,
+        teamB = teamB,
+        scoreA = scoreA,
+        scoreB = scoreB
+    )
+
+    /** Slide hitung mundur (target beberapa jam dari sekarang). */
+    private fun countdownSlide(title: String, subtitle: String, minutesFromNow: Long = 15): TemplateSlide =
+        TemplateSlide(
+            layout = "COUNTDOWN",
+            title = title,
+            subtitle = subtitle,
+            targetEpochMillis = System.currentTimeMillis() + minutesFromNow * 60_000L
+        )
+
     private fun entity(
         id: String,
         name: String,
@@ -333,6 +408,184 @@ object BuiltinTemplates {
         entity(
             "tahlil-bersama", "Tahlil & Doa Bersama", "Tahlil, istighotsah & doa bersama",
             pTahlil, agendaTahlil, eventSlides("Nama Masjid / Keluarga", "Tahlil Bersama", "Imam / Kiai")
+        ),
+        // ---------------------------------------------------------------- Live Studio
+        entity(
+            "live-kajian", "Islamic Live (Kajian)", "Live Kajian",
+            pLiveKajian, agendaPengajian,
+            liveSlides("Nama Masjid / Majelis", "https://youtube.com/@majelis")
+        ),
+        entity(
+            "youtube-live", "YouTube Live", "Live Kajian",
+            pYouTube, agendaPengajian,
+            liveSlides("Nama Channel", "https://youtube.com/live", "YouTube Live", "Ust. Fulan")
+        ),
+        entity(
+            "facebook-live", "Facebook Live", "Live Kajian",
+            pFacebook, agendaPengajian,
+            liveSlides("Nama Komunitas", "https://facebook.com/majelis", "Facebook Live", "Ust. Fulan")
+        ),
+        entity(
+            "webinar-panel", "Webinar Panel (Zoom/Meet)", "Webinar",
+            pWebinar, agendaSeminar,
+            listOf(
+                TemplateSlide(layout = "TITLE", title = "Judul Webinar", subtitle = "Nama Penyelenggara"),
+                TemplateSlide(
+                    layout = "TEXT",
+                    title = "Panel Pembicara",
+                    body = "\u2022 Moderator: Nama Moderator\n\u2022 Pembicara 1: Nama & topik\n" +
+                        "\u2022 Pembicara 2: Nama & topik\n\u2022 Peserta: Nama komunitas"
+                ),
+                TemplateSlide(
+                    layout = "BROADCAST",
+                    title = "Sesi Materi",
+                    subtitle = "LIVE \u2022 Webinar",
+                    body = "Pembicara: Nama Pembicara"
+                ),
+                TemplateSlide(
+                    layout = "QR",
+                    title = "Gabung & Tanya Jawab",
+                    subtitle = "Pindai untuk tautan Zoom atau formulir pertanyaan",
+                    qrPayload = "https://zoom.us/j/000000000"
+                )
+            )
+        ),
+        entity(
+            "quiz-islami", "Quiz Islami", "Game & Quiz",
+            pQuiz, agendaPengajian,
+            listOf(
+                TemplateSlide(layout = "TITLE", title = "Quiz Islami", subtitle = "Nama Majelis"),
+                quizSlide(
+                    "Surah yang wajib dibaca pada setiap rakaat shalat adalah?",
+                    listOf("Al-Fatihah", "Al-Ikhlas", "An-Nas", "Al-Kautsar"), 0
+                ),
+                quizSlide(
+                    "Ada berapa jumlah juz dalam Al-Qur'an?",
+                    listOf("20 juz", "25 juz", "30 juz", "40 juz"), 2
+                ),
+                scoreboardSlide("Tim A", "Tim B", 0, 0, "Babak 1"),
+                TemplateSlide(layout = "TEXT", title = "Terima Kasih", body = "Semoga ilmu yang dipelajari berkah.")
+            )
+        ),
+        entity(
+            "tebak-ayat", "Tebak Ayat", "Game & Quiz",
+            pQuiz, agendaPengajian,
+            listOf(
+                TemplateSlide(layout = "TITLE", title = "Tebak Ayat", subtitle = "Nama Majelis"),
+                TemplateSlide(
+                    layout = "ARABIC",
+                    title = "Lanjutkan ayat berikut",
+                    arabic = "وَمَا أَرْسَلْنَاكَ إِلَّا رَحْمَةً ...",
+                    latin = "Wa maa arsalnaaka illaa rahmatan ...",
+                    translation = "Lengkapi potongan ayat di atas"
+                ),
+                quizSlide(
+                    "Lanjutan yang benar adalah?",
+                    listOf("لِّلْعَالَمِينَ", "لِّلْمُؤْمِنِينَ", "لِّلنَّاسِ", "لِّلْمُتَّقِينَ"), 0
+                )
+            )
+        ),
+        entity(
+            "cerdas-cermat", "Cerdas Cermat", "Game & Quiz",
+            pQuiz, agendaSeminar,
+            listOf(
+                TemplateSlide(layout = "TITLE", title = "Cerdas Cermat", subtitle = "Nama Pesantren"),
+                scoreboardSlide("Regu Merah", "Regu Hijau", 10, 8, "Babak Penyisihan"),
+                quizSlide(
+                    "Siapa penulis kitab Shahih Bukhari?",
+                    listOf("Imam Muslim", "Imam Bukhari", "Imam Tirmidzi", "Imam Nasai"), 1
+                ),
+                scoreboardSlide("Regu Merah", "Regu Hijau", 10, 8, "Babak Final")
+            )
+        ),
+        entity(
+            "game-show-score", "Game Show Scoreboard", "Game Show",
+            pGameShow, agendaSeminar,
+            listOf(
+                TemplateSlide(layout = "TITLE", title = "Nama Game Show", subtitle = "Nama Majelis"),
+                scoreboardSlide("Tim A", "Tim B", 0, 0, "Babak 1"),
+                countdownSlide("Babak Dimulai", "Bersiaplah!", 10),
+                scoreboardSlide("Tim A", "Tim B", 0, 0, "Final")
+            )
+        ),
+        entity(
+            "hitung-mundur-lomba", "Countdown & Aturan Lomba", "Game Show",
+            pGameShow, agendaSeminar,
+            listOf(
+                TemplateSlide(layout = "TITLE", title = "Nama Lomba", subtitle = "Nama Majelis"),
+                countdownSlide("Hitung Mundur Mulai", "Peserta bersiap di garis mulai", 5),
+                TemplateSlide(
+                    layout = "TEXT",
+                    title = "Aturan Lomba",
+                    body = "\u2022 Satu peserta satu kesempatan\n\u2022 Jawaban dinilai juri\n" +
+                        "\u2022 Waktu per soal 60 detik\n\u2022 Keputusan juri mutlak"
+                )
+            )
+        ),
+        entity(
+            "overlay-obs", "Broadcast Overlay (OBS)", "Broadcast Overlay",
+            pOverlay, agendaPengajian,
+            listOf(
+                TemplateSlide(
+                    layout = "BROADCAST",
+                    title = "Judul Kajian Live",
+                    subtitle = "LIVE \u2022 Kajian Langsung",
+                    body = "Pemateri: Ust. Fulan Fulana"
+                ),
+                TemplateSlide(
+                    layout = "BROADCAST",
+                    title = "Sesi Tanya Jawab",
+                    subtitle = "LIVE \u2022 Tanya Jawab",
+                    body = "Kirim pertanyaan lewat komentar / WhatsApp panitia"
+                ),
+                TemplateSlide(
+                    layout = "QR",
+                    title = "Ikuti & Dukung Siaran",
+                    subtitle = "Pindai untuk grup atau tautan donasi",
+                    qrPayload = "https://wa.me/62800000000"
+                )
+            )
+        ),
+        entity(
+            "overlay-lower-third-pro", "Lower Third Pro", "Broadcast Overlay",
+            pOverlay, agendaPengajian,
+            listOf(
+                TemplateSlide(
+                    layout = "BROADCAST",
+                    title = "Nama Pembicara",
+                    subtitle = "LIVE \u2022 Kajian",
+                    body = "Lembaga / majelis"
+                ),
+                TemplateSlide(
+                    layout = "BROADCAST",
+                    title = "Nama Moderator",
+                    subtitle = "LIVE \u2022 Moderator",
+                    body = "Sesi tanya jawab"
+                ),
+                TemplateSlide(
+                    layout = "QR",
+                    title = "Tautan Siaran",
+                    subtitle = "Pindai untuk menonton ulang",
+                    qrPayload = "https://youtube.com/@majelis"
+                )
+            )
+        ),
+        entity(
+            "live-qr-sosial", "QR & Info Sosial", "Broadcast Overlay",
+            pLiveKajian, agendaPengajian,
+            listOf(
+                TemplateSlide(
+                    layout = "QR",
+                    title = "Ikuti Majelis Kami",
+                    subtitle = "YouTube \u2022 WhatsApp \u2022 Instagram",
+                    qrPayload = "https://linktr.ee/majelis"
+                ),
+                TemplateSlide(
+                    layout = "TEXT",
+                    title = "Jadwal Rutin",
+                    body = "\u2022 Kajian Ahad pagi\n\u2022 Tahlil malam Jumat\n\u2022 Tahsin ba'da Maghrib"
+                )
+            )
         )
     )
 }

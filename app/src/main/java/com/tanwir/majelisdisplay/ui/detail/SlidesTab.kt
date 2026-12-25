@@ -24,6 +24,10 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Notes
+import androidx.compose.material.icons.filled.QrCode2
+import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.filled.Scoreboard
+import androidx.compose.material.icons.filled.Quiz
 import androidx.compose.material.icons.filled.Slideshow
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Title
@@ -160,11 +164,16 @@ fun SlidesTab(
                     Triple(Icons.Filled.FormatQuote, "Kutipan", "Hadis, kutipan ulama"),
                     Triple(Icons.Filled.Image, "Gambar", "Foto, poster, logo dengan keterangan"),
                     Triple(Icons.Filled.Slideshow, "Siaran (Lower Third)", "Topik & pembicara ala berita TV"),
-                    Triple(Icons.Filled.Dashboard, "Objek Bebas", "Teks & gambar bebas: geser, rotasi, lapisan")
+                    Triple(Icons.Filled.Dashboard, "Objek Bebas", "Teks & gambar bebas: geser, rotasi, lapisan"),
+                    Triple(Icons.Filled.QrCode2, "QR Siaran", "QR menuju YouTube, Zoom, atau grup"),
+                    Triple(Icons.Filled.Timer, "Hitung Mundur", "Hitung mundur acara atau babak lomba"),
+                    Triple(Icons.Filled.Scoreboard, "Papan Skor", "Skor dua tim untuk game show"),
+                    Triple(Icons.Filled.Quiz, "Kuis", "Pertanyaan + 4 pilihan jawaban")
                 )
                 val layouts = listOf(
                     SlideLayout.TITLE, SlideLayout.TEXT, SlideLayout.ARABIC, SlideLayout.QUOTE,
-                    SlideLayout.IMAGE, SlideLayout.BROADCAST, SlideLayout.OBJECT
+                    SlideLayout.IMAGE, SlideLayout.BROADCAST, SlideLayout.OBJECT,
+                    SlideLayout.QR, SlideLayout.COUNTDOWN, SlideLayout.SCOREBOARD, SlideLayout.QUIZ
                 )
                 options.chunked(2).forEachIndexed { rowIndex, rowItems ->
                     Row(
@@ -356,6 +365,10 @@ private fun SlideRow(
         SlideLayout.IMAGE -> "Gambar"
         SlideLayout.OBJECT -> "Objek bebas"
         SlideLayout.BROADCAST -> "Siaran"
+        SlideLayout.QR -> "QR"
+        SlideLayout.COUNTDOWN -> "Hitung mundur"
+        SlideLayout.SCOREBOARD -> "Papan skor"
+        SlideLayout.QUIZ -> "Kuis"
         else -> slide.layout
     }
     val preview = when (slide.layout) {

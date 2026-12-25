@@ -52,6 +52,9 @@ import androidx.compose.material.icons.filled.SettingsRemote
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.Subtitles
+import androidx.compose.material.icons.filled.Scoreboard
+import androidx.compose.material.icons.filled.AddCircleOutline
+import androidx.compose.material.icons.filled.RemoveCircleOutline
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -94,6 +97,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tanwir.majelisdisplay.data.local.entity.AgendaStatus
 import com.tanwir.majelisdisplay.data.local.entity.RunningTextPosition
 import com.tanwir.majelisdisplay.data.local.entity.SlideEntity
+import com.tanwir.majelisdisplay.data.local.entity.SlideLayout
 import com.tanwir.majelisdisplay.data.local.entity.SlideTransition
 import com.tanwir.majelisdisplay.remote.DEFAULT_REMOTE_PORT
 import com.tanwir.majelisdisplay.remote.QrCodeImage
@@ -368,6 +372,45 @@ fun PlayerScreen(
                     }
                 }
                 Spacer(Modifier.height(8.dp))
+            }
+            // Papan skor langsung (game show): operator menambah/mengurangi skor.
+            val scoreSlide = slides.getOrNull(vm.index)
+                ?.takeIf { it.layout == SlideLayout.SCOREBOARD }
+            scoreSlide?.let { score ->
+                if (!overlayBlocked) {
+                    Row(
+                        Modifier
+                            .background(Color.Black.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            Icons.Filled.Scoreboard,
+                            contentDescription = null,
+                            tint = AccentTint,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        ScoreControl(
+                            name = score.teamA.ifBlank { "Tim A" },
+                            score = score.scoreA,
+                            onDelta = { delta -> vm.adjustScore(true, delta) }
+                        )
+                        Spacer(Modifier.width(10.dp))
+                        Text(
+                            ":",
+                            color = Color.White.copy(alpha = 0.7f),
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(Modifier.width(10.dp))
+                        ScoreControl(
+                            name = score.teamB.ifBlank { "Tim B" },
+                            score = score.scoreB,
+                            onDelta = { delta -> vm.adjustScore(false, delta) }
+                        )
+                    }
+                    Spacer(Modifier.height(8.dp))
+                }
             }
             if (vm.timerVisible && !overlayBlocked) {
                 Row(
@@ -798,6 +841,41 @@ private fun FilmstripRow(
                     modifier = Modifier.widthIn(max = 140.dp)
                 )
             }
+        }
+    }
+}
+
+/** Kontrol skor ringkas di layar operator: − [nama] skor +. */
+@Composable
+private fun ScoreControl(name: String, score: Int, onDelta: (Int) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = { onDelta(-1) }) {
+            Icon(
+                Icons.Filled.RemoveCircleOutline,
+                contentDescription = "Kurangi skor $name",
+                tint = Color.White.copy(alpha = 0.85f)
+            )
+        }
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                name,
+                color = Color.White.copy(alpha = 0.75f),
+                fontSize = 11.sp,
+                maxLines = 1
+            )
+            Text(
+                score.toString(),
+                color = Color.White,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
+        IconButton(onClick = { onDelta(1) }) {
+            Icon(
+                Icons.Filled.AddCircleOutline,
+                contentDescription = "Tambah skor $name",
+                tint = AccentTint
+            )
         }
     }
 }

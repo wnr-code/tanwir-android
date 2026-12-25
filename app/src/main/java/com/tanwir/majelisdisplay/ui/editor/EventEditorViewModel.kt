@@ -39,7 +39,8 @@ data class EventFormState(
 
 class EventEditorViewModel(
     private val container: AppContainer,
-    private val eventId: Long
+    private val eventId: Long,
+    private val presetTemplateId: String = ""
 ) : ViewModel() {
 
     var form by mutableStateOf(EventFormState())
@@ -68,7 +69,11 @@ class EventEditorViewModel(
                 }
             }
         } else {
-            // Acara baru: isi otomatis dari Brand Kit bila tersedia.
+            // Acara baru dari Live Studio: template sudah dipilih otomatis.
+            if (presetTemplateId.isNotBlank()) {
+                form = form.copy(templateId = presetTemplateId)
+            }
+            // Isi otomatis dari Brand Kit bila tersedia.
             viewModelScope.launch {
                 val brand = container.settingsRepo.getSnapshot() ?: return@launch
                 if (brand.brandName.isNotBlank() && form.organizer.isBlank()) {

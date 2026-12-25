@@ -35,6 +35,7 @@ import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.LiveTv
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SettingsRemote
@@ -87,7 +88,8 @@ fun DashboardScreen(
     onOpenMedia: () -> Unit,
     onOpenRemote: () -> Unit,
     onOpenSettings: () -> Unit,
-    onOpenGuide: () -> Unit
+    onOpenGuide: () -> Unit,
+    onOpenStudio: () -> Unit = {}
 ) {
     val uiState by vm.uiState.collectAsStateWithLifecycle()
     val searchQuery by vm.searchQuery.collectAsStateWithLifecycle()
@@ -114,6 +116,9 @@ fun DashboardScreen(
             TopAppBar(
                 title = { Text("Majelis Display", fontWeight = FontWeight.Bold) },
                 actions = {
+                    IconButton(onClick = onOpenStudio) {
+                        Icon(Icons.Filled.LiveTv, contentDescription = "Tanwir Live Studio")
+                    }
                     IconButton(onClick = onOpenGuide) {
                         Icon(Icons.Filled.MenuBook, contentDescription = "Panduan")
                     }
@@ -131,6 +136,13 @@ fun DashboardScreen(
                             Icon(Icons.Filled.MoreVert, contentDescription = "Menu")
                         }
                         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                            DropdownMenuItem(
+                                text = { Text("Tanwir Live Studio") },
+                                leadingIcon = {
+                                    Icon(Icons.Filled.LiveTv, contentDescription = null)
+                                },
+                                onClick = { menuOpen = false; onOpenStudio() }
+                            )
                             DropdownMenuItem(
                                 text = { Text("Impor acara (.json)") },
                                 leadingIcon = { Icon(Icons.Filled.Upload, contentDescription = null) },

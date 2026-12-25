@@ -195,6 +195,30 @@ Pustaka bawaan hanya memuat teks yang sangat umum (Al-Qur'an, hadis sahih, doa h
 shalawat) beserta sumbernya dan disimpan lokal. Saat menambah materi baru, perhatikan
 sumber dan lisensi masing-masing.
 
+### Iterasi 17 — Tanwir Live Studio (Live Kajian, Webinar, Game, Overlay)
+1. **Hub "Tanwir Live Studio"** (ikon TV di dashboard + item menu): kategori
+   **Live Kajian, Webinar, Game & Quiz, Game Show, Broadcast Overlay** dengan pratinjau
+   hidup 16:9 (slide berganti otomatis, bisa dijeda) dan tombol *Buat acara dengan template ini*
+   → template langsung terpilih di form acara.
+2. **4 layout live/game baru** (skema DB **v8**, migrasi 7→8):
+   - **QR** — tautan siaran/grup/formulir menjadi QR besar di layar (dibuat offline).
+   - **Hitung Mundur** — sisa hari/jam/menit/detik menuju waktu target, real-time.
+   - **Papan Skor** — dua tim + skor besar; operator bisa menambah/mengurangi skor
+     **langsung dari layar player** saat acara berlangsung.
+   - **Kuis** — pertanyaan + 4 pilihan (A–D) dengan kunci jawaban yang disorot.
+3. **Template baru (21 → 33)**: Islamic Live, YouTube Live, Facebook Live,
+   Webinar Panel (Zoom/Meet), Quiz Islami, Tebak Ayat, Cerdas Cermat,
+   Game Show Scoreboard, Countdown & Aturan Lomba, Broadcast Overlay (OBS),
+   Lower Third Pro, QR & Info Sosial.
+4. **Fitur live yang sudah berjalan** dan kini terdokumentasi di layar: lower third,
+   running text, timer pemateri, agenda live, QR display, brand kit, multi scene,
+   papan skor, hitung mundur, kuis.
+5. **Posisi jujur soal streaming** (ditampilkan di Studio + README): Tanwir membuat
+   **tampilan siaran** yang dapat ditangkap OBS (Virtual Camera / window capture) atau
+   dipasang ke TV lewat **layar eksternal**. Pengiriman video ke YouTube/Facebook
+   dilakukan OBS/platform — Tanwir **belum** menyiarkan langsung sendiri.
+   Rencana lanjutan: integrasi streaming langsung (RTMP) sebagai tahap terpisah.
+
 ### Iterasi 16 — Perbaikan "Tambah Font Gagal" + 3 Font Baru
 Penyebab nyata ditemukan dan diperbaiki semua:
 1. **Batas font ikut batas media besar** — pada HP yang ruang bebasnya lebih kecil dari

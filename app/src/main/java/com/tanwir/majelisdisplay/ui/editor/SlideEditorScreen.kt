@@ -31,6 +31,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
@@ -61,6 +62,7 @@ import com.tanwir.majelisdisplay.data.local.entity.SlideMedia
 import com.tanwir.majelisdisplay.data.local.entity.SlideTransition
 import com.tanwir.majelisdisplay.data.font.FontCatalog
 import com.tanwir.majelisdisplay.di.LocalAppContainer
+import com.tanwir.majelisdisplay.util.Format
 import com.tanwir.majelisdisplay.util.MediaImport
 import com.tanwir.majelisdisplay.domain.toColor
 import com.tanwir.majelisdisplay.ui.common.ColorSwatchPickerDialog
@@ -433,6 +435,138 @@ fun SlideEditorScreen(
                     }
                 }
             }
+            // Pengaturan khusus layout live (QR, hitung mundur, papan skor, kuis)
+            if (slide.layout in setOf(
+                    SlideLayout.QR, SlideLayout.COUNTDOWN,
+                    SlideLayout.SCOREBOARD, SlideLayout.QUIZ
+                )
+            ) {
+                Spacer(Modifier.height(18.dp))
+                SectionHeader(
+                    title = "Konten layout live",
+                    info = "Isian ini hanya muncul untuk layout hidup: QR siaran, hitung mundur, " +
+                        "papan skor dua tim, dan kuis. Semua tersimpan offline di slide ini."
+                )
+                Spacer(Modifier.height(8.dp))
+
+                when (slide.layout) {
+                    SlideLayout.QR -> {
+                        OutlinedTextField(
+                            value = slide.qrPayload,
+                            onValueChange = { value -> update { it.copy(qrPayload = value.trim()) } },
+                            label = { Text("Tautan QR") },
+                            placeholder = { Text("https://youtube.com/@majelis") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Text(
+                            "Tautan ini diubah menjadi QR di layar besar (tanpa internet).",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+
+                    SlideLayout.COUNTDOWN -> {
+                        Text(
+                            if (slide.targetEpochMillis > 0L)
+                                "Target: " + Format.dateAndTime(slide.targetEpochMillis)
+                            else "Belum ada target waktu",
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            listOf(5, 10, 15, 30, 60).forEach { minutes ->
+                                FilterChip(
+                                    selected = false,
+                                    onClick = {
+                                        update {
+                                            it.copy(
+                                                targetEpochMillis =
+                                                    System.currentTimeMillis() + minutes * 60_000L
+                                            )
+                                        }
+                                    },
+                                    label = { Text("+$minutes mnt", style = MaterialTheme.typography.labelSmall) }
+                                )
+                            }
+                        }
+                        Text(
+                            "Ketuk untuk menetapkan hitung mundur mulai sekarang; " +
+                                "bisa diubah kapan saja sebelum acara.",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+
+                    SlideLayout.SCOREBOARD -> {
+                        OutlinedTextField(
+                            value = slide.teamA,
+                            onValueChange = { value -> update { it.copy(teamA = value) } },
+                            label = { Text("Nama tim kiri") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        OutlinedTextField(
+                            value = slide.teamB,
+                            onValueChange = { value -> update { it.copy(teamB = value) } },
+                            label = { Text("Nama tim kanan") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            ScoreStepper(
+                                label = slide.teamA.ifBlank { "Tim A" },
+                                score = slide.scoreA,
+                                modifier = Modifier.weight(1f),
+                                onChange = { value -> update { it.copy(scoreA = value) } }
+                            )
+                            ScoreStepper(
+                                label = slide.teamB.ifBlank { "Tim B" },
+                                score = slide.scoreB,
+                                modifier = Modifier.weight(1f),
+                                onChange = { value -> update { it.copy(scoreB = value) } }
+                            )
+                        }
+                    }
+
+                    SlideLayout.QUIZ -> {
+                        OutlinedTextField(
+                            value = slide.body,
+                            onValueChange = { value -> update { it.copy(body = value) } },
+                            label = { Text("Pilihan jawaban (satu per baris)") },
+                            minLines = 4,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Text(
+                            "Jawaban benar:",
+                            style = MaterialTheme.typography.labelMedium
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            listOf(0, 1, 2, 3).forEach { index ->
+                                FilterChip(
+                                    selected = slide.quizAnswer == index,
+                                    onClick = { update { it.copy(quizAnswer = index) } },
+                                    label = {
+                                        Text(
+                                            ('A' + index).toString(),
+                                            style = MaterialTheme.typography.labelMedium
+                                        )
+                                    }
+                                )
+                            }
+                            FilterChip(
+                                selected = slide.quizAnswer < 0,
+                                onClick = { update { it.copy(quizAnswer = -1) } },
+                                label = { Text("Tanpa kunci", style = MaterialTheme.typography.labelSmall) }
+                            )
+                        }
+                    }
+                }
+            }
+
             Spacer(Modifier.height(32.dp))
         }
     }
@@ -556,6 +690,44 @@ private fun ColorField(
         Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
         TextButton(onClick = onOpen) {
             Text("Ubah", color = Color(0xFF54D9A0))
+        }
+    }
+}
+
+/** Pengatur skor tim: −, angka besar, + (untuk papan skor game show). */
+@Composable
+private fun ScoreStepper(
+    label: String,
+    score: Int,
+    modifier: Modifier = Modifier,
+    onChange: (Int) -> Unit
+) {
+    Column(
+        modifier
+            .clip(RoundedCornerShape(14.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
+            .padding(10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            score.toString(),
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = { onChange((score - 1).coerceAtLeast(0)) }) {
+                Text("−")
+            }
+            OutlinedButton(onClick = { onChange(score + 1) }) {
+                Text("+")
+            }
         }
     }
 }

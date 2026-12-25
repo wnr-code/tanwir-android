@@ -84,6 +84,19 @@ private class Migrasi6Ke7 : Migration(6, 7) {
     }
 }
 
+/** v7 → v8: kolom live studio — QR, hitung mundur, papan skor, kuis. */
+private class Migrasi7Ke8 : Migration(7, 8) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE slides ADD COLUMN qrPayload TEXT NOT NULL DEFAULT ''")
+        db.execSQL("ALTER TABLE slides ADD COLUMN teamA TEXT NOT NULL DEFAULT ''")
+        db.execSQL("ALTER TABLE slides ADD COLUMN teamB TEXT NOT NULL DEFAULT ''")
+        db.execSQL("ALTER TABLE slides ADD COLUMN scoreA INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE slides ADD COLUMN scoreB INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE slides ADD COLUMN quizAnswer INTEGER NOT NULL DEFAULT -1")
+        db.execSQL("ALTER TABLE slides ADD COLUMN targetEpochMillis INTEGER NOT NULL DEFAULT 0")
+    }
+}
+
 @Database(
     entities = [
         EventEntity::class,
@@ -96,7 +109,7 @@ private class Migrasi6Ke7 : Migration(6, 7) {
         SettingsEntity::class,
         MediaItemEntity::class
     ],
-    version = 7,
+    version = 8,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -110,6 +123,9 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun mediaItemDao(): MediaItemDao
 
     companion object {
-        val MIGRATIONS = arrayOf<Migration>(Migrasi1Ke2(), Migrasi2Ke3(), Migrasi3Ke4(), Migrasi4Ke5(), Migrasi5Ke6(), Migrasi6Ke7())
+        val MIGRATIONS = arrayOf<Migration>(
+            Migrasi1Ke2(), Migrasi2Ke3(), Migrasi3Ke4(), Migrasi4Ke5(),
+            Migrasi5Ke6(), Migrasi6Ke7(), Migrasi7Ke8()
+        )
     }
 }

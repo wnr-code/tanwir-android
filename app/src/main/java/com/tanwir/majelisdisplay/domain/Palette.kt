@@ -42,7 +42,15 @@ data class TemplateSlide(
     val latin: String = "",
     val translation: String = "",
     val body: String = "",
-    val source: String = ""
+    val source: String = "",
+    // Data live opsional (dipakai layout QR, COUNTDOWN, SCOREBOARD, QUIZ).
+    val qrPayload: String = "",
+    val teamA: String = "",
+    val teamB: String = "",
+    val scoreA: Int = 0,
+    val scoreB: Int = 0,
+    val quizAnswer: Int = -1,
+    val targetEpochMillis: Long = 0L
 )
 
 fun String.toColor(): Color = try {

@@ -41,13 +41,15 @@ object Routes {
     const val REMOTE = "remote"
     const val SETTINGS = "settings"
     const val GUIDE = "guide"
-    const val EVENT_EDITOR = "eventEditor?eventId={eventId}"
+    const val EVENT_EDITOR = "eventEditor?eventId={eventId}&templateId={templateId}"
     const val EVENT_DETAIL = "event/{eventId}"
     const val SLIDE_EDITOR = "slideEditor/{slideId}"
     const val OBJECT_EDITOR = "objectEditor/{slideId}"
     const val PLAYER = "player/{eventId}"
+    const val STUDIO = "studio"
 
-    fun eventEditor(eventId: Long = -1L) = "eventEditor?eventId=$eventId"
+    fun eventEditor(eventId: Long = -1L, templateId: String = "") =
+        "eventEditor?eventId=$eventId&templateId=$templateId"
     fun eventDetail(id: Long) = "event/$id"
     fun slideEditor(slideId: Long) = "slideEditor/$slideId"
     fun objectEditor(slideId: Long) = "objectEditor/$slideId"
@@ -83,21 +85,38 @@ fun MajelisNavHost(navController: NavHostController) {
                 onOpenMedia = { navController.navigate(Routes.MEDIA) },
                 onOpenRemote = { navController.navigate(Routes.REMOTE) },
                 onOpenSettings = { navController.navigate(Routes.SETTINGS) },
-                onOpenGuide = { navController.navigate(Routes.GUIDE) }
+                onOpenGuide = { navController.navigate(Routes.GUIDE) },
+                onOpenStudio = { navController.navigate(Routes.STUDIO) }
+            )
+        }
+
+        composable(Routes.STUDIO) {
+            com.tanwir.majelisdisplay.ui.studio.StudioScreen(
+                onBack = { navController.popBackStack() },
+                onCreateWithTemplate = { templateId ->
+                    navController.navigate(Routes.eventEditor(templateId = templateId))
+                }
             )
         }
 
         composable(
             route = Routes.EVENT_EDITOR,
-            arguments = listOf(navArgument("eventId") {
-                type = NavType.LongType
-                defaultValue = -1L
-            })
+            arguments = listOf(
+                navArgument("eventId") {
+                    type = NavType.LongType
+                    defaultValue = -1L
+                },
+                navArgument("templateId") {
+                    type = NavType.StringType
+                    defaultValue = ""
+                }
+            )
         ) { entry ->
             val eventId = entry.arguments?.getLong("eventId") ?: -1L
+            val presetTemplate = entry.arguments?.getString("templateId").orEmpty()
             val vm: EventEditorViewModel = viewModel(
-                key = "editor-$eventId",
-                initializer = { EventEditorViewModel(container, eventId) }
+                key = "editor-$eventId-$presetTemplate",
+                initializer = { EventEditorViewModel(container, eventId, presetTemplate) }
             )
             EventEditorScreen(
                 vm = vm,

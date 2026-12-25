@@ -46,6 +46,13 @@ object TemplatePreview {
                 translation = slide.translation,
                 body = slide.body,
                 source = slide.source,
+                qrPayload = slide.qrPayload,
+                teamA = slide.teamA,
+                teamB = slide.teamB,
+                scoreA = slide.scoreA,
+                scoreB = slide.scoreB,
+                quizAnswer = slide.quizAnswer,
+                targetEpochMillis = slide.targetEpochMillis,
                 bgColor = palette.bg1,
                 textColor = palette.onBg,
                 accentColor = palette.accent

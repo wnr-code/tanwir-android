@@ -628,6 +628,10 @@ private fun layoutLabel(layout: String): String = when (layout) {
     SlideLayout.ARABIC -> "Arab"
     SlideLayout.QUOTE -> "Kutipan"
     SlideLayout.BROADCAST -> "Siaran (lower third)"
+    SlideLayout.QR -> "QR"
+    SlideLayout.COUNTDOWN -> "Hitung mundur"
+    SlideLayout.SCOREBOARD -> "Papan skor"
+    SlideLayout.QUIZ -> "Kuis"
     SlideLayout.IMAGE -> "Gambar"
     else -> "Slide"
 }

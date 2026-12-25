@@ -73,6 +73,17 @@ data class SlideEntity(
     val textColor: String = "#F1F7F3",
     val accentColor: String = "#34B27B",
     val fontScale: Float = 1f,
+    /** URL/teks yang ditampilkan sebagai QR (layout QR): YouTube, Zoom, grup WhatsApp, dsb. */
+    val qrPayload: String = "",
+    /** Papan skor (layout SCOREBOARD). */
+    val teamA: String = "",
+    val teamB: String = "",
+    val scoreA: Int = 0,
+    val scoreB: Int = 0,
+    /** Kuis (layout QUIZ): indeks jawaban benar, -1 = belum ditentukan. */
+    val quizAnswer: Int = -1,
+    /** Hitung mundur (layout COUNTDOWN): waktu target (epoch millis), 0 = belum diatur. */
+    val targetEpochMillis: Long = 0L,
     val durationSeconds: Int = 10,
     val transition: String = SlideTransition.FADE,
     val updatedAt: Long = System.currentTimeMillis()
@@ -190,6 +201,14 @@ object SlideLayout {
     const val OBJECT = "OBJECT"
     /** Lower third ala siaran berita: topik & pembicara di bawah layar. */
     const val BROADCAST = "BROADCAST"
+    /** Tampilan QR besar: tautan siaran, grup, atau formulir peserta. */
+    const val QR = "QR"
+    /** Hitung mundur besar menuju acara/sesi/pertandingan. */
+    const val COUNTDOWN = "COUNTDOWN"
+    /** Papan skor dua tim untuk game show. */
+    const val SCOREBOARD = "SCOREBOARD"
+    /** Slide kuis dengan pertanyaan & 4 pilihan jawaban. */
+    const val QUIZ = "QUIZ"
 }
 
 /** Transisi antar-slide pada layar presentasi. */
