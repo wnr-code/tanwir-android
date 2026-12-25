@@ -10,6 +10,7 @@ import androidx.lifecycle.viewModelScope
 import com.tanwir.majelisdisplay.data.local.entity.SettingsEntity
 import com.tanwir.majelisdisplay.data.repository.FullBackup
 import com.tanwir.majelisdisplay.data.report.BugReportRelay
+import com.tanwir.majelisdisplay.data.report.PendingReports
 import com.tanwir.majelisdisplay.di.AppContainer
 import com.tanwir.majelisdisplay.util.ArchiveBackup
 import com.tanwir.majelisdisplay.util.CrashLogger
@@ -64,6 +65,7 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
             ?.filter { it.isFile }
         val settings = container.settingsRepo.getSnapshot()
         lastCrash = CrashLogger.lastReport(container.appContext)
+        pendingReports = PendingReports.count(container.appContext)
         val policy = StoragePolicy.fromSettings(
             settings?.mediaMode ?: StoragePolicy.MODE_AUTO,
             settings?.mediaReserveMb ?: StoragePolicy.DEFAULT_RESERVE_MB,
@@ -304,6 +306,10 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     var reportStatus by mutableStateOf<String?>(null)
         private set
 
+    /** Jumlah laporan yang menunggu dikirim ulang. */
+    var pendingReports by mutableStateOf(0)
+        private set
+
     var reportBusy by mutableStateOf(false)
         private set
 
@@ -340,7 +346,7 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
             }
             reportBusy = true
             reportStatus = "Mengirim…"
-            val result = BugReportRelay.send(
+            val (ok, message) = BugReportRelay.sendOrQueue(
                 context = container.appContext,
                 settings = container.settingsRepo.getSnapshot(),
                 title = "Laporan kerusakan aplikasi",
@@ -348,15 +354,26 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
                 metadata = mapOf("source" to "manual-crash")
             )
             reportBusy = false
-            result
-                .onSuccess { id ->
-                    CrashLogger.markSent(container.appContext)
-                    reportStatus = if (id.isBlank()) "Laporan terkirim ke relay."
-                    else "Laporan terkirim (id $id)."
-                }
-                .onFailure { error ->
-                    reportStatus = "Gagal mengirim: ${error.message ?: "galat tak diketahui"}"
-                }
+            if (ok) CrashLogger.markSent(container.appContext)
+            reportStatus = message
+            pendingReports = PendingReports.count(container.appContext)
+        }
+    }
+
+    /** Kirim ulang semua laporan yang tertunda (butuh internet). */
+    fun flushPendingReports() {
+        if (reportBusy) return
+        viewModelScope.launch {
+            reportBusy = true
+            reportStatus = "Mengirim ulang laporan tertunda…"
+            val sent = BugReportRelay.flushPending(
+                container.appContext,
+                container.settingsRepo.getSnapshot()
+            )
+            reportBusy = false
+            pendingReports = PendingReports.count(container.appContext)
+            reportStatus = if (sent > 0) "$sent laporan tertunda terkirim."
+            else "Belum ada laporan yang berhasil dikirim ulang."
         }
     }
 
@@ -366,7 +383,7 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         viewModelScope.launch {
             reportBusy = true
             reportStatus = "Mengirim…"
-            val result = BugReportRelay.send(
+            val (ok, message) = BugReportRelay.sendOrQueue(
                 context = container.appContext,
                 settings = container.settingsRepo.getSnapshot(),
                 title = title.ifBlank { "Laporan bug" },
@@ -374,14 +391,8 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
                 metadata = mapOf("source" to "manual-bug")
             )
             reportBusy = false
-            result
-                .onSuccess { id ->
-                    reportStatus = if (id.isBlank()) "Laporan terkirim ke relay."
-                    else "Laporan terkirim (id $id)."
-                }
-                .onFailure { error ->
-                    reportStatus = "Gagal mengirim: ${error.message ?: "galat tak diketahui"}"
-                }
+            reportStatus = message
+            pendingReports = PendingReports.count(container.appContext)
         }
     }
 }

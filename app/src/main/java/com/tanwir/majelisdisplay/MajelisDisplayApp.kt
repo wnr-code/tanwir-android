@@ -34,10 +34,13 @@ class MajelisDisplayApp : Application() {
             // Kirim otomatis laporan kerusakan sesi lalu (bila relay diaktifkan
             // dan kredensial tersedia). Gagal jaringan tidak mengganggu aplikasi.
             runCatching {
+                val settings = container.settingsRepo.getSnapshot()
                 BugReportRelay.autoSendPendingCrash(
                     context = this@MajelisDisplayApp,
-                    settings = container.settingsRepo.getSnapshot()
+                    settings = settings
                 )
+                // Kirim ulang laporan yang tertunda dari sesi sebelumnya.
+                BugReportRelay.flushPending(this@MajelisDisplayApp, settings)
             }
         }
     }

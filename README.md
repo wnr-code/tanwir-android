@@ -195,6 +195,23 @@ Pustaka bawaan hanya memuat teks yang sangat umum (Al-Qur'an, hadis sahih, doa h
 shalawat) beserta sumbernya dan disimpan lokal. Saat menambah materi baru, perhatikan
 sumber dan lisensi masing-masing.
 
+### Iterasi 33 — Relay Tahan Gagal: Ulang Otomatis, Antrean Offline & Balasan Toleran
+1. **Percobaan ulang** (`MAX_TRIES = 3`): kegagalan sementara (tanpa internet, timeout,
+   HTTP 408/425/429/5xx) dicoba ulang dengan jeda 1,2 s lalu 2,4 s — memakai
+   **`idempotency-key` yang sama** sehingga relay membuang duplikat.
+2. **Antrean offline** (`PendingReports`, maks 20 laporan): laporan yang tetap gagal karena
+   masalah sementara disimpan di `pending_reports.json`, lalu dikirim ulang **otomatis saat
+   aplikasi dibuka** dan lewat tombol **"Kirim ulang"**. Kegagalan konfigurasi (fitur mati,
+   App ID/Key kosong, isi kosong) **tidak** diantrekan agar tidak menumpuk sia-sia.
+3. **Balasan relay toleran**: `{id}` / `{error}` sederhana maupun terbungkus
+   `{ok,data:{id}}`, serta `message`/`detail` sebagai pesan galat — semua dibaca, jadi
+   perbedaan kecil pada bentuk respons relay tidak memutus alur.
+4. **Indikator antrean** di Pengaturan: "n laporan menunggu dikirim" + tombol kirim ulang,
+   serta status hasil ("n laporan tertunda terkirim").
+5. **Metadata `user-agent`** disertakan (`TanwirMajelisDisplay/<versi>`) untuk memudahkan
+   penyaringan di sisi relay.
+6. Panduan diperbarui: perilaku ulang-otomatis, antrean, dan arti jumlah laporan tertunda.
+
 ### Iterasi 32 — Laporan Bug & Kerusakan Lewat Relay
 1. **Relay laporan** (`data/report/BugReportRelay.kt`): POST JSON ke
    `https://laporan.appwnr.workers.dev/api/v1/report` dengan header **`x-app-id`**,

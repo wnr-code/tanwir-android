@@ -94,6 +94,8 @@ fun GuideScreen(onBack: () -> Unit) {
                 Bullet("Berkas media yang sudah terhapus/dipindah tidak lagi membuat pemutar crash — slide hanya menampilkan latar tanpa video/audio.")
                 Bullet("Pengaturan → Relay laporan bug: tempel App ID & App Key relay, lalu 'Kirim laporan kerusakan sekarang'. Ada juga 'Laporkan bug / fitur tidak berfungsi' untuk laporan manual.")
                 Bullet("Laporan hanya berisi teks kerusakan + versi aplikasi + model perangkat; data acara, nama jamaah, dan media tidak dikirim. Tanpa internet, pengiriman hanya gagal dengan pesan.")
+                Bullet("Laporan yang gagal karena jaringan disimpan di antrean (maks 20) dan dikirim ulang otomatis saat aplikasi dibuka; ada juga tombol 'Kirim ulang' di Pengaturan.")
+                Bullet("Setiap laporan dicoba 3 kali (jeda 1,2 s & 2,4 s) dengan idempotency-key yang sama, jadi relay tidak mencatat laporan ganda.")
             }
             Section("Panduan bergambar — semua cara koneksi") {
                 Text(

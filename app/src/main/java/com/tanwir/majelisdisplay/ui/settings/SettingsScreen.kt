@@ -516,6 +516,20 @@ fun SettingsScreen(
                 TextButton(onClick = { showBugDialog = true }) {
                     Text("Laporkan bug / fitur tidak berfungsi")
                 }
+                if (vm.pendingReports > 0) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            "${vm.pendingReports} laporan menunggu dikirim",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.weight(1f)
+                        )
+                        TextButton(
+                            enabled = !vm.reportBusy,
+                            onClick = { vm.flushPendingReports() }
+                        ) { Text("Kirim ulang") }
+                    }
+                }
                 vm.reportStatus?.let { status ->
                     Spacer(Modifier.height(4.dp))
                     Text(
