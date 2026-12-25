@@ -23,7 +23,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.tanwir.majelisdisplay.ui.common.Bullet
 
 /**
  * Panduan penggunaan offline: ringkasan cara memakai Majelis Display dari

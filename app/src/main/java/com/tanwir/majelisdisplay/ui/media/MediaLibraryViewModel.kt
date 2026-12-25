@@ -98,6 +98,13 @@ class MediaLibraryViewModel(private val container: AppContainer) : ViewModel() {
         refreshStorage()
     }
 
+    /** Segarkan indikator penyimpanan (dipanggil setelah dialog picker ditutup). */
+    fun refresh() = refreshStorage()
+
+    fun setCleanupMessage(value: String) {
+        cleanupMessage = value
+    }
+
     fun refreshStorage() = viewModelScope.launch(Dispatchers.IO) {
         val settings = container.settingsRepo.getSnapshot()
         val policy = StoragePolicy.fromSettings(
