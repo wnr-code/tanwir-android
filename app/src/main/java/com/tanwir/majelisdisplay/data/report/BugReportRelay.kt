@@ -157,7 +157,9 @@ object BugReportRelay {
                 Attempt(
                     false,
                     error = serverError?.takeIf { it.isNotBlank() } ?: "Relay menjawab HTTP $code",
-                    retryable = retryable
+                    retryable = retryable,
+                    // 4xx lain = kredensial/validasi salah; mengulang tidak akan menolong.
+                    fatal = code in 400..499 && !retryable
                 )
             } finally {
                 runCatching { connection.disconnect() }
@@ -183,6 +185,24 @@ object BugReportRelay {
         metadata = deviceMetadata(context) + metadata
     )
 
+    /** Percobaan berulang (maksimum [MAX_TRIES]) memakai satu `idempotency-key`. */
+    private suspend fun attemptWithRetries(
+        context: Context,
+        cfg: SettingsEntity,
+        payload: BugReportPayload
+    ): Attempt = withContext(Dispatchers.IO) {
+        val key = UUID.randomUUID().toString()
+        var last = Attempt(false, error = "Tidak ada percobaan.")
+        var tryIndex = 0
+        while (tryIndex < MAX_TRIES) {
+            last = attemptPost(context, cfg, payload, key)
+            if (last.success || last.fatal || !last.retryable) break
+            tryIndex++
+            if (tryIndex < MAX_TRIES) delay(1_200L * tryIndex)
+        }
+        last
+    }
+
     /**
      * Mengirim satu laporan dengan 3 percobaan (jeda 1,2 s lalu 2,4 s) memakai
      * `idempotency-key` yang sama. Hasil sukses berisi `id` dari relay (boleh kosong).
@@ -193,23 +213,15 @@ object BugReportRelay {
         title: String,
         description: String,
         metadata: Map<String, String> = emptyMap()
-    ): Result<String> = withContext(Dispatchers.IO) {
-        val cfg = settings ?: SettingsEntity()
+    ): Result<String> {
         if (description.isBlank()) {
-            return@withContext Result.failure(IllegalStateException("Isi laporan masih kosong."))
+            return Result.failure(IllegalStateException("Isi laporan masih kosong."))
         }
+        val cfg = settings ?: SettingsEntity()
         val payload = payloadOf(context, title, description, metadata)
-        val key = UUID.randomUUID().toString()
-        var last = Attempt(false, error = "Tidak ada percobaan.")
-        var tryIndex = 0
-        while (tryIndex < MAX_TRIES) {
-            last = attemptPost(context, cfg, payload, key)
-            if (last.success || last.fatal || !last.retryable) break
-            tryIndex++
-            if (tryIndex < MAX_TRIES) delay(1_200L * tryIndex)
-        }
-        if (last.success) Result.success(last.id)
-        else Result.failure(IllegalStateException(last.error))
+        val attempt = attemptWithRetries(context, cfg, payload)
+        return if (attempt.success) Result.success(attempt.id)
+        else Result.failure(IllegalStateException(attempt.error))
     }
 
     /**
@@ -224,24 +236,21 @@ object BugReportRelay {
         description: String,
         metadata: Map<String, String> = emptyMap()
     ): Pair<Boolean, String> {
-        val result = send(context, settings, title, description, metadata)
-        result.onSuccess { id ->
-            return true to if (id.isBlank()) "Laporan terkirim ke relay."
-            else "Laporan terkirim (id $id)."
-        }
-        val message = result.exceptionOrNull()?.message ?: "Gagal mengirim laporan."
+        if (description.isBlank()) return false to "Isi laporan masih kosong."
         val cfg = settings ?: SettingsEntity()
-        // Antrekan hanya bila penyebabnya sementara & laporan memang punya isi.
-        val transient = !message.startsWith("App ID") &&
-            !message.startsWith("Pengiriman laporan dimatikan") &&
-            !message.startsWith("Isi laporan")
-        if (transient && description.isNotBlank() &&
-            (cfg.reportAppId.isNotBlank() && cfg.reportAppKey.isNotBlank())
-        ) {
-            PendingReports.enqueue(context, title, description, metadata)
-            return false to "$message — laporan disimpan & akan dikirim ulang otomatis."
+        val attempt = attemptWithRetries(context, cfg, payloadOf(context, title, description, metadata))
+        if (attempt.success) {
+            return true to if (attempt.id.isBlank()) "Laporan terkirim ke relay."
+            else "Laporan terkirim (id ${attempt.id})."
         }
-        return false to message
+        // Hanya kegagalan sementara yang diantrekan; salah kredensial/validasi tidak.
+        val canQueue = attempt.retryable && !attempt.fatal &&
+            cfg.reportAppId.isNotBlank() && cfg.reportAppKey.isNotBlank()
+        if (canQueue) {
+            PendingReports.enqueue(context, title, description, metadata)
+            return false to "${attempt.error} — laporan disimpan & akan dikirim ulang otomatis."
+        }
+        return false to attempt.error
     }
 
     /**
