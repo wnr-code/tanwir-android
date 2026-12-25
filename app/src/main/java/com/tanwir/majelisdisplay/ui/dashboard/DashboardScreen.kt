@@ -1,0 +1,360 @@
+package com.tanwir.majelisdisplay.ui.dashboard
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Archive
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Done
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Event
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.filled.Restore
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Card
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil.compose.AsyncImage
+import com.tanwir.majelisdisplay.data.local.entity.EventEntity
+import com.tanwir.majelisdisplay.data.local.entity.EventStatus
+import com.tanwir.majelisdisplay.ui.common.ConfirmDialog
+import com.tanwir.majelisdisplay.ui.common.CountdownText
+import com.tanwir.majelisdisplay.ui.common.EmptyState
+import com.tanwir.majelisdisplay.util.Format
+import java.io.File
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DashboardScreen(
+    vm: DashboardViewModel,
+    onOpenEvent: (Long) -> Unit,
+    onNewEvent: () -> Unit,
+    onEditEvent: (Long) -> Unit,
+    onOpenTheme: () -> Unit
+) {
+    val uiState by vm.uiState.collectAsStateWithLifecycle()
+    var deleteCandidate by remember { mutableStateOf<EventEntity?>(null) }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Majelis Display", fontWeight = FontWeight.Bold) },
+                actions = {
+                    IconButton(onClick = onOpenTheme) {
+                        Icon(Icons.Filled.Palette, contentDescription = "Theme Studio")
+                    }
+                }
+            )
+        },
+        floatingActionButton = {
+            ExtendedFloatingActionButton(
+                onClick = onNewEvent,
+                icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+                text = { Text("Acara Baru") }
+            )
+        }
+    ) { padding ->
+        Column(Modifier.fillMaxSize().padding(padding)) {
+
+            // Lanjutkan acara terakhir
+            uiState.lastEvent?.let { last ->
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                        .clickable { onOpenEvent(last.id) }
+                ) {
+                    Row(
+                        Modifier.padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                "Lanjutkan acara terakhir",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Text(
+                                last.name,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowForward,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+            }
+
+            // Filter
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 6.dp)
+            ) {
+                items(EventFilter.entries) { f ->
+                    FilterChip(
+                        selected = uiState.filter == f,
+                        onClick = { vm.setFilter(f) },
+                        label = { Text(f.label) }
+                    )
+                }
+            }
+
+            // Daftar acara
+            if (uiState.events.isEmpty()) {
+                EmptyState(
+                    icon = Icons.Filled.Event,
+                    title = if (uiState.filter == EventFilter.ARSIP) "Belum ada acara diarsipkan"
+                    else "Belum ada acara",
+                    subtitle = "Buat acara baru untuk mulai menyusun agenda, slide, dan presentasi."
+                )
+            } else {
+                LazyColumn(
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                        horizontal = 16.dp, vertical = 4.dp
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    items(uiState.events, key = { it.id }) { event ->
+                        EventCard(
+                            event = event,
+                            onOpen = { onOpenEvent(event.id) },
+                            onEdit = { onEditEvent(event.id) },
+                            onDuplicate = { vm.duplicateEvent(event) },
+                            onArchive = { vm.setArchived(event, true) },
+                            onRestore = { vm.setArchived(event, false) },
+                            onMarkDone = { vm.markDone(event) },
+                            onDelete = { deleteCandidate = event }
+                        )
+                    }
+                    item { Spacer(Modifier.height(72.dp)) }
+                }
+            }
+        }
+    }
+
+    deleteCandidate?.let { candidate ->
+        ConfirmDialog(
+            title = "Hapus acara?",
+            message = "\"${candidate.name}\" beserta agenda, slide, dan teks berjalan miliknya akan dihapus permanen.",
+            onConfirm = { vm.deleteEvent(candidate) },
+            onDismiss = { deleteCandidate = null }
+        )
+    }
+}
+
+@Composable
+private fun EventCard(
+    event: EventEntity,
+    onOpen: () -> Unit,
+    onEdit: () -> Unit,
+    onDuplicate: () -> Unit,
+    onArchive: () -> Unit,
+    onRestore: () -> Unit,
+    onMarkDone: () -> Unit,
+    onDelete: () -> Unit
+) {
+    var menuOpen by remember { mutableStateOf(false) }
+    val statusColor = when (event.status) {
+        EventStatus.SIAP -> MaterialTheme.colorScheme.primary
+        EventStatus.SELESAI -> androidx.compose.ui.graphics.Color(0xFF3AA76D)
+        else -> MaterialTheme.colorScheme.outline
+    }
+    val statusLabel = when (event.status) {
+        EventStatus.DRAFT -> "Draft"
+        EventStatus.SIAP -> "Siap tayang"
+        EventStatus.SELESAI -> "Selesai"
+        else -> event.status
+    }
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onOpen)
+    ) {
+        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier
+                    .size(52.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                contentAlignment = Alignment.Center
+            ) {
+                if (event.logoPath.isNotBlank()) {
+                    AsyncImage(
+                        model = File(event.logoPath),
+                        contentDescription = null,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
+                    Icon(
+                        Icons.Filled.Event,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    event.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(Modifier.height(2.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        Icons.Filled.CalendarMonth,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(14.dp)
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        Format.dateAndTime(event.dateTimeEpochMillis),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                if (event.location.isNotBlank() || event.organizer.isNotBlank()) {
+                    Spacer(Modifier.height(2.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            Icons.Filled.Place,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text(
+                            listOf(event.location, event.organizer)
+                                .filter { it.isNotBlank() }
+                                .joinToString(" • "),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+                Spacer(Modifier.height(6.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(statusColor.copy(alpha = 0.16f))
+                            .padding(horizontal = 10.dp, vertical = 3.dp)
+                    ) {
+                        Text(
+                            statusLabel,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = statusColor,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
+            }
+            Box {
+                IconButton(onClick = { menuOpen = true }) {
+                    Icon(Icons.Filled.MoreVert, contentDescription = "Menu")
+                }
+                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    DropdownMenuItem(
+                        text = { Text("Edit") },
+                        leadingIcon = { Icon(Icons.Filled.Edit, contentDescription = null) },
+                        onClick = { menuOpen = false; onEdit() }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Duplikat") },
+                        leadingIcon = { Icon(Icons.Filled.ContentCopy, contentDescription = null) },
+                        onClick = { menuOpen = false; onDuplicate() }
+                    )
+                    if (!event.archived) {
+                        DropdownMenuItem(
+                            text = { Text("Arsipkan") },
+                            leadingIcon = { Icon(Icons.Filled.Archive, contentDescription = null) },
+                            onClick = { menuOpen = false; onArchive() }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Tandai selesai") },
+                            leadingIcon = { Icon(Icons.Filled.Done, contentDescription = null) },
+                            onClick = { menuOpen = false; onMarkDone() }
+                        )
+                    } else {
+                        DropdownMenuItem(
+                            text = { Text("Pulihkan") },
+                            leadingIcon = { Icon(Icons.Filled.Restore, contentDescription = null) },
+                            onClick = { menuOpen = false; onRestore() }
+                        )
+                    }
+                    DropdownMenuItem(
+                        text = { Text("Hapus", color = MaterialTheme.colorScheme.error) },
+                        leadingIcon = {
+                            Icon(
+                                Icons.Filled.Delete,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.error
+                            )
+                        },
+                        onClick = { menuOpen = false; onDelete() }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun UpcomingCountdownChip(targetMillis: Long) {
+    CountdownText(targetMillis = targetMillis)
+}

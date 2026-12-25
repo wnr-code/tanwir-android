@@ -1,0 +1,27 @@
+package com.tanwir.majelisdisplay
+
+import android.app.Application
+import com.tanwir.majelisdisplay.di.AppContainer
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+
+/**
+ * Aplikasi Majelis Display — Offline Event Presentation Studio.
+ * Seluruh data tersimpan lokal (Room); tidak ada kebutuhan internet untuk fitur inti.
+ */
+class MajelisDisplayApp : Application() {
+
+    val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    lateinit var container: AppContainer
+        private set
+
+    override fun onCreate() {
+        super.onCreate()
+        container = AppContainer(this)
+        // Isi data awal (template bawaan, pustaka konten Islami, pengaturan) sekali saja.
+        applicationScope.launch { container.seedAll() }
+    }
+}

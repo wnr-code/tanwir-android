@@ -1,0 +1,304 @@
+package com.tanwir.majelisdisplay.ui.editor
+
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.tanwir.majelisdisplay.data.local.entity.SlideEntity
+import com.tanwir.majelisdisplay.data.local.entity.SlideLayout
+import com.tanwir.majelisdisplay.domain.toColor
+import com.tanwir.majelisdisplay.ui.common.ColorSwatchPickerDialog
+import com.tanwir.majelisdisplay.ui.common.SlidePreviewBox
+import com.tanwir.majelisdisplay.util.MediaStorage
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.debounce
+import java.io.File
+import kotlin.math.roundToInt
+
+@OptIn(ExperimentalMaterial3Api::class, FlowPreview::class)
+@Composable
+fun SlideEditorScreen(
+    vm: SlideEditorViewModel,
+    onBack: () -> Unit
+) {
+    var draft by remember { mutableStateOf<SlideEntity?>(null) }
+    var colorField by remember { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
+
+    val pickImage = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) {
+            val path = MediaStorage.importUri(context, uri)
+            if (path != null) draft = draft?.copy(imagePath = path)
+        }
+    }
+
+    // Muat slide sekali, lalu simpan otomatis (debounce) setiap perubahan.
+    LaunchedEffect(Unit) {
+        draft = vm.load()
+    }
+    LaunchedEffect(draft != null) {
+        if (draft != null) {
+            snapshotFlow { draft }
+                .debounce(500)
+                .collect { value -> if (value != null) vm.save(value) }
+        }
+    }
+
+    fun update(transform: (SlideEntity) -> SlideEntity) {
+        draft = draft?.let(transform)
+    }
+
+    BackHandler {
+        vm.save(draft)
+        onBack()
+    }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Editor Slide") },
+                navigationIcon = {
+                    IconButton(onClick = { vm.save(draft); onBack() }) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Kembali")
+                    }
+                },
+                actions = {
+                    TextButton(onClick = { vm.save(draft); onBack() }) {
+                        Text("Selesai", fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            )
+        }
+    ) { padding ->
+        val slide = draft
+        if (slide == null) {
+            Box(Modifier.fillMaxSize().padding(padding))
+            return@Scaffold
+        }
+
+        Column(
+            Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .padding(horizontal = 16.dp)
+                .verticalScroll(rememberScrollState())
+        ) {
+            // Pratinjau
+            SlidePreviewBox(
+                slide = slide,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(MaterialTheme.shapes.large)
+                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.large)
+            )
+            Spacer(Modifier.height(16.dp))
+
+            // Pilihan tata letak
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                FilterChip(
+                    selected = slide.layout == SlideLayout.TITLE,
+                    onClick = { update { it.copy(layout = SlideLayout.TITLE) } },
+                    label = { Text("Judul") }
+                )
+                FilterChip(
+                    selected = slide.layout == SlideLayout.TEXT,
+                    onClick = { update { it.copy(layout = SlideLayout.TEXT) } },
+                    label = { Text("Teks") }
+                )
+                FilterChip(
+                    selected = slide.layout == SlideLayout.ARABIC,
+                    onClick = { update { it.copy(layout = SlideLayout.ARABIC) } },
+                    label = { Text("Arab") }
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                FilterChip(
+                    selected = slide.layout == SlideLayout.QUOTE,
+                    onClick = { update { it.copy(layout = SlideLayout.QUOTE) } },
+                    label = { Text("Kutipan") }
+                )
+                FilterChip(
+                    selected = slide.layout == SlideLayout.IMAGE,
+                    onClick = { update { it.copy(layout = SlideLayout.IMAGE) } },
+                    label = { Text("Gambar") }
+                )
+            }
+            Spacer(Modifier.height(16.dp))
+
+            // Bidang sesuai tata letak
+            if (slide.layout == SlideLayout.TITLE) {
+                LabeledField("Judul utama", slide.title) { v -> update { it.copy(title = v) } }
+                LabeledField("Sub judul / penyelenggara", slide.subtitle) { v -> update { it.copy(subtitle = v) } }
+            } else if (slide.layout == SlideLayout.TEXT) {
+                LabeledField("Judul", slide.title) { v -> update { it.copy(title = v) } }
+                LabeledField("Isi teks", slide.body, minLines = 3) { v -> update { it.copy(body = v) } }
+            } else if (slide.layout == SlideLayout.ARABIC) {
+                LabeledField("Label kecil (opsional)", slide.title) { v -> update { it.copy(title = v) } }
+                LabeledField("Teks Arab", slide.arabic, minLines = 2) { v -> update { it.copy(arabic = v) } }
+                LabeledField("Transliterasi (Latin)", slide.latin, minLines = 2) { v -> update { it.copy(latin = v) } }
+                LabeledField("Terjemahan", slide.translation, minLines = 2) { v -> update { it.copy(translation = v) } }
+                LabeledField("Sumber (opsional)", slide.source) { v -> update { it.copy(source = v) } }
+            } else if (slide.layout == SlideLayout.QUOTE) {
+                LabeledField("Kutipan", slide.body, minLines = 3) { v -> update { it.copy(body = v) } }
+                LabeledField("Sumber", slide.source) { v -> update { it.copy(source = v) } }
+            } else if (slide.layout == SlideLayout.IMAGE) {
+                LabeledField("Keterangan gambar", slide.title) { v -> update { it.copy(title = v) } }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = {
+                        pickImage.launch(
+                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                        )
+                    }) { Text("Pilih gambar") }
+                    if (slide.imagePath.isNotBlank()) {
+                        IconButton(onClick = { update { it.copy(imagePath = "") } }) {
+                            Icon(Icons.Filled.Close, contentDescription = "Hapus gambar")
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+
+            // Warna
+            ColorField("Warna latar", slide.bgColor) { colorField = "bg" }
+            ColorField("Warna teks", slide.textColor) { colorField = "text" }
+            ColorField("Warna aksen", slide.accentColor) { colorField = "accent" }
+            Spacer(Modifier.height(16.dp))
+
+            // Ukuran font & durasi
+            Text("Ukuran font: ${"%.1f".format(slide.fontScale)}×", style = MaterialTheme.typography.titleSmall)
+            Slider(
+                value = slide.fontScale,
+                onValueChange = { value ->
+                    update { it.copy(fontScale = (value * 20).roundToInt() / 20f) }
+                },
+                valueRange = 0.7f..2f
+            )
+            Text("Durasi tayang (mode otomatis): ${slide.durationSeconds} detik", style = MaterialTheme.typography.titleSmall)
+            Slider(
+                value = slide.durationSeconds.toFloat(),
+                onValueChange = { value ->
+                    update { it.copy(durationSeconds = value.roundToInt().coerceIn(5, 120)) }
+                },
+                valueRange = 5f..120f
+            )
+            Spacer(Modifier.height(32.dp))
+        }
+    }
+
+    colorField?.let { field ->
+        val slide = draft
+        if (slide != null) {
+            ColorSwatchPickerDialog(
+                title = when (field) {
+                    "bg" -> "Warna latar"
+                    "text" -> "Warna teks"
+                    else -> "Warna aksen"
+                },
+                currentHex = when (field) {
+                    "bg" -> slide.bgColor
+                    "text" -> slide.textColor
+                    else -> slide.accentColor
+                },
+                onPick = { hex ->
+                    draft = when (field) {
+                        "bg" -> slide.copy(bgColor = hex)
+                        "text" -> slide.copy(textColor = hex)
+                        else -> slide.copy(accentColor = hex)
+                    }
+                },
+                onDismiss = { colorField = null }
+            )
+        } else {
+            colorField = null
+        }
+    }
+}
+
+@Composable
+private fun LabeledField(
+    label: String,
+    value: String,
+    minLines: Int = 1,
+    onChange: (String) -> Unit
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onChange,
+        label = { Text(label) },
+        minLines = minLines,
+        modifier = Modifier.fillMaxWidth()
+    )
+    Spacer(Modifier.height(10.dp))
+}
+
+@Composable
+private fun ColorField(
+    label: String,
+    hex: String,
+    onOpen: () -> Unit
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
+    ) {
+        Box(
+            Modifier
+                .size(36.dp)
+                .clip(CircleShape)
+                .background(hex.toColor())
+                .border(2.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
+        )
+        Spacer(Modifier.width(12.dp))
+        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        TextButton(onClick = onOpen) {
+            Text("Ubah", color = Color(0xFF54D9A0))
+        }
+    }
+}

@@ -1,0 +1,144 @@
+package com.tanwir.majelisdisplay.ui.nav
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavHostController
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.tanwir.majelisdisplay.di.LocalAppContainer
+import com.tanwir.majelisdisplay.ui.dashboard.DashboardScreen
+import com.tanwir.majelisdisplay.ui.dashboard.DashboardViewModel
+import com.tanwir.majelisdisplay.ui.detail.EventDetailScreen
+import com.tanwir.majelisdisplay.ui.detail.EventDetailViewModel
+import com.tanwir.majelisdisplay.ui.editor.EventEditorScreen
+import com.tanwir.majelisdisplay.ui.editor.EventEditorViewModel
+import com.tanwir.majelisdisplay.ui.editor.SlideEditorScreen
+import com.tanwir.majelisdisplay.ui.editor.SlideEditorViewModel
+import com.tanwir.majelisdisplay.ui.player.PlayerScreen
+import com.tanwir.majelisdisplay.ui.player.PlayerViewModel
+import com.tanwir.majelisdisplay.ui.theme.MajelisTheme
+import com.tanwir.majelisdisplay.ui.theme.ThemeStudioScreen
+import com.tanwir.majelisdisplay.ui.theme.ThemeStudioViewModel
+
+object Routes {
+    const val DASHBOARD = "dashboard"
+    const val THEME = "theme"
+    const val EVENT_EDITOR = "eventEditor?eventId={eventId}"
+    const val EVENT_DETAIL = "event/{eventId}"
+    const val SLIDE_EDITOR = "slideEditor/{slideId}"
+    const val PLAYER = "player/{eventId}"
+
+    fun eventEditor(eventId: Long = -1L) = "eventEditor?eventId=$eventId"
+    fun eventDetail(id: Long) = "event/$id"
+    fun slideEditor(slideId: Long) = "slideEditor/$slideId"
+    fun player(eventId: Long) = "player/$eventId"
+}
+
+@Composable
+fun AppRoot() {
+    val container = LocalAppContainer.current
+    val settings by container.settingsRepo.observe().collectAsStateWithLifecycle(initialValue = null)
+    MajelisTheme(settings = settings) {
+        val navController: NavHostController = rememberNavController()
+        MajelisNavHost(navController = navController)
+    }
+}
+
+@Composable
+fun MajelisNavHost(navController: NavHostController) {
+    val container = LocalAppContainer.current
+
+    NavHost(navController = navController, startDestination = Routes.DASHBOARD) {
+
+        composable(Routes.DASHBOARD) {
+            val vm: DashboardViewModel = viewModel(
+                initializer = { DashboardViewModel(container) }
+            )
+            DashboardScreen(
+                vm = vm,
+                onOpenEvent = { id -> navController.navigate(Routes.eventDetail(id)) },
+                onNewEvent = { navController.navigate(Routes.eventEditor()) },
+                onEditEvent = { id -> navController.navigate(Routes.eventEditor(id)) },
+                onOpenTheme = { navController.navigate(Routes.THEME) }
+            )
+        }
+
+        composable(
+            route = Routes.EVENT_EDITOR,
+            arguments = listOf(navArgument("eventId") {
+                type = NavType.LongType
+                defaultValue = -1L
+            })
+        ) { entry ->
+            val eventId = entry.arguments?.getLong("eventId") ?: -1L
+            val vm: EventEditorViewModel = viewModel(
+                key = "editor-$eventId",
+                initializer = { EventEditorViewModel(container, eventId) }
+            )
+            EventEditorScreen(
+                vm = vm,
+                onBack = { navController.popBackStack() },
+                onSaved = { savedId ->
+                    navController.navigate(Routes.eventDetail(savedId)) {
+                        popUpTo(Routes.DASHBOARD)
+                    }
+                }
+            )
+        }
+
+        composable(
+            route = Routes.EVENT_DETAIL,
+            arguments = listOf(navArgument("eventId") { type = NavType.LongType })
+        ) { entry ->
+            val eventId = entry.arguments?.getLong("eventId") ?: -1L
+            val vm: EventDetailViewModel = viewModel(
+                key = "event-$eventId",
+                initializer = { EventDetailViewModel(container, eventId) }
+            )
+            EventDetailScreen(
+                eventId = eventId,
+                vm = vm,
+                onBack = { navController.popBackStack() },
+                onOpenPlayer = { navController.navigate(Routes.player(it)) },
+                onEditEvent = { navController.navigate(Routes.eventEditor(it)) },
+                onOpenSlideEditor = { navController.navigate(Routes.slideEditor(it)) }
+            )
+        }
+
+        composable(
+            route = Routes.SLIDE_EDITOR,
+            arguments = listOf(navArgument("slideId") { type = NavType.LongType })
+        ) { entry ->
+            val slideId = entry.arguments?.getLong("slideId") ?: -1L
+            val vm: SlideEditorViewModel = viewModel(
+                key = "slide-$slideId",
+                initializer = { SlideEditorViewModel(container, slideId) }
+            )
+            SlideEditorScreen(vm = vm, onBack = { navController.popBackStack() })
+        }
+
+        composable(
+            route = Routes.PLAYER,
+            arguments = listOf(navArgument("eventId") { type = NavType.LongType })
+        ) { entry ->
+            val eventId = entry.arguments?.getLong("eventId") ?: -1L
+            val vm: PlayerViewModel = viewModel(
+                key = "player-$eventId",
+                initializer = { PlayerViewModel(container, eventId) }
+            )
+            PlayerScreen(vm = vm, onExit = { navController.popBackStack() })
+        }
+
+        composable(Routes.THEME) {
+            val vm: ThemeStudioViewModel = viewModel(
+                initializer = { ThemeStudioViewModel(container) }
+            )
+            ThemeStudioScreen(vm = vm, onBack = { navController.popBackStack() })
+        }
+    }
+}

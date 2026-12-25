@@ -1,0 +1,203 @@
+package com.tanwir.majelisdisplay.data.repository
+
+import com.tanwir.majelisdisplay.data.local.dao.AgendaDao
+import com.tanwir.majelisdisplay.data.local.dao.EventDao
+import com.tanwir.majelisdisplay.data.local.dao.IslamicContentDao
+import com.tanwir.majelisdisplay.data.local.dao.RunningTextDao
+import com.tanwir.majelisdisplay.data.local.dao.SettingsDao
+import com.tanwir.majelisdisplay.data.local.dao.SlideDao
+import com.tanwir.majelisdisplay.data.local.dao.TemplateDao
+import com.tanwir.majelisdisplay.data.local.entity.AgendaItemEntity
+import com.tanwir.majelisdisplay.data.local.entity.EventEntity
+import com.tanwir.majelisdisplay.data.local.entity.EventStatus
+import com.tanwir.majelisdisplay.data.local.entity.IslamicContentEntity
+import com.tanwir.majelisdisplay.data.local.entity.RunningTextConfigEntity
+import com.tanwir.majelisdisplay.data.local.entity.RunningTextMessageEntity
+import com.tanwir.majelisdisplay.data.local.entity.SettingsEntity
+import com.tanwir.majelisdisplay.data.local.entity.SlideEntity
+import com.tanwir.majelisdisplay.data.seed.BuiltinTemplates
+import com.tanwir.majelisdisplay.data.seed.IslamicContentSeed
+import com.tanwir.majelisdisplay.domain.PaletteSpec
+import com.tanwir.majelisdisplay.domain.TemplateAgendaItem
+import com.tanwir.majelisdisplay.domain.TemplateSlide
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+
+// ---------------------------------------------------------------------------
+// Acara
+// ---------------------------------------------------------------------------
+
+class EventRepository(private val dao: EventDao) {
+    fun observeAll(): Flow<List<EventEntity>> = dao.observeAll()
+    fun observeById(id: Long): Flow<EventEntity?> = dao.observeById(id)
+    suspend fun get(id: Long): EventEntity? = dao.getById(id)
+    suspend fun save(event: EventEntity): Long = dao.upsert(event)
+    suspend fun delete(event: EventEntity) = dao.delete(event)
+    suspend fun setStatus(id: Long, status: String) =
+        dao.updateStatus(id, status, System.currentTimeMillis())
+
+    suspend fun setArchived(id: Long, archived: Boolean) =
+        dao.setArchived(id, archived, System.currentTimeMillis())
+}
+
+class AgendaRepository(private val dao: AgendaDao) {
+    fun observeByEvent(eventId: Long): Flow<List<AgendaItemEntity>> = dao.observeByEvent(eventId)
+    suspend fun getByEvent(eventId: Long): List<AgendaItemEntity> = dao.getByEvent(eventId)
+    suspend fun upsert(item: AgendaItemEntity): Long = dao.upsert(item)
+    suspend fun delete(item: AgendaItemEntity) = dao.delete(item)
+    suspend fun deleteByEvent(eventId: Long) = dao.deleteByEvent(eventId)
+    suspend fun updateOrder(id: Long, orderIndex: Int) = dao.updateOrder(id, orderIndex)
+    suspend fun updateStatus(id: Long, status: String) = dao.updateStatus(id, status)
+    suspend fun updateStatusByEvent(eventId: Long, status: String) =
+        dao.updateStatusByEvent(eventId, status)
+}
+
+class SlideRepository(private val dao: SlideDao) {
+    fun observeByEvent(eventId: Long): Flow<List<SlideEntity>> = dao.observeByEvent(eventId)
+    suspend fun getByEvent(eventId: Long): List<SlideEntity> = dao.getByEvent(eventId)
+    suspend fun get(slideId: Long): SlideEntity? = dao.getById(slideId)
+    suspend fun save(slide: SlideEntity): Long =
+        dao.upsert(slide.copy(updatedAt = System.currentTimeMillis()))
+
+    suspend fun delete(slide: SlideEntity) = dao.delete(slide)
+    suspend fun deleteByEvent(eventId: Long) = dao.deleteByEvent(eventId)
+    suspend fun updateOrder(id: Long, orderIndex: Int) = dao.updateOrder(id, orderIndex)
+}
+
+class RunningTextRepository(private val dao: RunningTextDao) {
+    fun observeConfig(eventId: Long): Flow<RunningTextConfigEntity> =
+        dao.observeConfig(eventId).map { it ?: defaultConfig(eventId) }
+
+    suspend fun getConfigOrDefault(eventId: Long): RunningTextConfigEntity =
+        dao.getConfig(eventId) ?: defaultConfig(eventId)
+
+    suspend fun ensureConfig(eventId: Long) {
+        if (dao.getConfig(eventId) == null) dao.upsertConfig(defaultConfig(eventId))
+    }
+
+    suspend fun upsertConfig(config: RunningTextConfigEntity) = dao.upsertConfig(config)
+
+    fun observeMessages(eventId: Long): Flow<List<RunningTextMessageEntity>> =
+        dao.observeMessages(eventId)
+
+    suspend fun getMessages(eventId: Long): List<RunningTextMessageEntity> = dao.getMessages(eventId)
+    suspend fun upsertMessage(message: RunningTextMessageEntity): Long = dao.upsertMessage(message)
+    suspend fun deleteMessage(message: RunningTextMessageEntity) = dao.deleteMessage(message)
+
+    private fun defaultConfig(eventId: Long) = RunningTextConfigEntity(eventId = eventId)
+}
+
+class TemplateRepository(private val dao: TemplateDao, private val json: Json) {
+    fun observeAll(): Flow<List<EventTemplateEntity>> = dao.observeAll()
+    suspend fun get(id: String): EventTemplateEntity? = dao.getById(id)
+    suspend fun deleteById(id: String) = dao.deleteById(id)
+
+    suspend fun saveCustom(
+        name: String,
+        category: String,
+        palette: PaletteSpec,
+        agenda: List<TemplateAgendaItem>,
+        slides: List<TemplateSlide>
+    ) {
+        val entity = EventTemplateEntity(
+            id = "custom-" + System.currentTimeMillis(),
+            name = name,
+            category = category,
+            builtIn = false,
+            paletteJson = json.encodeToString(palette),
+            agendaJson = json.encodeToString(agenda),
+            slidesJson = json.encodeToString(slides)
+        )
+        dao.upsertAll(listOf(entity))
+    }
+
+    fun decodePalette(entity: EventTemplateEntity): PaletteSpec =
+        runCatching { json.decodeFromString<PaletteSpec>(entity.paletteJson) }
+            .getOrDefault(BuiltinTemplates.defaultPalette)
+
+    fun decodeAgenda(entity: EventTemplateEntity): List<TemplateAgendaItem> =
+        runCatching { json.decodeFromString<List<TemplateAgendaItem>>(entity.agendaJson) }
+            .getOrDefault(emptyList())
+
+    fun decodeSlides(entity: EventTemplateEntity): List<TemplateSlide> =
+        runCatching { json.decodeFromString<List<TemplateSlide>>(entity.slidesJson) }
+            .getOrDefault(emptyList())
+
+    suspend fun seedIfEmpty() {
+        if (dao.count() == 0) dao.upsertAll(BuiltinTemplates.all())
+    }
+}
+
+class ContentRepository(private val dao: IslamicContentDao) {
+    fun observeAll(): Flow<List<IslamicContentEntity>> = dao.observeAll()
+    suspend fun seedIfEmpty() {
+        if (dao.count() == 0) dao.insertAll(IslamicContentSeed.items)
+    }
+}
+
+class SettingsRepository(private val dao: SettingsDao) {
+    fun observe(): Flow<SettingsEntity> = dao.observe().map { it ?: SettingsEntity() }
+
+    suspend fun ensureDefaults() {
+        if (dao.get() == null) dao.upsert(SettingsEntity())
+    }
+
+    suspend fun update(transform: (SettingsEntity) -> SettingsEntity) {
+        val current = dao.get() ?: SettingsEntity()
+        dao.upsert(transform(current))
+    }
+
+    suspend fun setLastEvent(id: Long) = update { it.copy(lastEventId = id) }
+    suspend fun setTheme(themeId: String) = update { it.copy(appThemeId = themeId) }
+    suspend fun setDarkMode(mode: String) = update { it.copy(darkMode = mode) }
+    suspend fun setRadiusOverride(value: Int) = update { it.copy(radiusOverride = value) }
+    suspend fun setDepthOverride(value: Int) = update { it.copy(depthOverride = value) }
+}
+
+/**
+ * Operasi lintas tabel: duplikasi & penghapusan menyeluruh sebuah acara.
+ */
+class EventOps(
+    private val eventRepo: EventRepository,
+    private val agendaRepo: AgendaRepository,
+    private val slideRepo: SlideRepository,
+    private val runningTextRepo: RunningTextRepository
+) {
+    suspend fun duplicate(event: EventEntity): Long {
+        val now = System.currentTimeMillis()
+        val newId = eventRepo.save(
+            event.copy(
+                id = 0,
+                name = event.name + " (Salinan)",
+                status = EventStatus.DRAFT,
+                archived = false,
+                createdAt = now,
+                updatedAt = now
+            )
+        )
+        agendaRepo.getByEvent(event.id).forEach {
+            agendaRepo.upsert(it.copy(id = 0, eventId = newId))
+        }
+        slideRepo.getByEvent(event.id).forEach {
+            slideRepo.save(it.copy(id = 0, eventId = newId))
+        }
+        runningTextRepo.getConfigOrDefault(event.id).let {
+            runningTextRepo.upsertConfig(it.copy(eventId = newId))
+        }
+        runningTextRepo.getMessages(event.id).forEach {
+            runningTextRepo.upsertMessage(it.copy(id = 0, eventId = newId))
+        }
+        return newId
+    }
+
+    suspend fun deleteCascade(event: EventEntity) {
+        agendaRepo.deleteByEvent(event.id)
+        slideRepo.deleteByEvent(event.id)
+        runningTextRepo.deleteMessagesByEvent(event.id)
+        runningTextRepo.deleteConfig(event.id)
+        eventRepo.delete(event)
+    }
+}

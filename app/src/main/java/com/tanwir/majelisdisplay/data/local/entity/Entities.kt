@@ -1,0 +1,166 @@
+package com.tanwir.majelisdisplay.data.local.entity
+
+import androidx.room.Entity
+import androidx.room.Index
+import androidx.room.PrimaryKey
+
+/**
+ * Acara: pengajian, majelis taklim, tabligh akbar, haul, pernikahan, seminar, dll.
+ */
+@Entity(tableName = "events")
+data class EventEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val dateTimeEpochMillis: Long,
+    val location: String = "",
+    val organizer: String = "",
+    val logoPath: String = "",
+    val templateId: String = "islamic-emerald",
+    val status: String = EventStatus.DRAFT,
+    val archived: Boolean = false,
+    val createdAt: Long = System.currentTimeMillis(),
+    val updatedAt: Long = System.currentTimeMillis()
+)
+
+/**
+ * Satu butir susunan acara (agenda).
+ */
+@Entity(tableName = "agenda_items", indices = [Index("eventId")])
+data class AgendaItemEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val eventId: Long,
+    val title: String,
+    val officer: String = "",
+    val startText: String = "",
+    val durationMinutes: Int = 0,
+    val orderIndex: Int = 0,
+    val status: String = AgendaStatus.PENDING
+)
+
+/**
+ * Satu slide presentasi milik sebuah acara.
+ */
+@Entity(tableName = "slides", indices = [Index("eventId")])
+data class SlideEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val eventId: Long,
+    val orderIndex: Int = 0,
+    val layout: String = SlideLayout.TEXT,
+    val title: String = "",
+    val subtitle: String = "",
+    val arabic: String = "",
+    val latin: String = "",
+    val translation: String = "",
+    val body: String = "",
+    val source: String = "",
+    val imagePath: String = "",
+    val bgColor: String = "#0A1712",
+    val textColor: String = "#F1F7F3",
+    val accentColor: String = "#34B27B",
+    val fontScale: Float = 1f,
+    val durationSeconds: Int = 10,
+    val updatedAt: Long = System.currentTimeMillis()
+)
+
+/**
+ * Pesan teks berjalan.
+ */
+@Entity(tableName = "running_text_messages", indices = [Index("eventId")])
+data class RunningTextMessageEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val eventId: Long,
+    val text: String,
+    val enabled: Boolean = true,
+    val scheduleStart: String = "",
+    val scheduleEnd: String = ""
+)
+
+/**
+ * Konfigurasi tampilan teks berjalan untuk satu acara.
+ */
+@Entity(tableName = "running_text_config")
+data class RunningTextConfigEntity(
+    @PrimaryKey val eventId: Long,
+    val visible: Boolean = true,
+    val position: String = RunningTextPosition.BOTTOM,
+    val speedLevel: Int = 3,
+    val textSizeSp: Int = 18,
+    val textColor: String = "#FFFFFF",
+    val bgColor: String = "#B30B3B2E",
+    val opacityPercent: Int = 90,
+    val gapSeconds: Int = 2
+)
+
+/**
+ * Template acara (bawaan aplikasi atau buatan pengguna).
+ * Isi agenda & slide disimpan sebagai JSON agar mudah dikembangkan.
+ */
+@Entity(tableName = "event_templates")
+data class EventTemplateEntity(
+    @PrimaryKey val id: String,
+    val name: String,
+    val category: String,
+    val builtIn: Boolean = false,
+    val paletteJson: String,
+    val agendaJson: String,
+    val slidesJson: String
+)
+
+/**
+ * Pustaka konten Islami siap pakai (ayat, hadis, doa, shalawat, Asmaul Husna).
+ */
+@Entity(tableName = "islamic_content")
+data class IslamicContentEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val category: String,
+    val title: String,
+    val arabic: String = "",
+    val latin: String = "",
+    val translation: String = "",
+    val source: String = ""
+)
+
+/**
+ * Pengaturan aplikasi (baris tunggal, id = 1).
+ */
+@Entity(tableName = "app_settings")
+data class SettingsEntity(
+    @PrimaryKey val id: Int = 1,
+    val appThemeId: String = "emerald",
+    val darkMode: String = DarkMode.SYSTEM,
+    val radiusOverride: Int = 0,
+    val depthOverride: Int = 0,
+    val lastEventId: Long = 0
+)
+
+object EventStatus {
+    const val DRAFT = "DRAFT"
+    const val SIAP = "SIAP"
+    const val SELESAI = "SELESAI"
+}
+
+object AgendaStatus {
+    const val PENDING = "PENDING"
+    const val ACTIVE = "ACTIVE"
+    const val DONE = "DONE"
+    const val SKIPPED = "SKIPPED"
+}
+
+object SlideLayout {
+    const val TITLE = "TITLE"
+    const val TEXT = "TEXT"
+    const val ARABIC = "ARABIC"
+    const val QUOTE = "QUOTE"
+    const val IMAGE = "IMAGE"
+}
+
+object RunningTextPosition {
+    const val TOP = "TOP"
+    const val BOTTOM = "BOTTOM"
+}
+
+object DarkMode {
+    const val SYSTEM = "SYSTEM"
+    const val LIGHT = "LIGHT"
+    const val DARK = "DARK"
+}

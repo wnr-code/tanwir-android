@@ -1,0 +1,48 @@
+package com.tanwir.majelisdisplay.di
+
+import android.content.Context
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.room.Room
+import com.tanwir.majelisdisplay.data.local.AppDatabase
+import com.tanwir.majelisdisplay.data.repository.AgendaRepository
+import com.tanwir.majelisdisplay.data.repository.ContentRepository
+import com.tanwir.majelisdisplay.data.repository.EventOps
+import com.tanwir.majelisdisplay.data.repository.EventRepository
+import com.tanwir.majelisdisplay.data.repository.RunningTextRepository
+import com.tanwir.majelisdisplay.data.repository.SettingsRepository
+import com.tanwir.majelisdisplay.data.repository.SlideRepository
+import com.tanwir.majelisdisplay.data.repository.TemplateRepository
+import kotlinx.serialization.json.Json
+
+/**
+ * Wadah dependensi sederhana (tanpa library DI eksternal).
+ */
+class AppContainer(context: Context) {
+
+    val json: Json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
+
+    val db: AppDatabase = Room.databaseBuilder(
+        context.applicationContext,
+        AppDatabase::class.java,
+        "majelis_display.db"
+    ).fallbackToDestructiveMigration().build()
+
+    val eventRepo = EventRepository(db.eventDao())
+    val agendaRepo = AgendaRepository(db.agendaDao())
+    val slideRepo = SlideRepository(db.slideDao())
+    val runningTextRepo = RunningTextRepository(db.runningTextDao())
+    val templateRepo = TemplateRepository(db.templateDao(), json)
+    val contentRepo = ContentRepository(db.islamicContentDao())
+    val settingsRepo = SettingsRepository(db.settingsDao())
+    val eventOps = EventOps(eventRepo, agendaRepo, slideRepo, runningTextRepo)
+
+    suspend fun seedAll() {
+        templateRepo.seedIfEmpty()
+        contentRepo.seedIfEmpty()
+        settingsRepo.ensureDefaults()
+    }
+}
+
+val LocalAppContainer = staticCompositionLocalOf<AppContainer> {
+    error("AppContainer belum disediakan")
+}

@@ -1,0 +1,522 @@
+package com.tanwir.majelisdisplay.ui.player
+
+import android.view.WindowManager
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.NotificationImportant
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Replay
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.SkipPrevious
+import androidx.compose.material.icons.filled.Subtitles
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.tanwir.majelisdisplay.data.local.entity.AgendaStatus
+import com.tanwir.majelisdisplay.data.local.entity.RunningTextPosition
+import com.tanwir.majelisdisplay.data.local.entity.SlideEntity
+import com.tanwir.majelisdisplay.ui.common.MarqueeBanner
+import com.tanwir.majelisdisplay.ui.common.SlideCanvas
+import com.tanwir.majelisdisplay.ui.common.rememberNowMillis
+import com.tanwir.majelisdisplay.util.Format
+import com.tanwir.majelisdisplay.util.HijriDateFormatter
+import com.tanwir.majelisdisplay.util.findActivity
+import com.tanwir.majelisdisplay.util.formatCountdown
+import com.tanwir.majelisdisplay.util.isWithinSchedule
+import kotlinx.coroutines.delay
+import java.time.Instant
+import java.time.ZoneId
+
+private val AccentTint = Color(0xFF54D9A0)
+private val DangerTint = Color(0xFFFF7043)
+
+@Composable
+fun PlayerScreen(
+    vm: PlayerViewModel,
+    onExit: () -> Unit
+) {
+    val event by vm.event.collectAsStateWithLifecycle()
+    val slides by vm.slides.collectAsStateWithLifecycle()
+    val agenda by vm.agenda.collectAsStateWithLifecycle()
+    val config by vm.runningConfig.collectAsStateWithLifecycle()
+    val messages by vm.messages.collectAsStateWithLifecycle()
+
+    val now = rememberNowMillis()
+    val slide = slides.getOrNull(vm.index)
+    val activeAgenda = agenda.firstOrNull { it.status == AgendaStatus.ACTIVE }
+    val nextAgenda = agenda.firstOrNull { it.status == AgendaStatus.PENDING }
+
+    var showEmergencyDialog by remember { mutableStateOf(false) }
+
+    val localTime = Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault()).toLocalTime()
+    val activeMessages = remember(messages, localTime) {
+        messages
+            .filter { it.enabled && isWithinSchedule(it.scheduleStart, it.scheduleEnd, localTime) }
+            .map { it.text }
+    }
+
+    // Layar tetap menyala & imersif (fullscreen) selama presentasi.
+    val view = LocalView.current
+    DisposableEffect(view) {
+        val activity = view.context.findActivity()
+        val window = activity?.window
+        window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        val controller = window?.let { WindowCompat.getInsetsController(it, view) }
+        controller?.systemBarsBehavior =
+            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        controller?.hide(WindowInsetsCompat.Type.systemBars())
+        onDispose {
+            window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            controller?.show(WindowInsetsCompat.Type.systemBars())
+        }
+    }
+
+    BackHandler { onExit() }
+
+    // Maju otomatis sesuai durasi tiap slide.
+    LaunchedEffect(vm.autoMode, vm.index, slides.size) {
+        if (vm.autoMode) {
+            val durationSeconds = (slide?.durationSeconds ?: 10).coerceAtLeast(3)
+            delay(durationSeconds * 1000L)
+            vm.next()
+        }
+    }
+
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(Color.Black)
+            .pointerInput(Unit) {
+                detectTapGestures { vm.controlsVisible = !vm.controlsVisible }
+            }
+    ) {
+        // Konten slide dengan transisi lembut.
+        AnimatedContent(
+            targetState = slide?.id,
+            transitionSpec = {
+                fadeIn(tween(350)) togetherWith fadeOut(tween(250))
+            },
+            label = "slideTransition",
+            modifier = Modifier.fillMaxSize()
+        ) { slideId ->
+            val target = slides.firstOrNull { it.id == slideId }
+            if (target != null) {
+                SlideCanvas(target, Modifier.fillMaxSize())
+            } else {
+                Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(
+                            Icons.Filled.Image,
+                            contentDescription = null,
+                            tint = Color.White.copy(alpha = 0.35f),
+                            modifier = Modifier.size(64.dp)
+                        )
+                        Spacer(Modifier.height(12.dp))
+                        Text(
+                            "Belum ada slide.\nTambahkan slide dari Studio Slide acara ini.",
+                            color = Color.White.copy(alpha = 0.7f),
+                            textAlign = TextAlign.Center,
+                            fontSize = 16.sp
+                        )
+                    }
+                }
+            }
+        }
+
+        val overlayBlocked = vm.blackScreen || vm.emergencyText != null
+
+        // Kartu jam digital + tanggal Masehi & Hijriah (+ hitung mundur).
+        if (vm.clockVisible && !overlayBlocked) {
+            Column(
+                Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(16.dp)
+                    .background(Color.Black.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                horizontalAlignment = Alignment.End
+            ) {
+                Text(
+                    Format.timeShort(now),
+                    color = Color.White,
+                    fontSize = 30.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    Format.dateShort(now) + " M",
+                    color = Color.White.copy(alpha = 0.8f),
+                    fontSize = 12.sp
+                )
+                val hijri = HijriDateFormatter.format(
+                    Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault()).toLocalDate()
+                )
+                if (hijri.isNotBlank()) {
+                    Text(hijri, color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp)
+                }
+                val currentEvent = event
+                if (currentEvent != null && now < currentEvent.dateTimeEpochMillis) {
+                    Text(
+                        "Mulai " + formatCountdown(currentEvent.dateTimeEpochMillis - now),
+                        color = AccentTint,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+        }
+
+        // Chip agenda berlangsung & berikutnya.
+        if (!overlayBlocked && (activeAgenda != null || nextAgenda != null)) {
+            Column(
+                Modifier
+                    .align(Alignment.TopStart)
+                    .padding(16.dp)
+                    .background(Color.Black.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
+                    .padding(horizontal = 14.dp, vertical = 10.dp)
+            ) {
+                activeAgenda?.let { agendaItem ->
+                    Text(
+                        "Sedang: ${agendaItem.title}",
+                        color = Color.White,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    if (agendaItem.officer.isNotBlank()) {
+                        Text(agendaItem.officer, color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp)
+                    }
+                }
+                nextAgenda?.let { agendaItem ->
+                    Text(
+                        "Berikutnya: ${agendaItem.title}",
+                        color = Color.White.copy(alpha = 0.7f),
+                        fontSize = 12.sp
+                    )
+                }
+            }
+        }
+
+        // Bawah: filmstrip pilih slide + teks berjalan (posisi bawah).
+        val marqueeOnTop = config.position == RunningTextPosition.TOP
+        Column(
+            Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+        ) {
+            if (vm.controlsVisible && vm.filmstripVisible && slides.isNotEmpty()) {
+                FilmstripRow(slides = slides, currentIndex = vm.index, onJump = { vm.jump(it) })
+            }
+            if (vm.runningVisible && activeMessages.isNotEmpty() && !marqueeOnTop) {
+                MarqueeBanner(
+                    messages = activeMessages,
+                    speedLevel = config.speedLevel,
+                    textSizeSp = config.textSizeSp,
+                    textColorHex = config.textColor,
+                    bgColorHex = config.bgColor,
+                    opacityPercent = config.opacityPercent,
+                    gapSeconds = config.gapSeconds,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+            Spacer(Modifier.height(6.dp))
+        }
+
+        // Teks berjalan (posisi atas) di bawah bar kontrol.
+        if (vm.runningVisible && activeMessages.isNotEmpty() && marqueeOnTop && !overlayBlocked) {
+            Column(
+                Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .padding(top = if (vm.controlsVisible) 108.dp else 4.dp)
+            ) {
+                MarqueeBanner(
+                    messages = activeMessages,
+                    speedLevel = config.speedLevel,
+                    textSizeSp = config.textSizeSp,
+                    textColorHex = config.textColor,
+                    bgColorHex = config.bgColor,
+                    opacityPercent = config.opacityPercent,
+                    gapSeconds = config.gapSeconds,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
+
+        // Kontrol operator (dua baris, dapat disembunyikan dengan ketuk).
+        if (vm.controlsVisible) {
+            Column(
+                Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(Color.Black.copy(alpha = 0.65f), Color.Transparent)
+                        )
+                    )
+                    .padding(horizontal = 4.dp, vertical = 2.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = onExit) {
+                        Icon(Icons.Filled.Close, contentDescription = "Keluar", tint = Color.White)
+                    }
+                    Text(
+                        event?.name ?: "",
+                        color = Color.White,
+                        style = androidx.compose.material3.MaterialTheme.typography.titleSmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    PlayerIconToggle(
+                        icon = Icons.Filled.Schedule,
+                        description = "Tampilkan/sembunyikan jam",
+                        active = vm.clockVisible,
+                        onClick = { vm.clockVisible = !vm.clockVisible }
+                    )
+                    PlayerIconToggle(
+                        icon = Icons.Filled.Subtitles,
+                        description = "Teks berjalan",
+                        active = vm.runningVisible,
+                        onClick = { vm.runningVisible = !vm.runningVisible }
+                    )
+                    PlayerIconToggle(
+                        icon = Icons.Filled.DarkMode,
+                        description = "Layar hitam",
+                        active = vm.blackScreen,
+                        onClick = { vm.blackScreen = !vm.blackScreen }
+                    )
+                    IconButton(onClick = {
+                        if (vm.emergencyText != null) vm.emergencyText = null
+                        else showEmergencyDialog = true
+                    }) {
+                        Icon(
+                            Icons.Filled.NotificationImportant,
+                            contentDescription = "Mode darurat",
+                            tint = if (vm.emergencyText != null) DangerTint
+                            else Color.White.copy(alpha = 0.75f)
+                        )
+                    }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    PlayerIconToggle(
+                        icon = Icons.Filled.GridView,
+                        description = "Filmstrip slide",
+                        active = vm.filmstripVisible,
+                        onClick = { vm.filmstripVisible = !vm.filmstripVisible }
+                    )
+                    Spacer(Modifier.weight(1f))
+                    IconButton(onClick = { vm.jump(0) }) {
+                        Icon(Icons.Filled.Replay, contentDescription = "Slide pembuka", tint = Color.White)
+                    }
+                    IconButton(onClick = { vm.prev() }) {
+                        Icon(Icons.Filled.SkipPrevious, contentDescription = "Slide sebelumnya", tint = Color.White)
+                    }
+                    IconButton(onClick = { vm.toggleAuto() }) {
+                        Icon(
+                            if (vm.autoMode) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                            contentDescription = "Mode otomatis",
+                            tint = if (vm.autoMode) AccentTint else Color.White
+                        )
+                    }
+                    IconButton(onClick = { vm.next() }) {
+                        Icon(Icons.Filled.SkipNext, contentDescription = "Slide berikutnya", tint = Color.White)
+                    }
+                }
+            }
+        }
+
+        // Layar hitam sementara.
+        if (vm.blackScreen) {
+            Box(Modifier.fillMaxSize().background(Color.Black)) {
+                if (vm.controlsVisible) {
+                    Text(
+                        "Layar ditutup sementara",
+                        color = Color.White.copy(alpha = 0.25f),
+                        modifier = Modifier.align(Alignment.Center)
+                    )
+                }
+            }
+        }
+
+        // Layar darurat.
+        vm.emergencyText?.let { message ->
+            Box(Modifier.fillMaxSize().background(Color(0xFF7A1010))) {
+                Column(
+                    Modifier
+                        .align(Alignment.Center)
+                        .padding(32.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Icon(
+                        Icons.Filled.NotificationImportant,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(64.dp)
+                    )
+                    Spacer(Modifier.height(16.dp))
+                    Text("Layar Darurat", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(12.dp))
+                    Text(
+                        message,
+                        color = Color.White.copy(alpha = 0.92f),
+                        fontSize = 24.sp,
+                        textAlign = TextAlign.Center,
+                        lineHeight = 34.sp
+                    )
+                }
+            }
+        }
+    }
+
+    if (showEmergencyDialog) {
+        var emergencyInput by remember { mutableStateOf(vm.emergencyText ?: "") }
+        AlertDialog(
+            onDismissRequest = { showEmergencyDialog = false },
+            title = { Text("Mode Darurat") },
+            text = {
+                Column {
+                    Text(
+                        "Menampilkan pesan khusus di seluruh layar (mis. instruksi atau pengumuman penting).",
+                        style = androidx.compose.material3.MaterialTheme.typography.bodySmall
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    OutlinedTextField(
+                        value = emergencyInput,
+                        onValueChange = { emergencyInput = it },
+                        label = { Text("Pesan darurat") },
+                        minLines = 2,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    vm.emergencyText = emergencyInput.trim().ifBlank { null }
+                    showEmergencyDialog = false
+                }) { Text("Tampilkan") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showEmergencyDialog = false }) { Text("Batal") }
+            }
+        )
+    }
+}
+
+@Composable
+private fun PlayerIconToggle(
+    icon: ImageVector,
+    description: String,
+    active: Boolean,
+    onClick: () -> Unit
+) {
+    IconButton(onClick = onClick) {
+        Icon(
+            icon,
+            contentDescription = description,
+            tint = if (active) AccentTint else Color.White.copy(alpha = 0.75f)
+        )
+    }
+}
+
+@Composable
+private fun FilmstripRow(
+    slides: List<SlideEntity>,
+    currentIndex: Int,
+    onJump: (Int) -> Unit
+) {
+    LazyRow(
+        contentPadding = PaddingValues(horizontal = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)
+    ) {
+        itemsIndexed(slides) { position, slideItem ->
+            val selected = position == currentIndex
+            Row(
+                Modifier
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(
+                        if (selected) AccentTint.copy(alpha = 0.25f)
+                        else Color.Black.copy(alpha = 0.55f)
+                    )
+                    .border(
+                        width = 1.dp,
+                        color = if (selected) AccentTint else Color.White.copy(alpha = 0.25f),
+                        shape = RoundedCornerShape(10.dp)
+                    )
+                    .clickable { onJump(position) }
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    "${position + 1}",
+                    color = if (selected) AccentTint else Color.White,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    slideItem.title.ifBlank { "Slide ${position + 1}" },
+                    color = Color.White,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.widthIn(max = 140.dp)
+                )
+            }
+        }
+    }
+}
