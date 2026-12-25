@@ -47,7 +47,7 @@ class AppContainer(context: Context) {
         db, eventRepo, agendaRepo, slideRepo, runningTextRepo,
         templateRepo, settingsRepo, eventOps,
         mediaRepo
-
+    )
 
     suspend fun seedAll() {
         templateRepo.seedIfEmpty()
