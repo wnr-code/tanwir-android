@@ -359,6 +359,29 @@ class ObjectSlideEditorViewModel(
         }
     }
 
+    /** Menyalin animasi masuk & keyframe ke grup (posisi relatif anggota dijaga). */
+    fun applyAnimToGroup() {
+        val obj = selected ?: return
+        val gid = obj.groupId ?: return
+        updateOnce { list ->
+            list.map { member ->
+                if (member.groupId == gid && member.id != obj.id) {
+                    member.copy(
+                        animIn = obj.animIn,
+                        animDelayMs = obj.animDelayMs,
+                        animDurationMs = obj.animDurationMs,
+                        keyframes = obj.keyframes.map { kf ->
+                            kf.copy(
+                                x = kf.x + (member.x - obj.x),
+                                y = kf.y + (member.y - obj.y)
+                            )
+                        }
+                    )
+                } else member
+            }
+        }
+    }
+
     /** Mengubah properti teks seluruh anggota grup sesuai objek terpilih. */
     fun applyToGroup() {
         val obj = selected ?: return
@@ -839,6 +862,9 @@ fun ObjectSlideEditorScreen(
                     if (sel.groupId != null) {
                         TextButton(onClick = { vm.applyToGroup() }) {
                             Text("Terapkan gaya teks ke seluruh grup")
+                        }
+                        TextButton(onClick = { vm.applyAnimToGroup() }) {
+                            Text("Salin animasi & keyframe ke grup")
                         }
                     }
                     Spacer(Modifier.height(6.dp))

@@ -198,6 +198,18 @@ class PlayerViewModel(
         notifyState()
     }
 
+    /** Lompat ke slide dengan label scene berbeda berikutnya (pergantian bagian acara). */
+    fun jumpToNextScene() {
+        val list = slides.value
+        if (list.isEmpty()) return
+        val currentScene = list.getOrNull(index)?.sceneLabel ?: ""
+        val target = list.indices
+            .firstOrNull { it > index && list[it].sceneLabel != currentScene }
+            ?: list.indices.firstOrNull { list[it].sceneLabel != currentScene }
+            ?: return
+        jump(target)
+    }
+
     fun jump(target: Int) {
         val last = slides.value.lastIndex
         if (last < 0) return
@@ -357,6 +369,7 @@ class PlayerViewModel(
             RemoteCommands.TIMER_TOGGLE -> toggleTimer()
             RemoteCommands.TIMER_RESET -> resetTimer()
             RemoteCommands.TIMER_SHOW -> toggleTimerVisible()
+            RemoteCommands.SCENE_NEXT -> jumpToNextScene()
             RemoteCommands.GET_STATE -> notifyState()
         }
         notifyState()

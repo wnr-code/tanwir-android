@@ -28,6 +28,8 @@ data class StorageStats(
     val events: Int = 0,
     val slides: Int = 0,
     val agenda: Int = 0,
+    val contentCount: Int = 0,
+    val templateCount: Int = 0,
     val mediaCount: Int = 0,
     val mediaBytes: Long = 0,
     // Indikator penyimpanan adaptif
@@ -74,6 +76,8 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
             events = container.eventRepo.count(),
             slides = container.slideRepo.count(),
             agenda = container.agendaRepo.count(),
+            contentCount = container.contentRepo.count(),
+            templateCount = container.templateRepo.observeAllSnapshot().size,
             mediaCount = media?.size ?: 0,
             mediaBytes = media?.sumOf { it.length() } ?: 0L,
             totalBytes = StoragePolicy.totalBytes(container.appContext),

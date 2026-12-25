@@ -70,6 +70,7 @@ object RemoteCommands {
     const val EXIT = "exit"
     const val VOLUME_UP = "volume_up"
     const val VOLUME_DOWN = "volume_down"
+    const val SCENE_NEXT = "scene_next"
     const val TIMER_TOGGLE = "timer_toggle"
     const val TIMER_RESET = "timer_reset"
     const val TIMER_SHOW = "timer_show"

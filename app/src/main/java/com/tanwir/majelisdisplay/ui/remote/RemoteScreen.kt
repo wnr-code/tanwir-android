@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.NotificationImportant
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Replay
+import androidx.compose.material.icons.filled.Slideshow
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.VolumeDown
 import androidx.compose.material.icons.filled.VolumeUp
@@ -507,6 +508,25 @@ fun RemoteScreen(
                     TextButton(onClick = {
                         vm.send(RemoteCommand(cmd = RemoteCommands.TIMER_SHOW))
                     }) { Text(if (timerState?.timerRunning == true || (timerState?.timerMillis ?: 0) > 0) "Sembunyi" else "Tampil") }
+                }
+                Spacer(Modifier.height(8.dp))
+                // Pergantian scene: lompat ke bagian acara berikutnya.
+                val sceneNow = timerState?.let { it.slides.getOrNull(it.index)?.scene } ?: ""
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        Icons.Filled.Slideshow,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        if (sceneNow.isBlank()) "Scene: (tanpa label)" else "Scene: $sceneNow",
+                        Modifier.weight(1f),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    TextButton(onClick = {
+                        vm.send(RemoteCommand(cmd = RemoteCommands.SCENE_NEXT))
+                    }) { Text("Scene berikutnya") }
                 }
             }
             Spacer(Modifier.height(16.dp))

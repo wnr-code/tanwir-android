@@ -233,6 +233,13 @@ fun ExternalDisplayContent(vm: PlayerViewModel) {
                     fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold
                 )
+                if (slide?.sceneLabel?.isNotBlank() == true) {
+                    Text(
+                        "Scene: ${slide.sceneLabel}",
+                        color = Color.White.copy(alpha = 0.85f),
+                        fontSize = 12.sp
+                    )
+                }
                 if (activeAgenda.officer.isNotBlank()) {
                     Text(activeAgenda.officer, color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp)
                 }

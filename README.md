@@ -195,6 +195,18 @@ Pustaka bawaan hanya memuat teks yang sangat umum (Al-Qur'an, hadis sahih, doa h
 shalawat) beserta sumbernya dan disimpan lokal. Saat menambah materi baru, perhatikan
 sumber dan lisensi masing-masing.
 
+### Iterasi 10 — Penyempurnaan Akhir: Scene di Remote/TV, Animasi Grup, Statistik
+1. **Kendali scene dari remote (Tahap 7)** — kartu timer di Remote kini menampilkan
+   **scene aktif** dan tombol **"Scene berikutnya"** (perintah `scene_next`): lompat
+   langsung ke slide dengan label scene berbeda — pergantian bagian acara satu ketukan.
+2. **Scene tampil di TV** — layar eksternal menampilkan chip "Scene: …" di bawah kartu
+   agenda aktif, konsisten dengan remote.
+3. **Animasi grup (Tahap 4)** — tombol **"Salin animasi & keyframe ke grup"**: seluruh
+   anggota grup ikut animasi masuk dan keyframe pemimpinnya, **posisi relatif dijaga**
+   (keyframe digeser sesuai selisih posisi anggota).
+4. **Statistik lengkap** — Pengaturan kini juga menampilkan jumlah **pustaka Islami**
+   dan **template tersimpan**.
+
 ### Iterasi 9 — Cadangan Otomatis Harian, Kategori Kustom, Pencarian Pustaka, Transisi Scene, Panduan
 1. **Cadangan otomatis harian (Tahap 1)** — sakelar di Pengaturan: saat aplikasi dibuka,
    salinan lengkap disimpan ke penyimpanan internal (maks 3 terbaru, interval 24 jam).

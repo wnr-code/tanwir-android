@@ -154,6 +154,7 @@ class TemplateRepository(private val dao: TemplateDao, private val json: Json) {
 
 class ContentRepository(private val dao: IslamicContentDao) {
     fun observeAll(): Flow<List<IslamicContentEntity>> = dao.observeAll()
+    suspend fun count(): Int = dao.count()
 
     /** Menanam konten bawaan yang belum ada (aman terhadap pembaruan versi). */
     suspend fun seedIfEmpty() {

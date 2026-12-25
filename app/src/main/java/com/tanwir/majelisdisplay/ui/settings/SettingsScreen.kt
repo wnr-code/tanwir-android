@@ -475,6 +475,8 @@ fun SettingsScreen(
                 StatRow("Acara", "${stats.events}")
                 StatRow("Slide", "${stats.slides}")
                 StatRow("Butir agenda", "${stats.agenda}")
+                StatRow("Pustaka Islami", "${stats.contentCount} konten")
+                StatRow("Template", "${stats.templateCount} tersimpan")
                 Text(
                     "Semua data tersimpan lokal di perangkat — pengoperasian 100% offline.",
                     style = MaterialTheme.typography.labelSmall,
