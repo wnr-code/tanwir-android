@@ -52,6 +52,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import android.widget.Toast
 import com.tanwir.majelisdisplay.data.local.entity.DarkMode
@@ -172,6 +173,7 @@ fun SettingsScreen(
                 .padding(horizontal = 16.dp)
                 .verticalScroll(rememberScrollState())
         ) {
+            SettingsGroup("Tampilan & identitas")
             SectionCard("Tampilan") {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -414,6 +416,7 @@ fun SettingsScreen(
             }
             Spacer(Modifier.height(16.dp))
 
+            SettingsGroup("Data & penyimpanan")
             SectionCard("Penyimpanan & Batas Media Adaptif") {
                 // Indikator penggunaan penyimpanan.
                 androidx.compose.material3.LinearProgressIndicator(
@@ -523,6 +526,7 @@ fun SettingsScreen(
             }
             Spacer(Modifier.height(16.dp))
 
+            SettingsGroup("Tentang aplikasi")
             SectionCard("Tentang") {
                 Text(
                     "Majelis Display — Offline Event Presentation Studio",
@@ -677,4 +681,28 @@ private fun NumberField(label: String, value: String, onChange: (String) -> Unit
         ),
         modifier = Modifier.fillMaxWidth()
     )
+}
+
+/** Label pemisah kelompok pengaturan agar halaman tidak terasa seperti daftar panjang. */
+@Composable
+private fun SettingsGroup(title: String) {
+    Row(
+        Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 2.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            title.uppercase(),
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 1.2.sp,
+            color = MaterialTheme.colorScheme.primary
+        )
+        Spacer(Modifier.width(8.dp))
+        Box(
+            Modifier
+                .weight(1f)
+                .height(1.dp)
+                .background(MaterialTheme.colorScheme.outlineVariant)
+        )
+    }
 }

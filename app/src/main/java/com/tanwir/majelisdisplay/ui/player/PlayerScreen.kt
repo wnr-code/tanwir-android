@@ -947,6 +947,9 @@ private fun PlayerGameBar(vm: PlayerViewModel, slide: SlideEntity?) {
                     label = if (vm.wheelSpinning) "…" else "Putar",
                     enabled = !vm.wheelSpinning && pesertaAda
                 ) { vm.spinWheel() }
+                if (pesertaAda && s.source.isNotBlank() && !vm.wheelSpinning) {
+                    GameChip(label = "Ulangi", enabled = true) { vm.respinWheel() }
+                }
             }
 
             else -> {

@@ -454,6 +454,17 @@ class PlayerViewModel(
         }
     }
 
+    /** Membersihkan pemenang sebelumnya lalu memutar roda lagi (satu ketukan). */
+    fun respinWheel() {
+        if (wheelSpinning) return
+        val slide = currentSlideOf(SlideLayout.WHEEL) ?: return
+        if (wheelNames(slide).isEmpty()) return
+        if (slide.source.isNotBlank()) {
+            viewModelScope.launch { container.slideRepo.save(slide.copy(source = "")) }
+        }
+        spinWheel()
+    }
+
     // ------------------------------------------------------------- game: voting
     /** Menambah satu suara pilihan ke-[optionIndex] pada slide VOTE. */
     fun addVote(optionIndex: Int) {

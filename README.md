@@ -195,6 +195,21 @@ Pustaka bawaan hanya memuat teks yang sangat umum (Al-Qur'an, hadis sahih, doa h
 shalawat) beserta sumbernya dan disimpan lokal. Saat menambah materi baru, perhatikan
 sumber dan lisensi masing-masing.
 
+### Iterasi 24 — Rekap Hasil, Ekspor CSV & Pengaturan Berkelompok
+1. **Rekap hasil permainan** (menu ⋮ di halaman acara → "Rekap hasil permainan…"):
+   pemenang undian, jumlah peserta, suara tiap pilihan voting beserta persentase, dan skor
+   akhir papan skor — semua dihitung lokal dari slide acara.
+2. **Ekspor CSV** lewat pemilih berkas Android (`rekap-<nama-acara>.csv`): berisi BOM UTF-8
+   dan sel yang dikutip aman, jadi langsung rapi saat dibuka di Excel/Google Sheets.
+3. **Tombol "Ulangi" pada roda undian** di panel operator: mengosongkan pemenang lama lalu
+   memutar roda lagi dalam satu ketukan (tidak perlu menyunting slide).
+4. **Halaman Pengaturan dikelompokkan**: *Tampilan & identitas* (tema, Brand Kit),
+   *Data & penyimpanan* (batas media, backup/restore, cadangan otomatis, laporan kerusakan,
+   reset), dan *Tentang aplikasi* — tidak lagi terasa seperti satu daftar panjang.
+5. **Panduan** menambahkan langkah rekap + ekspor CSV dan penjelasan tombol Ulangi.
+6. Logika rekap dipisah di `domain/GameRecap.kt` (murni, tanpa UI) sehingga format CSV dan
+   hitungan persentase konsisten dengan yang tampil di layar.
+
 ### Iterasi 23 — Perbaikan Bug Permainan & Voting
 1. **Roda undian kini selalu menunjuk pemenang yang benar.** Sudut roda diselaraskan dengan
    nama pemenang tersimpan (`WheelMath.angleFor`) setiap slide roda dibuka, setelah aplikasi

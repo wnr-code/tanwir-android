@@ -73,6 +73,9 @@ fun GuideScreen(onBack: () -> Unit) {
                 Bullet("Hasil voting tampil sebagai bilah persen + jumlah suara; tombol Reset memulai sesi baru.")
                 Bullet("Slide Papan skor: tombol −/+ di panel operator (bawah layar) atau di remote operator.")
                 Bullet("Semua panel permainan hanya muncul pada slide yang sesuai, jadi tampilan TV tetap bersih.")
+                Bullet("Tombol Ulangi mengosongkan pemenang lama lalu memutar roda lagi dalam satu ketukan.")
+                Bullet("Rekap hasil: buka acara → menu ⋮ → Rekap hasil permainan, lalu Ekspor CSV untuk laporan panitia.")
+                Bullet("Pemenang undian, suara tiap pilihan, dan skor akhir semuanya ikut masuk rekap — tanpa internet.")
             }
             Section("Panduan bergambar — semua cara koneksi") {
                 Text(

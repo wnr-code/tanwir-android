@@ -16,6 +16,8 @@ import com.tanwir.majelisdisplay.di.AppContainer
 import com.tanwir.majelisdisplay.domain.PaletteSpec
 import com.tanwir.majelisdisplay.domain.TemplateAgendaItem
 import com.tanwir.majelisdisplay.domain.TemplateApplier
+import com.tanwir.majelisdisplay.domain.GameRecap
+import com.tanwir.majelisdisplay.domain.RecapRow
 import com.tanwir.majelisdisplay.domain.TemplateSlide
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -267,6 +269,23 @@ class EventDetailViewModel(
                 )
             }
         )
+    }
+
+    /** Baris rekap hasil permainan (undian, voting, papan skor) untuk dialog. */
+    fun recapRows(): List<RecapRow> = GameRecap.build(slides.value)
+
+    /** Ekspor rekap hasil permainan sebagai CSV (bisa dibuka di Excel/Sheets). */
+    fun exportRecap(uri: Uri, onResult: (Boolean) -> Unit) = viewModelScope.launch {
+        val rows = GameRecap.build(slides.value)
+        val ok = runCatching {
+            val name = event.value?.name ?: "Acara"
+            val csv = GameRecap.toCsv(name, rows)
+            container.appContext.contentResolver.openOutputStream(uri)
+                ?.bufferedWriter()?.use { writer -> writer.write(csv) }
+                ?: error("gagal membuka berkas keluaran")
+            true
+        }.getOrDefault(false)
+        onResult(ok)
     }
 
     fun deleteEvent(onDone: () -> Unit) = viewModelScope.launch {

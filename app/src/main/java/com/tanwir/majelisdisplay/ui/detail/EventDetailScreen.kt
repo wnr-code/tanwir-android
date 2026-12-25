@@ -32,6 +32,7 @@ import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.Scoreboard
 import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
@@ -66,6 +67,7 @@ import coil.compose.AsyncImage
 import com.tanwir.majelisdisplay.data.local.entity.AgendaItemEntity
 import com.tanwir.majelisdisplay.data.local.entity.EventEntity
 import com.tanwir.majelisdisplay.data.local.entity.EventStatus
+import com.tanwir.majelisdisplay.domain.GameRecap
 import com.tanwir.majelisdisplay.ui.common.ConfirmDialog
 import com.tanwir.majelisdisplay.ui.common.CountdownText
 import com.tanwir.majelisdisplay.ui.common.PrimaryButton
@@ -97,7 +99,23 @@ fun EventDetailScreen(
     var showApplyTemplate by remember { mutableStateOf(false) }
     var showSaveTemplate by remember { mutableStateOf(false) }
     var showDelete by remember { mutableStateOf(false) }
+    var showRecap by remember { mutableStateOf(false) }
     val context = LocalContext.current
+
+    // Ekspor rekap hasil permainan (undian, voting, papan skor) sebagai CSV.
+    val recapLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/csv")
+    ) { uri ->
+        if (uri != null) {
+            vm.exportRecap(uri) { ok ->
+                Toast.makeText(
+                    context,
+                    if (ok) "Rekap hasil diekspor ke CSV" else "Gagal mengekspor rekap",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+    }
 
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/json")
@@ -148,6 +166,11 @@ fun EventDetailScreen(
                                 text = { Text("Simpan sebagai template") },
                                 leadingIcon = { Icon(Icons.Filled.Save, contentDescription = null) },
                                 onClick = { menuOpen = false; showSaveTemplate = true }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Rekap hasil permainan…") },
+                                leadingIcon = { Icon(Icons.Filled.Scoreboard, contentDescription = null) },
+                                onClick = { menuOpen = false; showRecap = true }
                             )
                             DropdownMenuItem(
                                 text = { Text("Ekspor acara (.json)") },
@@ -240,6 +263,60 @@ fun EventDetailScreen(
                 }
             }
         }
+    }
+
+    if (showRecap) {
+        val rows = vm.recapRows()
+        AlertDialog(
+            onDismissRequest = { showRecap = false },
+            title = { Text("Rekap hasil permainan") },
+            text = {
+                if (rows.isEmpty()) {
+                    Text(
+                        "Belum ada slide undian, voting, atau papan skor di acara ini. " +
+                            "Tambahkan slide tersebut untuk melihat hasilnya di sini.",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                } else {
+                    Column(
+                        Modifier
+                            .heightIn(max = 380.dp)
+                            .verticalScroll(rememberScrollState())
+                    ) {
+                        Text(
+                            "Ringkasan hasil yang tersimpan offline di slide acara ini:",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        rows.forEach { row ->
+                            Text(
+                                GameRecap.describe(row),
+                                style = MaterialTheme.typography.bodySmall,
+                                modifier = Modifier.padding(vertical = 3.dp)
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = rows.isNotEmpty(),
+                    onClick = {
+                        showRecap = false
+                        val safeName = (event?.name ?: "acara")
+                            .replace(Regex("[^A-Za-z0-9]+"), "-")
+                            .trim('-')
+                            .ifBlank { "acara" }
+                            .lowercase()
+                        recapLauncher.launch("rekap-$safeName.csv")
+                    }
+                ) { Text("Ekspor CSV") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showRecap = false }) { Text("Tutup") }
+            }
+        )
     }
 
     if (showApplyTemplate) {

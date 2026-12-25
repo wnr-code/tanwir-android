@@ -1,0 +1,137 @@
+package com.tanwir.majelisdisplay.domain
+
+import com.tanwir.majelisdisplay.data.local.entity.SlideEntity
+import com.tanwir.majelisdisplay.data.local.entity.SlideLayout
+
+/** Satu baris rekap hasil permainan (undian, voting, papan skor). */
+data class RecapRow(
+    val slideNumber: Int,
+    val type: String,
+    val title: String,
+    val detail: String,
+    val value: String,
+    val note: String = ""
+)
+
+/**
+ * Rekap hasil fitur permainan sebuah acara: siapa pemenang undian, berapa suara
+ * tiap pilihan voting, dan skor akhir papan skor. Dipakai untuk laporan panitia
+ * dan diekspor sebagai CSV (bisa dibuka di Excel/Sheets).
+ *
+ * Semua perhitungan dilakukan lokal dari data slide — tidak ada jaringan.
+ */
+object GameRecap {
+
+    private const val TYPE_WHEEL = "Undian"
+    private const val TYPE_VOTE = "Voting"
+    private const val TYPE_SCORE = "Papan skor"
+
+    /** Nama peserta roda undian (satu nama per baris pada isi slide). */
+    fun wheelNames(slide: SlideEntity): List<String> =
+        slide.body.split('\n').map { it.trim() }.filter { it.isNotBlank() }
+
+    /** Pilihan voting (satu pilihan per baris pada isi slide). */
+    fun voteOptions(slide: SlideEntity): List<String> = wheelNames(slide)
+
+    fun build(slides: List<SlideEntity>): List<RecapRow> {
+        val rows = mutableListOf<RecapRow>()
+        slides.forEachIndexed { index, slide ->
+            val number = index + 1
+            when (slide.layout) {
+                SlideLayout.WHEEL -> {
+                    val names = wheelNames(slide)
+                    val winner = slide.source.trim()
+                    rows += RecapRow(
+                        slideNumber = number,
+                        type = TYPE_WHEEL,
+                        title = slide.title.ifBlank { "Roda undian" },
+                        detail = "Jumlah peserta",
+                        value = names.size.toString(),
+                        note = when {
+                            winner.isBlank() -> "Belum diundi"
+                            else -> "Pemenang: $winner"
+                        }
+                    )
+                }
+
+                SlideLayout.VOTE -> {
+                    val options = voteOptions(slide)
+                    val counts = VoteCodec.parse(slide.voteCounts)
+                    val total = counts.take(options.size).sum()
+                    options.forEachIndexed { optionIndex, option ->
+                        val count = counts.getOrNull(optionIndex) ?: 0
+                        val percent = if (total > 0) (count * 100) / total else 0
+                        rows += RecapRow(
+                            slideNumber = number,
+                            type = TYPE_VOTE,
+                            title = slide.title.ifBlank { "Voting" },
+                            detail = option,
+                            value = count.toString(),
+                            note = "$percent% dari $total suara"
+                        )
+                    }
+                    if (options.isEmpty()) {
+                        rows += RecapRow(
+                            slideNumber = number,
+                            type = TYPE_VOTE,
+                            title = slide.title.ifBlank { "Voting" },
+                            detail = "(belum ada pilihan)",
+                            value = "0"
+                        )
+                    }
+                }
+
+                SlideLayout.SCOREBOARD -> {
+                    val teamA = slide.teamA.ifBlank { "Tim A" }
+                    val teamB = slide.teamB.ifBlank { "Tim B" }
+                    rows += RecapRow(
+                        slideNumber = number,
+                        type = TYPE_SCORE,
+                        title = slide.title.ifBlank { "Papan skor" },
+                        detail = "Skor akhir",
+                        value = "$teamA ${slide.scoreA} : ${slide.scoreB} $teamB",
+                        note = slide.subtitle
+                    )
+                }
+
+                else -> Unit
+            }
+        }
+        return rows
+    }
+
+    /** Ringkasan satu baris untuk ditampilkan di dialog (tanpa membuka CSV). */
+    fun describe(row: RecapRow): String {
+        val base = "Slide ${row.slideNumber} · ${row.type}: ${row.detail} = ${row.value}"
+        return if (row.note.isBlank()) base else "$base (${row.note})"
+    }
+
+    /** CSV siap Excel: BOM UTF-8 + pemisah koma, semua sel dikutip aman. */
+    fun toCsv(eventName: String, rows: List<RecapRow>): String {
+        val builder = StringBuilder()
+        builder.append('\uFEFF')
+        builder.append(
+            listOf("Acara", "Slide", "Tipe", "Judul", "Detail", "Nilai", "Keterangan")
+                .joinToString(",") { field(it) }
+        ).append("\r\n")
+        rows.forEach { row ->
+            builder.append(
+                listOf(
+                    eventName,
+                    row.slideNumber.toString(),
+                    row.type,
+                    row.title,
+                    row.detail,
+                    row.value,
+                    row.note
+                ).joinToString(",") { field(it) }
+            ).append("\r\n")
+        }
+        return builder.toString()
+    }
+
+    private fun field(value: String): String {
+        val safe = value.replace("\r", " ").replace("\n", " ")
+        return "\"" + safe.replace("\"", "\"\"") + "\""
+    }
+}
