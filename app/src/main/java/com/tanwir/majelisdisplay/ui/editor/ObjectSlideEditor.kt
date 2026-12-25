@@ -154,7 +154,7 @@ class ObjectSlideEditorViewModel(
         val start = gestureStart
         gestureStart = null
         if (start != null && start != objects) {
-            undoStack = (undoStack + start).takeLast(100)
+            undoStack = (undoStack + listOf(start)).takeLast(100)
         }
     }
 
@@ -164,7 +164,7 @@ class ObjectSlideEditorViewModel(
 
     /** Perubahan diskret (tambah/hapus/ubah properti sekali klik). */
     fun updateOnce(transform: (List<SlideObject>) -> List<SlideObject>) {
-        undoStack = (undoStack + objects).takeLast(100)
+        undoStack = (undoStack + listOf(objects)).takeLast(100)
         redoStack = emptyList()
         liveUpdate(transform)
     }
@@ -430,14 +430,14 @@ class ObjectSlideEditorViewModel(
 
     fun undo() {
         if (undoStack.isEmpty()) return
-        redoStack = redoStack + objects
+        redoStack = redoStack + listOf(objects)
         objects = undoStack.last()
         undoStack = undoStack.dropLast(1)
     }
 
     fun redo() {
         if (redoStack.isEmpty()) return
-        undoStack = undoStack + objects
+        undoStack = undoStack + listOf(objects)
         objects = redoStack.last()
         redoStack = redoStack.dropLast(1)
     }
