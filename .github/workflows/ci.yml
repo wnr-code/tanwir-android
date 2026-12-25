@@ -44,7 +44,21 @@ jobs:
         run: chmod +x gradlew
 
       - name: Build debug APK
-        run: ./gradlew --no-daemon assembleDebug
+        run: |
+          set +e
+          ./gradlew --no-daemon assembleDebug > gradle_output.txt 2>&1
+          code=$?
+          tail -n 60 gradle_output.txt
+          exit $code
+
+      - name: Laporkan error kompilasi sebagai anotasi
+        if: failure()
+        run: |
+          grep -E "^e: |^error: |FAILURE: Build|What went wrong|Execution failed|Caused by" \
+            gradle_output.txt | sort -u | head -40 | while IFS= read -r line; do
+            echo "::error title=Gradle::${line:0:3500}"
+          done
+          exit 0
 
       - name: Unggah artefak APK
         uses: actions/upload-artifact@v4
