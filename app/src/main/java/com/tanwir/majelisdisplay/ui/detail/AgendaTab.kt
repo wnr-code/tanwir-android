@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DragHandle
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -363,7 +364,7 @@ private fun AgendaDialog(
                 enabled = canSave,
                 onClick = {
                     onSave(
-                        (initial ?: AgendaItemEntity(eventId = 0)).copy(
+                        (initial ?: AgendaItemEntity(eventId = 0, title = "")).copy(
                             title = title.trim(),
                             officer = officer.trim(),
                             startText = startText.trim(),
@@ -390,4 +391,4 @@ private fun AgendaDialog(
 
 @Composable
 private fun Modifier.horizontalScrollCompat(): Modifier =
-    this.then(androidx.compose.foundation.horizontalScroll(androidx.compose.foundation.rememberScrollState()))
+    this.then(horizontalScroll(rememberScrollState()))
