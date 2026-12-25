@@ -289,12 +289,16 @@ class EventDetailViewModel(
     /** Statistik ringkas acara (partisipasi & aktivitas permainan). */
     fun stats(): GameStats = GameRecap.stats(actionRows())
 
+    /** Irama partisipasi: jumlah suara per menit untuk [minutes] menit terakhir. */
+    fun votesPerMinute(minutes: Int = 30): List<Int> =
+        GameRecap.votesPerMinute(actionRows(), minutes)
+
     /** Ekspor rekap hasil permainan sebagai CSV (bisa dibuka di Excel/Sheets). */
     fun exportRecap(uri: Uri, onResult: (Boolean) -> Unit) = viewModelScope.launch {
         val rows = recapRows()
         val ok = runCatching {
             val name = event.value?.name ?: "Acara"
-            val csv = GameRecap.toCsv(name, rows)
+            val csv = GameRecap.toCsv(name, rows, stats = stats())
             container.appContext.contentResolver.openOutputStream(uri)
                 ?.bufferedWriter()?.use { writer -> writer.write(csv) }
                 ?: error("gagal membuka berkas keluaran")

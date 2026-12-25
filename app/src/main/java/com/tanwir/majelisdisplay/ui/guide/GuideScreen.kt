@@ -85,6 +85,9 @@ fun GuideScreen(onBack: () -> Unit) {
                 Bullet("Ketuk lencana MODE LATIHAN untuk 'Selesai latihan': nilai latihan dibuang, layar kembali ke slide 1, penyimpanan normal aktif lagi.")
                 Bullet("Statistik ringkas (suara web vs panggung vs remote, jumlah putaran roda, ubah skor, menit aktivitas) muncul di dialog ringkasan/rekap.")
                 Bullet("Dialog rekap punya penyaring waktu: Semua waktu / 10 / 30 / 60 menit terakhir untuk jejak aksi.")
+                Bullet("Grafik batang kecil 'Suara per menit (30 menit terakhir)' memperlihatkan irama partisipasi penonton.")
+                Bullet("CSV memuat blok RINGKASAN di bawah tabel (total suara, porsi web, putaran, reset, skor, menit aktivitas).")
+                Bullet("Bila rekap belum diekspor, dialog keluar memperingatkan dan tombolnya berubah menjadi 'Keluar tanpa ekspor'.")
             }
             Section("Panduan bergambar — semua cara koneksi") {
                 Text(

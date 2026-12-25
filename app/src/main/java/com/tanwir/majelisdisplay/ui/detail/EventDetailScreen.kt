@@ -73,6 +73,7 @@ import com.tanwir.majelisdisplay.data.local.entity.EventStatus
 import com.tanwir.majelisdisplay.domain.RecapFilter
 import com.tanwir.majelisdisplay.domain.RecapRange
 import com.tanwir.majelisdisplay.domain.GameRecap
+import com.tanwir.majelisdisplay.ui.common.SparklineBars
 import com.tanwir.majelisdisplay.ui.common.ConfirmDialog
 import com.tanwir.majelisdisplay.ui.common.CountdownText
 import com.tanwir.majelisdisplay.ui.common.PrimaryButton
@@ -306,6 +307,15 @@ fun EventDetailScreen(
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.primary
                             )
+                            val perMinute = vm.votesPerMinute(30)
+                            if (perMinute.any { it > 0 }) {
+                                Text(
+                                    "Suara per menit (30 menit terakhir)",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                SparklineBars(values = perMinute)
+                            }
                         }
                         Spacer(Modifier.height(8.dp))
                         Row(

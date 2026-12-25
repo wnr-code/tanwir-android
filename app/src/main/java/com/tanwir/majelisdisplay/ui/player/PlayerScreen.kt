@@ -122,6 +122,7 @@ import com.tanwir.majelisdisplay.remote.QrCodeImage
 import com.tanwir.majelisdisplay.remote.QrPairing
 import com.tanwir.majelisdisplay.ui.common.MarqueeBanner
 import com.tanwir.majelisdisplay.ui.common.SoftIconButton
+import com.tanwir.majelisdisplay.ui.common.SparklineBars
 import com.tanwir.majelisdisplay.ui.common.SlideCanvas
 import com.tanwir.majelisdisplay.ui.common.rememberNowMillis
 import com.tanwir.majelisdisplay.util.Format
@@ -836,6 +837,25 @@ fun PlayerScreen(
                                 color = Color.Gray
                             )
                         }
+                        val perMinute = vm.votesPerMinute(30)
+                        if (perMinute.any { it > 0 }) {
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                "Suara per menit (30 menit terakhir)",
+                                style = androidx.compose.material3.MaterialTheme.typography.labelSmall,
+                                color = Color.Gray
+                            )
+                            SparklineBars(values = perMinute)
+                        }
+                    }
+                    if (!vm.recapExported && allRows.isNotEmpty()) {
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            "Rekap sesi ini belum diekspor. Sebaiknya ekspor CSV dulu " +
+                                "sebelum menutup acara.",
+                            style = androidx.compose.material3.MaterialTheme.typography.labelSmall,
+                            color = Color(0xFFB26A00)
+                        )
                     }
                     Spacer(Modifier.height(8.dp))
                     Row(
@@ -914,7 +934,9 @@ fun PlayerScreen(
                 TextButton(onClick = {
                     showSummary = false
                     vm.requestExit()
-                }) { Text("Keluar") }
+                }) {
+                    Text(if (!vm.recapExported && allRows.isNotEmpty()) "Keluar tanpa ekspor" else "Keluar")
+                }
             },
             dismissButton = {
                 TextButton(onClick = { showSummary = false }) { Text("Tetap tayang") }

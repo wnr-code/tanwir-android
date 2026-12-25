@@ -195,6 +195,20 @@ Pustaka bawaan hanya memuat teks yang sangat umum (Al-Qur'an, hadis sahih, doa h
 shalawat) beserta sumbernya dan disimpan lokal. Saat menambah materi baru, perhatikan
 sumber dan lisensi masing-masing.
 
+### Iterasi 29 — Grafik Partisipasi, Ringkasan di CSV & Pengingat Ekspor
+1. **Grafik batang per menit** (`SparklineBars`, digambar langsung dengan Canvas, tanpa file
+   gambar): memperlihatkan irama 30 menit terakhir di dialog ringkasan player maupun dialog
+   rekap acara — langsung terlihat kapan penonton paling aktif memindai QR.
+2. **Blok RINGKASAN di CSV**: setelah tabel utama, file berisi total suara, porsi suara dari
+   HP penonton (`N (x%)`), suara panggung & remote, putaran roda, reset suara, perubahan skor,
+   dan menit aktivitas — panitia tidak perlu menghitung manual.
+3. **Pengingat ekspor**: bila rekap sesi belum diekspor, dialog ringkasan menampilkan
+   peringatan dan tombol keluar berubah menjadi **"Keluar tanpa ekspor"** (tetap bisa ditekan,
+   tanpa memaksa).
+4. Data grafik & ringkasan memakai sumber yang sama (`GameRecap.votesPerMinute` & `stats`),
+   jadi angka di layar dan di CSV konsisten.
+5. Panduan diperbarui: arti grafik, isi blok RINGKASAN, dan pengingat ekspor.
+
 ### Iterasi 28 — Selesai Latihan, Statistik Partisipasi & Rekap per Rentang Waktu
 1. **"Selesai latihan" satu ketukan**: lencana MODE LATIHAN kini bisa diketuk → dialog
    konfirmasi. Selesai latihan membuang seluruh nilai latihan (skor/roda/suara), mengembalikan

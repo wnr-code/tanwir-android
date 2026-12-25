@@ -753,16 +753,27 @@ class PlayerViewModel(
     /** Statistik ringkas: partisipasi penonton web, jumlah putaran, reset, ubah skor. */
     fun stats(): GameStats = GameRecap.stats(actionRows())
 
+    /** Irama partisipasi: jumlah suara per menit untuk [minutes] menit terakhir. */
+    fun votesPerMinute(minutes: Int = 30): List<Int> =
+        GameRecap.votesPerMinute(actionRows(), minutes)
+
+    /** True bila rekap sudah pernah diekspor pada sesi ini (untuk pengingat keluar). */
+    var recapExported by mutableStateOf(false)
+        private set
+
     /** Ekspor rekap hasil ke CSV dari layar presentasi (tanpa keluar ke halaman acara). */
     fun exportRecap(uri: android.net.Uri, onResult: (Boolean) -> Unit) = viewModelScope.launch {
         val rows = recapRows()
         val ok = runCatching {
             val name = event.value?.name ?: "Acara"
             container.appContext.contentResolver.openOutputStream(uri)
-                ?.bufferedWriter()?.use { writer -> writer.write(GameRecap.toCsv(name, rows)) }
+                ?.bufferedWriter()?.use { writer ->
+                    writer.write(GameRecap.toCsv(name, rows, stats = stats()))
+                }
                 ?: error("gagal membuka berkas keluaran")
             true
         }.getOrDefault(false)
+        if (ok) recapExported = true
         onResult(ok)
     }
 

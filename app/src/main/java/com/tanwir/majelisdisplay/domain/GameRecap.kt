@@ -233,6 +233,25 @@ object GameRecap {
         )
     }
 
+    /**
+     * Jumlah suara per menit untuk [minutes] menit terakhir (paling lama di depan),
+     * dipakai untuk grafik kecil partisipasi penonton.
+     */
+    fun votesPerMinute(
+        actions: List<GameActionRow>,
+        minutes: Int = 30,
+        now: Long = System.currentTimeMillis()
+    ): List<Int> {
+        val span = minutes.coerceIn(1, 120)
+        val buckets = IntArray(span)
+        actions.forEach { action ->
+            if (!action.action.startsWith("Tambah suara")) return@forEach
+            val minutesAgo = ((now - action.atMillis) / 60_000L).toInt()
+            if (minutesAgo in 0 until span) buckets[span - 1 - minutesAgo]++
+        }
+        return buckets.toList()
+    }
+
     /** Ringkasan satu baris untuk ditampilkan di dialog (tanpa membuka CSV). */
     fun describe(row: RecapRow): String {
         if (row.type == "Aksi") {
@@ -252,7 +271,8 @@ object GameRecap {
     fun toCsv(
         eventName: String,
         rows: List<RecapRow>,
-        exportedAtMillis: Long = System.currentTimeMillis()
+        exportedAtMillis: Long = System.currentTimeMillis(),
+        stats: GameStats? = null
     ): String {
         val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale("id", "ID"))
             .format(Date(exportedAtMillis))
@@ -280,6 +300,23 @@ object GameRecap {
                     row.note
                 ).joinToString(",") { field(it) }
             ).append("\r\n")
+        }
+        // Blok ringkasan di bawah tabel: tetap terbaca manusia, tidak merusak kolom.
+        if (stats != null && stats.totalVotes + stats.spins + stats.scoreChanges > 0) {
+            builder.append("\r\n")
+            builder.append(listOf("RINGKASAN", eventName, stamp).joinToString(",") { field(it) })
+                .append("\r\n")
+            fun summary(label: String, value: String) {
+                builder.append(listOf(label, value).joinToString(",") { field(it) }).append("\r\n")
+            }
+            summary("Total suara masuk", stats.totalVotes.toString())
+            summary("Suara dari HP penonton", stats.votesWeb.toString() + " (" + stats.webSharePercent + "%)")
+            summary("Suara dari panggung", stats.votesStage.toString())
+            summary("Suara dari remote operator", stats.votesRemote.toString())
+            summary("Putaran roda undian", stats.spins.toString())
+            summary("Reset suara", stats.voteResets.toString())
+            summary("Perubahan skor", stats.scoreChanges.toString())
+            if (stats.activeMinutes > 0) summary("Aktivitas permainan (menit)", stats.activeMinutes.toString())
         }
         return builder.toString()
     }

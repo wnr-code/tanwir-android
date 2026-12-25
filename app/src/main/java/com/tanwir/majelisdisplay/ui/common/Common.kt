@@ -1586,3 +1586,34 @@ private fun VoteSlideCanvas(
         }
     }
 }
+
+/**
+ * Grafik batang kecil (offline) untuk memperlihatkan irama partisipasi per menit.
+ * Tanpa label & sumbu agar ringkas di dalam dialog.
+ */
+@Composable
+fun SparklineBars(
+    values: List<Int>,
+    modifier: Modifier = Modifier,
+    barColor: Color = MaterialTheme.colorScheme.primary
+) {
+    if (values.isEmpty()) return
+    val peak = values.maxOrNull()?.coerceAtLeast(1) ?: 1
+    Canvas(modifier.fillMaxWidth().height(46.dp)) {
+        val slot = size.width / values.size
+        val barWidth = (slot - 2f).coerceAtLeast(1f)
+        values.forEachIndexed { index, value ->
+            if (value <= 0) return@forEachIndexed
+            val height = (size.height * (value.toFloat() / peak)).coerceAtLeast(3f)
+            drawRoundRect(
+                color = barColor,
+                topLeft = androidx.compose.ui.geometry.Offset(
+                    x = index * slot + 1f,
+                    y = size.height - height
+                ),
+                size = androidx.compose.ui.geometry.Size(barWidth, height),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(2f, 2f)
+            )
+        }
+    }
+}
