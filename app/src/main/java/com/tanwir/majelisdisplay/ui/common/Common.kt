@@ -885,15 +885,23 @@ private fun VideoLayer(slide: SlideEntity, modifier: Modifier = Modifier) {
     val context = androidx.compose.ui.platform.LocalContext.current
     var player by remember { mutableStateOf<ExoPlayer?>(null) }
     DisposableEffect(slide.mediaPath, slide.mediaLoop) {
-        val newPlayer = ExoPlayer.Builder(context).build().apply {
-            setMediaItem(MediaItem.fromUri(android.net.Uri.fromFile(File(slide.mediaPath))))
-            repeatMode =
-                if (slide.mediaLoop) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
-            prepare()
+        // Berkas bisa terhapus/dipindah di luar aplikasi; jangan sampai pemutar
+        // dibangun untuk jalur kosong (sumber lemparan di perangkat tertentu).
+        if (slide.mediaPath.isBlank() || !File(slide.mediaPath).exists()) {
+            player = null
+            return@DisposableEffect onDispose { }
         }
+        val newPlayer = runCatching {
+            ExoPlayer.Builder(context).build().apply {
+                setMediaItem(MediaItem.fromUri(android.net.Uri.fromFile(File(slide.mediaPath))))
+                repeatMode =
+                    if (slide.mediaLoop) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
+                prepare()
+            }
+        }.getOrNull()
         player = newPlayer
         onDispose {
-            newPlayer.release()
+            runCatching { newPlayer?.release() }
             player = null
         }
     }
@@ -915,16 +923,22 @@ private fun AudioChip(slide: SlideEntity, modifier: Modifier = Modifier) {
     val context = androidx.compose.ui.platform.LocalContext.current
     var player by remember { mutableStateOf<ExoPlayer?>(null) }
     DisposableEffect(slide.mediaPath, slide.mediaLoop) {
-        val newPlayer = ExoPlayer.Builder(context).build().apply {
-            setMediaItem(MediaItem.fromUri(android.net.Uri.fromFile(File(slide.mediaPath))))
-            repeatMode =
-                if (slide.mediaLoop) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
-            prepare()
-            play()
+        if (slide.mediaPath.isBlank() || !File(slide.mediaPath).exists()) {
+            player = null
+            return@DisposableEffect onDispose { }
         }
+        val newPlayer = runCatching {
+            ExoPlayer.Builder(context).build().apply {
+                setMediaItem(MediaItem.fromUri(android.net.Uri.fromFile(File(slide.mediaPath))))
+                repeatMode =
+                    if (slide.mediaLoop) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
+                prepare()
+                play()
+            }
+        }.getOrNull()
         player = newPlayer
         onDispose {
-            newPlayer.release()
+            runCatching { newPlayer?.release() }
             player = null
         }
     }

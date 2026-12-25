@@ -90,6 +90,8 @@ fun GuideScreen(onBack: () -> Unit) {
                 Bullet("Bila rekap belum diekspor, dialog keluar memperingatkan dan tombolnya berubah menjadi 'Keluar tanpa ekspor'.")
                 Bullet("Navigasi melayang di bawah: Acara · Studio · Media · Remote · Atur. Kapsul membulat ini hanya muncul di layar utama, jadi presentasi tetap bersih.")
                 Bullet("Grafik partisipasi bisa diganti rentangnya: 15, 30, atau 60 menit terakhir.")
+                Bullet("Bila aplikasi berhenti mendadak, dashboard menampilkan kartu pemulihan dan laporan kerusakan tersimpan offline (Pengaturan → Laporan Kerusakan).")
+                Bullet("Berkas media yang sudah terhapus/dipindah tidak lagi membuat pemutar crash — slide hanya menampilkan latar tanpa video/audio.")
             }
             Section("Panduan bergambar — semua cara koneksi") {
                 Text(

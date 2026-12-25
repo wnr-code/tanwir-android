@@ -923,9 +923,18 @@ fun PlayerScreen(
                                 type = "text/plain"
                                 putExtra(Intent.EXTRA_TEXT, text)
                             }
-                            activityContext.startActivity(
-                                Intent.createChooser(share, "Bagikan ringkasan acara")
-                            )
+                            val safe = runCatching {
+                                activityContext.startActivity(
+                                    Intent.createChooser(share, "Bagikan ringkasan acara")
+                                )
+                            }.isSuccess
+                            if (!safe) {
+                                Toast.makeText(
+                                    activityContext,
+                                    "Tidak ada aplikasi untuk membagikan ringkasan",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            }
                         }
                     ) { Text("Bagikan ringkasan") }
                     TextButton(

@@ -195,6 +195,28 @@ Pustaka bawaan hanya memuat teks yang sangat umum (Al-Qur'an, hadis sahih, doa h
 shalawat) beserta sumbernya dan disimpan lokal. Saat menambah materi baru, perhatikan
 sumber dan lisensi masing-masing.
 
+### Iterasi 31 — Pengerasan Anti-Crash & Pemulihan Setelah Berhenti Mendadak
+1. **Deteksi berhenti mendadak**: `CrashLogger` kini mencatat laporan sekaligus menyimpan
+   penanda "sudah dilihat". Bila sesi sebelumnya berakhir karena kerusakan, dashboard menampilkan
+   kartu pemulihan (merah lembut) berisi penjelasan bahwa data aman, tombol **Lihat laporan**
+   (menuju Pengaturan → Laporan Kerusakan) dan **Tutup**.
+2. **Pemutar media tahan berkas hilang**: `VideoLayer`/`AudioChip` memeriksa jalur berkas dan
+   keberadaan file sebelum membangun ExoPlayer; pembuatan pemutar dibungkus `runCatching`, dan
+   `release()` aman. Berkas yang dipindah/dihapus di luar aplikasi tidak lagi menjadi sumber
+   crash — slide tetap tampil dengan latar saja.
+3. **Indeks slide dijepit**: daftar slide bisa menyusut dari layar lain saat presentasi berjalan.
+   `PlayerViewModel` menjepit indeks ke `lastIndex`, sehingga kanvas, remote, dan rekap tidak
+   menunjuk slide yang sudah tidak ada.
+4. **Tidak ada lagi `!!`**: penyimpan otomatis teks berjalan memakai `snapshotFlow { draft }
+   .filterNotNull()`, menggantikan `draft!!`.
+5. **Suara tidak sah tidak melempar**: `VoteCodec.addVote` mengabaikan indeks negatif (dulu bisa
+   `IndexOutOfBoundsException`).
+6. **Bagikan ringkasan aman**: `startActivity` pilihan berbagi dibungkus `runCatching` + Toast
+   bila perangkat tidak punya aplikasi tujuan.
+7. **Kunci filmstrip remote** memakai `index` (bukan `id`) sehingga data ganda dari JSON tidak
+   memicu "key already used".
+8. Panduan diperbarui: pemulihan setelah crash & perilaku media yang hilang.
+
 ### Iterasi 30 — Navigasi Melayang Modern & Grafik Berentang
 1. **Navigasi melayang (floating pill)**: kapsul membulat dengan sudut 30 dp, bayangan lembut,
    dan pil penanda tujuan aktif yang melebar halus. Isinya **Acara · Studio · Media · Remote ·

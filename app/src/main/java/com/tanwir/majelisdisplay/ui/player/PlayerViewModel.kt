@@ -164,6 +164,10 @@ class PlayerViewModel(
                 if (resumeIndex in 1..list.lastIndex && index == 0) {
                     index = resumeIndex
                 }
+                // Slide bisa dihapus dari layar lain saat presentasi berjalan;
+                // indeks dijepit agar tidak menunjuk slide yang sudah tidak ada.
+                val lastIndex = list.lastIndex.coerceAtLeast(0)
+                if (index > lastIndex) index = lastIndex
                 // Slide mana pun yang aktif, posisi roda selalu diselaraskan
                 // dengan pemenang tersimpan (mis. setelah aplikasi dibuka ulang).
                 syncWheelAngle()

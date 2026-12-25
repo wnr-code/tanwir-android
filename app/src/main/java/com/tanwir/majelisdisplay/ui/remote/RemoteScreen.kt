@@ -483,7 +483,7 @@ fun RemoteScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        itemsIndexed(current.slides, key = { _, s -> s.id }) { _, remoteSlide ->
+                        itemsIndexed(current.slides, key = { _, s -> s.index }) { _, remoteSlide ->
                             val selected = remoteSlide.index == current.index
                             Box(
                                 modifier = Modifier

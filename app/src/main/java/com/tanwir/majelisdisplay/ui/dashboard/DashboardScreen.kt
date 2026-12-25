@@ -73,6 +73,7 @@ import com.tanwir.majelisdisplay.ui.common.ConfirmDialog
 import com.tanwir.majelisdisplay.ui.common.SoftCard
 import com.tanwir.majelisdisplay.ui.common.CountdownText
 import com.tanwir.majelisdisplay.ui.common.EmptyState
+import com.tanwir.majelisdisplay.util.CrashLogger
 import com.tanwir.majelisdisplay.util.Format
 import java.io.File
 import android.widget.Toast
@@ -94,6 +95,9 @@ fun DashboardScreen(
     val uiState by vm.uiState.collectAsStateWithLifecycle()
     val searchQuery by vm.searchQuery.collectAsStateWithLifecycle()
     var deleteCandidate by remember { mutableStateOf<EventEntity?>(null) }
+    val appContext = LocalContext.current.applicationContext
+    // Tawaran pemulihan hanya bila sesi sebelumnya benar-benar berhenti mendadak.
+    var showRecovery by remember { mutableStateOf(CrashLogger.crashedLastRun(appContext)) }
     var menuOpen by remember { mutableStateOf(false) }
     val context = LocalContext.current
 
@@ -156,6 +160,43 @@ fun DashboardScreen(
         }
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
+
+            if (showRecovery) {
+                androidx.compose.material3.Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    colors = androidx.compose.material3.CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.errorContainer
+                    )
+                ) {
+                    Column(Modifier.padding(14.dp)) {
+                        Text(
+                            "Aplikasi berhenti mendadak di sesi lalu",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            "Data acara tetap tersimpan. Laporan kerusakan sudah dicatat offline " +
+                                "dan bisa disalin dari Pengaturan → Laporan Kerusakan.",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            TextButton(onClick = {
+                                CrashLogger.acknowledge(appContext)
+                                showRecovery = false
+                                onOpenSettings()
+                            }) { Text("Lihat laporan") }
+                            TextButton(onClick = {
+                                CrashLogger.acknowledge(appContext)
+                                showRecovery = false
+                            }) { Text("Tutup") }
+                        }
+                    }
+                }
+            }
 
             // Lanjutkan acara terakhir
             uiState.lastEvent?.let { last ->

@@ -49,6 +49,7 @@ import com.tanwir.majelisdisplay.ui.common.SectionCard
 import com.tanwir.majelisdisplay.util.parseHhMm
 import androidx.compose.material3.ExperimentalMaterial3Api
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.debounce
 import kotlin.math.roundToInt
 
@@ -67,13 +68,12 @@ fun RunningTextTab(
 
     LaunchedEffect(Unit) {
         draft = vm.loadRunningConfig()
-    }
-    LaunchedEffect(draft != null) {
-        if (draft != null) {
-            snapshotFlow { draft!! }
-                .debounce(600)
-                .collect { value -> vm.saveRunningConfig(value) }
-        }
+        // Simpan otomatis 600 ms setelah perubahan terakhir; draft null dilewati
+        // (tanpa '!!') agar tidak ada kemungkinan lemparan saat layar ditutup.
+        snapshotFlow { draft }
+            .filterNotNull()
+            .debounce(600)
+            .collect { value -> vm.saveRunningConfig(value) }
     }
 
     Column(

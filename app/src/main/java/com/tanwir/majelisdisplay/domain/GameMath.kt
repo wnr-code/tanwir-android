@@ -47,6 +47,7 @@ object VoteCodec {
 
     /** Tambah satu suara pada [index]. */
     fun addVote(raw: String, index: Int): String {
+        if (index < 0) return raw
         val counts = parse(raw).toMutableList()
         while (counts.size <= index) counts.add(0)
         counts[index] = counts[index] + 1

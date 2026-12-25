@@ -52,5 +52,28 @@ object CrashLogger {
 
     fun clear(context: Context) {
         File(context.filesDir, FILE_NAME).delete()
+        acknowledge(context)
+    }
+
+    private fun prefs(context: Context) =
+        context.getSharedPreferences("crash_state", Context.MODE_PRIVATE)
+
+    /**
+     * True bila sesi sebelumnya berakhir karena kerusakan (ada laporan baru yang
+     * belum pernah dilihat pengguna). Dipakai dashboard untuk menampilkan tawaran
+     * pemulihan.
+     */
+    fun crashedLastRun(context: Context): Boolean {
+        val file = File(context.filesDir, FILE_NAME)
+        if (!file.exists() || file.length() == 0L) return false
+        val seen = prefs(context).getLong("ack_millis", 0L)
+        return file.lastModified() > seen
+    }
+
+    /** Menandai laporan sudah dilihat agar tawaran pemulihan tidak muncul terus. */
+    fun acknowledge(context: Context) {
+        val file = File(context.filesDir, FILE_NAME)
+        val stamp = if (file.exists()) file.lastModified() else System.currentTimeMillis()
+        prefs(context).edit().putLong("ack_millis", stamp).apply()
     }
 }
