@@ -178,7 +178,7 @@ class ObjectSlideEditorViewModel(
         }
     }
 
-    fun setMultiSelect(enabled: Boolean) {
+    fun setMultiSelectMode(enabled: Boolean) {
         multiSelect = enabled
         if (!enabled) {
             selectedIds = selectedIds.take(1).toSet()
@@ -293,7 +293,7 @@ class ObjectSlideEditorViewModel(
 
     // --------------------------------------------------- timeline keyframe (P2/Tahap 4)
 
-    fun setPreviewTime(value: Int) {
+    fun scrubPreviewTo(value: Int) {
         previewTime = value
     }
 
@@ -615,7 +615,7 @@ fun ObjectSlideEditorScreen(
             ) {
                 FilterChip(
                     selected = vm.multiSelect,
-                    onClick = { vm.setMultiSelect(!vm.multiSelect) },
+                    onClick = { vm.setMultiSelectMode(!vm.multiSelect) },
                     label = { Text(if (vm.multiSelect) "Pilih banyak ✓" else "Pilih banyak") }
                 )
                 if (vm.selectedIds.size >= 2) {
@@ -820,14 +820,14 @@ fun ObjectSlideEditorScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         TextButton(onClick = {
-                            vm.setPreviewTime(0)
+                            vm.scrubPreviewTo(0)
                             vm.addKeyframe()
                         }) { Text("+ Keyframe awal") }
                     } else {
                         KeyframeTimeline(
                             keyframes = sel.keyframes,
                             previewTime = vm.previewTime.coerceAtLeast(0),
-                            onScrub = { vm.setPreviewTime(it) },
+                            onScrub = { vm.scrubPreviewTo(it) },
                             onMoveStart = { vm.beginGesture() },
                             onMove = { index, t -> vm.moveKeyframe(index, t) },
                             onMoveEnd = {

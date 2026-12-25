@@ -55,15 +55,15 @@ class RemoteViewModel(private val container: AppContainer) : ViewModel() {
         client.onState = { remoteState -> _state.value = remoteState }
     }
 
-    fun setHost(value: String) {
+    fun editHost(value: String) {
         host = value
     }
 
-    fun setPairCode(value: String) {
+    fun editPairCode(value: String) {
         pairCode = value.filter { it.isDigit() }.take(6)
     }
 
-    fun setOperatorName(value: String) {
+    fun editOperatorName(value: String) {
         operatorName = value
     }
 

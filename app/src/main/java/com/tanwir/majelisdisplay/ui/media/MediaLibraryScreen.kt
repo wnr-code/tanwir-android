@@ -196,7 +196,7 @@ fun MediaLibraryScreen(
                         TextButton(onClick = {
                             vm.computeUnused { count, bytes ->
                                 if (count == 0) {
-                                    vm.setCleanupMessage("Tidak ada media yang tidak terpakai.")
+                                    vm.showCleanupMessage("Tidak ada media yang tidak terpakai.")
                                 } else {
                                     vm.requestCleanup(count, bytes)
                                 }

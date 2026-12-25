@@ -90,7 +90,7 @@ fun RemoteScreen(
         val contents = result.contents ?: return@rememberLauncherForActivityResult
         com.tanwir.majelisdisplay.remote.QrPairing.parse(contents)?.let { (ip, port, code) ->
             vm.applyDiscovered(ip, port)
-            vm.setPairCode(code)
+            vm.editPairCode(code)
         }
     }
 
@@ -117,7 +117,7 @@ fun RemoteScreen(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     OutlinedTextField(
                         value = vm.host,
-                        onValueChange = { vm.setHost(it) },
+                        onValueChange = { vm.editHost(it) },
                         label = { Text("IP perangkat layar (mis. 192.168.43.10)") },
                         singleLine = true,
                         modifier = Modifier.weight(1f)
@@ -134,7 +134,7 @@ fun RemoteScreen(
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(
                     value = vm.pairCode,
-                    onValueChange = { vm.setPairCode(it) },
+                    onValueChange = { vm.editPairCode(it) },
                     label = { Text("Kode pairing (6 digit)") },
                     placeholder = { Text("Tertera di layar presentasi") },
                     singleLine = true,
@@ -143,7 +143,7 @@ fun RemoteScreen(
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(
                     value = vm.operatorName,
-                    onValueChange = { vm.setOperatorName(it) },
+                    onValueChange = { vm.editOperatorName(it) },
                     label = { Text("Nama operator (opsional)") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()

@@ -101,7 +101,7 @@ class MediaLibraryViewModel(private val container: AppContainer) : ViewModel() {
     /** Segarkan indikator penyimpanan (dipanggil setelah dialog picker ditutup). */
     fun refresh() = refreshStorage()
 
-    fun setCleanupMessage(value: String) {
+    fun showCleanupMessage(value: String) {
         cleanupMessage = value
     }
 
