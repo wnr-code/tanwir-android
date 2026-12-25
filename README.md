@@ -195,6 +195,29 @@ Pustaka bawaan hanya memuat teks yang sangat umum (Al-Qur'an, hadis sahih, doa h
 shalawat) beserta sumbernya dan disimpan lokal. Saat menambah materi baru, perhatikan
 sumber dan lisensi masing-masing.
 
+### Iterasi 35 — Pemasangan APK yang Bisa Diperbarui & Diagnosis Versi
+1. **Tanda tangan debug stabil (opsional)**: bila secret **`DEBUG_KEYSTORE_BASE64`** diisi, CI
+   memulihkan `~/.android/debug.keystore` yang sama di setiap build sehingga APK baru bisa
+   **dipasang sebagai pembaruan** di atas APK lama. Tanpa secret, setiap build memakai keystore
+   acak milik runner → pemasangan pembaruan gagal (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`) dan
+   pengguna harus menghapus aplikasi lama dulu.
+2. **Job `release-apk` (opsional)**: bila secret `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`,
+   `KEY_ALIAS`, `KEY_PASSWORD` diisi, CI membangun **APK rilis bertanda tangan** (R8 +
+   shrinkResources) yang jauh lebih kecil dan cocok untuk distribusi. Bila belum diisi, job
+   tetap **hijau** (langkah dilewati, ada pesan jelas).
+3. **Info versi sebenarnya** di Pengaturan → Tentang: `VERSION_NAME`, `VERSION_CODE`, jenis build
+   (debug/rilis), dan nama paket — memudahkan memastikan APK mana yang terpasang.
+4. **Petunjuk pemasangan** langsung di aplikasi dan panduan: hapus versi lama, izinkan sumber
+   tidak dikenal, Play Protect, ruang ≥ 300 MB, ekstrak ZIP artifact, serta waktu pasang
+   1–2 menit untuk APK debug ±20 MB.
+5. **Panduan membuat kunci debug stabil** (sekali saja):
+   ```bash
+   keytool -genkeypair -v -keystore debug.keystore -storepass android -keypass android \
+     -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
+     -dname "CN=Android Debug,O=Android,C=US"
+   base64 -w0 debug.keystore   # tempel hasilnya ke secret DEBUG_KEYSTORE_BASE64
+   ```
+
 ### Iterasi 34 — Kredensial Relay dari GitHub Actions + Tes Kredensial
 1. **Kunci dari CI**: `app/build.gradle.kts` membaca `LAPORAN_APP_ID` / `LAPORAN_APP_KEY` dari
    Gradle property **atau environment** dan menuliskannya ke `BuildConfig.REPORT_APP_ID` /

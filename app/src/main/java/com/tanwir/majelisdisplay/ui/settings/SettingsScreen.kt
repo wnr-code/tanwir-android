@@ -748,9 +748,21 @@ fun SettingsScreen(
                     "Majelis Display — Offline Event Presentation Studio",
                     fontWeight = FontWeight.SemiBold
                 )
+                val buildVersion = com.tanwir.majelisdisplay.BuildConfig.VERSION_NAME
+                val buildCode = com.tanwir.majelisdisplay.BuildConfig.VERSION_CODE
+                val isDebug = com.tanwir.majelisdisplay.BuildConfig.DEBUG
                 Text(
-                    "Versi 0.3.0 (build iterasi 3)",
+                    "Versi $buildVersion (kode $buildCode) · ${if (isDebug) "debug" else "rilis"} · " +
+                        "paket ${context.packageName}",
                     style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "Bila pemasangan APK gagal: hapus versi lama lebih dulu (tanda tangan build " +
+                        "debug berbeda antar-mesin), izinkan 'Instal dari sumber tidak dikenal', " +
+                        "matikan sementara Play Protect, dan pastikan ruang kosong ≥ 300 MB.",
+                    style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(6.dp))
