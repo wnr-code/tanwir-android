@@ -1,6 +1,9 @@
 package com.tanwir.majelisdisplay.ui.player
 
+import android.widget.Toast
 import android.view.WindowManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
@@ -27,6 +30,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -43,6 +47,7 @@ import androidx.compose.material.icons.filled.Casino
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.Insights
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.NotificationImportant
@@ -103,6 +108,7 @@ import com.tanwir.majelisdisplay.data.local.entity.RunningTextPosition
 import com.tanwir.majelisdisplay.data.local.entity.SlideEntity
 import com.tanwir.majelisdisplay.data.local.entity.SlideLayout
 import com.tanwir.majelisdisplay.data.local.entity.SlideTransition
+import com.tanwir.majelisdisplay.domain.GameRecap
 import com.tanwir.majelisdisplay.domain.VoteCodec
 import com.tanwir.majelisdisplay.remote.DEFAULT_REMOTE_PORT
 import com.tanwir.majelisdisplay.remote.DEFAULT_VOTE_PORT
@@ -198,6 +204,22 @@ fun PlayerScreen(
 
     // External Display API: tampil di TV HDMI / wireless display sekunder.
     val activityContext = LocalContext.current
+    var showSummary by remember { mutableStateOf(false) }
+
+    // Ekspor rekap hasil permainan langsung dari layar presentasi.
+    val recapLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/csv")
+    ) { uri ->
+        if (uri != null) {
+            vm.exportRecap(uri) { ok ->
+                Toast.makeText(
+                    activityContext,
+                    if (ok) "Rekap hasil diekspor ke CSV" else "Gagal mengekspor rekap",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+    }
     val externalDisplays = rememberExternalDisplays()
     DisposableEffect(externalDisplays) {
         val presentations = externalDisplays.map { display ->
@@ -514,6 +536,13 @@ fun PlayerScreen(
                         active = vm.blackScreen,
                         onClick = { vm.toggleBlack() }
                     )
+                    IconButton(onClick = { showSummary = true }) {
+                        Icon(
+                            Icons.Filled.Insights,
+                            contentDescription = "Ringkasan acara",
+                            tint = Color.White.copy(alpha = 0.8f)
+                        )
+                    }
                     IconButton(onClick = {
                         if (vm.emergencyText != null) vm.clearEmergency()
                         else showEmergencyDialog = true
@@ -688,6 +717,68 @@ fun PlayerScreen(
                     )
                 }
         }
+    }
+
+    if (showSummary) {
+        val rows = vm.recapRows()
+        AlertDialog(
+            onDismissRequest = { showSummary = false },
+            title = { Text("Ringkasan acara") },
+            text = {
+                Column(Modifier.heightIn(max = 380.dp).verticalScroll(rememberScrollState())) {
+                    Text(
+                        "Durasi tayang: " + formatSessionDuration(vm.sessionDurationMillis()),
+                        style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        "Slide: " + (vm.index + 1) + " dari " + slides.size +
+                            " · Agenda: " + agenda.size + " butir",
+                        style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
+                        color = Color.Gray
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    if (rows.isEmpty()) {
+                        Text(
+                            "Belum ada slide undian, voting, atau papan skor pada acara ini.",
+                            style = androidx.compose.material3.MaterialTheme.typography.bodySmall
+                        )
+                    } else {
+                        rows.take(10).forEach { row ->
+                            Text(
+                                GameRecap.describe(row),
+                                style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
+                                modifier = Modifier.padding(vertical = 3.dp)
+                            )
+                        }
+                        if (rows.size > 10) {
+                            Text(
+                                "… dan " + (rows.size - 10) + " baris lain. Ekspor CSV untuk daftar lengkap.",
+                                style = androidx.compose.material3.MaterialTheme.typography.labelSmall,
+                                color = Color.Gray
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = rows.isNotEmpty(),
+                    onClick = {
+                        showSummary = false
+                        val safeName = (event?.name ?: "acara")
+                            .replace(Regex("[^A-Za-z0-9]+"), "-")
+                            .trim('-')
+                            .ifBlank { "acara" }
+                            .lowercase()
+                        recapLauncher.launch("rekap-$safeName.csv")
+                    }
+                ) { Text("Ekspor CSV") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showSummary = false }) { Text("Tutup") }
+            }
+        )
     }
 
     if (showQrDialog) {
@@ -1008,7 +1099,8 @@ private fun PlayerGameBar(vm: PlayerViewModel, slide: SlideEntity?) {
                         Text(
                             "Penonton memindai QR ini (atau mengetik alamat di browser) " +
                                 "selama HP tersambung ke Wi-Fi yang sama dengan perangkat ini. " +
-                                "Satu perangkat satu suara; tanpa internet.",
+                                "Satu perangkat satu suara; tanpa internet. " +
+                                "Port bisa diubah di Pengaturan → Jaringan & voting.",
                             style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
                             textAlign = TextAlign.Center
                         )
@@ -1021,8 +1113,9 @@ private fun PlayerGameBar(vm: PlayerViewModel, slide: SlideEntity?) {
                         )
                     } else {
                         Text(
-                            "Halaman voting belum bisa dibuka. Pastikan HP tersambung Wi-Fi " +
-                                "dan tidak ada aplikasi lain yang memakai port $DEFAULT_VOTE_PORT.",
+                            "Halaman voting belum bisa dibuka di port ${vm.votePort}. " +
+                                "Pastikan HP tersambung Wi-Fi dan port tersebut tidak dipakai " +
+                                "aplikasi lain (port bisa diubah di Pengaturan → Jaringan & voting).",
                             style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
                             textAlign = TextAlign.Center
                         )
@@ -1054,5 +1147,17 @@ private fun GameChip(label: String, enabled: Boolean = true, onClick: () -> Unit
             fontSize = 14.sp,
             fontWeight = FontWeight.Bold
         )
+    }
+}
+
+/** Durasi tayang versi ringkas: "1 j 12 m", "12 m", atau "45 d". */
+private fun formatSessionDuration(millis: Long): String {
+    val totalMinutes = (millis / 60_000).coerceAtLeast(0)
+    val hours = totalMinutes / 60
+    val minutes = totalMinutes % 60
+    return when {
+        hours > 0 -> "$hours j $minutes m"
+        minutes > 0 -> "$minutes m"
+        else -> "${(millis / 1000).coerceAtLeast(0)} d"
     }
 }

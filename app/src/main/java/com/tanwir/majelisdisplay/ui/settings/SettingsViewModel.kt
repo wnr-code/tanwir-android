@@ -12,6 +12,7 @@ import com.tanwir.majelisdisplay.data.repository.FullBackup
 import com.tanwir.majelisdisplay.di.AppContainer
 import com.tanwir.majelisdisplay.util.ArchiveBackup
 import com.tanwir.majelisdisplay.util.CrashLogger
+import com.tanwir.majelisdisplay.util.NetworkUtils
 import com.tanwir.majelisdisplay.util.MediaStorage
 import com.tanwir.majelisdisplay.util.StoragePolicy
 import java.io.File
@@ -137,6 +138,19 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         container.settingsRepo.setAutoBackup(enabled)
         refresh()
     }
+
+    // Halaman voting penonton (Wi-Fi lokal)
+    fun setVoteServerEnabled(enabled: Boolean) = viewModelScope.launch {
+        container.settingsRepo.setVoteServerEnabled(enabled)
+    }
+
+    fun setVotePort(port: Int) = viewModelScope.launch {
+        container.settingsRepo.setVotePort(port)
+    }
+
+    /** Alamat halaman voting pada jaringan lokal saat ini (null bila tanpa Wi-Fi). */
+    fun voteUrl(port: Int): String? =
+        NetworkUtils.localIpv4()?.let { ip -> "http://$ip:$port" }
 
     /** Tanggal cadangan otomatis terakhir (null bila belum ada). */
     var latestAutoBackup by mutableStateOf<String?>(null)

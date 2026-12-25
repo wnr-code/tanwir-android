@@ -2,6 +2,9 @@ package com.tanwir.majelisdisplay.domain
 
 import com.tanwir.majelisdisplay.data.local.entity.SlideEntity
 import com.tanwir.majelisdisplay.data.local.entity.SlideLayout
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 /** Satu baris rekap hasil permainan (undian, voting, papan skor). */
 data class RecapRow(
@@ -106,18 +109,28 @@ object GameRecap {
         return if (row.note.isBlank()) base else "$base (${row.note})"
     }
 
-    /** CSV siap Excel: BOM UTF-8 + pemisah koma, semua sel dikutip aman. */
-    fun toCsv(eventName: String, rows: List<RecapRow>): String {
+    /**
+     * CSV siap Excel: BOM UTF-8, pemisah koma, semua sel dikutip aman, plus kolom
+     * **waktu ekspor** supaya laporan panitia punya jejak kapan rekap dibuat.
+     */
+    fun toCsv(
+        eventName: String,
+        rows: List<RecapRow>,
+        exportedAtMillis: Long = System.currentTimeMillis()
+    ): String {
+        val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale("id", "ID"))
+            .format(Date(exportedAtMillis))
         val builder = StringBuilder()
         builder.append('\uFEFF')
         builder.append(
-            listOf("Acara", "Slide", "Tipe", "Judul", "Detail", "Nilai", "Keterangan")
+            listOf("Acara", "Waktu Ekspor", "Slide", "Tipe", "Judul", "Detail", "Nilai", "Keterangan")
                 .joinToString(",") { field(it) }
         ).append("\r\n")
         rows.forEach { row ->
             builder.append(
                 listOf(
                     eventName,
+                    stamp,
                     row.slideNumber.toString(),
                     row.type,
                     row.title,

@@ -212,6 +212,11 @@ class SettingsRepository(private val dao: SettingsDao) {
     suspend fun setMediaManualMaxMb(value: Int) = update { it.copy(mediaManualMaxMb = value.coerceIn(32, 65536)) }
 
     suspend fun setAutoBackup(enabled: Boolean) = update { it.copy(autoBackupEnabled = enabled) }
+
+    // Server voting penonton (halaman HTML lokal)
+    suspend fun setVoteServerEnabled(enabled: Boolean) = update { it.copy(voteServerEnabled = enabled) }
+
+    suspend fun setVotePort(port: Int) = update { it.copy(votePort = port.coerceIn(1024, 65535)) }
 }
 
 /**

@@ -115,6 +115,14 @@ private class Migrasi9Ke10 : Migration(9, 10) {
     }
 }
 
+/** v10 → v11: pengaturan server voting penonton (aktif/mati & port). */
+private class Migrasi10Ke11 : Migration(10, 11) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE app_settings ADD COLUMN voteServerEnabled INTEGER NOT NULL DEFAULT 1")
+        db.execSQL("ALTER TABLE app_settings ADD COLUMN votePort INTEGER NOT NULL DEFAULT 8081")
+    }
+}
+
 @Database(
     entities = [
         EventEntity::class,
@@ -127,7 +135,7 @@ private class Migrasi9Ke10 : Migration(9, 10) {
         SettingsEntity::class,
         MediaItemEntity::class
     ],
-    version = 10,
+    version = 11,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -143,7 +151,8 @@ abstract class AppDatabase : RoomDatabase() {
     companion object {
         val MIGRATIONS = arrayOf<Migration>(
             Migrasi1Ke2(), Migrasi2Ke3(), Migrasi3Ke4(), Migrasi4Ke5(),
-            Migrasi5Ke6(), Migrasi6Ke7(), Migrasi7Ke8(), Migrasi8Ke9(), Migrasi9Ke10()
+            Migrasi5Ke6(), Migrasi6Ke7(), Migrasi7Ke8(), Migrasi8Ke9(), Migrasi9Ke10(),
+            Migrasi10Ke11()
         )
     }
 }

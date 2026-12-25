@@ -76,6 +76,7 @@ fun GuideScreen(onBack: () -> Unit) {
                 Bullet("Tombol Ulangi mengosongkan pemenang lama lalu memutar roda lagi dalam satu ketukan.")
                 Bullet("Rekap hasil: buka acara → menu ⋮ → Rekap hasil permainan, lalu Ekspor CSV untuk laporan panitia.")
                 Bullet("Pemenang undian, suara tiap pilihan, dan skor akhir semuanya ikut masuk rekap — tanpa internet.")
+                Bullet("Ikon grafik di bar kontrol presentasi membuka Ringkasan acara: durasi tayang, jumlah slide, dan hasil permainan; CSV bisa langsung diekspor dari sana.")
             }
             Section("Panduan bergambar — semua cara koneksi") {
                 Text(
@@ -104,7 +105,8 @@ fun GuideScreen(onBack: () -> Unit) {
                 Bullet("Penonton memindai QR (atau mengetik alamat http://ip-hp-presentasi:8081 di browser).")
                 Bullet("Tidak perlu aplikasi tambahan dan tidak memakai internet — semua lewat Wi-Fi yang sama.")
                 Bullet("Satu perangkat satu suara; tombol Reset suara mengosongkan hitungan sekaligus izin memilih lagi.")
-                Bullet("Bila halaman tidak terbuka: pastikan Wi-Fi sama, jaringan tidak mengisolasi antar-perangkat (AP isolation), dan port 8081 tidak dipakai aplikasi lain.")
+                Bullet("Bila halaman tidak terbuka: pastikan Wi-Fi sama, jaringan tidak mengisolasi antar-perangkat (AP isolation), dan port tidak dipakai aplikasi lain.")
+                Bullet("Halaman voting bisa dimatikan atau portnya diganti di Pengaturan → Jaringan & voting.")
             }
             Section("Tampilan & tema (Soft Tactile 3D)") {
                 Bullet("Tanwir memakai tema default Soft Tactile 3D: tombol timbul, sudut membulat, warna ivory–emerald–emas.")

@@ -17,6 +17,8 @@ import com.tanwir.majelisdisplay.data.local.entity.RunningTextMessageEntity
 import com.tanwir.majelisdisplay.data.local.entity.SlideEntity
 import com.tanwir.majelisdisplay.data.local.entity.SlideLayout
 import com.tanwir.majelisdisplay.data.local.entity.AgendaStatus
+import com.tanwir.majelisdisplay.domain.GameRecap
+import com.tanwir.majelisdisplay.domain.RecapRow
 import com.tanwir.majelisdisplay.domain.VoteCodec
 import com.tanwir.majelisdisplay.domain.WheelMath
 import com.tanwir.majelisdisplay.di.AppContainer
@@ -333,34 +335,62 @@ class PlayerViewModel(
     private val voteLock = Any()
 
     /** Server halaman voting penonton (HTTP lokal, tanpa internet). */
-    private val voteServer = VoteServer(
-        port = DEFAULT_VOTE_PORT,
-        stateProvider = { publicVoteState() },
-        onSubmit = { index, _ ->
-            if (currentSlideOf(SlideLayout.VOTE) == null) {
-                VoteSubmitResult(false, "Belum ada sesi voting yang dibuka.")
-            } else {
-                addVote(index)
-                VoteSubmitResult(true)
-            }
-        }
-    )
+    private var voteServer: VoteServer? = null
 
     /** True bila halaman voting berhasil dibuka di jaringan lokal. */
     var voteServerReady by mutableStateOf(false)
         private set
 
+    /** Pengaturan: halaman voting aktif & port yang dipakai (bisa diubah di Pengaturan). */
+    var voteServerEnabled by mutableStateOf(true)
+        private set
+    var votePort by mutableIntStateOf(DEFAULT_VOTE_PORT)
+        private set
+
+    private var voteConfigured = false
+
     init {
-        openVoteServer()
+        // Ikuti pengaturan: port & sakelar halaman voting.
+        viewModelScope.launch {
+            container.settingsRepo.observe().collect { settings ->
+                configureVoteServer(settings.voteServerEnabled, settings.votePort)
+            }
+        }
+    }
+
+    /** Terapkan pengaturan server voting; server dijalankan ulang hanya bila berubah. */
+    private fun configureVoteServer(enabled: Boolean, port: Int) {
+        val safePort = port.coerceIn(1024, 65535)
+        if (voteConfigured && enabled == voteServerEnabled && safePort == votePort) return
+        voteConfigured = true
+        voteServerEnabled = enabled
+        votePort = safePort
+        voteServer?.stop()
+        voteServer = null
+        voteServerReady = false
+        if (enabled) openVoteServer()
     }
 
     /** Mencoba membuka kembali halaman voting (mis. port sempat dipakai aplikasi lain). */
     fun ensureVoteServer() {
-        if (!voteServer.isRunning) openVoteServer()
+        if (voteServerEnabled && voteServer?.isRunning != true) openVoteServer()
     }
 
     private fun openVoteServer() {
-        voteServer.start { ok ->
+        val server = VoteServer(
+            port = votePort,
+            stateProvider = { publicVoteState() },
+            onSubmit = { index, _ ->
+                if (currentSlideOf(SlideLayout.VOTE) == null) {
+                    VoteSubmitResult(false, "Belum ada sesi voting yang dibuka.")
+                } else {
+                    addVote(index)
+                    VoteSubmitResult(true)
+                }
+            }
+        )
+        voteServer = server
+        server.start { ok ->
             // Hasil datang dari thread latar; state hanya diubah di thread utama.
             viewModelScope.launch { voteServerReady = ok }
         }
@@ -368,7 +398,7 @@ class PlayerViewModel(
 
     /** Alamat yang dibuka penonton di browser HP (hanya berarti di Wi-Fi yang sama). */
     val publicVoteUrl: String
-        get() = NetworkUtils.localIpv4()?.let { ip -> "http://$ip:$DEFAULT_VOTE_PORT" } ?: "" 
+        get() = NetworkUtils.localIpv4()?.let { ip -> "http://$ip:$votePort" } ?: "" 
 
     /** Data voting untuk halaman penonton. */
     private fun publicVoteState(): PublicVotePayload {
@@ -486,7 +516,7 @@ class PlayerViewModel(
     /** Mengosongkan suara (mulai sesi voting baru). */
     fun resetVotes() {
         val slide = currentSlideOf(SlideLayout.VOTE) ?: return
-        voteServer.clearVotes()
+        voteServer?.clearVotes()
         voteOverrides[slide.id] = ""
         notifyState()
         viewModelScope.launch {
@@ -600,8 +630,32 @@ class PlayerViewModel(
         notifyState()
     }
 
+    // ------------------------------------------------------ ringkasan sesi acara
+
+    /** Waktu Layar Presentasi mulai dibuka (untuk menghitung durasi tayang). */
+    private val sessionStartedAt = System.currentTimeMillis()
+
+    /** Lama tayang sesi ini dalam milidetik. */
+    fun sessionDurationMillis(): Long = System.currentTimeMillis() - sessionStartedAt
+
+    /** Ringkasan hasil permainan pada acara ini (dipakai dialog setelah presentasi). */
+    fun recapRows(): List<RecapRow> = GameRecap.build(slides.value)
+
+    /** Ekspor rekap hasil ke CSV dari layar presentasi (tanpa keluar ke halaman acara). */
+    fun exportRecap(uri: android.net.Uri, onResult: (Boolean) -> Unit) = viewModelScope.launch {
+        val rows = GameRecap.build(slides.value)
+        val ok = runCatching {
+            val name = event.value?.name ?: "Acara"
+            container.appContext.contentResolver.openOutputStream(uri)
+                ?.bufferedWriter()?.use { writer -> writer.write(GameRecap.toCsv(name, rows)) }
+                ?: error("gagal membuka berkas keluaran")
+            true
+        }.getOrDefault(false)
+        onResult(ok)
+    }
+
     override fun onCleared() {
-        voteServer.stop()
+        voteServer?.stop()
         server.stop()
         broadcaster.stop()
     }

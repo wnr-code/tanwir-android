@@ -195,6 +195,23 @@ Pustaka bawaan hanya memuat teks yang sangat umum (Al-Qur'an, hadis sahih, doa h
 shalawat) beserta sumbernya dan disimpan lokal. Saat menambah materi baru, perhatikan
 sumber dan lisensi masing-masing.
 
+### Iterasi 25 — Ringkasan Sesi, Port Voting, CSV Bertanggal
+1. **Ringkasan acara di layar presentasi**: ikon grafik di bar kontrol membuka durasi tayang,
+   posisi slide, jumlah butir agenda, serta hasil permainan (undian/voting/papan skor) —
+   tanpa perlu keluar ke halaman acara. Tombol **Ekspor CSV** tersedia langsung dari dialog.
+2. **Port & sakelar halaman voting** di Pengaturan → *Jaringan & voting*: halaman penonton
+   bisa dimatikan, dan port bisa diganti (1024–65535) bila bentrok dengan aplikasi lain.
+   Player otomatis menjalankan ulang server saat pengaturan berubah; alamat baru langsung
+   ditampilkan pada kartu pengaturan.
+3. **Migrasi DB v10 → v11**: kolom `app_settings.voteServerEnabled` dan `votePort`
+   (default aktif & 8081) — data lama aman.
+4. **CSV bertanggal**: kolom **Waktu Ekspor** (`yyyy-MM-dd HH:mm`) di setiap rekap agar
+   laporan panitia punya jejak waktu.
+5. Format CSV tetap BOM UTF-8 + sel dikutip aman (rapi di Excel/Sheets).
+
+Catatan: rekap **belum** mencatat nama operator (data operator hanya ada di sesi presentasi,
+tidak disimpan permanen) — ini kandidat iterasi berikutnya bila dibutuhkan.
+
 ### Iterasi 24 — Rekap Hasil, Ekspor CSV & Pengaturan Berkelompok
 1. **Rekap hasil permainan** (menu ⋮ di halaman acara → "Rekap hasil permainan…"):
    pemenang undian, jumlah peserta, suara tiap pilihan voting beserta persentase, dan skor

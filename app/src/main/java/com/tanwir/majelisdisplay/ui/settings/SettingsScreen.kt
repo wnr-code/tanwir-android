@@ -526,6 +526,69 @@ fun SettingsScreen(
             }
             Spacer(Modifier.height(16.dp))
 
+            SettingsGroup("Jaringan & voting")
+            SectionCard("Voting penonton (Wi-Fi lokal)") {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Halaman voting untuk penonton", style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            "Saat Layar Presentasi dibuka, HP ini menyajikan halaman pemilihan " +
+                                "lewat Wi-Fi lokal. Penonton memindai QR di slide voting.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Switch(
+                        checked = settings?.voteServerEnabled == true,
+                        onCheckedChange = { vm.setVoteServerEnabled(it) }
+                    )
+                }
+                Spacer(Modifier.height(10.dp))
+                var portText by remember(settings?.votePort) {
+                    mutableStateOf(settings?.votePort?.toString() ?: "8081")
+                }
+                val portValue = portText.toIntOrNull()
+                OutlinedTextField(
+                    value = portText,
+                    onValueChange = { input ->
+                        val digits = input.filter { it.isDigit() }.take(5)
+                        portText = digits
+                    },
+                    label = { Text("Port halaman voting") },
+                    supportingText = {
+                        Text(
+                            when {
+                                portValue == null -> "Isi angka port 1024–65535."
+                                portValue < 1024 || portValue > 65535 ->
+                                    "Port harus 1024–65535 agar tidak bentrok dengan port sistem."
+                                portValue == settings?.votePort ->
+                                    "Dipakai saat ini. Alamat: " +
+                                        (vm.voteUrl(portValue) ?: "Wi-Fi belum tersambung")
+                                else -> "Alamat baru: " +
+                                    (vm.voteUrl(portValue) ?: "Wi-Fi belum tersambung")
+                            },
+                            style = MaterialTheme.typography.labelSmall
+                        )
+                    },
+                    singleLine = true,
+                    isError = portValue != null && (portValue < 1024 || portValue > 65535),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(Modifier.height(8.dp))
+                TextButton(
+                    enabled = portValue != null && portValue in 1024..65535 &&
+                        portValue != settings?.votePort,
+                    onClick = { portValue?.let { vm.setVotePort(it) } }
+                ) { Text("Simpan port") }
+                Text(
+                    "Bila halaman tidak terbuka, pastikan Wi-Fi sama dan jaringan tidak mengisolasi " +
+                        "antar-perangkat. Ubah port bila bentrok dengan aplikasi lain.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Spacer(Modifier.height(16.dp))
+
             SettingsGroup("Tentang aplikasi")
             SectionCard("Tentang") {
                 Text(

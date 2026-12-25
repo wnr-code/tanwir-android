@@ -178,7 +178,11 @@ data class SettingsEntity(
     /** Batas per berkas (MB) bila mode MANUAL. */
     val mediaManualMaxMb: Int = 1024,
     /** Cadangan otomatis harian ke penyimpanan internal (maks 3 berkas). */
-    val autoBackupEnabled: Boolean = false
+    val autoBackupEnabled: Boolean = false,
+    /** Halaman voting penonton (Wi-Fi lokal) aktif saat presentasi dibuka. */
+    val voteServerEnabled: Boolean = true,
+    /** Port halaman voting penonton; ubah bila bentrok dengan aplikasi lain. */
+    val votePort: Int = 8081
 )
 
 object EventStatus {
