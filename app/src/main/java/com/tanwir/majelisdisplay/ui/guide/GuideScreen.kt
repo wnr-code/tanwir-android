@@ -81,6 +81,12 @@ fun GuideScreen(onBack: () -> Unit) {
                 Bullet("Pengiriman video ke YouTube/Facebook/Zoom dilakukan OBS atau aplikasi platform tersebut.")
                 Bullet("Tanwir belum mengirim siaran langsung sendiri (RTMP) — jangan mengklaim sebaliknya.")
             }
+            Section("Tampilan & tema (Soft Tactile 3D)") {
+                Bullet("Tanwir memakai tema default Soft Tactile 3D: tombol timbul, sudut membulat, warna ivory–emerald–emas.")
+                Bullet("Tombol terlihat turun saat ditekan dan memberi getaran halus — tanda aksi benar-benar diterima.")
+                Bullet("Ganti tema di Pengaturan → Tampilan; atur radius sudut & kedalaman (depth) tombol di Theme Studio.")
+                Bullet("Mode terang/gelap bisa mengikuti sistem atau dipaksa; warna ikon bilah status ikut menyesuaikan.")
+            }
             Section("Media & batas penyimpanan adaptif") {
                 Bullet("Impor gambar, video, audio, dan font Arab dari Media Library; berkas disimpan internal agar tetap offline.")
                 Bullet("Batas impor mengikuti ruang HP (bukan angka tetap): cadangan sistem selalu dijaga agar HP tidak penuh.")

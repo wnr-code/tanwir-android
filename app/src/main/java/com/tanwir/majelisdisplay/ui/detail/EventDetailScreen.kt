@@ -9,6 +9,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -202,25 +208,36 @@ fun EventDetailScreen(
                 }
             }
 
-            when (tab) {
-                0 -> AgendaTab(
-                    vm = vm,
-                    agenda = agenda,
-                    slideTitles = slides.mapIndexed { index, slideEntity ->
-                        slideEntity.title.ifBlank { "Slide ${index + 1}" }
-                    },
-                    modifier = Modifier.weight(1f)
-                )
-                1 -> SlidesTab(
-                    vm = vm,
-                    slides = slides,
-                    onOpenSlideEditor = onOpenSlideEditor,
-                    modifier = Modifier.weight(1f)
-                )
-                2 -> RunningTextTab(
-                    vm = vm,
-                    modifier = Modifier.weight(1f)
-                )
+            // Perpindahan tab dengan transisi halus (tidak berlebihan).
+            AnimatedContent(
+                targetState = tab,
+                modifier = Modifier.weight(1f),
+                transitionSpec = {
+                    (fadeIn(tween(220)) + slideInHorizontally(tween(220)) { it / 14 }) togetherWith
+                        fadeOut(tween(120))
+                },
+                label = "tabContent"
+            ) { selectedTab ->
+                when (selectedTab) {
+                    0 -> AgendaTab(
+                        vm = vm,
+                        agenda = agenda,
+                        slideTitles = slides.mapIndexed { index, slideEntity ->
+                            slideEntity.title.ifBlank { "Slide ${index + 1}" }
+                        },
+                        modifier = Modifier.fillMaxSize()
+                    )
+                    1 -> SlidesTab(
+                        vm = vm,
+                        slides = slides,
+                        onOpenSlideEditor = onOpenSlideEditor,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                    else -> RunningTextTab(
+                        vm = vm,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
             }
         }
     }

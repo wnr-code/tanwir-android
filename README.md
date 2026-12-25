@@ -195,6 +195,21 @@ Pustaka bawaan hanya memuat teks yang sangat umum (Al-Qur'an, hadis sahih, doa h
 shalawat) beserta sumbernya dan disimpan lokal. Saat menambah materi baru, perhatikan
 sumber dan lisensi masing-masing.
 
+### Iterasi 19 — Penyempurnaan Interaksi & Konsistensi
+1. **Umpan balik haptic** pada tombol timbul, kartu yang bisa diketuk, dan tombol ikon
+   (getaran ringan `TextHandleMove`; tanpa izin tambahan) — aksi terasa seperti tombol fisik.
+2. **Target sentuh 48 dp** untuk seluruh tombol (SoftButton & SoftIconButton) sesuai panduan
+   aksesibilitas Android — nyaman ditekan di HP.
+3. **Animasi transisi**:
+   - antar layar: masuk dari kanan + memudar, kembali dengan arah sebaliknya (180–220 ms);
+   - antar tab Agenda/Slide/Teks Berjalan: fade + geser halus;
+   - daftar acara: item muncul/hilang beranimasi (`animateItem`).
+4. **Mode gelap dipoles**: gradasi permukaan tombol/kartu menyesuaikan kecerahan
+   (highlight 8% pada gelap, 16% pada terang) agar tidak pudar atau berkabut.
+5. **Bilah sistem mengikuti tema aplikasi**: warna ikon status bar & navigation bar
+   dihitung dari tema Tanwir (bukan tema sistem), termasuk saat mode gelap dipaksa.
+6. **Panduan** mendapat bagian "Tampilan & tema (Soft Tactile 3D)".
+
 ### Iterasi 18 — Tema Resmi "Soft Tactile 3D" + Panduan Koneksi Bergambar
 1. **Soft Tactile 3D menjadi tema default resmi Tanwir** (preset pertama, aktif saat
    aplikasi dibuka). Palet: Soft White `#F7F8F4`, Ivory Sage `#E7EDE3`, Emerald

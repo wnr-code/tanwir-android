@@ -8,6 +8,7 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -26,12 +27,15 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 
 /**
@@ -64,8 +68,10 @@ fun Modifier.softSurface(
         targetValue = if (pressed) 1.dp else elevation,
         label = "softElevation"
     )
-    val top = lerp(color, Color.White, 0.16f)
-    val bottom = lerp(color, Color.Black, 0.05f)
+    // Mode gelap: highlight lebih tipis agar tidak terlihat pudar/berkabut.
+    val dark = MaterialTheme.colorScheme.surface.luminance() < 0.45f
+    val top = lerp(color, Color.White, if (dark) 0.08f else 0.16f)
+    val bottom = lerp(color, Color.Black, if (dark) 0.12f else 0.05f)
     var modifier = this
         .shadow(
             elevation = animated,
@@ -96,6 +102,7 @@ fun SoftButton(
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
+    val haptics = LocalHapticFeedback.current
     val sink by animateDpAsState(
         targetValue = if (pressed && enabled) 2.dp else 0.dp,
         label = "softSink"
@@ -127,8 +134,13 @@ fun SoftButton(
                 role = Role.Button,
                 interactionSource = interaction,
                 indication = null,
-                onClick = onClick
+                onClick = {
+                    // Umpan balik haptic ringan: terasa seperti tombol fisik.
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onClick()
+                }
             )
+            .defaultMinSize(minHeight = 48.dp)
             .padding(horizontal = 20.dp, vertical = 13.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -164,11 +176,15 @@ fun SoftCard(
         elevation = 5.dp
     )
     if (onClick != null) {
+        val haptics = LocalHapticFeedback.current
         base = base.clickable(
             interactionSource = interaction,
             indication = null,
             role = Role.Button,
-            onClick = onClick
+            onClick = {
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onClick()
+            }
         )
     }
     Column(base, content = content)
@@ -186,6 +202,7 @@ fun SoftIconButton(
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
+    val haptics = LocalHapticFeedback.current
     val sink by animateDpAsState(
         targetValue = if (pressed) 2.dp else 0.dp,
         label = "iconSink"
@@ -202,9 +219,13 @@ fun SoftIconButton(
                 interactionSource = interaction,
                 indication = null,
                 role = Role.Button,
-                onClick = onClick
+                onClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onClick()
+                }
             )
-            .padding(10.dp),
+            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+            .padding(12.dp),
         contentAlignment = Alignment.Center
     ) {
         Icon(icon, contentDescription = description, tint = tint, modifier = Modifier.size(21.dp))

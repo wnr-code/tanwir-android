@@ -1,5 +1,10 @@
 package com.tanwir.majelisdisplay.ui.nav
 
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -70,7 +75,19 @@ fun AppRoot() {
 fun MajelisNavHost(navController: NavHostController) {
     val container = LocalAppContainer.current
 
-    NavHost(navController = navController, startDestination = Routes.DASHBOARD) {
+    NavHost(
+        navController = navController,
+        startDestination = Routes.DASHBOARD,
+        // Perpindahan layar halus: masuk dari kanan sedikit, keluar memudar.
+        enterTransition = {
+            fadeIn(tween(220)) + slideInHorizontally(tween(220)) { it / 18 }
+        },
+        exitTransition = { fadeOut(tween(140)) },
+        popEnterTransition = { fadeIn(tween(200)) },
+        popExitTransition = {
+            fadeOut(tween(140)) + slideOutHorizontally(tween(180)) { it / 18 }
+        }
+    ) {
 
         composable(Routes.DASHBOARD) {
             val vm: DashboardViewModel = viewModel(

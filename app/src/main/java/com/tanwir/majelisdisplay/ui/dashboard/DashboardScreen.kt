@@ -289,6 +289,8 @@ fun DashboardScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     items(uiState.events, key = { it.id }) { event ->
+                        // Muncul/hilang dengan animasi halus saat difilter atau dihapus.
+                        androidx.compose.foundation.layout.Box(Modifier.animateItem()) {
                         EventCard(
                             event = event,
                             onOpen = { onOpenEvent(event.id) },
@@ -299,6 +301,7 @@ fun DashboardScreen(
                             onMarkDone = { vm.markDone(event) },
                             onDelete = { deleteCandidate = event }
                         )
+                        }
                     }
                     item { Spacer(Modifier.height(72.dp)) }
                 }

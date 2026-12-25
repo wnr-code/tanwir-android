@@ -1,5 +1,6 @@
 package com.tanwir.majelisdisplay.ui.theme
 
+import android.app.Activity
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Shapes
@@ -8,10 +9,12 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.font.FontFamily
@@ -21,6 +24,7 @@ import com.tanwir.majelisdisplay.data.local.entity.DarkMode
 import com.tanwir.majelisdisplay.data.local.entity.SettingsEntity
 import com.tanwir.majelisdisplay.domain.PaletteSpec
 import com.tanwir.majelisdisplay.domain.toColor
+import androidx.core.view.WindowCompat
 import androidx.compose.ui.graphics.lerp
 
 data class AppThemePreset(
@@ -147,6 +151,21 @@ fun MajelisTheme(settings: SettingsEntity?, content: @Composable () -> Unit) {
         extraLarge = RoundedCornerShape(radius * 2f)
     )
 
+    // Warna ikon bilah status & navigasi mengikuti tema aplikasi (bukan tema sistem),
+    // agar tetap terbaca pada mode terang/gelap pilihan pengguna.
+    if (!LocalView.current.isInEditMode) {
+        SideEffect {
+            val view = LocalView.current
+            val window = findActivity(view.context)?.window
+            if (window != null) {
+                WindowCompat.getInsetsController(window, view).apply {
+                    isAppearanceLightStatusBars = !dark
+                    isAppearanceLightNavigationBars = !dark
+                }
+            }
+        }
+    }
+
     CompositionLocalProvider(LocalAppDepth provides depth) {
         MaterialTheme(
             colorScheme = scheme,
@@ -167,4 +186,14 @@ fun Modifier.tactile(shape: Shape = MaterialTheme.shapes.medium): Modifier {
         ambientColor = Color(0x33000000),
         spotColor = Color(0x66101418)
     )
+}
+
+/** Menelusuri pembungkus konteks (ContextThemeWrapper, dll.) sampai menemukan Activity. */
+private fun findActivity(context: android.content.Context): Activity? {
+    var current: android.content.Context? = context
+    while (current is android.content.ContextWrapper) {
+        if (current is Activity) return current
+        current = current.baseContext
+    }
+    return null
 }
