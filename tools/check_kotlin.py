@@ -152,6 +152,8 @@ def main():
             (r'(?<![\w\.])OutlinedTextField\(', ["androidx.compose.material3.OutlinedTextField"]),
             (r'(?<![\w\.])rememberLauncherForActivityResult\(',
              ["androidx.activity.compose.rememberLauncherForActivityResult"]),
+            (r'(?<![\w\.])PickVisualMediaRequest\(', ["androidx.activity.result.PickVisualMediaRequest"]),
+            (r'(?<![\w\.])Shapes\b', ["androidx.compose.material3.Shapes"]),
             (r'(?<![\w\.])File\(', ["java.io.File"]),
             (r'(?<![\w\.])StatFs\(', ["android.os.StatFs"]),
             (r'(?<![\w\.])Uri\.', ["android.net.Uri"]),
