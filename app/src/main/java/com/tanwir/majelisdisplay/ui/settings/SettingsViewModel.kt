@@ -1,5 +1,6 @@
 package com.tanwir.majelisdisplay.ui.settings
 
+import com.tanwir.majelisdisplay.util.AutoBackup
 import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf

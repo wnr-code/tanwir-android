@@ -195,6 +195,21 @@ Pustaka bawaan hanya memuat teks yang sangat umum (Al-Qur'an, hadis sahih, doa h
 shalawat) beserta sumbernya dan disimpan lokal. Saat menambah materi baru, perhatikan
 sumber dan lisensi masing-masing.
 
+### Iterasi 11 — Audit Menyeluruh & Linter Statis (kualitas kode)
+1. **Linter semantik `tools/check_kotlin.py`** — pemeriksa statis buatan sendiri yang
+   kini menjadi **gerbang wajib sebelum commit**: keseimbangan kurung, import ganda,
+   simbol/extension dipakai tanpa import, ikon Compose tanpa import, dan pola runtime
+   umum (collectAsStateWithLifecycle, getValue/setValue, Toast, tween, dll.).
+2. **8 cacat laten ditemukan & diperbaiki** sebelum sempat gagal kompilasi:
+   `evaluateAt` (Common), `AutoBackup` (SettingsViewModel), `Icons.Filled.Image`
+   (Common), `collectAsStateWithLifecycle` (RunningTextTab), `decodeFromString`
+   (SlideObjects), **`EventTemplateEntity`** (Repositories — cacat lintas-iterasi),
+   dan lainnya.
+3. **Risiko lama tertutup**: dependency `material-icons-extended` terverifikasi ada
+   di `libs.versions.toml` + `app/build.gradle.kts` (dipakai ikon-ikon pustaka besar).
+4. **Dokumentasi pengembang** (bagian bawah README): cara build debug/release,
+   struktur paket, port & protokol remote, dan riwayat migrasi basis data.
+
 ### Iterasi 10 — Penyempurnaan Akhir: Scene di Remote/TV, Animasi Grup, Statistik
 1. **Kendali scene dari remote (Tahap 7)** — kartu timer di Remote kini menampilkan
    **scene aktif** dan tombol **"Scene berikutnya"** (perintah `scene_next`): lompat
@@ -288,6 +303,39 @@ sumber dan lisensi masing-masing.
 8. **Tahap 8 — rilis** — konfigurasi **signing release**: buat `keystore.properties`
    (di luar Git) → `./gradlew assembleRelease` menghasilkan APK bertanda tangan.
    `keystore.properties`, `*.jks`, `*.keystore` dikecualikan dari Git.
+
+## Untuk Pengembang
+
+**Build** — butuh Android Studio (AGP 8.7.3, Kotlin 2.0.21, JDK 17):
+- Debug: `./gradlew assembleDebug`
+- Release: buat `keystore.properties` di akar repo (di luar Git):
+  `storeFile=…`, `storePassword=…`, `keyAlias=…`, `keyPassword=…`, lalu
+  `./gradlew assembleRelease` (R8 + shrink resources aktif).
+- Pemeriksaan statis (dipakai sebelum setiap commit): `python3 tools/check_kotlin.py`
+
+**Struktur paket** (`app/src/main/java/com/tanwir/majelisdisplay/`):
+- `data/local` — Entities, Daos, AppDatabase (**v7**, migrasi berlapis v1→v7)
+- `data/repository` — 9 repositori + EventOps + BackupManager
+- `data/seed` — 12 template bawaan + 19 konten Islami
+- `domain` — SlideObjects (objek bebas + keyframe), palet/template, util warna
+- `remote` — QrPairing (payload `majelis-display://pair`), Discovery (UDP),
+  RemoteProtocol (JSON TCP), RemoteServer/RemoteClient
+- `ui` — dashboard, detail (agenda/slide/teks berjalan), editor (slide & studio objek),
+  player (presentasi + layar eksternal), remote, settings, media, theme, guide, nav, common
+- `util` — MediaStorage & StoragePolicy (batas adaptif), ArchiveBackup, AutoBackup,
+  CrashLogger, NetworkUtils, Format, HijriDateFormatter
+- `di` — AppContainer (graph dependensi manual)
+
+**Port & protokol**:
+- **57823/TCP** — server remote di perangkat layar; perintah JSON
+  (`{"cmd":"next","code":"123456","who":"Operator"}`), PAIR gate per klien.
+- **57824/UDP** — broadcast discovery tiap 2 detik (tanpa kode pairing).
+- QR pairing membawa `majelis-display://pair?ip=<ip>&port=<port>&code=<kode6digit>`.
+
+**Konvensi penting**: posisi/ukuran objek dinormalisasi 0..1 terhadap kanvas;
+auto-save = `LaunchedEffect` + `snapshotFlow` + debounce; undo/redo via tumpukan
+snapshot per gesture; semua protokol/backup memakai kotlinx.serialization;
+batas media dihitung dari ruang HP (cadangan sistem dijaga, lihat `StoragePolicy`).
 
 ## Rencana Iterasi Berikutnya
 

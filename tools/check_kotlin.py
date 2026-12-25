@@ -1,0 +1,149 @@
+#!/usr/bin/env python3
+"""
+Checker statis untuk Majelis Display (dipakai sebelum commit).
+Memeriksa seluruh berkas Kotlin di app/src/main/java:
+1. Keseimbangan kurung {, (, [ (string & komentar dilucuti).
+2. Import ganda.
+3. Linter semantik: simbol top-level & extension dipakai tanpa import,
+   ikon Compose tanpa import, dan pola runtime umum
+   (collectAsStateWithLifecycle, getValue/setValue, Toast, tween, dsb.).
+
+Pemakaian: python3 tools/check_kotlin.py
+"""
+import os, re, sys
+
+ROOT = os.path.join(os.path.dirname(__file__), "..",
+                    "app", "src", "main", "java", "com", "tanwir", "majelisdisplay")
+
+def strip_code(text):
+    s = re.sub(r'""".*?"""', '""', text, flags=re.S)
+    s = re.sub(r'"(?:\\.|[^"\\])*"', '""', s)
+    s = re.sub(r'/\*.*?\*/', '', s, flags=re.S)
+    return re.sub(r'//.*', '', s)
+
+def collect_files():
+    out = []
+    for dp, _, fs in os.walk(ROOT):
+        for f in sorted(fs):
+            if f.endswith(".kt"):
+                out.append(os.path.join(dp, f))
+    return out
+
+def main():
+    files = collect_files()
+    symbols, exts = {}, set()
+    problems = []
+    for path in files:
+        text = open(path, encoding="utf-8").read()
+        rel = os.path.relpath(path, ROOT)
+        # keseimbangan kurung
+        s = strip_code(text)
+        counts = {c: s.count(c) for c in "{}()[]"}
+        if (counts["{"] != counts["}"] or counts["("] != counts[")"]
+                or counts["["] != counts["]"]):
+            problems.append(f"{rel}: brace mismatch {counts}")
+        # import ganda
+        imps = [l.strip() for l in text.splitlines()
+                if l.strip().startswith("import ")]
+        for i in sorted({x for x in imps if imps.count(x) > 1}):
+            problems.append(f"{rel}: duplikat import {i}")
+        pkg = re.search(r'^package\s+([\w\.]+)', text, re.M)
+        pkg = pkg.group(1) if pkg else ""
+        for m in re.finditer(r'^(?:@\w+(?:\([^)]*\))?\s*)*(?:public\s+|private\s+|internal\s+)?'
+                             r'(?:sealed\s+|abstract\s+|data\s+|enum\s+|annotation\s+|value\s+)?'
+                             r'(?:class|object|interface)\s+(\w+)', text, re.M):
+            symbols.setdefault(m.group(1), set()).add(pkg)
+        for m in re.finditer(r'^fun\s+(\w+)(\.)?\s*(\w+)?', text, re.M):
+            if m.group(2):
+                if m.group(3):
+                    exts.add(m.group(3))
+                    symbols.setdefault(m.group(3), set()).add(pkg)
+            else:
+                symbols.setdefault(m.group(1), set()).add(pkg)
+
+    for path in files:
+        text = open(path, encoding="utf-8").read()
+        rel = os.path.relpath(path, ROOT)
+        s = strip_code(text)
+        pkg = re.search(r'^package\s+([\w\.]+)', text, re.M)
+        pkg = pkg.group(1) if pkg else ""
+        imports = set(re.findall(r'^import\s+([\w\.]+)', text, re.M))
+        imp_names = {i.rsplit(".", 1)[-1] for i in imports}
+
+        # simbol top-level tanpa import eksak
+        for name, pkgs in symbols.items():
+            if name == "Companion":
+                continue
+            if re.search(r'(?<![\w\.])' + name + r'(?=\s*[\.\(\]<{])', s):
+                if re.search(r'^(?:@\w+(?:\([^)]*\))?\s*)*(?:public\s+|private\s+|internal\s+)?'
+                             r'(?:sealed\s+|abstract\s+|data\s+|enum\s+|annotation\s+|value\s+)?'
+                             r'(?:class|object|interface|fun)\s+(?:[\w<>]+\.)?' + name + r'\b',
+                             text, re.M):
+                    continue
+                if name in imp_names or pkg in pkgs:
+                    continue
+                if not any(p + "." + name in imports for p in pkgs):
+                    problems.append(f"{rel}: '{name}' dipakai tanpa import eksak (didefinisi di {sorted(pkgs)})")
+
+        # extension function dipakai sebagai member
+        for ext in exts:
+            if re.search(r'\.' + ext + r'\s*\(', s):
+                if re.search(r'^fun\s+[\w<>]+\.\s*' + ext + r'\b', text, re.M):
+                    continue
+                if ext in imp_names or pkg in symbols.get(ext, set()):
+                    continue
+                if not any(p + "." + ext in imports for p in symbols.get(ext, set())):
+                    problems.append(f"{rel}: extension '{ext}' dipakai tanpa import")
+
+        # ikon compose
+        for m in re.finditer(r'Icons\.AutoMirrored\.Filled\.(\w+)', s):
+            want = "androidx.compose.material.icons.automirrored.filled." + m.group(1)
+            if want not in imports:
+                problems.append(f"{rel}: ikon {m.group(1)} (AutoMirrored) tanpa import")
+        for m in re.finditer(r'Icons\.Filled\.(\w+)', s):
+            want = "androidx.compose.material.icons.filled." + m.group(1)
+            if want not in imports:
+                problems.append(f"{rel}: ikon {m.group(1)} tanpa import")
+
+        # pola runtime umum (pemakaian fully-qualified diabaikan)
+        checks = [
+            (r'(?<![\w\.])by\s+remember\s*[\({]',
+             ["androidx.compose.runtime.getValue", "androidx.compose.runtime.setValue",
+              "androidx.compose.runtime.remember"]),
+            (r'(?<![\w\.])by\s+mutableStateOf\(',
+             ["androidx.compose.runtime.getValue", "androidx.compose.runtime.setValue"]),
+            (r'(?<![\w\.])collectAsStateWithLifecycle\(',
+             ["androidx.lifecycle.compose.collectAsStateWithLifecycle"]),
+            (r'\bdecodeFromString\b', ["kotlinx.serialization.decodeFromString"]),
+            (r'\bencodeToString\b', ["kotlinx.serialization.encodeToString"]),
+            (r'(?<![\w\.])FontWeight\.', ["androidx.compose.ui.text.font.FontWeight"]),
+            (r'(?<![\w\.])MaterialTheme\.', ["androidx.compose.material3.MaterialTheme"]),
+            (r'(?<![\w\.])LocalContext\.current', ["androidx.compose.ui.platform.LocalContext"]),
+            (r'(?<![\w\.])Toast\.makeText', ["android.widget.Toast"]),
+            (r'(?<![\w\.])verticalScroll\(', ["androidx.compose.foundation.verticalScroll"]),
+            (r'(?<![\w\.])rememberScrollState\(', ["androidx.compose.foundation.rememberScrollState"]),
+            (r'(?<![\w\.])LaunchedEffect\(', ["androidx.compose.runtime.LaunchedEffect"]),
+            (r'(?<![\w\.])DisposableEffect\(', ["androidx.compose.runtime.DisposableEffect"]),
+            (r'(?<![\w\.])AnimatedContent\(', ["androidx.compose.animation.AnimatedContent"]),
+            (r'(?<![\w\.])tween\(', ["androidx.compose.animation.core.tween"]),
+            (r'(?<![\w\.])LocalAppContainer\.current',
+             ["com.tanwir.majelisdisplay.di.LocalAppContainer"]),
+            (r'(?<![\w\.])toColor\(', ["com.tanwir.majelisdisplay.domain.toColor"]),
+        ]
+        for pat, needs in checks:
+            if re.search(pat, s):
+                for need in needs:
+                    if need not in imports:
+                        problems.append(f"{rel}: {need} hilang dipakai ({pat})")
+
+    print(f"Kotlin files: {len(files)}")
+    if problems:
+        print("PROBLEMS:", len(problems))
+        for p in sorted(set(problems)):
+            print(" -", p)
+        return 1
+    print("OK: struktur & linter semantik hijau")
+    return 0
+
+if __name__ == "__main__":
+    sys.exit(main())

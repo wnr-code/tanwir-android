@@ -11,6 +11,7 @@ import com.tanwir.majelisdisplay.data.local.dao.TemplateDao
 import com.tanwir.majelisdisplay.data.local.entity.AgendaItemEntity
 import com.tanwir.majelisdisplay.data.local.entity.EventEntity
 import com.tanwir.majelisdisplay.data.local.entity.EventStatus
+import com.tanwir.majelisdisplay.data.local.entity.EventTemplateEntity
 import com.tanwir.majelisdisplay.data.local.entity.IslamicContentEntity
 import com.tanwir.majelisdisplay.data.local.entity.MediaItemEntity
 import com.tanwir.majelisdisplay.data.local.entity.RunningTextConfigEntity

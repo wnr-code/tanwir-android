@@ -1,5 +1,6 @@
 package com.tanwir.majelisdisplay.ui.detail
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement

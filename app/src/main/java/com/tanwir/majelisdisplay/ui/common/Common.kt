@@ -1,5 +1,6 @@
 package com.tanwir.majelisdisplay.ui.common
 
+import androidx.compose.material.icons.filled.Image
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -78,6 +79,7 @@ import coil.request.ImageRequest
 import com.tanwir.majelisdisplay.data.local.entity.SlideEntity
 import com.tanwir.majelisdisplay.data.local.entity.SlideMedia
 import com.tanwir.majelisdisplay.domain.ObjectCodec
+import com.tanwir.majelisdisplay.domain.evaluateAt
 import com.tanwir.majelisdisplay.domain.SlideLayout
 import com.tanwir.majelisdisplay.domain.SlideObject
 import com.tanwir.majelisdisplay.domain.toColor
