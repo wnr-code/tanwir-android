@@ -33,7 +33,15 @@ data class AppThemePreset(
 /** 12 preset tema tampilan aplikasi (Theme Studio). */
 object AppThemes {
 
+    /** Tema default resmi Tanwir: Soft Tactile 3D (ivory sage, emerald, emas). */
+    const val DEFAULT_ID = "soft-tactile"
+
     val presets = listOf(
+        AppThemePreset(
+            DEFAULT_ID, "Soft Tactile 3D",
+            PaletteSpec("#F7F8F4", "#E7EDE3", "#1E7A57", "#16241C", "#FFFFFF", "#6E8275", 22, 9, "sans"),
+            false
+        ),
         AppThemePreset("emerald", "Islamic Emerald", PaletteSpec("#07120D", "#0E2A1F", "#2E9E6B", "#F2F7F4", "#06231A", "#9DB8AD", 18, 5, "sans"), true),
         AppThemePreset("luxury", "Luxury Gold", PaletteSpec("#101014", "#1C1C24", "#D4AF37", "#F5F1E6", "#201A02", "#B9B39F", 8, 6, "serif"), true),
         AppThemePreset("minimal", "Modern Minimal", PaletteSpec("#FAFAFA", "#EFEFEF", "#1A1A1A", "#111111", "#FFFFFF", "#6B6B6B", 12, 1, "sans"), false),
@@ -49,6 +57,9 @@ object AppThemes {
     )
 
     fun byId(id: String): AppThemePreset = presets.firstOrNull { it.id == id } ?: presets.first()
+
+    /** Preset default saat aplikasi pertama kali dibuka. */
+    val default: AppThemePreset = byId(DEFAULT_ID)
 }
 
 val LocalAppDepth = staticCompositionLocalOf { 4.dp }
@@ -117,7 +128,7 @@ private fun buildTypography(font: String): Typography {
 
 @Composable
 fun MajelisTheme(settings: SettingsEntity?, content: @Composable () -> Unit) {
-    val preset = AppThemes.byId(settings?.appThemeId ?: "emerald")
+    val preset = AppThemes.byId(settings?.appThemeId ?: AppThemes.DEFAULT_ID)
     val dark = when (settings?.darkMode ?: DarkMode.SYSTEM) {
         DarkMode.LIGHT -> false
         DarkMode.DARK -> true

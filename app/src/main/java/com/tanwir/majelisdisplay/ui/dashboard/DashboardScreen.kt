@@ -71,6 +71,7 @@ import coil.compose.AsyncImage
 import com.tanwir.majelisdisplay.data.local.entity.EventEntity
 import com.tanwir.majelisdisplay.data.local.entity.EventStatus
 import com.tanwir.majelisdisplay.ui.common.ConfirmDialog
+import com.tanwir.majelisdisplay.ui.common.SoftCard
 import com.tanwir.majelisdisplay.ui.common.CountdownText
 import com.tanwir.majelisdisplay.ui.common.EmptyState
 import com.tanwir.majelisdisplay.util.Format
@@ -178,11 +179,11 @@ fun DashboardScreen(
 
             // Lanjutkan acara terakhir
             uiState.lastEvent?.let { last ->
-                Card(
+                SoftCard(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
-                        .clickable { onOpenEvent(last.id) }
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    onClick = { onOpenEvent(last.id) }
                 ) {
                     Row(
                         Modifier.padding(14.dp),
@@ -309,10 +310,10 @@ private fun EventCard(
         else -> event.status
     }
 
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onOpen)
+    // Padding horizontal disediakan LazyColumn (hindari jarak ganda).
+    SoftCard(
+        modifier = Modifier.fillMaxWidth(),
+        onClick = onOpen
     ) {
         Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(

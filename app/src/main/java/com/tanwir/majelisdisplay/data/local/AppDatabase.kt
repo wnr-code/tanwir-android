@@ -97,6 +97,17 @@ private class Migrasi7Ke8 : Migration(7, 8) {
     }
 }
 
+/**
+ * v8 → v9: tema default resmi Tanwir menjadi **Soft Tactile 3D**.
+ * Hanya diterapkan pada pengguna yang masih memakai tema default lama (emerald);
+ * tema pilihan pengguna sendiri tidak pernah ditimpa.
+ */
+private class Migrasi8Ke9 : Migration(8, 9) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("UPDATE app_settings SET appThemeId = 'soft-tactile' WHERE appThemeId = 'emerald'")
+    }
+}
+
 @Database(
     entities = [
         EventEntity::class,
@@ -109,7 +120,7 @@ private class Migrasi7Ke8 : Migration(7, 8) {
         SettingsEntity::class,
         MediaItemEntity::class
     ],
-    version = 8,
+    version = 9,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -125,7 +136,7 @@ abstract class AppDatabase : RoomDatabase() {
     companion object {
         val MIGRATIONS = arrayOf<Migration>(
             Migrasi1Ke2(), Migrasi2Ke3(), Migrasi3Ke4(), Migrasi4Ke5(),
-            Migrasi5Ke6(), Migrasi6Ke7(), Migrasi7Ke8()
+            Migrasi5Ke6(), Migrasi6Ke7(), Migrasi7Ke8(), Migrasi8Ke9()
         )
     }
 }

@@ -102,7 +102,7 @@ fun ThemeStudioScreen(
                     rowPresets.forEach { preset ->
                         ThemeCard(
                             preset = preset,
-                            selected = (settings?.appThemeId ?: "emerald") == preset.id,
+                            selected = (settings?.appThemeId ?: AppThemes.DEFAULT_ID) == preset.id,
                             onClick = { vm.setTheme(preset.id) },
                             modifier = Modifier.weight(1f)
                         )

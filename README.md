@@ -195,6 +195,31 @@ Pustaka bawaan hanya memuat teks yang sangat umum (Al-Qur'an, hadis sahih, doa h
 shalawat) beserta sumbernya dan disimpan lokal. Saat menambah materi baru, perhatikan
 sumber dan lisensi masing-masing.
 
+### Iterasi 18 — Tema Resmi "Soft Tactile 3D" + Panduan Koneksi Bergambar
+1. **Soft Tactile 3D menjadi tema default resmi Tanwir** (preset pertama, aktif saat
+   aplikasi dibuka). Palet: Soft White `#F7F8F4`, Ivory Sage `#E7EDE3`, Emerald
+   `#1E7A57`, Deep Forest `#16241C`, aksen emas dari Brand Kit. Radius 22 dp, kedalaman 9 dp.
+   Instalasi lama yang masih memakai tema default lama (emerald) ikut dipindahkan lewat
+   **migrasi DB v8 → v9** — tema pilihan pengguna sendiri tidak pernah ditimpa.
+2. **Komponen tombol timbul 3D** (`SoftButton`, `SoftCard`, `SoftIconButton`, `SoftBadge`):
+   permukaan bergradasi + bayangan lembut, dan **turun saat ditekan** (pressed state) seperti
+   tombol fisik. `PrimaryButton`/`SecondaryButton`/`SectionCard` di seluruh aplikasi otomatis
+   memakai gaya ini, sehingga Dashboard, Studio Objek, Player, Remote, Media Library,
+   Pengaturan, dan Live Studio konsisten.
+3. **Tata letak dirapikan**: jarak ganda di daftar acara dibuang (padding hanya dari daftar),
+   kartu acara & kartu "lanjutkan acara terakhir" memakai `SoftCard` dengan klik penuh.
+4. **Panduan koneksi bergambar** (dibuat vektor di aplikasi, tajam di semua layar & offline):
+   - **HP → TV lewat HDMI** (adaptor USB-C)
+   - **Layar eksternal** (TV berisi slide, HP jadi konsol)
+   - **Nirkabel Cast / Miracast**
+   - **Remote operator lewat QR + kode 6 digit**
+   - **Overlay siaran ke OBS** (window/virtual camera)
+   - **Android TV / TV Box dengan D-pad**
+   Setiap gambar menampilkan perangkat asal → penghubung → perangkat tujuan dengan animasi
+   aliran, langkah bernomor, dan info tersembunyi.
+5. Ditambahkan bagian **"Catatan penting soal siaran langsung"** di panduan: Tanwir menyiapkan
+   tampilan siaran, pengiriman ke platform dilakukan OBS/platform.
+
 ### Iterasi 17 — Tanwir Live Studio (Live Kajian, Webinar, Game, Overlay)
 1. **Hub "Tanwir Live Studio"** (ikon TV di dashboard + item menu): kategori
    **Live Kajian, Webinar, Game & Quiz, Game Show, Broadcast Overlay** dengan pratinjau

@@ -1,5 +1,6 @@
 package com.tanwir.majelisdisplay.ui.guide
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -58,16 +59,27 @@ fun GuideScreen(onBack: () -> Unit) {
                 Bullet("Untuk kebebasan penuh, gunakan Studio Objek: teks & gambar bebas, grup, dan animasi keyframe.")
                 Bullet("Buka Layar Presentasi untuk mulai tayang.")
             }
-            Section("Tayang ke TV / proyektor") {
-                Bullet("HDMI / wireless display: colokkan ke HP — presentasi otomatis pindah ke layar kedua; HP menjadi konsol operator.")
-                Bullet("Android TV: pasang APK ini di TV, buka Layar Presentasi, kendalikan dengan D-pad (kanan/kiri slide, atas/bawah pilih slide).")
-                Bullet("Layar tetap menyala saat tayang; aman dari rotasi dan pemutusan sesi.")
+            Section("Panduan bergambar — semua cara koneksi") {
+                Text(
+                    "Pilih jalur yang tersedia di lokasi acara. Setiap gambar menunjukkan " +
+                        "perangkat, penghubung, dan langkahnya.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(8.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    ConnectionGuideCard(ConnectionKind.HDMI_TV)
+                    ConnectionGuideCard(ConnectionKind.EXTERNAL_DISPLAY)
+                    ConnectionGuideCard(ConnectionKind.CAST_WIRELESS)
+                    ConnectionGuideCard(ConnectionKind.REMOTE_QR)
+                    ConnectionGuideCard(ConnectionKind.OBS_OVERLAY)
+                    ConnectionGuideCard(ConnectionKind.ANDROID_TV_DPAD)
+                }
             }
-            Section("Hubungkan HP operator (remote)") {
-                Bullet("Di Layar Presentasi, ketuk ikon QR — muncul kode QR + kode pairing 6 digit.")
-                Bullet("Di HP operator: menu Remote → Pindai QR (kamera) atau Cari Otomatis (daftar perangkat di Wi-Fi yang sama).")
-                Bullet("Masukkan kode 6 digit bila diminta; kendali slide, timer, layar hitam, dan mode darurat dari HP.")
-                Bullet("Nama operator tampil di TV; beberapa operator bisa terhubung sekaligus.")
+            Section("Catatan penting soal siaran langsung") {
+                Bullet("Tanwir membuat tampilan/overlay siaran yang ditangkap OBS atau ditampilkan ke TV lewat layar eksternal.")
+                Bullet("Pengiriman video ke YouTube/Facebook/Zoom dilakukan OBS atau aplikasi platform tersebut.")
+                Bullet("Tanwir belum mengirim siaran langsung sendiri (RTMP) — jangan mengklaim sebaliknya.")
             }
             Section("Media & batas penyimpanan adaptif") {
                 Bullet("Impor gambar, video, audio, dan font Arab dari Media Library; berkas disimpan internal agar tetap offline.")

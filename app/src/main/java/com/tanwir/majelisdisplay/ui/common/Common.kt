@@ -126,6 +126,10 @@ fun CountdownText(targetMillis: Long, modifier: Modifier = Modifier, prefix: Str
 // Komponen dasar
 // ---------------------------------------------------------------------------
 
+/**
+ * Tombol utama — Soft Tactile 3D (timbul, dan turun saat ditekan).
+ * Seluruh layar memakai komponen ini agar tampilan konsisten.
+ */
 @Composable
 fun PrimaryButton(
     text: String,
@@ -133,16 +137,16 @@ fun PrimaryButton(
     enabled: Boolean = true,
     onClick: () -> Unit
 ) {
-    Button(
-        onClick = onClick,
+    SoftButton(
+        text = text,
         modifier = modifier,
         enabled = enabled,
-        shape = MaterialTheme.shapes.large
-    ) {
-        Text(text = text, fontWeight = FontWeight.SemiBold)
-    }
+        filled = true,
+        onClick = onClick
+    )
 }
 
+/** Tombol sekunder — permukaan terang dengan garis lembut (Soft Tactile). */
 @Composable
 fun SecondaryButton(
     text: String,
@@ -150,9 +154,13 @@ fun SecondaryButton(
     enabled: Boolean = true,
     onClick: () -> Unit
 ) {
-    OutlinedButton(onClick = onClick, modifier = modifier, enabled = enabled) {
-        Text(text = text)
-    }
+    SoftButton(
+        text = text,
+        modifier = modifier,
+        enabled = enabled,
+        filled = false,
+        onClick = onClick
+    )
 }
 
 @Composable
@@ -161,7 +169,7 @@ fun SectionCard(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    Card(modifier = modifier, colors = CardDefaults.cardColors()) {
+    SoftCard(modifier = modifier) {
         Column(Modifier.padding(16.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(12.dp))

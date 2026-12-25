@@ -157,7 +157,7 @@ data class IslamicContentEntity(
 @Entity(tableName = "app_settings")
 data class SettingsEntity(
     @PrimaryKey val id: Int = 1,
-    val appThemeId: String = "emerald",
+    val appThemeId: String = "soft-tactile",
     val darkMode: String = DarkMode.SYSTEM,
     val radiusOverride: Int = 0,
     val depthOverride: Int = 0,

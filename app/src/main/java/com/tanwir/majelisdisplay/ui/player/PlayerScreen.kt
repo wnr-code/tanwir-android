@@ -103,6 +103,7 @@ import com.tanwir.majelisdisplay.remote.DEFAULT_REMOTE_PORT
 import com.tanwir.majelisdisplay.remote.QrCodeImage
 import com.tanwir.majelisdisplay.remote.QrPairing
 import com.tanwir.majelisdisplay.ui.common.MarqueeBanner
+import com.tanwir.majelisdisplay.ui.common.SoftIconButton
 import com.tanwir.majelisdisplay.ui.common.SlideCanvas
 import com.tanwir.majelisdisplay.ui.common.rememberNowMillis
 import com.tanwir.majelisdisplay.util.Format
@@ -787,13 +788,13 @@ private fun PlayerIconToggle(
     active: Boolean,
     onClick: () -> Unit
 ) {
-    IconButton(onClick = onClick) {
-        Icon(
-            icon,
-            contentDescription = description,
-            tint = if (active) AccentTint else Color.White.copy(alpha = 0.75f)
-        )
-    }
+    SoftIconButton(
+        icon = icon,
+        description = description,
+        active = active,
+        tint = if (active) AccentTint else Color.White.copy(alpha = 0.85f),
+        onClick = onClick
+    )
 }
 
 @Composable
