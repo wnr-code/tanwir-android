@@ -312,7 +312,12 @@ fun DashboardScreen(
     deleteCandidate?.let { candidate ->
         ConfirmDialog(
             title = "Hapus acara?",
-            message = "\"${candidate.name}\" beserta agenda, slide, dan teks berjalan miliknya akan dihapus permanen.",
+            message = "\"${candidate.name}\" beserta agenda, slide, dan teks berjalan miliknya " +
+                "akan dihapus permanen. Bila hanya ingin menyembunyikannya, pilih Arsipkan — " +
+                "data tetap tersimpan dan bisa dikembalikan kapan saja.",
+            confirmLabel = "Hapus permanen",
+            neutralLabel = "Arsipkan",
+            onNeutral = { vm.setArchived(candidate, true) },
             onConfirm = { vm.deleteEvent(candidate) },
             onDismiss = { deleteCandidate = null }
         )

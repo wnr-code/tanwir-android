@@ -354,6 +354,10 @@ class PlayerViewModel(
                     bg = s.bgColor,
                     text = s.textColor,
                     accent = s.accentColor,
+                    scoreA = s.scoreA,
+                    scoreB = s.scoreB,
+                    teamA = s.teamA,
+                    teamB = s.teamB,
                     scene = s.sceneLabel
                 )
             }
@@ -391,6 +395,10 @@ class PlayerViewModel(
             RemoteCommands.TIMER_RESET -> resetTimer()
             RemoteCommands.TIMER_SHOW -> toggleTimerVisible()
             RemoteCommands.SCENE_NEXT -> jumpToNextScene()
+            RemoteCommands.SCORE -> {
+                val delta = if (command.valueSafe(1) > 0) 1 else -1
+                adjustScore(teamA = command.text.equals("A", ignoreCase = true), delta = delta)
+            }
             RemoteCommands.GET_STATE -> notifyState()
         }
         notifyState()

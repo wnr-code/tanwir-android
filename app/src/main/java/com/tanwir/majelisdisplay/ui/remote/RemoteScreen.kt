@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import com.tanwir.majelisdisplay.ui.common.InfoHint
+import com.tanwir.majelisdisplay.ui.common.SoftCard
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -468,6 +470,58 @@ fun RemoteScreen(
             }
             Spacer(Modifier.height(16.dp))
 
+            // Skor langsung untuk game show (terlihat di TV saat slide papan skor).
+            val scoreInfo = state?.let { s ->
+                val current = s.slides.getOrNull(s.index)
+                if (current?.layout == SlideLayout.SCOREBOARD) current else null
+            }
+            if (scoreInfo != null) {
+                SectionCard("Papan skor") {
+                    Text(
+                        "Atur skor " + (scoreInfo.title.ifBlank { "dua tim" }),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    InfoHint(
+                        "Tombol ini mengubah skor slide yang sedang tampil di TV. " +
+                            "Perubahan tersimpan dan langsung terlihat penonton."
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        ScorePad(
+                            label = scoreInfo.teamA.ifBlank { "Tim A" },
+                            score = scoreInfo.scoreA,
+                            modifier = Modifier.weight(1f),
+                            onDelta = { delta ->
+                                vm.send(
+                                    RemoteCommand(
+                                        cmd = RemoteCommands.SCORE,
+                                        value = delta,
+                                        text = "A"
+                                    )
+                                )
+                            }
+                        )
+                        ScorePad(
+                            label = scoreInfo.teamB.ifBlank { "Tim B" },
+                            score = scoreInfo.scoreB,
+                            modifier = Modifier.weight(1f),
+                            onDelta = { delta ->
+                                vm.send(
+                                    RemoteCommand(
+                                        cmd = RemoteCommands.SCORE,
+                                        value = delta,
+                                        text = "B"
+                                    )
+                                )
+                            }
+                        )
+                    }
+                }
+            }
+
             SectionCard("Kendali") {
                 val current = state
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -634,4 +688,37 @@ private fun layoutLabel(layout: String): String = when (layout) {
     SlideLayout.QUIZ -> "Kuis"
     SlideLayout.IMAGE -> "Gambar"
     else -> "Slide"
+}
+
+/** Tombol −/+ besar untuk mengubah skor dari HP operator. */
+@Composable
+private fun ScorePad(
+    label: String,
+    score: Int,
+    modifier: Modifier = Modifier,
+    onDelta: (Int) -> Unit
+) {
+    SoftCard(modifier) {
+        Column(
+            Modifier.padding(10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                label,
+                style = MaterialTheme.typography.labelSmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                score.toString(),
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(Modifier.height(4.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SecondaryButton(text = "−", onClick = { onDelta(-1) })
+                PrimaryButton(text = "+", onClick = { onDelta(1) })
+            }
+        }
+    }
 }

@@ -32,7 +32,12 @@ data class RemoteSlide(
     val bg: String = "#0A1712",
     val text: String = "#F1F7F3",
     val accent: String = "#34B27B",
-    val scene: String = ""
+    val scene: String = "",
+    /** Skor papan skor (layout SCOREBOARD) agar operator melihat angka terbaru. */
+    val scoreA: Int = 0,
+    val scoreB: Int = 0,
+    val teamA: String = "",
+    val teamB: String = ""
 )
 
 @Serializable
@@ -75,4 +80,6 @@ object RemoteCommands {
     const val TIMER_RESET = "timer_reset"
     const val TIMER_SHOW = "timer_show"
     const val GET_STATE = "get_state"
+    /** Menambah/mengurangi skor tim pada slide papan skor (value = ±1, text = "A"/"B"). */
+    const val SCORE = "score"
 }

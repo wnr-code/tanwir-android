@@ -225,6 +225,9 @@ fun ConfirmDialog(
     title: String,
     message: String,
     confirmLabel: String = "Hapus",
+    /** Aksi alternatif yang lebih aman (mis. "Arsipkan") — opsional. */
+    neutralLabel: String? = null,
+    onNeutral: (() -> Unit)? = null,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -238,7 +241,12 @@ fun ConfirmDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Batal") }
+            Row {
+                if (neutralLabel != null && onNeutral != null) {
+                    TextButton(onClick = { onNeutral(); onDismiss() }) { Text(neutralLabel) }
+                }
+                TextButton(onClick = onDismiss) { Text("Batal") }
+            }
         }
     )
 }
