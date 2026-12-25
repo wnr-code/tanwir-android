@@ -195,6 +195,16 @@ Pustaka bawaan hanya memuat teks yang sangat umum (Al-Qur'an, hadis sahih, doa h
 shalawat) beserta sumbernya dan disimpan lokal. Saat menambah materi baru, perhatikan
 sumber dan lisensi masing-masing.
 
+### Iterasi 13 — CI GitHub Actions (kompilasi nyata + APK artefak)
+1. **Workflow CI** (`.github/workflows/ci.yml`) berjalan pada setiap push & pull request:
+   - **Job 1 — pemeriksaan statis**: `tools/check_kotlin.py` (struktur + linter semantik).
+   - **Job 2 — build nyata**: JDK 17 (Temurin), validasi wrapper Gradle, cache
+     dependensi, lalu **`./gradlew assembleDebug`** dengan Android SDK di runner.
+2. **APK debug diunggah sebagai artefak** setiap build (retensi 14 hari) — bisa diunduh
+   langsung dari tab Actions untuk dicoba di HP tanpa perlu build lokal.
+3. Build gagal = CI merah dengan log lengkap; ini verifikasi kompilasi sungguhan yang
+   tidak mungkin di lingkungan pengembangan ini (tanpa Android SDK).
+
 ### Iterasi 12 — Perburuan Bug (linter diperluas + audit logika)
 1. **Linter diperluas** — sekarang juga memverifikasi unit (`dp`/`sp`), `roundToInt`,
    `ContentScale`, `File`, `StatFs`, `Uri`, gestur (`detectTapGestures`,
