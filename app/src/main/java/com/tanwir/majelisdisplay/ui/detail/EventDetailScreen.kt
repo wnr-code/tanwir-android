@@ -78,7 +78,7 @@ fun EventDetailScreen(
     onBack: () -> Unit,
     onOpenPlayer: (Long) -> Unit,
     onEditEvent: (Long) -> Unit,
-    onOpenSlideEditor: (Long) -> Unit
+    onOpenSlideEditor: (Long, String) -> Unit
 ) {
     val event by vm.event.collectAsStateWithLifecycle()
     val agenda by vm.agenda.collectAsStateWithLifecycle()

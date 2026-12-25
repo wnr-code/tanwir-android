@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.FormatQuote
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -54,7 +55,7 @@ import com.tanwir.majelisdisplay.ui.common.SecondaryButton
 fun SlidesTab(
     vm: EventDetailViewModel,
     slides: List<SlideEntity>,
-    onOpenSlideEditor: (Long) -> Unit,
+    onOpenSlideEditor: (Long, String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val islamicContent by vm.islamicContent.collectAsStateWithLifecycle()
@@ -99,7 +100,7 @@ fun SlidesTab(
                     slide = slide,
                     index = index,
                     total = slides.size,
-                    onEdit = { onOpenSlideEditor(slide.id) },
+                    onEdit = { onOpenSlideEditor(slide.id, slide.layout) },
                     onDuplicate = { vm.duplicateSlide(slide) },
                     onDelete = { deleteSlide = slide },
                     onMoveUp = { vm.moveSlide(index, index - 1) },
@@ -133,23 +134,27 @@ fun SlidesTab(
                 Column {
                     LayoutOption(Icons.Filled.Title, "Judul / Opening", "Sampul acara, terima kasih") {
                         showLayoutPicker = false
-                        vm.addSlide(SlideLayout.TITLE) { id -> onOpenSlideEditor(id) }
+                        vm.addSlide(SlideLayout.TITLE) { id -> onOpenSlideEditor(id, SlideLayout.TITLE) }
                     }
                     LayoutOption(Icons.Filled.Notes, "Teks", "Pengumuman, materi, poin acara") {
                         showLayoutPicker = false
-                        vm.addSlide(SlideLayout.TEXT) { id -> onOpenSlideEditor(id) }
+                        vm.addSlide(SlideLayout.TEXT) { id -> onOpenSlideEditor(id, SlideLayout.TEXT) }
                     }
                     LayoutOption(Icons.Filled.Translate, "Arab + Latin", "Ayat, doa, shalawat, terjemahan") {
                         showLayoutPicker = false
-                        vm.addSlide(SlideLayout.ARABIC) { id -> onOpenSlideEditor(id) }
+                        vm.addSlide(SlideLayout.ARABIC) { id -> onOpenSlideEditor(id, SlideLayout.ARABIC) }
                     }
                     LayoutOption(Icons.Filled.FormatQuote, "Kutipan", "Hadis, kutipan ulama") {
                         showLayoutPicker = false
-                        vm.addSlide(SlideLayout.QUOTE) { id -> onOpenSlideEditor(id) }
+                        vm.addSlide(SlideLayout.QUOTE) { id -> onOpenSlideEditor(id, SlideLayout.QUOTE) }
                     }
                     LayoutOption(Icons.Filled.Image, "Gambar", "Foto, poster, logo dengan keterangan") {
                         showLayoutPicker = false
-                        vm.addSlide(SlideLayout.IMAGE) { id -> onOpenSlideEditor(id) }
+                        vm.addSlide(SlideLayout.IMAGE) { id -> onOpenSlideEditor(id, SlideLayout.IMAGE) }
+                    }
+                    LayoutOption(Icons.Filled.Dashboard, "Objek Bebas (Lanjutan)", "Teks & gambar bebas: geser, rotasi, lapisan, undo/redo") {
+                        showLayoutPicker = false
+                        vm.addSlide(SlideLayout.OBJECT) { id -> onOpenSlideEditor(id, SlideLayout.OBJECT) }
                     }
                 }
             },
@@ -171,7 +176,7 @@ fun SlidesTab(
                                 .fillMaxWidth()
                                 .clickable {
                                     showContentPicker = false
-                                    vm.insertFromContent(content) { id -> onOpenSlideEditor(id) }
+                                    vm.insertFromContent(content) { id -> onOpenSlideEditor(id, SlideLayout.ARABIC) }
                                 }
                                 .padding(vertical = 10.dp, horizontal = 4.dp)
                         ) {
@@ -271,6 +276,7 @@ private fun SlideRow(
         SlideLayout.ARABIC -> "Arab"
         SlideLayout.QUOTE -> "Kutipan"
         SlideLayout.IMAGE -> "Gambar"
+        SlideLayout.OBJECT -> "Objek bebas"
         else -> slide.layout
     }
     val preview = when (slide.layout) {

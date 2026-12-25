@@ -1,0 +1,99 @@
+package com.tanwir.majelisdisplay.ui.settings
+
+import android.net.Uri
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.tanwir.majelisdisplay.data.local.entity.SettingsEntity
+import com.tanwir.majelisdisplay.data.repository.FullBackup
+import com.tanwir.majelisdisplay.di.AppContainer
+import com.tanwir.majelisdisplay.util.MediaStorage
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.encodeToString
+import java.io.File
+
+data class StorageStats(
+    val events: Int = 0,
+    val slides: Int = 0,
+    val agenda: Int = 0,
+    val mediaCount: Int = 0,
+    val mediaBytes: Long = 0
+)
+
+class SettingsViewModel(private val container: AppContainer) : ViewModel() {
+
+    private val _stats = MutableStateFlow(StorageStats())
+    val stats: StateFlow<StorageStats> = _stats
+
+    val settings: StateFlow<SettingsEntity?> = container.settingsRepo.observe()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    var busy by mutableStateOf(false)
+        private set
+
+    init {
+        refresh()
+    }
+
+    fun refresh() = viewModelScope.launch(Dispatchers.IO) {
+        val media = MediaStorage.mediaDir(container.appContext).listFiles()
+            ?.filter { it.isFile }
+        _stats.value = StorageStats(
+            events = container.eventRepo.count(),
+            slides = container.slideRepo.count(),
+            agenda = container.agendaRepo.count(),
+            mediaCount = media?.size ?: 0,
+            mediaBytes = media?.sumOf { it.length() } ?: 0L
+        )
+    }
+
+    fun setDarkMode(mode: String) = viewModelScope.launch {
+        container.settingsRepo.setDarkMode(mode)
+    }
+
+    fun resetTheme() = viewModelScope.launch {
+        container.settingsRepo.setTheme("emerald")
+        container.settingsRepo.setRadiusOverride(0)
+        container.settingsRepo.setDepthOverride(0)
+    }
+
+    /** Ekspor seluruh data aplikasi ke berkas JSON (SAF). */
+    fun exportAll(uri: Uri, onResult: (Boolean) -> Unit) = viewModelScope.launch {
+        busy = true
+        val ok = runCatching {
+            val backup = container.backupManager.exportAll()
+            container.appContext.contentResolver.openOutputStream(uri)
+                ?.bufferedWriter()?.use { writer ->
+                    writer.write(container.json.encodeToString(backup))
+                } ?: error("gagal membuka berkas keluaran")
+            true
+        }.getOrDefault(false)
+        busy = false
+        onResult(ok)
+    }
+
+    /** Pulihkan seluruh data dari berkas; mengembalikan jumlah acara (null = gagal). */
+    fun importAll(uri: Uri, onResult: (Int?) -> Unit) = viewModelScope.launch {
+        busy = true
+        val count = runCatching {
+            val text = withContext(Dispatchers.IO) {
+                container.appContext.contentResolver.openInputStream(uri)
+                    ?.bufferedReader()?.use { it.readText() }
+            } ?: error("berkas kosong")
+            val backup = container.json.decodeFromString<FullBackup>(text)
+            container.backupManager.importAll(backup)
+        }.getOrNull()
+        busy = false
+        refresh()
+        onResult(count)
+    }
+}

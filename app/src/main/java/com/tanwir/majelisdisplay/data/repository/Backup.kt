@@ -2,8 +2,10 @@ package com.tanwir.majelisdisplay.data.repository
 
 import com.tanwir.majelisdisplay.data.local.entity.AgendaItemEntity
 import com.tanwir.majelisdisplay.data.local.entity.EventEntity
+import com.tanwir.majelisdisplay.data.local.entity.EventTemplateEntity
 import com.tanwir.majelisdisplay.data.local.entity.RunningTextConfigEntity
 import com.tanwir.majelisdisplay.data.local.entity.RunningTextMessageEntity
+import com.tanwir.majelisdisplay.data.local.entity.SettingsEntity
 import com.tanwir.majelisdisplay.data.local.entity.SlideEntity
 import kotlinx.serialization.Serializable
 
@@ -21,3 +23,81 @@ data class EventBackup(
     val runningConfig: RunningTextConfigEntity? = null,
     val messages: List<RunningTextMessageEntity> = emptyList()
 )
+
+/**
+ * Format cadangan seluruh aplikasi (semua acara + template pribadi + pengaturan).
+ */
+@Serializable
+data class FullBackup(
+    val version: Int = 1,
+    val events: List<EventEntity> = emptyList(),
+    val agenda: List<AgendaItemEntity> = emptyList(),
+    val slides: List<SlideEntity> = emptyList(),
+    val runningConfigs: List<RunningTextConfigEntity> = emptyList(),
+    val runningMessages: List<RunningTextMessageEntity> = emptyList(),
+    val customTemplates: List<EventTemplateEntity> = emptyList(),
+    val settings: SettingsEntity? = null
+)
+
+/**
+ * Backup & restore lokal seluruh data aplikasi (fitur Pengaturan & Keamanan).
+ */
+class BackupManager(
+    private val eventRepo: EventRepository,
+    private val agendaRepo: AgendaRepository,
+    private val slideRepo: SlideRepository,
+    private val runningTextRepo: RunningTextRepository,
+    private val templateRepo: TemplateRepository,
+    private val settingsRepo: SettingsRepository,
+    private val eventOps: EventOps
+) {
+
+    /** Mengumpulkan seluruh data aplikasi menjadi satu objek cadangan. */
+    suspend fun exportAll(): FullBackup {
+        val eventList = mutableListOf<EventEntity>()
+        val agendaList = mutableListOf<AgendaItemEntity>()
+        val slideList = mutableListOf<SlideEntity>()
+        val configList = mutableListOf<RunningTextConfigEntity>()
+        val messageList = mutableListOf<RunningTextMessageEntity>()
+
+        eventRepo.observeAllSnapshot().forEach { event ->
+            eventList += event
+            agendaList += agendaRepo.getByEvent(event.id)
+            slideList += slideRepo.getByEvent(event.id)
+            configList += runningTextRepo.getConfigOrDefault(event.id)
+            messageList += runningTextRepo.getMessages(event.id)
+        }
+
+        val customs = templateRepo.observeAllSnapshot().filter { !it.builtIn }
+
+        return FullBackup(
+            events = eventList,
+            agenda = agendaList,
+            slides = slideList,
+            runningConfigs = configList,
+            runningMessages = messageList,
+            customTemplates = customs,
+            settings = settingsRepo.getSnapshot()
+        )
+    }
+
+    /**
+     * Memulihkan cadangan dengan MENGGANTI seluruh data saat ini
+     * (id dipertahankan agar relasi acara–agenda–slide tetap utuh).
+     * Mengembalikan jumlah acara yang dipulihkan.
+     */
+    suspend fun importAll(backup: FullBackup): Int {
+        eventOps.wipeAll()
+        backup.events.forEach { eventRepo.save(it) }
+        backup.agenda.forEach { agendaRepo.upsert(it) }
+        backup.slides.forEach { slideRepo.save(it) }
+        backup.runningConfigs.forEach { runningTextRepo.upsertConfig(it) }
+        backup.runningMessages.forEach { runningTextRepo.upsertMessage(it) }
+        templateRepo.clearCustom()
+        if (backup.customTemplates.isNotEmpty()) {
+            templateRepo.upsertCustoms(backup.customTemplates)
+        }
+        backup.settings?.let { settingsRepo.upsert(it) }
+        return backup.events.size
+    }
+}

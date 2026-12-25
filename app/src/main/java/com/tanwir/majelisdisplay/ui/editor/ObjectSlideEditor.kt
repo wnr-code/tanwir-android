@@ -1,0 +1,786 @@
+package com.tanwir.majelisdisplay.ui.editor
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Redo
+import androidx.compose.material.icons.automirrored.filled.Undo
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.CropFree
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Layers
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import com.tanwir.majelisdisplay.data.local.entity.SlideEntity
+import com.tanwir.majelisdisplay.di.AppContainer
+import com.tanwir.majelisdisplay.di.LocalAppContainer
+import com.tanwir.majelisdisplay.domain.ObjectCodec
+import com.tanwir.majelisdisplay.domain.SlideObject
+import com.tanwir.majelisdisplay.domain.toColor
+import com.tanwir.majelisdisplay.ui.common.ColorSwatchPickerDialog
+import com.tanwir.majelisdisplay.ui.common.SectionCard
+import com.tanwir.majelisdisplay.ui.media.MediaLibraryViewModel
+import com.tanwir.majelisdisplay.ui.media.MediaPickerDialog
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.launch
+import java.io.File
+import java.util.UUID
+import kotlin.math.roundToInt
+
+// ---------------------------------------------------------------------------
+// ViewModel: riwayat undo/redo + gesture protocol (satu langkah per gestur)
+// ---------------------------------------------------------------------------
+
+class ObjectSlideEditorViewModel(
+    private val container: AppContainer,
+    private val slideId: Long
+) : ViewModel() {
+
+    var draft by mutableStateOf<SlideEntity?>(null)
+        private set
+    var objects by mutableStateOf<List<SlideObject>>(emptyList())
+        private set
+    var selectedId by mutableStateOf<String?>(null)
+    var safeAreaVisible by mutableStateOf(true)
+
+    var undoStack by mutableStateOf<List<List<SlideObject>>>(emptyList())
+        private set
+    var redoStack by mutableStateOf<List<List<SlideObject>>>(emptyList())
+        private set
+
+    private var gestureStart: List<SlideObject>? = null
+    private var textCommitJob: Job? = null
+
+    val canUndo: Boolean get() = undoStack.isNotEmpty()
+    val canRedo: Boolean get() = redoStack.isNotEmpty()
+
+    val selected: SlideObject?
+        get() = objects.firstOrNull { it.id == selectedId }
+
+    suspend fun load() {
+        val slide = container.slideRepo.get(slideId) ?: return
+        draft = slide
+        objects = ObjectCodec.decode(slide.objectsJson)
+    }
+
+    fun beginGesture() {
+        if (gestureStart == null) {
+            gestureStart = objects
+            redoStack = emptyList()
+        }
+    }
+
+    fun endGesture() {
+        val start = gestureStart
+        gestureStart = null
+        if (start != null && start != objects) {
+            undoStack = (undoStack + start).takeLast(100)
+        }
+    }
+
+    private fun liveUpdate(transform: (List<SlideObject>) -> List<SlideObject>) {
+        objects = transform(objects)
+    }
+
+    /** Perubahan diskret (tambah/hapus/ubah properti sekali klik). */
+    fun updateOnce(transform: (List<SlideObject>) -> List<SlideObject>) {
+        undoStack = (undoStack + objects).takeLast(100)
+        redoStack = emptyList()
+        liveUpdate(transform)
+    }
+
+    fun moveBy(id: String, dxNorm: Float, dyNorm: Float) {
+        liveUpdate { list ->
+            list.map { obj ->
+                if (obj.id == id) obj.copy(
+                    x = (obj.x + dxNorm).coerceIn(0f, 1f),
+                    y = (obj.y + dyNorm).coerceIn(0f, 1f)
+                ) else obj
+            }
+        }
+    }
+
+    fun updateObject(id: String, transform: (SlideObject) -> SlideObject) {
+        liveUpdate { list -> list.map { if (it.id == id) transform(it) else it } }
+    }
+
+    fun updateText(id: String, value: String) {
+        beginGesture()
+        updateObject(id) { it.copy(text = value) }
+        textCommitJob?.cancel()
+        textCommitJob = viewModelScope.launch {
+            delay(800)
+            endGesture()
+        }
+    }
+
+    fun select(id: String?) {
+        selectedId = id
+    }
+
+    fun addText(text: String) {
+        val newObject = SlideObject(
+            id = newId(),
+            type = SlideObject.TYPE_TEXT,
+            text = text.ifBlank { "Teks baru" },
+            x = 0.18f, y = 0.4f, width = 0.64f, height = 0.2f,
+            fontSizeSp = 24f,
+            colorHex = draft?.textColor ?: "#FFFFFF",
+            layer = nextLayer()
+        )
+        updateOnce { it + newObject }
+        selectedId = newObject.id
+    }
+
+    fun addImage(path: String) {
+        val newObject = SlideObject(
+            id = newId(),
+            type = SlideObject.TYPE_IMAGE,
+            imagePath = path,
+            x = 0.2f, y = 0.2f, width = 0.6f, height = 0.4f,
+            layer = nextLayer()
+        )
+        updateOnce { it + newObject }
+        selectedId = newObject.id
+    }
+
+    fun duplicateSelected() {
+        val obj = selected ?: return
+        val copy = obj.copy(
+            id = newId(),
+            x = (obj.x + 0.04f).coerceAtMost(0.9f),
+            y = (obj.y + 0.04f).coerceAtMost(0.9f),
+            layer = nextLayer()
+        )
+        updateOnce { it + copy }
+        selectedId = copy.id
+    }
+
+    fun deleteSelected() {
+        val obj = selected ?: return
+        updateOnce { it.filter { o -> o.id != obj.id } }
+        selectedId = null
+    }
+
+    fun toggleLock() {
+        val obj = selected ?: return
+        updateOnce { list ->
+            list.map { if (it.id == obj.id) it.copy(locked = !it.locked) else it }
+        }
+    }
+
+    fun layerUp() {
+        val obj = selected ?: return
+        val maxLayer = objects.maxOf { it.layer }
+        if (obj.layer >= maxLayer) return
+        val target = objects.filter { it.layer > obj.layer }.minByOrNull { it.layer } ?: return
+        swapLayers(obj.id, target.id, target.layer, obj.layer)
+    }
+
+    fun layerDown() {
+        val obj = selected ?: return
+        val minLayer = objects.minOf { it.layer }
+        if (obj.layer <= minLayer) return
+        val target = objects.filter { it.layer < obj.layer }.maxByOrNull { it.layer } ?: return
+        swapLayers(obj.id, target.id, target.layer, obj.layer)
+    }
+
+    private fun swapLayers(firstId: String, secondId: String, layerForFirst: Int, layerForSecond: Int) {
+        updateOnce { list ->
+            list.map {
+                when (it.id) {
+                    firstId -> it.copy(layer = layerForFirst)
+                    secondId -> it.copy(layer = layerForSecond)
+                    else -> it
+                }
+            }
+        }
+    }
+
+    fun undo() {
+        if (undoStack.isEmpty()) return
+        redoStack = redoStack + objects
+        objects = undoStack.last()
+        undoStack = undoStack.dropLast(1)
+    }
+
+    fun redo() {
+        if (redoStack.isEmpty()) return
+        undoStack = undoStack + objects
+        objects = redoStack.last()
+        redoStack = redoStack.dropLast(1)
+    }
+
+    fun saveSnapshot(current: List<SlideObject>) {
+        val slide = draft ?: return
+        viewModelScope.launch {
+            container.slideRepo.save(slide.copy(objectsJson = ObjectCodec.encode(current)))
+        }
+    }
+
+    fun saveAll() {
+        textCommitJob?.cancel()
+        val start = gestureStart
+        gestureStart = null
+        if (start != null && start != objects) {
+            undoStack = (undoStack + start).takeLast(100)
+        }
+        saveSnapshot(objects)
+    }
+
+    private fun nextLayer(): Int = (objects.maxOfOrNull { it.layer } ?: -1) + 1
+
+    private fun newId(): String = UUID.randomUUID().toString()
+}
+
+// ---------------------------------------------------------------------------
+// Layar editor
+// ---------------------------------------------------------------------------
+
+private val EditorAccent = Color(0xFF54D9A0)
+
+@OptIn(ExperimentalMaterial3Api::class, FlowPreview::class)
+@Composable
+fun ObjectSlideEditorScreen(
+    vm: ObjectSlideEditorViewModel,
+    onBack: () -> Unit
+) {
+    var showAddText by remember { mutableStateOf(false) }
+    var showMediaPicker by remember { mutableStateOf(false) }
+    var colorPickerOpen by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) { vm.load() }
+
+    // Simpan otomatis (debounce) setiap perubahan objek.
+    LaunchedEffect(Unit) {
+        snapshotFlow { vm.objects }
+            .debounce(700)
+            .collect { vm.saveSnapshot(it) }
+    }
+
+    BackHandler { vm.saveAll(); onBack() }
+
+    androidx.compose.material3.Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Studio Objek Bebas") },
+                navigationIcon = {
+                    IconButton(onClick = { vm.saveAll(); onBack() }) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Kembali")
+                    }
+                },
+                actions = {
+                    IconButton(onClick = { vm.undo() }, enabled = vm.canUndo) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.Undo,
+                            contentDescription = "Urungkan",
+                            tint = if (vm.canUndo) EditorAccent
+                            else MaterialTheme.colorScheme.outlineVariant
+                        )
+                    }
+                    IconButton(onClick = { vm.redo() }, enabled = vm.canRedo) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.Redo,
+                            contentDescription = "Ulangi",
+                            tint = if (vm.canRedo) EditorAccent
+                            else MaterialTheme.colorScheme.outlineVariant
+                        )
+                    }
+                    TextButton(onClick = { vm.saveAll(); onBack() }) {
+                        Text("Selesai", fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            )
+        }
+    ) { padding ->
+        val slide = vm.draft
+        if (slide == null) {
+            Box(Modifier.fillMaxSize().padding(padding))
+            return@Scaffold
+        }
+
+        Column(
+            Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .padding(horizontal = 16.dp)
+                .verticalScroll(rememberScrollState())
+        ) {
+            // Kanvas interaktif
+            BoxWithConstraints(
+                Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(16f / 9f)
+                    .clip(MaterialTheme.shapes.large)
+                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.large)
+            ) {
+                val canvasW = maxWidth
+                val canvasH = maxHeight
+                val density = LocalDensity.current
+                val canvasWpx = remember(canvasW) { with(density) { canvasW.toPx() } }
+                val canvasHpx = remember(canvasH) { with(density) { canvasH.toPx() } }
+
+                val bg = slide.bgColor.toColor()
+                val bgDeep = Color.Black
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.verticalGradient(listOf(bg, lerp(bg, bgDeep, 0.4f)))
+                        )
+                )
+
+                if (vm.safeAreaVisible) {
+                    // Panduan safe area: hindari teks terpotong tepi TV.
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = canvasW * 0.05f, vertical = canvasH * 0.05f)
+                            .border(1.dp, EditorAccent.copy(alpha = 0.5f), RoundedCornerShape(2.dp))
+                    )
+                }
+
+                vm.objects.sortedBy { it.layer }.forEach { obj ->
+                    EditableObjectBox(
+                        obj = obj,
+                        canvasW = canvasW,
+                        canvasH = canvasH,
+                        canvasWpx = canvasWpx,
+                        canvasHpx = canvasHpx,
+                        selected = vm.selectedId == obj.id,
+                        onSelect = { vm.select(obj.id) },
+                        onDragStart = { vm.beginGesture() },
+                        onDrag = { dx, dy -> vm.moveBy(obj.id, dx / canvasWpx, dy / canvasHpx) },
+                        onDragEnd = { vm.endGesture() }
+                    )
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+
+            // Bar alat
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                TextButton(onClick = { showAddText = true }) { Text("+ Teks") }
+                TextButton(onClick = { showMediaPicker = true }) { Text("+ Gambar") }
+                Spacer(Modifier.weight(1f))
+                IconButton(onClick = { vm.safeAreaVisible = !vm.safeAreaVisible }) {
+                    Icon(
+                        Icons.Filled.CropFree,
+                        contentDescription = "Safe area",
+                        tint = if (vm.safeAreaVisible) EditorAccent
+                        else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+
+            // Properti objek terpilih
+            vm.selected?.let { sel ->
+                SectionCard("Properti objek") {
+                    Text(
+                        if (sel.type == SlideObject.TYPE_IMAGE) "Gambar" else "Teks",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Spacer(Modifier.height(8.dp))
+
+                    if (sel.type == SlideObject.TYPE_TEXT) {
+                        OutlinedTextField(
+                            value = sel.text,
+                            onValueChange = { vm.updateText(sel.id, it) },
+                            label = { Text("Isi teks") },
+                            minLines = 2,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Spacer(Modifier.height(6.dp))
+                    }
+
+                    PropertySlider(
+                        "Posisi X", sel.x, 0f, 1f,
+                        onChange = { v -> vm.beginGesture(); vm.updateObject(sel.id) { it.copy(x = v) } },
+                        onCommit = { vm.endGesture() }
+                    )
+                    PropertySlider(
+                        "Posisi Y", sel.y, 0f, 1f,
+                        onChange = { v -> vm.beginGesture(); vm.updateObject(sel.id) { it.copy(y = v) } },
+                        onCommit = { vm.endGesture() }
+                    )
+                    PropertySlider(
+                        "Lebar", sel.width, 0.05f, 1f,
+                        onChange = { v -> vm.beginGesture(); vm.updateObject(sel.id) { it.copy(width = v) } },
+                        onCommit = { vm.endGesture() }
+                    )
+                    PropertySlider(
+                        "Tinggi", sel.height, 0.05f, 1f,
+                        onChange = { v -> vm.beginGesture(); vm.updateObject(sel.id) { it.copy(height = v) } },
+                        onCommit = { vm.endGesture() }
+                    )
+                    PropertySlider(
+                        "Rotasi", sel.rotation, -180f, 180f, decimals = 0,
+                        onChange = { v -> vm.beginGesture(); vm.updateObject(sel.id) { it.copy(rotation = v) } },
+                        onCommit = { vm.endGesture() }
+                    )
+                    PropertySlider(
+                        "Opasitas", sel.opacity, 0.05f, 1f, decimals = 2,
+                        onChange = { v -> vm.beginGesture(); vm.updateObject(sel.id) { it.copy(opacity = v) } },
+                        onCommit = { vm.endGesture() }
+                    )
+                    if (sel.type == SlideObject.TYPE_TEXT) {
+                        PropertySlider(
+                            "Ukuran font", sel.fontSizeSp, 10f, 120f, decimals = 0, suffix = " sp",
+                            onChange = { v -> vm.beginGesture(); vm.updateObject(sel.id) { it.copy(fontSizeSp = v) } },
+                            onCommit = { vm.endGesture() }
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("Warna teks", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                            Box(
+                                Modifier
+                                    .size(30.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(sel.colorHex.toColor())
+                                    .border(2.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(8.dp))
+                                    .clickable { colorPickerOpen = true }
+                            )
+                        }
+                        Spacer(Modifier.height(6.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            FilterChip(
+                                selected = sel.bold,
+                                onClick = { vm.updateOnce { l -> l.map { if (it.id == sel.id) it.copy(bold = !it.bold) else it } } },
+                                label = { Text("Tebal") }
+                            )
+                            FilterChip(
+                                selected = sel.italic,
+                                onClick = { vm.updateOnce { l -> l.map { if (it.id == sel.id) it.copy(italic = !it.italic) else it } } },
+                                label = { Text("Miring") }
+                            )
+                            FilterChip(
+                                selected = sel.align == SlideObject.ALIGN_LEFT,
+                                onClick = { vm.updateOnce { l -> l.map { if (it.id == sel.id) it.copy(align = SlideObject.ALIGN_LEFT) else it } } },
+                                label = { Text("Kiri") }
+                            )
+                            FilterChip(
+                                selected = sel.align == SlideObject.ALIGN_CENTER,
+                                onClick = { vm.updateOnce { l -> l.map { if (it.id == sel.id) it.copy(align = SlideObject.ALIGN_CENTER) else it } } },
+                                label = { Text("Tengah") }
+                            )
+                            FilterChip(
+                                selected = sel.align == SlideObject.ALIGN_RIGHT,
+                                onClick = { vm.updateOnce { l -> l.map { if (it.id == sel.id) it.copy(align = SlideObject.ALIGN_RIGHT) else it } } },
+                                label = { Text("Kanan") }
+                            )
+                        }
+                        Spacer(Modifier.height(6.dp))
+                    }
+
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            Icons.Filled.Layers,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            "Lapisan ${sel.layer}",
+                            Modifier.weight(1f),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        IconButton(onClick = { vm.layerDown() }) {
+                            Icon(Icons.Filled.KeyboardArrowDown, contentDescription = "Lapisan ke bawah")
+                        }
+                        IconButton(onClick = { vm.layerUp() }) {
+                            Icon(Icons.Filled.KeyboardArrowUp, contentDescription = "Lapisan ke atas")
+                        }
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            Icons.Filled.Lock,
+                            contentDescription = null,
+                            tint = if (sel.locked) EditorAccent else MaterialTheme.colorScheme.outline,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            if (sel.locked) "Objek terkunci (tidak bisa digeser)" else "Objek bebas digeser",
+                            Modifier.weight(1f),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        Switch(checked = sel.locked, onCheckedChange = { vm.toggleLock() })
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextButton(onClick = { vm.duplicateSelected() }) {
+                            Icon(Icons.Filled.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("Duplikat")
+                        }
+                        TextButton(onClick = { vm.deleteSelected() }) {
+                            Icon(
+                                Icons.Filled.Delete,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(Modifier.width(4.dp))
+                            Text("Hapus", color = MaterialTheme.colorScheme.error)
+                        }
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+            } ?: run {
+                SectionCard("Ketuk objek di kanvas") {
+                    Text(
+                        "Ketuk objek untuk memilih, tekan & geser untuk memindahkan. Gunakan panel properti untuk ukuran, rotasi, opasitas, dan lapisan.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Spacer(Modifier.height(10.dp))
+            }
+            Spacer(Modifier.height(48.dp))
+        }
+    }
+
+    if (showAddText) {
+        var textInput by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { showAddText = false },
+            title = { Text("Tambah Objek Teks") },
+            text = {
+                OutlinedTextField(
+                    value = textInput,
+                    onValueChange = { textInput = it },
+                    label = { Text("Isi teks") },
+                    minLines = 3,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    vm.addText(textInput)
+                    showAddText = false
+                }) { Text("Tambah") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showAddText = false }) { Text("Batal") }
+            }
+        )
+    }
+
+    if (showMediaPicker) {
+        val container = LocalAppContainer.current
+        val mediaVm: MediaLibraryViewModel = androidx.lifecycle.viewmodel.compose.viewModel(
+            key = "media-picker-object",
+            initializer = { MediaLibraryViewModel(container) }
+        )
+        val mediaFiles by mediaVm.files.collectAsStateWithLifecycle()
+        MediaPickerDialog(
+            files = mediaFiles,
+            onPick = { path ->
+                vm.addImage(path)
+                showMediaPicker = false
+            },
+            onDismiss = {
+                showMediaPicker = false
+                mediaVm.refresh()
+            }
+        )
+    }
+
+    vm.selected?.let { sel ->
+        if (colorPickerOpen) {
+            ColorSwatchPickerDialog(
+                title = "Warna teks objek",
+                currentHex = sel.colorHex,
+                onPick = { hex ->
+                    vm.updateOnce { list ->
+                        list.map { if (it.id == sel.id) it.copy(colorHex = hex) else it }
+                    }
+                },
+                onDismiss = { colorPickerOpen = false }
+            )
+        }
+    }
+}
+
+@Composable
+private fun PropertySlider(
+    label: String,
+    value: Float,
+    range: ClosedFloatingPointRange<Float>,
+    decimals: Int = 2,
+    suffix: String = "",
+    onChange: (Float) -> Unit,
+    onCommit: () -> Unit
+) {
+    val display = if (decimals == 0) "${value.roundToInt()}$suffix"
+    else String.format("%.${decimals}f$suffix", value)
+    Text("$label: $display", style = MaterialTheme.typography.titleSmall)
+    Slider(
+        value = value,
+        onValueChange = onChange,
+        onValueChangeFinished = onCommit,
+        valueRange = range
+    )
+}
+
+// ---------------------------------------------------------------------------
+// Kotak objek yang dapat dipilih & digeser
+// ---------------------------------------------------------------------------
+
+@Composable
+private fun EditableObjectBox(
+    obj: SlideObject,
+    canvasW: Dp,
+    canvasH: Dp,
+    canvasWpx: Float,
+    canvasHpx: Float,
+    selected: Boolean,
+    onSelect: () -> Unit,
+    onDragStart: () -> Unit,
+    onDrag: (Float, Float) -> Unit,
+    onDragEnd: () -> Unit
+) {
+    val alignment = when (obj.align) {
+        SlideObject.ALIGN_LEFT -> Alignment.CenterStart
+        SlideObject.ALIGN_RIGHT -> Alignment.CenterEnd
+        else -> Alignment.Center
+    }
+    Box(
+        contentAlignment = alignment,
+        modifier = Modifier
+            .offset(x = canvasW * obj.x, y = canvasH * obj.y)
+            .width(canvasW * obj.width)
+            .height(canvasH * obj.height)
+            .graphicsLayer {
+                rotationZ = obj.rotation
+                alpha = if (selected) obj.opacity.coerceAtLeast(0.6f) else obj.opacity
+            }
+            .then(
+                if (selected) Modifier.border(2.dp, EditorAccent, RoundedCornerShape(6.dp))
+                else Modifier
+            )
+            .pointerInput(obj.id, obj.locked) {
+                if (!obj.locked) {
+                    detectDragGestures(
+                        onDragStart = { onDragStart() },
+                        onDrag = { change, dragAmount ->
+                            change.consume()
+                            onDrag(dragAmount.x, dragAmount.y)
+                        },
+                        onDragEnd = { onDragEnd() },
+                        onDragCancel = { onDragEnd() }
+                    )
+                }
+            }
+            .pointerInput(obj.id) {
+                detectTapGestures { onSelect() }
+            }
+    ) {
+        if (obj.type == SlideObject.TYPE_IMAGE) {
+            AsyncImage(
+                model = File(obj.imagePath),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+        } else {
+            Text(
+                text = obj.text,
+                color = obj.colorHex.toColor(),
+                fontSize = obj.fontSizeSp.sp,
+                lineHeight = (obj.fontSizeSp * 1.35f).sp,
+                fontWeight = if (obj.bold) FontWeight.Bold else FontWeight.Normal,
+                fontStyle = if (obj.italic) FontStyle.Italic else FontStyle.Normal,
+                textAlign = when (obj.align) {
+                    SlideObject.ALIGN_LEFT -> TextAlign.Left
+                    SlideObject.ALIGN_RIGHT -> TextAlign.Right
+                    else -> TextAlign.Center
+                },
+                softWrap = true,
+                modifier = Modifier.fillMaxSize().padding(4.dp)
+            )
+        }
+        if (obj.locked) {
+            Icon(
+                Icons.Filled.Lock,
+                contentDescription = "Terkunci",
+                tint = Color.White.copy(alpha = 0.85f),
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(2.dp)
+                    .size(14.dp)
+            )
+        }
+    }
+}

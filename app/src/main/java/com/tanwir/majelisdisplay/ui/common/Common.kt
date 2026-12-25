@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -65,7 +66,9 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.zIndex
 import coil.compose.AsyncImage
 import com.tanwir.majelisdisplay.data.local.entity.SlideEntity
+import com.tanwir.majelisdisplay.domain.ObjectCodec
 import com.tanwir.majelisdisplay.domain.SlideLayout
+import com.tanwir.majelisdisplay.domain.SlideObject
 import com.tanwir.majelisdisplay.domain.toColor
 import com.tanwir.majelisdisplay.util.formatCountdown
 import kotlinx.coroutines.delay
@@ -451,7 +454,11 @@ fun SlideCanvas(slide: SlideEntity, modifier: Modifier = Modifier) {
                 center = androidx.compose.ui.geometry.Offset(size.width * 0.06f, size.height * 0.92f)
             )
         }
-        when (slide.layout) {
+        val freeObjects = ObjectCodec.decode(slide.objectsJson)
+        if (freeObjects.isNotEmpty()) {
+            // Slide dengan objek bebas (studio desain lanjutan).
+            ObjectsLayer(freeObjects)
+        } else when (slide.layout) {
             SlideLayout.TITLE -> Column(
                 Modifier.fillMaxSize().padding(32.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -623,4 +630,61 @@ fun SlideCanvas(slide: SlideEntity, modifier: Modifier = Modifier) {
 @Composable
 fun SlidePreviewBox(slide: SlideEntity, modifier: Modifier = Modifier) {
     SlideCanvas(slide = slide, modifier = modifier.aspectRatio(16f / 9f))
+}
+
+/**
+ * Lapisan objek bebas di atas slide (posisi & ukuran dinormalisasi 0..1).
+ */
+@Composable
+private fun ObjectsLayer(objects: List<SlideObject>) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val w = maxWidth
+        val h = maxHeight
+        objects.sortedBy { it.layer }.forEach { obj ->
+            val alignment = when (obj.align) {
+                SlideObject.ALIGN_LEFT -> Alignment.CenterStart
+                SlideObject.ALIGN_RIGHT -> Alignment.CenterEnd
+                else -> Alignment.Center
+            }
+            if (obj.type == SlideObject.TYPE_IMAGE) {
+                AsyncImage(
+                    model = File(obj.imagePath),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .offset(x = w * obj.x, y = h * obj.y)
+                        .width(w * obj.width)
+                        .height(h * obj.height)
+                        .graphicsLayer { rotationZ = obj.rotation; alpha = obj.opacity }
+                )
+            } else {
+                Box(
+                    contentAlignment = alignment,
+                    modifier = Modifier
+                        .offset(x = w * obj.x, y = h * obj.y)
+                        .width(w * obj.width)
+                        .height(h * obj.height)
+                        .graphicsLayer { rotationZ = obj.rotation; alpha = obj.opacity }
+                ) {
+                    Text(
+                        text = obj.text,
+                        color = obj.colorHex.toColor(),
+                        fontSize = obj.fontSizeSp.sp,
+                        lineHeight = (obj.fontSizeSp * 1.35f).sp,
+                        fontWeight = if (obj.bold) FontWeight.Bold else FontWeight.Normal,
+                        fontStyle = if (obj.italic) FontStyle.Italic else FontStyle.Normal,
+                        textAlign = when (obj.align) {
+                            SlideObject.ALIGN_LEFT -> TextAlign.Left
+                            SlideObject.ALIGN_RIGHT -> TextAlign.Right
+                            else -> TextAlign.Center
+                        },
+                        softWrap = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(4.dp)
+                    )
+                }
+            }
+        }
+    }
 }

@@ -35,6 +35,7 @@ import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SettingsRemote
 import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material3.AlertDialog
@@ -83,11 +84,13 @@ fun DashboardScreen(
     onEditEvent: (Long) -> Unit,
     onOpenTheme: () -> Unit,
     onOpenMedia: () -> Unit,
-    onOpenRemote: () -> Unit
+    onOpenRemote: () -> Unit,
+    onOpenSettings: () -> Unit
 ) {
     val uiState by vm.uiState.collectAsStateWithLifecycle()
     val searchQuery by vm.searchQuery.collectAsStateWithLifecycle()
     var deleteCandidate by remember { mutableStateOf<EventEntity?>(null) }
+    var menuOpen by remember { mutableStateOf(false) }
     val context = LocalContext.current
 
     val importLauncher = rememberLauncherForActivityResult(
@@ -109,8 +112,8 @@ fun DashboardScreen(
             TopAppBar(
                 title = { Text("Majelis Display", fontWeight = FontWeight.Bold) },
                 actions = {
-                    IconButton(onClick = { importLauncher.launch(arrayOf("application/json")) }) {
-                        Icon(Icons.Filled.Upload, contentDescription = "Impor acara")
+                    IconButton(onClick = onOpenTheme) {
+                        Icon(Icons.Filled.Palette, contentDescription = "Theme Studio")
                     }
                     IconButton(onClick = onOpenMedia) {
                         Icon(Icons.Filled.PhotoLibrary, contentDescription = "Media Library")
@@ -118,8 +121,25 @@ fun DashboardScreen(
                     IconButton(onClick = onOpenRemote) {
                         Icon(Icons.Filled.SettingsRemote, contentDescription = "Remote Control")
                     }
-                    IconButton(onClick = onOpenTheme) {
-                        Icon(Icons.Filled.Palette, contentDescription = "Theme Studio")
+                    Box {
+                        IconButton(onClick = { menuOpen = true }) {
+                            Icon(Icons.Filled.MoreVert, contentDescription = "Menu")
+                        }
+                        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                            DropdownMenuItem(
+                                text = { Text("Impor acara (.json)") },
+                                leadingIcon = { Icon(Icons.Filled.Upload, contentDescription = null) },
+                                onClick = {
+                                    menuOpen = false
+                                    importLauncher.launch(arrayOf("application/json"))
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Pengaturan") },
+                                leadingIcon = { Icon(Icons.Filled.Settings, contentDescription = null) },
+                                onClick = { menuOpen = false; onOpenSettings() }
+                            )
+                        }
                     }
                 }
             )

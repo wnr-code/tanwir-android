@@ -5,6 +5,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.room.Room
 import com.tanwir.majelisdisplay.data.local.AppDatabase
 import com.tanwir.majelisdisplay.data.repository.AgendaRepository
+import com.tanwir.majelisdisplay.data.repository.BackupManager
 import com.tanwir.majelisdisplay.data.repository.ContentRepository
 import com.tanwir.majelisdisplay.data.repository.EventOps
 import com.tanwir.majelisdisplay.data.repository.EventRepository
@@ -24,10 +25,13 @@ class AppContainer(context: Context) {
     val json: Json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
     val db: AppDatabase = Room.databaseBuilder(
-        context.applicationContext,
+        appContext,
         AppDatabase::class.java,
         "majelis_display.db"
-    ).fallbackToDestructiveMigration().build()
+    )
+        .addMigrations(*AppDatabase.MIGRATIONS)
+        .fallbackToDestructiveMigration()
+        .build()
 
     val eventRepo = EventRepository(db.eventDao())
     val agendaRepo = AgendaRepository(db.agendaDao())
@@ -37,6 +41,10 @@ class AppContainer(context: Context) {
     val contentRepo = ContentRepository(db.islamicContentDao())
     val settingsRepo = SettingsRepository(db.settingsDao())
     val eventOps = EventOps(eventRepo, agendaRepo, slideRepo, runningTextRepo)
+    val backupManager = BackupManager(
+        eventRepo, agendaRepo, slideRepo, runningTextRepo,
+        templateRepo, settingsRepo, eventOps
+    )
 
     suspend fun seedAll() {
         templateRepo.seedIfEmpty()

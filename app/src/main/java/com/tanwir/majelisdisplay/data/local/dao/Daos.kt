@@ -25,11 +25,20 @@ interface EventDao {
     @Query("SELECT * FROM events WHERE id = :id")
     suspend fun getById(id: Long): EventEntity?
 
+    @Query("SELECT COUNT(*) FROM events")
+    suspend fun count(): Int
+
+    @Query("SELECT * FROM events ORDER BY createdAt ASC")
+    suspend fun getAll(): List<EventEntity>
+
     @Upsert
     suspend fun upsert(event: EventEntity): Long
 
     @Delete
     suspend fun delete(event: EventEntity)
+
+    @Query("DELETE FROM events")
+    suspend fun clearAll()
 
     @Query("UPDATE events SET status = :status, updatedAt = :now WHERE id = :id")
     suspend fun updateStatus(id: Long, status: String, now: Long)
@@ -46,6 +55,9 @@ interface AgendaDao {
     @Query("SELECT * FROM agenda_items WHERE eventId = :eventId ORDER BY orderIndex ASC")
     suspend fun getByEvent(eventId: Long): List<AgendaItemEntity>
 
+    @Query("SELECT COUNT(*) FROM agenda_items")
+    suspend fun count(): Int
+
     @Upsert
     suspend fun upsert(item: AgendaItemEntity): Long
 
@@ -54,6 +66,9 @@ interface AgendaDao {
 
     @Query("DELETE FROM agenda_items WHERE eventId = :eventId")
     suspend fun deleteByEvent(eventId: Long)
+
+    @Query("DELETE FROM agenda_items")
+    suspend fun clearAll()
 
     @Query("UPDATE agenda_items SET orderIndex = :orderIndex WHERE id = :id")
     suspend fun updateOrder(id: Long, orderIndex: Int)
@@ -76,6 +91,9 @@ interface SlideDao {
     @Query("SELECT * FROM slides WHERE id = :id")
     suspend fun getById(id: Long): SlideEntity?
 
+    @Query("SELECT COUNT(*) FROM slides")
+    suspend fun count(): Int
+
     @Upsert
     suspend fun upsert(slide: SlideEntity): Long
 
@@ -84,6 +102,9 @@ interface SlideDao {
 
     @Query("DELETE FROM slides WHERE eventId = :eventId")
     suspend fun deleteByEvent(eventId: Long)
+
+    @Query("DELETE FROM slides")
+    suspend fun clearAll()
 
     @Query("UPDATE slides SET orderIndex = :orderIndex WHERE id = :id")
     suspend fun updateOrder(id: Long, orderIndex: Int)
@@ -103,6 +124,9 @@ interface RunningTextDao {
     @Query("DELETE FROM running_text_config WHERE eventId = :eventId")
     suspend fun deleteConfig(eventId: Long)
 
+    @Query("DELETE FROM running_text_config")
+    suspend fun clearAllConfigs()
+
     @Query("SELECT * FROM running_text_messages WHERE eventId = :eventId ORDER BY id ASC")
     fun observeMessages(eventId: Long): Flow<List<RunningTextMessageEntity>>
 
@@ -117,6 +141,9 @@ interface RunningTextDao {
 
     @Query("DELETE FROM running_text_messages WHERE eventId = :eventId")
     suspend fun deleteMessagesByEvent(eventId: Long)
+
+    @Query("DELETE FROM running_text_messages")
+    suspend fun clearAllMessages()
 }
 
 @Dao
@@ -130,11 +157,17 @@ interface TemplateDao {
     @Query("SELECT COUNT(*) FROM event_templates")
     suspend fun count(): Int
 
+    @Query("SELECT * FROM event_templates ORDER BY builtIn DESC, name ASC")
+    suspend fun observeAllOnce(): List<EventTemplateEntity>
+
     @Upsert
     suspend fun upsertAll(templates: List<EventTemplateEntity>)
 
     @Query("DELETE FROM event_templates WHERE id = :id")
     suspend fun deleteById(id: String)
+
+    @Query("DELETE FROM event_templates WHERE builtIn = 0")
+    suspend fun clearCustom()
 }
 
 @Dao
@@ -144,6 +177,9 @@ interface IslamicContentDao {
 
     @Query("SELECT COUNT(*) FROM islamic_content")
     suspend fun count(): Int
+
+    @Query("SELECT title FROM islamic_content")
+    suspend fun titles(): List<String>
 
     @Upsert
     suspend fun insertAll(items: List<IslamicContentEntity>)

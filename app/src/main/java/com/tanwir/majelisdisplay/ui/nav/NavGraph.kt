@@ -10,6 +10,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.tanwir.majelisdisplay.data.local.entity.SlideLayout
 import com.tanwir.majelisdisplay.di.LocalAppContainer
 import com.tanwir.majelisdisplay.ui.dashboard.DashboardScreen
 import com.tanwir.majelisdisplay.ui.dashboard.DashboardViewModel
@@ -17,6 +18,8 @@ import com.tanwir.majelisdisplay.ui.detail.EventDetailScreen
 import com.tanwir.majelisdisplay.ui.detail.EventDetailViewModel
 import com.tanwir.majelisdisplay.ui.editor.EventEditorScreen
 import com.tanwir.majelisdisplay.ui.editor.EventEditorViewModel
+import com.tanwir.majelisdisplay.ui.editor.ObjectSlideEditorScreen
+import com.tanwir.majelisdisplay.ui.editor.ObjectSlideEditorViewModel
 import com.tanwir.majelisdisplay.ui.editor.SlideEditorScreen
 import com.tanwir.majelisdisplay.ui.editor.SlideEditorViewModel
 import com.tanwir.majelisdisplay.ui.media.MediaLibraryScreen
@@ -25,6 +28,8 @@ import com.tanwir.majelisdisplay.ui.player.PlayerScreen
 import com.tanwir.majelisdisplay.ui.player.PlayerViewModel
 import com.tanwir.majelisdisplay.ui.remote.RemoteScreen
 import com.tanwir.majelisdisplay.ui.remote.RemoteViewModel
+import com.tanwir.majelisdisplay.ui.settings.SettingsScreen
+import com.tanwir.majelisdisplay.ui.settings.SettingsViewModel
 import com.tanwir.majelisdisplay.ui.theme.MajelisTheme
 import com.tanwir.majelisdisplay.ui.theme.ThemeStudioScreen
 import com.tanwir.majelisdisplay.ui.theme.ThemeStudioViewModel
@@ -34,14 +39,17 @@ object Routes {
     const val THEME = "theme"
     const val MEDIA = "media"
     const val REMOTE = "remote"
+    const val SETTINGS = "settings"
     const val EVENT_EDITOR = "eventEditor?eventId={eventId}"
     const val EVENT_DETAIL = "event/{eventId}"
     const val SLIDE_EDITOR = "slideEditor/{slideId}"
+    const val OBJECT_EDITOR = "objectEditor/{slideId}"
     const val PLAYER = "player/{eventId}"
 
     fun eventEditor(eventId: Long = -1L) = "eventEditor?eventId=$eventId"
     fun eventDetail(id: Long) = "event/$id"
     fun slideEditor(slideId: Long) = "slideEditor/$slideId"
+    fun objectEditor(slideId: Long) = "objectEditor/$slideId"
     fun player(eventId: Long) = "player/$eventId"
 }
 
@@ -72,7 +80,8 @@ fun MajelisNavHost(navController: NavHostController) {
                 onEditEvent = { id -> navController.navigate(Routes.eventEditor(id)) },
                 onOpenTheme = { navController.navigate(Routes.THEME) },
                 onOpenMedia = { navController.navigate(Routes.MEDIA) },
-                onOpenRemote = { navController.navigate(Routes.REMOTE) }
+                onOpenRemote = { navController.navigate(Routes.REMOTE) },
+                onOpenSettings = { navController.navigate(Routes.SETTINGS) }
             )
         }
 
@@ -114,7 +123,12 @@ fun MajelisNavHost(navController: NavHostController) {
                 onBack = { navController.popBackStack() },
                 onOpenPlayer = { navController.navigate(Routes.player(it)) },
                 onEditEvent = { navController.navigate(Routes.eventEditor(it)) },
-                onOpenSlideEditor = { navController.navigate(Routes.slideEditor(it)) }
+                onOpenSlideEditor = { slideId, layout ->
+                    navController.navigate(
+                        if (layout == SlideLayout.OBJECT) Routes.objectEditor(slideId)
+                        else Routes.slideEditor(slideId)
+                    )
+                }
             )
         }
 
@@ -128,6 +142,18 @@ fun MajelisNavHost(navController: NavHostController) {
                 initializer = { SlideEditorViewModel(container, slideId) }
             )
             SlideEditorScreen(vm = vm, onBack = { navController.popBackStack() })
+        }
+
+        composable(
+            route = Routes.OBJECT_EDITOR,
+            arguments = listOf(navArgument("slideId") { type = NavType.LongType })
+        ) { entry ->
+            val slideId = entry.arguments?.getLong("slideId") ?: -1L
+            val vm: ObjectSlideEditorViewModel = viewModel(
+                key = "object-slide-$slideId",
+                initializer = { ObjectSlideEditorViewModel(container, slideId) }
+            )
+            ObjectSlideEditorScreen(vm = vm, onBack = { navController.popBackStack() })
         }
 
         composable(
@@ -161,6 +187,17 @@ fun MajelisNavHost(navController: NavHostController) {
                 initializer = { RemoteViewModel(container) }
             )
             RemoteScreen(vm = vm, onBack = { navController.popBackStack() })
+        }
+
+        composable(Routes.SETTINGS) {
+            val vm: SettingsViewModel = viewModel(
+                initializer = { SettingsViewModel(container) }
+            )
+            SettingsScreen(
+                vm = vm,
+                onBack = { navController.popBackStack() },
+                onOpenTheme = { navController.navigate(Routes.THEME) }
+            )
         }
     }
 }

@@ -65,6 +65,62 @@ object IslamicContentSeed {
             latin = "Ar-Rahman, Ar-Rahim, Al-Malik, Al-Quddus, As-Salam, Al-Mu'min, Al-Muhaimin, Al-'Aziz, Al-Jabbar, Al-Mutakabbir, Al-Khaliq, Al-Bari', Al-Musawwir, Al-Ghaffar, Al-Qahhar, Al-Wahhab, Ar-Razzaq, Al-Lathif, Al-'Alim",
             translation = "Maha Pengasih, Maha Penyayang, Maha Raja, Maha Suci, Maha Selamat, Maha Pemberi Iman, Maha Pengawas, Maha Perkasa, Maha Paksa, Maha Agung, Maha Pencipta, Maha Membuat, Maha Membentuk, Maha Pengampun, Maha Merajai, Maha Pemberi, Maha Pemberi Rezeki, Maha Halus, Maha Mengetahui.",
             source = "Daftar nama Allah yang baik (QS. Al-A'raf: 180)"
+        ),
+        IslamicContentEntity(
+            category = "DOA",
+            title = "Doa Memohon Ilmu yang Bermanfaat",
+            arabic = "اللَّهُمَّ إِنِّي أَسْأَلُكَ عِلْمًا نَافِعًا وَرِزْقًا طَيِّبًا وَعَمَلًا مُتَقَبَّلًا",
+            latin = "Allahumma inni as'aluka 'ilman nafi'an wa rizqan thayyiban wa 'amalan mutaqabbalan",
+            translation = "Ya Allah, sesungguhnya aku memohon kepada-Mu ilmu yang bermanfaat, rezeki yang baik, dan amal yang diterima.",
+            source = "HR. Ibnu Majah no. 925"
+        ),
+        IslamicContentEntity(
+            category = "DOA",
+            title = "Doa Kepada Kedua Orang Tua",
+            arabic = "رَبِّ ارْحَمْهُمَا كَمَا رَبَّيَانِي صَغِيرًا",
+            latin = "Rabbirhamhuma kama rabbayani shaghira",
+            translation = "Ya Tuhanku, sayangilah keduanya sebagaimana mereka menyayangiku di waktu kecil.",
+            source = "QS. Al-Isra: 24"
+        ),
+        IslamicContentEntity(
+            category = "SHALAWAT",
+            title = "Shalawat Umum kepada Nabi Muhammad",
+            arabic = "اللَّهُمَّ صَلِّ عَلَى سَيِّدِنَا مُحَمَّدٍ وَعَلَى آلِ سَيِّدِنَا مُحَمَّدٍ",
+            latin = "Allahumma shalli 'ala sayyidina Muhammad wa 'ala ali sayyidina Muhammad",
+            translation = "Ya Allah, limpahkanlah rahmat kepada junjungan kami Nabi Muhammad dan keluarga junjungan kami Nabi Muhammad.",
+            source = "Bacaan shalawat yang ma'mul"
+        ),
+        IslamicContentEntity(
+            category = "AYAT",
+            title = "Persaudaraan Kaum Mukminin",
+            arabic = "إِنَّمَا الْمُؤْمِنُونَ إِخْوَةٌ فَأَصْلِحُوا بَيْنَ أَخَوَيْكُمْ",
+            latin = "Innamal mu'minuna ikhwatun fa aslihu baina akhawaikum",
+            translation = "Sesungguhnya orang-orang mukmin itu bersaudara, maka damaikanlah antara saudara-saudaramu.",
+            source = "QS. Al-Hujurat: 10"
+        ),
+        IslamicContentEntity(
+            category = "AYAT",
+            title = "Ingatlah Allah, Niscaya Allah Mengingatmu",
+            arabic = "فَاذْكُرُونِي أَذْكُرْكُمْ وَاشْكُرُوا لِي وَلَا تَكْفُرُونِ",
+            latin = "Fadzkuruni adzkurkum wasykuru li wala takfurun",
+            translation = "Maka ingatlah kepada-Ku, Aku pun akan ingat kepadamu, dan bersyukurlah kepada-Ku, serta janganlah kamu mengingkari (nikmat-Ku).",
+            source = "QS. Al-Baqarah: 152"
+        ),
+        IslamicContentEntity(
+            category = "HADIS",
+            title = "Menuntut Ilmu Adalah Kewajiban",
+            arabic = "طَلَبُ الْعِلْمِ فَرِيضَةٌ عَلَى كُلِّ مُسْلِمٍ",
+            latin = "Thalabul 'ilmi faridhatun 'ala kulli muslim",
+            translation = "Menuntut ilmu adalah kewajiban bagi setiap muslim.",
+            source = "HR. Ibnu Majah no. 224"
+        ),
+        IslamicContentEntity(
+            category = "HADIS",
+            title = "Jalan Ilmu Menuju Surga",
+            arabic = "وَمَنْ سَلَكَ طَرِيقًا يَطْلُبُ فِيهِ عِلْمًا سَهَّلَ اللَّهُ لَهُ طَرِيقًا إِلَى الْجَنَّةِ",
+            latin = "Wa man salaka thariqan yathlubu fihi 'ilman sahhalallahu lahu thariqan ilal jannah",
+            translation = "Dan siapa yang menempuh jalan untuk mencari ilmu, Allah akan memudahkan baginya jalan menuju surga.",
+            source = "HR. Muslim no. 2699"
         )
     )
 }

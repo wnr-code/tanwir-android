@@ -34,8 +34,11 @@ class EventRepository(private val dao: EventDao) {
     fun observeAll(): Flow<List<EventEntity>> = dao.observeAll()
     fun observeById(id: Long): Flow<EventEntity?> = dao.observeById(id)
     suspend fun get(id: Long): EventEntity? = dao.getById(id)
+    suspend fun getAllSnapshot(): List<EventEntity> = dao.getAll()
+    suspend fun count(): Int = dao.count()
     suspend fun save(event: EventEntity): Long = dao.upsert(event)
     suspend fun delete(event: EventEntity) = dao.delete(event)
+    suspend fun clearAll() = dao.clearAll()
     suspend fun setStatus(id: Long, status: String) =
         dao.updateStatus(id, status, System.currentTimeMillis())
 
@@ -46,6 +49,7 @@ class EventRepository(private val dao: EventDao) {
 class AgendaRepository(private val dao: AgendaDao) {
     fun observeByEvent(eventId: Long): Flow<List<AgendaItemEntity>> = dao.observeByEvent(eventId)
     suspend fun getByEvent(eventId: Long): List<AgendaItemEntity> = dao.getByEvent(eventId)
+    suspend fun count(): Int = dao.count()
     suspend fun upsert(item: AgendaItemEntity): Long = dao.upsert(item)
     suspend fun delete(item: AgendaItemEntity) = dao.delete(item)
     suspend fun deleteByEvent(eventId: Long) = dao.deleteByEvent(eventId)
@@ -59,11 +63,13 @@ class SlideRepository(private val dao: SlideDao) {
     fun observeByEvent(eventId: Long): Flow<List<SlideEntity>> = dao.observeByEvent(eventId)
     suspend fun getByEvent(eventId: Long): List<SlideEntity> = dao.getByEvent(eventId)
     suspend fun get(slideId: Long): SlideEntity? = dao.getById(slideId)
+    suspend fun count(): Int = dao.count()
     suspend fun save(slide: SlideEntity): Long =
         dao.upsert(slide.copy(updatedAt = System.currentTimeMillis()))
 
     suspend fun delete(slide: SlideEntity) = dao.delete(slide)
     suspend fun deleteByEvent(eventId: Long) = dao.deleteByEvent(eventId)
+    suspend fun clearAll() = dao.clearAll()
     suspend fun updateOrder(id: Long, orderIndex: Int) = dao.updateOrder(id, orderIndex)
 }
 
@@ -79,6 +85,11 @@ class RunningTextRepository(private val dao: RunningTextDao) {
     }
 
     suspend fun upsertConfig(config: RunningTextConfigEntity) = dao.upsertConfig(config)
+
+    suspend fun clearAll() {
+        dao.clearAllMessages()
+        dao.clearAllConfigs()
+    }
 
     fun observeMessages(eventId: Long): Flow<List<RunningTextMessageEntity>> =
         dao.observeMessages(eventId)
@@ -126,6 +137,14 @@ class TemplateRepository(private val dao: TemplateDao, private val json: Json) {
         runCatching { json.decodeFromString<List<TemplateSlide>>(entity.slidesJson) }
             .getOrDefault(emptyList())
 
+    suspend fun observeAllSnapshot(): List<EventTemplateEntity> =
+        dao.observeAllOnce()
+
+    suspend fun upsertCustoms(templates: List<EventTemplateEntity>) =
+        dao.upsertAll(templates)
+
+    suspend fun clearCustom() = dao.clearCustom()
+
     suspend fun seedIfEmpty() {
         if (dao.count() == 0) dao.upsertAll(BuiltinTemplates.all())
     }
@@ -133,8 +152,12 @@ class TemplateRepository(private val dao: TemplateDao, private val json: Json) {
 
 class ContentRepository(private val dao: IslamicContentDao) {
     fun observeAll(): Flow<List<IslamicContentEntity>> = dao.observeAll()
+
+    /** Menanam konten bawaan yang belum ada (aman terhadap pembaruan versi). */
     suspend fun seedIfEmpty() {
-        if (dao.count() == 0) dao.insertAll(IslamicContentSeed.items)
+        val existing = dao.titles().toSet()
+        val missing = IslamicContentSeed.items.filter { it.title !in existing }
+        if (missing.isNotEmpty()) dao.insertAll(missing)
     }
 }
 
@@ -144,6 +167,9 @@ class SettingsRepository(private val dao: SettingsDao) {
     suspend fun ensureDefaults() {
         if (dao.get() == null) dao.upsert(SettingsEntity())
     }
+
+    suspend fun getSnapshot(): SettingsEntity? = dao.get()
+    suspend fun upsert(settings: SettingsEntity) = dao.upsert(settings)
 
     suspend fun update(transform: (SettingsEntity) -> SettingsEntity) {
         val current = dao.get() ?: SettingsEntity()
@@ -199,6 +225,14 @@ class EventOps(
         runningTextRepo.deleteMessagesByEvent(event.id)
         runningTextRepo.deleteConfig(event.id)
         eventRepo.delete(event)
+    }
+
+    /** Menghapus seluruh data acara (dipakai proses restore penuh). */
+    suspend fun wipeAll() {
+        agendaRepo.clearAll()
+        slideRepo.clearAll()
+        runningTextRepo.clearAll()
+        eventRepo.clearAll()
     }
 
     /**

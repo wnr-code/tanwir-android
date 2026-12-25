@@ -58,6 +58,7 @@ data class SlideEntity(
     val body: String = "",
     val source: String = "",
     val imagePath: String = "",
+    val objectsJson: String = "[]",
     val bgColor: String = "#0A1712",
     val textColor: String = "#F1F7F3",
     val accentColor: String = "#34B27B",
@@ -101,6 +102,7 @@ data class RunningTextConfigEntity(
  * Template acara (bawaan aplikasi atau buatan pengguna).
  * Isi agenda & slide disimpan sebagai JSON agar mudah dikembangkan.
  */
+@Serializable
 @Entity(tableName = "event_templates")
 data class EventTemplateEntity(
     @PrimaryKey val id: String,
@@ -129,6 +131,7 @@ data class IslamicContentEntity(
 /**
  * Pengaturan aplikasi (baris tunggal, id = 1).
  */
+@Serializable
 @Entity(tableName = "app_settings")
 data class SettingsEntity(
     @PrimaryKey val id: Int = 1,
@@ -158,6 +161,7 @@ object SlideLayout {
     const val ARABIC = "ARABIC"
     const val QUOTE = "QUOTE"
     const val IMAGE = "IMAGE"
+    const val OBJECT = "OBJECT"
 }
 
 object RunningTextPosition {

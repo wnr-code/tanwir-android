@@ -18,7 +18,7 @@ template pribadi, Theme Studio (12 preset), running text lengkap, presentation e
 (fullscreen, jam Hijriah/Masehi, agenda aktif, layar hitam, layar darurat), editor
 slide terstruktur, pustaka konten Islami.
 
-### Iterasi 2 — penyempurnaan + Remote & Media (Tahap 5 & 6 inti)
+### Iterasi 2 — Remote & Media (Tahap 5 & 6 inti)
 1. **Remote Control HP (Tahap 5)** — HP operator mengendalikan presentasi lewat Wi-Fi
    lokal/hotspot: next/prev, pilih slide, mode otomatis (play/pause), teks berjalan
    tampil/sembunyi, layar hitam, layar darurat, slide pembuka, volume media perangkat
@@ -29,34 +29,53 @@ slide terstruktur, pustaka konten Islami.
    menimpa kondisi terbaru (state selalu dikirim ulang dari sumber).
 3. **Media Library (Tahap 6)** — impor gambar/logo dari penyimpanan HP (multi-pilih),
    pratinjau, hapus, dan pilih langsung ke slide dari editor ("Dari Media Library").
-4. **Ekspor/Impor acara** — cadangan satu acara (.json berisi acara + agenda + slide +
-   pengaturan teks berjalan) melalui SAF; impor menjadi acara draft baru. Path media
-   dikosongkan saat ekspor agar berkas portabel antar perangkat.
+4. **Ekspor/Impor acara** — cadangan satu acara (.json) melalui SAF; impor menjadi
+   acara draft baru. Path media dikosongkan saat ekspor agar berkas portabel.
 5. **Pencarian acara** di dashboard (nama/lokasi/penyelenggara).
 6. **Pratinjau langsung teks berjalan** di tab Teks Berjalan.
 7. **Pengalaman TV & player** — intent LEANBACK_LAUNCHER (APK sama terpasang di Android
    TV), counter "Slide n/total", filmstrip auto-scroll ke slide aktif, indikator alamat
    IP remote di layar operator.
 
+### Iterasi 3 — Studio Objek Bebas + Pengaturan & Keamanan (Tahap 2 + 15)
+1. **Studio Objek Bebas (Tahap 2)** — tata letak slide baru `Objek Bebas`: teks & gambar
+   sebagai objek yang bisa **digeser langsung di kanvas**, dipilih, diatur posisi/lebar/
+   tinggi/**rotasi/opasitas/ukuran font/warna/perataan**, **lapisan (z-index)** naik-turun,
+   **kunci objek**, duplikat, hapus, **undo/redo penuh** (protokol gestur: satu langkah
+   per seretan/slider), **panduan Safe Area** agar teks tidak terpotong TV, auto-save.
+   Posisi & ukuran **dinormalisasi 0..1** sehingga konsisten di HD/Full HD/4K.
+   Renderer `SlideCanvas` merender objek untuk editor maupun layar presentasi.
+2. **Pengaturan & Keamanan (Tahap 15)** — layar Pengaturan: **backup & restore seluruh
+   aplikasi** (semua acara + template pribadi + pengaturan, satu berkas JSON via SAF),
+   mode terang/gelap, pintasan Theme Studio, **statistik penyimpanan** (jumlah acara/
+   slide/agenda/media & ukuran), reset tema, dan kartu Tentang.
+3. **Migrasi basis data aman** — kolom `objectsJson` ditambah lewat `Migration(1,2)`
+   (data pengguna tidak hilang saat pembaruan).
+4. **Pustaka konten Islami diperluas** — +7 konten bawaan (doa ilmu bermanfaat, doa
+   orang tua, shalawat umum, QS Al-Hujurat 10, QS Al-Baqarah 152, hadis menuntut ilmu,
+   hadis jalan ilmu menuju surga) dengan sumber; penanaman cerdas (hanya konten baru).
+5. **Dashboard** — menu atas dirapikan: ikon Theme/Media/Remote + menu titik tiga
+   (Impor acara, Pengaturan).
+
 | Grup fitur rancangan | Status | Catatan |
 | --- | --- | --- |
 | 1. Dashboard & manajemen acara | ✅ | + pencarian, ekspor/impor acara |
 | 2. Manajemen susunan acara | ✅ | drag-and-drop, petugas, jam/durasi, status, hitung mundur |
-| 3. Studio desain slide | 🚧 | editor terstruktur + gambar dari Media Library; editor objek multi-layer menyusul (Tahap 2 desain lanjutan) |
+| 3. Studio desain slide | ✅ (dasar) | editor terstruktur + **studio objek bebas (geser/rotasi/lapisan/undo-redo/safe area)** |
 | 4. Template presentasi | ✅ | 12 bawaan + template pribadi |
 | 5. Theme Studio | ✅ | 12 preset, terang/gelap, radius, kedalaman 3D |
 | 6. Running text | ✅ | multi-pesan, jadwal, warna, kecepatan, posisi + pratinjau langsung |
 | 7. Presentation engine | ✅ (dasar) | fullscreen, transisi, otomatis/manual, jam & Hijriah, agenda, layar hitam, layar darurat |
 | 8. Remote control HP | ✅ (dasar) | via Wi-Fi lokal, pratinjau status, kontrol lengkap |
 | 9. Dual device control | ✅ (dasar) | multi-operator, sinkron state, reconnect otomatis |
-| 10. Media library | 🚧 | gambar (impor/pratinjau/hapus/pakai di slide); video/audio/font menyusul |
-| 11. Pustaka konten Islami | 🚧 | 7 konten bawaan siap disisipkan; perluasan menyusul |
+| 10. Media library | 🚧 | gambar (impor/pratinjau/hapus/pakai di slide & objek); video/audio/font menyusul |
+| 11. Pustaka konten Islami | 🚧 | 14 konten bawaan siap disisipkan; perluasan menyusul |
 | 12. Multi scene & layout | ⏳ | Tahap 7 |
 | 13. Countdown & jam | ✅ (dasar) | jam, tanggal, countdown; timer pemateri menyusul |
 | 14. Output display | ✅ (dasar) | cast/HDMI USB-C via sistem + **launcher Android TV (leanback)** |
-| 15. Pengaturan & keamanan | 🚧 | ekspor/impor acara ✅; backup penuh & izin operator menyusul |
-| 16. Mode penggunaan | 🚧 | Basic searah penuh; Advanced/Professional menyusul |
-| 17. Fitur tambahan | 🚧 | auto save, pratinjau live ✅; lainnya menyusul |
+| 15. Pengaturan & keamanan | ✅ (dasar) | backup/restore penuh, statistik, reset, ekspor/impor acara |
+| 16. Mode penggunaan | 🚧 | Basic searah; Advanced (warna/font/posisi objek) hadir via Studio Objek; Professional menyusul |
+| 17. Fitur tambahan | 🚧 | auto save ✅, undo/redo ✅, safe area ✅, live preview ✅; lainnya menyusul |
 
 Legenda: ✅ selesai · 🚧 sebagian · ⏳ belum (menyusul sesuai tahap)
 
@@ -103,22 +122,23 @@ app/src/main/java/com/tanwir/majelisdisplay/
 ├── MainActivity.kt / MajelisDisplayApp.kt
 ├── di/AppContainer.kt
 ├── data/
-│   ├── local/        (Room: AppDatabase, Entities, Daos)
-│   ├── repository/   (Repositori + EventOps + Backup ekspor/impor)
+│   ├── local/        (Room: AppDatabase v2 + Migration, Entities, Daos)
+│   ├── repository/   (Repositori + EventOps + Backup: acara & aplikasi penuh)
 │   └── seed/         (12 template bawaan + pustaka konten Islami)
-├── domain/           (PaletteSpec, TemplateApplier)
+├── domain/           (PaletteSpec, TemplateApplier, SlideObject/ObjectCodec)
 ├── remote/           (RemoteProtocol, RemoteServer, RemoteClient)
 ├── util/             (waktu, Hijriah, media, jaringan lokal)
 └── ui/
     ├── nav/          (Rute & NavHost)
     ├── theme/        (Theme Studio)
-    ├── common/       (ReorderableList, Marquee, SlideCanvas, dialog warna, dsb.)
+    ├── common/       (ReorderableList, Marquee, SlideCanvas + ObjectsLayer, dialog warna)
     ├── dashboard/    (dashboard acara + pencarian + impor)
-    ├── editor/       (editor acara + editor slide + Media picker)
+    ├── editor/       (editor acara, editor slide, Studio Objek Bebas, Media picker)
     ├── detail/       (detail acara: Agenda / Slide / Teks Berjalan + ekspor)
     ├── media/        (Media Library + picker)
     ├── player/       (mesin presentasi fullscreen + server remote)
-    └── remote/       (layar Remote Control operator)
+    ├── remote/       (layar Remote Control operator)
+    └── settings/     (Pengaturan: backup penuh, statistik, reset)
 ```
 
 ## Catatan Konten Islami
@@ -129,10 +149,10 @@ sumber dan lisensi masing-masing.
 
 ## Rencana Iterasi Berikutnya
 
-1. **Tahap 2–3** — Studio desain lanjutan (objek, lapisan, animasi, undo/redo, timeline),
-   scene scheduler, dan transisi kaya.
-2. **Tahap 4** — Uji menyeluruh di Android TV (D-pad) & output HDMI/wireless display.
+1. **Tahap 2–3 lanjutan** — Timeline animasi objek, pengelompokan objek, scene scheduler,
+   dan transisi antar scene yang kaya.
+2. **Tahap 4** — Uji menyeluruh di Android TV (navigasi D-pad) & output HDMI/wireless display.
 3. **Tahap 6 lanjutan** — Media library penuh (video/audio/font, kategori & pencarian),
    perluasan pustaka konten Islami.
 4. **Tahap 5 lanjutan** — Pairing kode sementara, izin operator, preview frame asli di remote.
-5. **Tahap 8** — Backup/restore penuh, uji performa & rilis APK.
+5. **Tahap 8** — Uji performa & rilis APK (signing release).
