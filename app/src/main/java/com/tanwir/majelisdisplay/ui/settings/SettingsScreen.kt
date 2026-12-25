@@ -60,6 +60,7 @@ fun SettingsScreen(
     val settings by vm.settings.collectAsStateWithLifecycle()
     val stats by vm.stats.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val container = com.tanwir.majelisdisplay.di.LocalAppContainer.current
 
     var showRestoreConfirm by remember { mutableStateOf(false) }
     var showResetConfirm by remember { mutableStateOf(false) }
@@ -74,8 +75,13 @@ fun SettingsScreen(
         ActivityResultContracts.PickVisualMedia()
     ) { uri ->
         if (uri != null) {
-            MediaStorage.importUri(context, uri, setOf("image"))?.let { path ->
-                vm.saveBrand(brandName, brandTagline, path, settings?.brandColor ?: "#F2C879")
+            when (val result = container.mediaImportSync(uri, setOf("image"))) {
+                is MediaImport.Success -> {
+                    vm.saveBrand(brandName, brandTagline, result.path, settings?.brandColor ?: "#F2C879")
+                    Toast.makeText(context, "Logo tersimpan", Toast.LENGTH_SHORT).show()
+                }
+                is MediaImport.Rejected ->
+                    Toast.makeText(context, result.reason, Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -284,12 +290,77 @@ fun SettingsScreen(
             }
             Spacer(Modifier.height(16.dp))
 
-            SectionCard("Penyimpanan") {
+            SectionCard("Penyimpanan & Batas Media Adaptif") {
+                // Indikator penggunaan penyimpanan.
+                androidx.compose.material3.LinearProgressIndicator(
+                    progress = {
+                        if (stats.totalBytes > 0) {
+                            ((stats.totalBytes - stats.freeBytes).toFloat() / stats.totalBytes)
+                                .coerceIn(0f, 1f)
+                        } else 0f
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(Modifier.height(10.dp))
+                StatRow("Kapasitas HP", StoragePolicy.formatSize(stats.totalBytes))
+                StatRow("Ruang bebas", StoragePolicy.formatSize(stats.freeBytes))
+                StatRow("Cadangan sistem dijaga", StoragePolicy.formatSize(stats.reserveBytes))
+                StatRow("Ruang bisa dipakai", StoragePolicy.formatSize(stats.usableBytes))
+                StatRow("Media tersimpan", "${stats.mediaCount} berkas • ${StoragePolicy.formatSize(stats.mediaBytes)}")
+                StatRow("Batas per berkas sekarang", StoragePolicy.formatSize(stats.perFileLimit))
+                if (stats.lowSpace) {
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        "⚠ Penyimpanan hampir penuh — impor dibatasi ketat. Hapus media yang tidak terpakai di Media Library.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+                Spacer(Modifier.height(12.dp))
+
+                // Mode batas media
+                Text("Mode batas impor", style = MaterialTheme.typography.titleSmall)
+                Spacer(Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = (settings?.mediaMode ?: StoragePolicy.MODE_AUTO) == StoragePolicy.MODE_AUTO,
+                        onClick = { vm.setMediaMode(StoragePolicy.MODE_AUTO) },
+                        label = { Text("Otomatis (ikuti HP)") }
+                    )
+                    FilterChip(
+                        selected = (settings?.mediaMode ?: "") == StoragePolicy.MODE_MANUAL,
+                        onClick = { vm.setMediaMode(StoragePolicy.MODE_MANUAL) },
+                        label = { Text("Manual") }
+                    )
+                }
+                Spacer(Modifier.height(10.dp))
+                if ((settings?.mediaMode ?: "") == StoragePolicy.MODE_MANUAL) {
+                    NumberField(
+                        label = "Batas per berkas manual (MB)",
+                        value = (settings?.mediaManualMaxMb ?: 1024).toString()
+                    ) { vm.setMediaManualMaxMb(it.toIntOrNull() ?: 1024) }
+                    Spacer(Modifier.height(6.dp))
+                }
+                NumberField(
+                    label = "Batas maksimum keamanan (MB)",
+                    value = (settings?.mediaHardMaxMb ?: 4096).toString()
+                ) { vm.setMediaHardMaxMb(it.toIntOrNull() ?: 4096) }
+                Spacer(Modifier.height(6.dp))
+                NumberField(
+                    label = "Cadangan sistem (MB)",
+                    value = (settings?.mediaReserveMb ?: 2048).toString()
+                ) { vm.setMediaReserveMb(it.toIntOrNull() ?: 2048) }
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "Video dapat berukuran GB di HP berkapasitas besar; HP kecil tetap terlindungi. " +
+                        "Impor tidak akan pernah menghabiskan ruang cadangan sistem.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(10.dp))
                 StatRow("Acara", "${stats.events}")
                 StatRow("Slide", "${stats.slides}")
                 StatRow("Butir agenda", "${stats.agenda}")
-                StatRow("Berkas media", "${stats.mediaCount}")
-                StatRow("Ukuran media", formatBytes(stats.mediaBytes))
                 Text(
                     "Semua data tersimpan lokal di perangkat — pengoperasian 100% offline.",
                     style = MaterialTheme.typography.labelSmall,
@@ -427,8 +498,20 @@ private fun StatRow(label: String, value: String) {
     }
 }
 
-private fun formatBytes(bytes: Long): String = when {
-    bytes >= 1_000_000 -> "%.1f MB".format(bytes / 1_000_000f)
-    bytes >= 1_000 -> "${bytes / 1_000} KB"
-    else -> "$bytes B"
+@Composable
+private fun NumberField(label: String, value: String, onChange: (String) -> Unit) {
+    androidx.compose.material3.OutlinedTextField(
+        value = value,
+        onValueChange = { text -> onChange(text.filter { it.isDigit() }.take(6)) },
+        label = { Text(label) },
+        singleLine = true,
+        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+            keyboardType = androidx.compose.ui.text.input.KeyboardType.Number
+        ),
+        modifier = Modifier.fillMaxWidth()
+    )
 }
+
+import com.tanwir.majelisdisplay.util.MediaImport
+import com.tanwir.majelisdisplay.util.StoragePolicy
+import com.tanwir.majelisdisplay.di.LocalAppContainer

@@ -67,6 +67,16 @@ private class Migrasi4Ke5 : Migration(4, 5) {
     }
 }
 
+/** v5 → v6: pengaturan batas media adaptif (mode, cadangan, batas maksimum). */
+private class Migrasi5Ke6 : Migration(5, 6) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE app_settings ADD COLUMN mediaMode TEXT NOT NULL DEFAULT 'AUTO'")
+        db.execSQL("ALTER TABLE app_settings ADD COLUMN mediaReserveMb INTEGER NOT NULL DEFAULT 2048")
+        db.execSQL("ALTER TABLE app_settings ADD COLUMN mediaHardMaxMb INTEGER NOT NULL DEFAULT 4096")
+        db.execSQL("ALTER TABLE app_settings ADD COLUMN mediaManualMaxMb INTEGER NOT NULL DEFAULT 1024")
+    }
+}
+
 @Database(
     entities = [
         EventEntity::class,
@@ -79,7 +89,7 @@ private class Migrasi4Ke5 : Migration(4, 5) {
         SettingsEntity::class,
         MediaItemEntity::class
     ],
-    version = 5,
+    version = 6,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -93,6 +103,6 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun mediaItemDao(): MediaItemDao
 
     companion object {
-        val MIGRATIONS = arrayOf<Migration>(Migrasi1Ke2(), Migrasi2Ke3(), Migrasi3Ke4(), Migrasi4Ke5())
+        val MIGRATIONS = arrayOf<Migration>(Migrasi1Ke2(), Migrasi2Ke3(), Migrasi3Ke4(), Migrasi4Ke5(), Migrasi5Ke6())
     }
 }

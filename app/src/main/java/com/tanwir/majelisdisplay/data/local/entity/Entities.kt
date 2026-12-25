@@ -155,7 +155,15 @@ data class SettingsEntity(
     val brandName: String = "",
     val brandTagline: String = "",
     val brandLogoPath: String = "",
-    val brandColor: String = "#F2C879"
+    val brandColor: String = "#F2C879",
+    /** Batas media adaptif: OTOMATIS mengikuti kapasitas HP, atau MANUAL. */
+    val mediaMode: String = MediaLimitMode.AUTO,
+    /** Ruang cadangan sistem (MB) yang tidak boleh dipakai impor. */
+    val mediaReserveMb: Int = 2048,
+    /** Batas maksimum keamanan satu berkas (MB) pada mode OTOMATIS. */
+    val mediaHardMaxMb: Int = 4096,
+    /** Batas per berkas (MB) bila mode MANUAL. */
+    val mediaManualMaxMb: Int = 1024
 )
 
 object EventStatus {
@@ -186,6 +194,12 @@ object SlideTransition {
     const val SLIDE = "SLIDE"
     const val WIPE = "WIPE"
     const val NONE = "NONE"
+}
+
+/** Mode batas media adaptif. */
+object MediaLimitMode {
+    const val AUTO = "AUTO"
+    const val MANUAL = "MANUAL"
 }
 
 /** Kategori media di Media Library. */

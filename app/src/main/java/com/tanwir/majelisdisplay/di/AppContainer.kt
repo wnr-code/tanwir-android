@@ -53,6 +53,27 @@ class AppContainer(context: Context) {
         contentRepo.seedIfEmpty()
         settingsRepo.ensureDefaults()
     }
+
+    /**
+     * Impor media dengan batas adaptif dari pengaturan saat ini
+     * (mengikuti mode OTOMATIS/MANUAL + cadangan sistem).
+     */
+    fun mediaImportSync(uri: android.net.Uri, kinds: Set<String>? = null): com.tanwir.majelisdisplay.util.MediaImport {
+        val settings = kotlinx.coroutines.runBlocking { settingsRepo.getSnapshot() }
+        val policy = com.tanwir.majelisdisplay.util.StoragePolicy.fromSettings(
+            settings?.mediaMode ?: com.tanwir.majelisdisplay.util.StoragePolicy.MODE_AUTO,
+            settings?.mediaReserveMb ?: com.tanwir.majelisdisplay.util.StoragePolicy.DEFAULT_RESERVE_MB,
+            settings?.mediaHardMaxMb ?: com.tanwir.majelisdisplay.util.StoragePolicy.DEFAULT_HARD_MAX_MB,
+            settings?.mediaManualMaxMb ?: com.tanwir.majelisdisplay.util.StoragePolicy.DEFAULT_MANUAL_MAX_MB
+        )
+        return com.tanwir.majelisdisplay.util.MediaStorage.importUriChecked(
+            appContext,
+            uri,
+            kinds,
+            com.tanwir.majelisdisplay.util.StoragePolicy.perFileLimitBytes(appContext, policy),
+            com.tanwir.majelisdisplay.util.StoragePolicy.usableBytes(appContext, policy)
+        )
+    }
 }
 
 val LocalAppContainer = staticCompositionLocalOf<AppContainer> {

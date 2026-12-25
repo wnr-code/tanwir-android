@@ -62,6 +62,9 @@ import com.tanwir.majelisdisplay.ui.common.PrimaryButton
 import com.tanwir.majelisdisplay.ui.common.SecondaryButton
 import com.tanwir.majelisdisplay.util.Format
 import com.tanwir.majelisdisplay.util.MediaStorage
+import com.tanwir.majelisdisplay.util.MediaImport
+import com.tanwir.majelisdisplay.di.LocalAppContainer
+import android.widget.Toast
 import java.io.File
 import java.time.Instant
 import java.time.ZoneId
@@ -77,12 +80,17 @@ fun EventEditorScreen(
     val form = vm.form
     val templates by vm.templates.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val container = com.tanwir.majelisdisplay.di.LocalAppContainer.current
 
     val pickLogo = rememberLauncherForActivityResult(
         ActivityResultContracts.PickVisualMedia()
     ) { uri ->
         if (uri != null) {
-            vm.setLogo(MediaStorage.importUri(context, uri))
+            when (val result = container.mediaImportSync(uri, setOf("image"))) {
+                is MediaImport.Success -> vm.setLogo(result.path)
+                is MediaImport.Rejected ->
+                    Toast.makeText(context, result.reason, Toast.LENGTH_LONG).show()
+            }
         }
     }
 

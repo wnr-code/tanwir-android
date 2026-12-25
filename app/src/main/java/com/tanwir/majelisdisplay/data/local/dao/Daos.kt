@@ -191,6 +191,9 @@ interface MediaItemDao {
     @Query("SELECT * FROM media_items ORDER BY addedAt DESC")
     fun observeAll(): Flow<List<MediaItemEntity>>
 
+    @Query("SELECT * FROM media_items ORDER BY addedAt DESC")
+    suspend fun observeAllOnce(): List<MediaItemEntity>
+
     @Query("SELECT COUNT(*) FROM media_items")
     suspend fun count(): Int
 

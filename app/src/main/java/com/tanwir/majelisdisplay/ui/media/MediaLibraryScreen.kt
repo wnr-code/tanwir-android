@@ -57,6 +57,7 @@ import com.tanwir.majelisdisplay.data.local.entity.MediaItemEntity
 import com.tanwir.majelisdisplay.ui.common.EmptyState
 import com.tanwir.majelisdisplay.util.Format
 import com.tanwir.majelisdisplay.util.MediaStorage
+import com.tanwir.majelisdisplay.util.StoragePolicy
 import java.io.File
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -75,14 +76,14 @@ fun MediaLibraryScreen(
     val pickMedia = rememberLauncherForActivityResult(
         ActivityResultContracts.PickMultipleVisualMedia(10)
     ) { uris ->
-        if (uris.isNotEmpty()) vm.import(uris, importCategory)
+        if (uris.isNotEmpty()) vm.precheck(uris, importCategory)
     }
 
     // Video & audio dipilih lewat dokumen (mime video/* dan audio/*).
     val pickVideoAudio = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenMultipleDocuments()
     ) { uris ->
-        if (uris.isNotEmpty()) vm.import(uris, importCategory)
+        if (uris.isNotEmpty()) vm.precheck(uris, importCategory)
     }
 
     Scaffold(
@@ -139,6 +140,77 @@ fun MediaLibraryScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(vertical = 6.dp)
             )
+
+            // Indikator penyimpanan adaptif + peringatan hampir penuh.
+            val storageSnap by vm.storage.collectAsStateWithLifecycle()
+            var showStorageInfo by remember { mutableStateOf(false) }
+            storageSnap?.let { snap ->
+                Column {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            "Media: ${StoragePolicy.formatSize(snap.mediaBytes)} • Ruang bisa dipakai: " +
+                                StoragePolicy.formatSize(snap.usableBytes),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f)
+                        )
+                        TextButton(onClick = { showStorageInfo = !showStorageInfo }) {
+                            Text(
+                                if (snap.lowSpace) "⚠ Hampir penuh" else "Batas: " +
+                                    StoragePolicy.formatSize(snap.perFileLimit)
+                            )
+                        }
+                    }
+                    androidx.compose.material3.LinearProgressIndicator(
+                        progress = {
+                            if (snap.totalBytes > 0) {
+                                ((snap.totalBytes - snap.freeBytes).toFloat() / snap.totalBytes)
+                                    .coerceIn(0f, 1f)
+                            } else 0f
+                        },
+                        modifier = Modifier.fillMaxWidth().height(4.dp)
+                    )
+                    if (showStorageInfo) {
+                        Text(
+                            "Mode ${if (snap.modeAuto) "Otomatis (mengikuti kapasitas HP)" else "Manual"} • " +
+                                "Cadangan sistem ${StoragePolicy.formatSize(snap.reserveBytes)} dijaga. " +
+                                "Atur di Pengaturan → Penyimpanan & Batas Media.",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
+                    }
+                    if (snap.lowSpace) {
+                        Text(
+                            "⚠ Ruang bisa dipakai tinggal ${StoragePolicy.formatSize(snap.usableBytes)}. " +
+                                "Pertimbangkan menghapus media yang tidak terpakai.",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                    Spacer(Modifier.height(4.dp))
+                    Row {
+                        TextButton(onClick = {
+                            vm.computeUnused { count, bytes ->
+                                if (count == 0) {
+                                    vm.setCleanupMessage("Tidak ada media yang tidak terpakai.")
+                                } else {
+                                    vm.requestCleanup(count, bytes)
+                                }
+                            }
+                        }) { Text("Hapus Media Tidak Terpakai") }
+                    }
+                    vm.cleanupMessage?.let { message ->
+                        Text(
+                            message,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+            }
+
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = { vm.setQuery(it) },
@@ -309,13 +381,85 @@ fun MediaLibraryScreen(
                 TextButton(onClick = { previewItem = null }) { Text("Tutup") }
             },
             dismissButton = {
-                IconButton(onClick = { vm.delete(item); previewItem = null }) {
+                IconButton(onClick = { vm.delete(item) {}; previewItem = null }) {
                     Icon(
                         Icons.Filled.Delete,
                         contentDescription = "Hapus",
                         tint = MaterialTheme.colorScheme.error
                     )
                 }
+            }
+        )
+    }
+
+    // Dialog hasil pemeriksaan pra-impor (batas adaptif).
+    vm.precheck?.let { checkItems ->
+        val rejected = checkItems.filter { !it.ok }
+        AlertDialog(
+            onDismissRequest = { vm.dismissPrecheck() },
+            title = { Text("Pemeriksaan Batas Media") },
+            text = {
+                Column {
+                    Text(
+                        "Batas dihitung dari ruang HP tersisa; cadangan sistem selalu dijaga.",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    rejected.forEach { item ->
+                        Text(
+                            "• ${item.name}: ${item.reason}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        "Berkas lolos: ${checkItems.size - rejected.size}",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = checkItems.any { it.ok },
+                    onClick = { vm.confirmImport(importCategory) }
+                ) { Text("Impor yang Lolos") }
+            },
+            dismissButton = {
+                TextButton(onClick = { vm.dismissPrecheck() }) { Text("Batal") }
+            }
+        )
+    }
+
+    // Konfirmasi pembersihan media tak terpakai.
+    vm.cleanupConfirm?.let { (count, bytes) ->
+        AlertDialog(
+            onDismissRequest = { vm.dismissCleanup() },
+            title = { Text("Hapus media tidak terpakai?") },
+            text = {
+                Text(
+                    "$count berkas tidak dipakai slide/acara/brand " +
+                        "(${StoragePolicy.formatSize(bytes)}) akan dihapus permanen."
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { vm.confirmCleanup() }) {
+                    Text("Hapus", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { vm.dismissCleanup() }) { Text("Batal") }
+            }
+        )
+    }
+
+    vm.blockedDeleteMessage?.let { message ->
+        AlertDialog(
+            onDismissRequest = { vm.dismissBlockedDelete() },
+            title = { Text("Media masih dipakai") },
+            text = { Text(message) },
+            confirmButton = {
+                TextButton(onClick = { vm.dismissBlockedDelete() }) { Text("Mengerti") }
             }
         )
     }

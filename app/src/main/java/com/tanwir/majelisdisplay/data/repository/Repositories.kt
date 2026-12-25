@@ -167,6 +167,7 @@ class MediaRepository(private val dao: MediaItemDao) {
     fun observeAll(): Flow<List<MediaItemEntity>> = dao.observeAll()
     suspend fun count(): Int = dao.count()
     suspend fun allPaths(): Set<String> = dao.allPaths().toSet()
+    suspend fun observeAllSnapshot(): List<MediaItemEntity> = dao.observeAllOnce()
     suspend fun upsert(item: MediaItemEntity) = dao.upsert(item)
     suspend fun delete(item: MediaItemEntity) = dao.delete(item)
 }
@@ -191,6 +192,12 @@ class SettingsRepository(private val dao: SettingsDao) {
     suspend fun setDarkMode(mode: String) = update { it.copy(darkMode = mode) }
     suspend fun setRadiusOverride(value: Int) = update { it.copy(radiusOverride = value) }
     suspend fun setDepthOverride(value: Int) = update { it.copy(depthOverride = value) }
+
+    // Batas media adaptif
+    suspend fun setMediaMode(mode: String) = update { it.copy(mediaMode = mode) }
+    suspend fun setMediaReserveMb(value: Int) = update { it.copy(mediaReserveMb = value.coerceIn(256, 16384)) }
+    suspend fun setMediaHardMaxMb(value: Int) = update { it.copy(mediaHardMaxMb = value.coerceIn(128, 65536)) }
+    suspend fun setMediaManualMaxMb(value: Int) = update { it.copy(mediaManualMaxMb = value.coerceIn(32, 65536)) }
 }
 
 /**

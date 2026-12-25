@@ -10,6 +10,7 @@ import com.tanwir.majelisdisplay.data.local.entity.SettingsEntity
 import com.tanwir.majelisdisplay.data.repository.FullBackup
 import com.tanwir.majelisdisplay.di.AppContainer
 import com.tanwir.majelisdisplay.util.MediaStorage
+import com.tanwir.majelisdisplay.util.StoragePolicy
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -19,14 +20,20 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
-import java.io.File
 
 data class StorageStats(
     val events: Int = 0,
     val slides: Int = 0,
     val agenda: Int = 0,
     val mediaCount: Int = 0,
-    val mediaBytes: Long = 0
+    val mediaBytes: Long = 0,
+    // Indikator penyimpanan adaptif
+    val totalBytes: Long = 0,
+    val freeBytes: Long = 0,
+    val usableBytes: Long = 0,
+    val reserveBytes: Long = 0,
+    val perFileLimit: Long = 0,
+    val lowSpace: Boolean = false
 )
 
 class SettingsViewModel(private val container: AppContainer) : ViewModel() {
@@ -47,12 +54,25 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     fun refresh() = viewModelScope.launch(Dispatchers.IO) {
         val media = MediaStorage.mediaDir(container.appContext).listFiles()
             ?.filter { it.isFile }
+        val settings = container.settingsRepo.getSnapshot()
+        val policy = StoragePolicy.fromSettings(
+            settings?.mediaMode ?: StoragePolicy.MODE_AUTO,
+            settings?.mediaReserveMb ?: StoragePolicy.DEFAULT_RESERVE_MB,
+            settings?.mediaHardMaxMb ?: StoragePolicy.DEFAULT_HARD_MAX_MB,
+            settings?.mediaManualMaxMb ?: StoragePolicy.DEFAULT_MANUAL_MAX_MB
+        )
         _stats.value = StorageStats(
             events = container.eventRepo.count(),
             slides = container.slideRepo.count(),
             agenda = container.agendaRepo.count(),
             mediaCount = media?.size ?: 0,
-            mediaBytes = media?.sumOf { it.length() } ?: 0L
+            mediaBytes = media?.sumOf { it.length() } ?: 0L,
+            totalBytes = StoragePolicy.totalBytes(container.appContext),
+            freeBytes = StoragePolicy.freeBytes(container.appContext),
+            usableBytes = StoragePolicy.usableBytes(container.appContext, policy),
+            reserveBytes = StoragePolicy.reserveBytes(policy),
+            perFileLimit = StoragePolicy.perFileLimitBytes(container.appContext, policy),
+            lowSpace = StoragePolicy.isSpaceLow(container.appContext, policy)
         )
     }
 
@@ -75,6 +95,28 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
                 brandColor = colorHex
             )
         }
+    }
+
+    // ---------------------------------------------- batas media adaptif
+
+    fun setMediaMode(mode: String) = viewModelScope.launch {
+        container.settingsRepo.setMediaMode(mode)
+        refresh()
+    }
+
+    fun setMediaReserveMb(value: Int) = viewModelScope.launch {
+        container.settingsRepo.setMediaReserveMb(value)
+        refresh()
+    }
+
+    fun setMediaHardMaxMb(value: Int) = viewModelScope.launch {
+        container.settingsRepo.setMediaHardMaxMb(value)
+        refresh()
+    }
+
+    fun setMediaManualMaxMb(value: Int) = viewModelScope.launch {
+        container.settingsRepo.setMediaManualMaxMb(value)
+        refresh()
     }
 
     fun resetTheme() = viewModelScope.launch {

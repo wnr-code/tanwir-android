@@ -195,6 +195,30 @@ Pustaka bawaan hanya memuat teks yang sangat umum (Al-Qur'an, hadis sahih, doa h
 shalawat) beserta sumbernya dan disimpan lokal. Saat menambah materi baru, perhatikan
 sumber dan lisensi masing-masing.
 
+### Iterasi 7 — Adaptive Media Limit (batas mengikuti ruang HP, bukan angka tetap)
+1. **Batas impor adaptif** — per berkas dihitung dari ruang HP: **ruang bisa dipakai =
+   ruang bebas − cadangan sistem**. Mode **Otomatis**: satu berkas maksimal ½ ruang bisa
+   dipakai, dibatasi batas keamanan yang dapat dikonfigurasi (bawaan 4 GB — video bisa GB
+   di HP besar). Mode **Manual**: pengguna menetapkan sendiri batas per berkas.
+2. **Ruang cadangan sistem selalu dijaga** — impor tidak akan pernah menghabiskan cadangan;
+   pemeriksaan dilakukan **sebelum** impor (ukuran berkas via penyedia konten) **dan saat**
+   penyalinan (berkas yang melewati batas dihentikan di tengah jalan & dihapus, tidak
+   meninggalkan sampah).
+3. **Pemeriksaan pra-impor dengan peringatan** — sebelum proses dimulai, setiap berkas
+   diperiksa (jenis, ukuran, batas). Berkas yang tidak lolos ditampilkan dengan alasannya;
+   pengguna bisa **"Impor yang Lolos"** atau batal.
+4. **Font Arab** — validasi format (MIME font) + cap ukuran khusus 100 MB.
+5. **Indikator & peringatan** — bilah penggunaan penyimpanan + angka (kapasitas, bebas,
+   cadangan, bisa dipakai, media, batas per berkas) di Pengaturan; peringatan **"⚠ Hampir
+   penuh"** di Media Library & Pengaturan bila ruang bisa dipakai < 500 MB.
+6. **Hapus media tidak terpakai** — mendeteksi berkas yang **tidak** dirujuk slide (gambar,
+   objek, video, audio, font), logo acara, atau Brand Kit, lalu menghapusnya dengan
+   konfirmasi (jumlah + ukuran dibebaskan).
+7. **Proteksi media terpakai** — penghapusan satu berkas **ditolak dengan alasan** bila
+   masih dipakai slide/acara/brand.
+8. **Pengaturan batas** di layar Pengaturan: mode, batas manual, batas maksimum keamanan,
+   dan besar cadangan sistem (MB) — semuanya tersimpan & langsung berlaku.
+
 ### Iterasi 6 — Keyframe, Scene Manager, Pratinjau Remote Realistis, Manajemen Media, Rilis
 1. **Keyframe animasi (Tahap 4/P2)** — tiap objek punya **garis waktu keyframe** (0–15 s):
    geser slider waktu, atur posisi/rotasi/opasitas, tambahkan keyframe; di layar presentasi

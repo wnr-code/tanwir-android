@@ -57,6 +57,7 @@ import com.tanwir.majelisdisplay.data.local.entity.SlideLayout
 import com.tanwir.majelisdisplay.data.local.entity.SlideMedia
 import com.tanwir.majelisdisplay.data.local.entity.SlideTransition
 import com.tanwir.majelisdisplay.di.LocalAppContainer
+import com.tanwir.majelisdisplay.util.MediaImport
 import com.tanwir.majelisdisplay.domain.toColor
 import com.tanwir.majelisdisplay.ui.common.ColorSwatchPickerDialog
 import com.tanwir.majelisdisplay.ui.common.SlidePreviewBox
@@ -64,6 +65,7 @@ import com.tanwir.majelisdisplay.ui.media.MediaFilePickerDialog
 import com.tanwir.majelisdisplay.ui.media.MediaLibraryViewModel
 import com.tanwir.majelisdisplay.ui.media.MediaPickerDialog
 import com.tanwir.majelisdisplay.util.MediaStorage
+import android.widget.Toast
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.debounce
 import java.io.File
@@ -81,6 +83,7 @@ fun SlideEditorScreen(
     var showVideoPicker by remember { mutableStateOf(false) }
     var showAudioPicker by remember { mutableStateOf(false) }
     var previewMedia by remember { mutableStateOf(false) }
+    var importError by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
 
     // Media Library untuk memilih gambar yang sudah tersimpan internal.
@@ -96,24 +99,40 @@ fun SlideEditorScreen(
         ActivityResultContracts.PickVisualMedia()
     ) { uri ->
         if (uri != null) {
-            val path = MediaStorage.importUri(context, uri, setOf("video"))
-            if (path != null) draft = draft?.copy(mediaPath = path, mediaType = SlideMedia.VIDEO)
+            when (val result = container.mediaImportSync(uri, setOf("video"))) {
+                is MediaImport.Success ->
+                    draft = draft?.copy(mediaPath = result.path, mediaType = SlideMedia.VIDEO)
+                is MediaImport.Rejected -> importError = result.reason
+            }
         }
     }
     val pickAudio = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri ->
         if (uri != null) {
-            val path = MediaStorage.importUri(context, uri, setOf("audio"))
-            if (path != null) draft = draft?.copy(mediaPath = path, mediaType = SlideMedia.AUDIO)
+            when (val result = container.mediaImportSync(uri, setOf("audio"))) {
+                is MediaImport.Success ->
+                    draft = draft?.copy(mediaPath = result.path, mediaType = SlideMedia.AUDIO)
+                is MediaImport.Rejected -> importError = result.reason
+            }
         }
     }
     val pickFont = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri ->
         if (uri != null) {
-            val path = MediaStorage.importUri(context, uri, setOf("font"))
-            if (path != null) draft = draft?.copy(fontPath = path)
+            when (val result = container.mediaImportSync(uri, setOf("font"))) {
+                is MediaImport.Success -> draft = draft?.copy(fontPath = result.path)
+                is MediaImport.Rejected -> importError = result.reason
+            }
+        }
+    }
+
+    // Tampilkan alasan penolakan impor (batas adaptif / jenis berkas).
+    LaunchedEffect(importError) {
+        importError?.let { message ->
+            Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+            importError = null
         }
     }
 
@@ -121,8 +140,10 @@ fun SlideEditorScreen(
         ActivityResultContracts.PickVisualMedia()
     ) { uri ->
         if (uri != null) {
-            val path = MediaStorage.importUri(context, uri)
-            if (path != null) draft = draft?.copy(imagePath = path)
+            when (val result = container.mediaImportSync(uri, setOf("image"))) {
+                is MediaImport.Success -> draft = draft?.copy(imagePath = result.path)
+                is MediaImport.Rejected -> importError = result.reason
+            }
         }
     }
 
