@@ -159,6 +159,19 @@ class MediaLibraryViewModel(private val container: AppContainer) : ViewModel() {
             }
     }
 
+    /** Tebak kategori dari nama berkas (backfill media lama). */
+    private fun detectCategory(name: String): String {
+        val n = name.lowercase()
+        return when {
+            MediaStorage.isVideo(n) -> MediaCategory.VIDEO
+            MediaStorage.isAudio(n) -> MediaCategory.AUDIO
+            n.contains("logo") -> MediaCategory.LOGO
+            n.contains("background") || n.contains("latar") -> MediaCategory.BACKGROUND
+            n.contains("ornamen") || n.contains("dekor") -> MediaCategory.ORNAMEN
+            else -> MediaCategory.FOTO
+        }
+    }
+
     fun setQuery(value: String) {
         query.value = value
     }
@@ -196,7 +209,7 @@ class MediaLibraryViewModel(private val container: AppContainer) : ViewModel() {
         if (checked.all { it.ok }) {
             // Semua lolos — langsung impor.
             precheck = null
-            importApproved(checked.map { it.uri }, selectedCategory) {}
+            importApproved(checked.map { it.uri }, selectedCategory) { _, _ -> }
         } else {
             precheck = checked
         }
@@ -207,7 +220,7 @@ class MediaLibraryViewModel(private val container: AppContainer) : ViewModel() {
         val okUris = precheck?.filter { it.ok }?.map { it.uri } ?: emptyList()
         precheck = null
         if (okUris.isEmpty()) return
-        importApproved(okUris, selectedCategory) {}
+        importApproved(okUris, selectedCategory) { _, _ -> }
     }
 
     fun dismissPrecheck() {
@@ -257,13 +270,13 @@ class MediaLibraryViewModel(private val container: AppContainer) : ViewModel() {
         val used = mutableSetOf<String>()
         container.eventRepo.getAllSnapshot().forEach { event ->
             if (event.logoPath.isNotBlank()) used += event.logoPath
-        }
-        container.slideRepo.getAllSnapshot().forEach { slide ->
-            if (slide.imagePath.isNotBlank()) used += slide.imagePath
-            if (slide.mediaPath.isNotBlank()) used += slide.mediaPath
-            if (slide.fontPath.isNotBlank()) used += slide.fontPath
-            ObjectCodec.decode(slide.objectsJson).forEach { obj ->
-                if (obj.imagePath.isNotBlank()) used += obj.imagePath
+            container.slideRepo.getByEvent(event.id).forEach { slide ->
+                if (slide.imagePath.isNotBlank()) used += slide.imagePath
+                if (slide.mediaPath.isNotBlank()) used += slide.mediaPath
+                if (slide.fontPath.isNotBlank()) used += slide.fontPath
+                ObjectCodec.decode(slide.objectsJson).forEach { obj ->
+                    if (obj.imagePath.isNotBlank()) used += obj.imagePath
+                }
             }
         }
         container.settingsRepo.getSnapshot()?.let { settings ->
