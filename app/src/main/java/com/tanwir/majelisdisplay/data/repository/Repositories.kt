@@ -152,8 +152,14 @@ class TemplateRepository(private val dao: TemplateDao, private val json: Json) {
 
     suspend fun clearCustom() = dao.clearCustom()
 
+    /**
+     * Menanam template bawaan yang belum ada. Aman untuk pembaruan versi:
+     * template kustom buatan pengguna tidak pernah ditimpa/dihapus.
+     */
     suspend fun seedIfEmpty() {
-        if (dao.count() == 0) dao.upsertAll(BuiltinTemplates.all())
+        val existing = dao.observeAllOnce().map { it.id }.toSet()
+        val missing = BuiltinTemplates.all().filter { it.id !in existing }
+        if (missing.isNotEmpty()) dao.upsertAll(missing)
     }
 }
 

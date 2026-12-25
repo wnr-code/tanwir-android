@@ -7,6 +7,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,6 +22,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
@@ -49,6 +51,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -56,10 +59,13 @@ import com.tanwir.majelisdisplay.data.local.entity.SlideEntity
 import com.tanwir.majelisdisplay.data.local.entity.SlideLayout
 import com.tanwir.majelisdisplay.data.local.entity.SlideMedia
 import com.tanwir.majelisdisplay.data.local.entity.SlideTransition
+import com.tanwir.majelisdisplay.data.font.FontCatalog
 import com.tanwir.majelisdisplay.di.LocalAppContainer
 import com.tanwir.majelisdisplay.util.MediaImport
 import com.tanwir.majelisdisplay.domain.toColor
 import com.tanwir.majelisdisplay.ui.common.ColorSwatchPickerDialog
+import com.tanwir.majelisdisplay.ui.common.SectionHeader
+import com.tanwir.majelisdisplay.ui.common.rememberFontFamily
 import com.tanwir.majelisdisplay.ui.common.SlidePreviewBox
 import com.tanwir.majelisdisplay.ui.media.MediaFilePickerDialog
 import com.tanwir.majelisdisplay.ui.media.MediaLibraryViewModel
@@ -83,6 +89,7 @@ fun SlideEditorScreen(
     var showVideoPicker by remember { mutableStateOf(false) }
     var showAudioPicker by remember { mutableStateOf(false) }
     var previewMedia by remember { mutableStateOf(false) }
+    var showFontSheet by remember { mutableStateOf(false) }
     var importError by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
 
@@ -382,41 +389,73 @@ fun SlideEditorScreen(
             }
             Spacer(Modifier.height(10.dp))
 
-            // Font Arab kustom (TTF/OTF) — Tahap 3
-            Text("Font Arab kustom (TTF/OTF)", style = MaterialTheme.typography.titleSmall)
-            Text(
-                "Berlaku untuk teks Arab pada slide ini. Font tersimpan internal & dipakai offline.",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+            // Font slide — bawaan, unduh dalam aplikasi, atau berkas dari HP
+            SectionHeader(
+                title = "Font slide",
+                info = "Berlaku untuk slide ini. Pilih font bawaan, unduh font Arab/Latin " +
+                    "langsung dari aplikasi (sekali unduh, lalu offline), atau pakai TTF/OTF dari HP."
             )
-            Spacer(Modifier.height(4.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                TextButton(onClick = {
-                    pickFont.launch(
-                        arrayOf(
-                            "font/*",
-                            "application/x-font-ttf",
-                            "application/x-truetype-font",
-                            "font/ttf",
-                            "font/otf",
-                            "application/octet-stream"
-                        )
-                    )
-                }) { Text("Pilih Font") }
-                if (slide.fontPath.isNotBlank()) {
+            Spacer(Modifier.height(6.dp))
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
+                    .clickable { showFontSheet = true }
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    Icons.Filled.TextFields,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
                     Text(
-                        slide.fontPath.substringAfterLast('/'),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.align(Alignment.CenterVertically)
+                        FontCatalog.labelOf(slide.fontPath),
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        fontFamily = rememberFontFamily(slide.fontPath),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
+                    Text(
+                        "Ketuk untuk memilih atau mengunduh font",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                if (slide.fontPath.isNotBlank()) {
                     TextButton(onClick = { update { it.copy(fontPath = "") } }) {
-                        Text("Hapus", color = MaterialTheme.colorScheme.error)
+                        Text("Reset", color = MaterialTheme.colorScheme.error)
                     }
                 }
             }
             Spacer(Modifier.height(32.dp))
         }
+    }
+
+    if (showFontSheet) {
+        FontPickerSheet(
+            current = draft?.fontPath.orEmpty(),
+            onPick = { picked -> update { it.copy(fontPath = picked) } },
+            onPickFile = {
+                showFontSheet = false
+                pickFont.launch(
+                    arrayOf(
+                        "font/*",
+                        "application/x-font-ttf",
+                        "application/x-truetype-font",
+                        "font/ttf",
+                        "font/otf",
+                        "application/octet-stream"
+                    )
+                )
+            },
+            onDismiss = { showFontSheet = false }
+        )
     }
 
     colorField?.let { field ->

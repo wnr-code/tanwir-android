@@ -195,6 +195,28 @@ Pustaka bawaan hanya memuat teks yang sangat umum (Al-Qur'an, hadis sahih, doa h
 shalawat) beserta sumbernya dan disimpan lokal. Saat menambah materi baru, perhatikan
 sumber dan lisensi masing-masing.
 
+### Iterasi 15 — Galeri Template + Pratinjau Hidup, Bottom Sheet, Font Unduhan
+1. **21 template acara** (naik dari 13): gaya tampilan (Emerald, Luxury Gold, Modern
+   Minimal, Classic Islamic, Modern Neon, Elegant, Pesantren, Seminar, Live Broadcast),
+   momen keislaman (Ramadan, Isra Mikraj, Maulid), **Haul Akbar, Tabligh Akbar,
+   Walimah & Resepsi, Aqiqah & Syukuran, Khataman Al-Qur'an, Haflah & Wisuda Santri,
+   Milad Majelis, Tahlil & Doa Bersama**. Template baru otomatis muncul di instalasi lama
+   (seed bertahap per-id; template kustom pengguna tidak pernah ditimpa).
+2. **Galeri template dengan pratinjau hidup** (bottom sheet): kartu template, filter
+   kategori, pratinjau besar 16:9 yang **berganti slide otomatis** memakai mesin render
+   yang sama dengan layar presentasi, bisa dijeda, plus jumlah slide & agenda.
+3. **Bottom sheet di seluruh alur penting**: pemilih tata letak slide (kartu ikon 2 kolom),
+   galeri template, dan pemilih font — menggantikan dialog sempit yang berdesakan.
+4. **Info tersembunyi per fungsi**: setiap kontrol penting punya tombol "Info" mungil (ⓘ)
+   yang membuka 1–2 kalimat penjelasan, sehingga layar tetap bersih.
+5. **Tata letak dirapikan**: komponen `FormGroup` (panel lembut + judul + info) dengan
+   jarak konsisten 18/10 dp dipakai di form acara; header bagian seragam (`SectionHeader`).
+6. **Font: 6 pilihan bawaan** (Ikut Tema, Sans, Serif/Naskh, Monospace, Cursive, Condensed)
+   + **8 font unduhan dalam aplikasi** dari Google Fonts (Amiri, Scheherazade New, Lateef,
+   Noto Naskh, Reem Kufi, Noto Kufi, El Messiri, Cairo) dengan progres unduh, status
+   terpasang, hapus font, dan opsi TTF/OTF dari HP. Setelah diunduh → 100% offline, dan
+   font ikut terpakai di semua layout (judul, teks, Arab, kutipan, lower third siaran).
+
 ### Iterasi 14 — Paket Siaran Live ala TV Berita
 1. **Layout "Siaran (Lower Third)"** — slide baru ala berita TV: bar aksen + kicker
    "LIVE • …" + judul topik + nama pembicara di **kiri-bawah layar**, latar panel

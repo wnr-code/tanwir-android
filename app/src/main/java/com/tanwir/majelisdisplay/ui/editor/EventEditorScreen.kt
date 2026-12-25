@@ -7,8 +7,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -57,7 +59,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.tanwir.majelisdisplay.data.local.entity.EventTemplateEntity
+import com.tanwir.majelisdisplay.domain.TemplatePreview
 import com.tanwir.majelisdisplay.domain.toColor
+import com.tanwir.majelisdisplay.ui.common.SectionHeader
+import com.tanwir.majelisdisplay.ui.common.FormGroup
+import com.tanwir.majelisdisplay.ui.common.SlidePreviewBox
 import com.tanwir.majelisdisplay.ui.common.PrimaryButton
 import com.tanwir.majelisdisplay.ui.common.SecondaryButton
 import com.tanwir.majelisdisplay.util.Format
@@ -97,6 +103,7 @@ fun EventEditorScreen(
     var showDatePicker by remember { mutableStateOf(false) }
     var showTimePicker by remember { mutableStateOf(false) }
     var pendingDateMillis by remember { mutableStateOf<Long?>(null) }
+    var showTemplateGallery by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -117,61 +124,73 @@ fun EventEditorScreen(
                 .padding(horizontal = 16.dp)
                 .verticalScroll(rememberScrollState())
         ) {
-            Spacer(Modifier.height(8.dp))
-            OutlinedTextField(
-                value = form.name,
-                onValueChange = { value -> vm.update { it.copy(name = value) } },
-                label = { Text("Nama acara *") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
             Spacer(Modifier.height(12.dp))
+            FormGroup(
+                title = "Informasi acara",
+                info = "Nama ini tampil di dashboard dan menjadi judul berkas cadangan. " +
+                    "Tanda * wajib diisi."
+            ) {
+                OutlinedTextField(
+                    value = form.name,
+                    onValueChange = { value -> vm.update { it.copy(name = value) } },
+                    label = { Text("Nama acara *") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+            Spacer(Modifier.height(18.dp))
 
             // Tanggal & jam
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(MaterialTheme.shapes.medium)
-                    .border(1.dp, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.medium)
-                    .clickable { showDatePicker = true }
-                    .padding(horizontal = 16.dp, vertical = 14.dp)
+            FormGroup(
+                title = "Waktu & lokasi",
+                info = "Waktu dipakai untuk hitung mundur & pengingat jadwal. " +
+                    "Lokasi tampil di layar pembuka acara."
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        Icons.Filled.CalendarMonth,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary
-                    )
-                    Spacer(Modifier.width(10.dp))
-                    Text(
-                        Format.dateAndTime(form.dateTimeMillis),
-                        style = MaterialTheme.typography.bodyLarge
-                    )
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(MaterialTheme.shapes.medium)
+                        .border(1.dp, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.medium)
+                        .clickable { showDatePicker = true }
+                        .padding(horizontal = 16.dp, vertical = 14.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            Icons.Filled.CalendarMonth,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        Spacer(Modifier.width(10.dp))
+                        Text(
+                            Format.dateAndTime(form.dateTimeMillis),
+                            style = MaterialTheme.typography.bodyLarge
+                        )
+                    }
                 }
+
+                OutlinedTextField(
+                    value = form.location,
+                    onValueChange = { value -> vm.update { it.copy(location = value) } },
+                    label = { Text("Lokasi") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                OutlinedTextField(
+                    value = form.organizer,
+                    onValueChange = { value -> vm.update { it.copy(organizer = value) } },
+                    label = { Text("Penyelenggara") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
-            Spacer(Modifier.height(12.dp))
-
-            OutlinedTextField(
-                value = form.location,
-                onValueChange = { value -> vm.update { it.copy(location = value) } },
-                label = { Text("Lokasi") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(Modifier.height(12.dp))
-
-            OutlinedTextField(
-                value = form.organizer,
-                onValueChange = { value -> vm.update { it.copy(organizer = value) } },
-                label = { Text("Penyelenggara") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(18.dp))
 
             // Logo
-            Text("Logo organisasi / majelis", style = MaterialTheme.typography.titleSmall)
-            Spacer(Modifier.height(8.dp))
+            FormGroup(
+                title = "Logo organisasi / majelis",
+                info = "Logo tampil kecil di layar presentasi (Brand Kit) dan pada berkas cadangan."
+            ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     modifier = Modifier
@@ -199,31 +218,77 @@ fun EventEditorScreen(
                         )
                     }
                 )
-                if (form.logoPath.isNotBlank()) {
-                    Spacer(Modifier.width(8.dp))
-                    IconButton(onClick = { vm.setLogo(null) }) {
-                        Icon(Icons.Filled.Close, contentDescription = "Hapus logo")
+                    if (form.logoPath.isNotBlank()) {
+                        Spacer(Modifier.width(8.dp))
+                        IconButton(onClick = { vm.setLogo(null) }) {
+                            Icon(Icons.Filled.Close, contentDescription = "Hapus logo")
+                        }
                     }
                 }
             }
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(18.dp))
 
-            // Template
-            Text("Pilih template tampilan", style = MaterialTheme.typography.titleSmall)
-            Text(
-                "Template membuat agenda & slide awal secara otomatis (diterapkan saat acara baru dibuat).",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+            // Template acara — galeri bottom sheet dengan pratinjau hidup
+            SectionHeader(
+                title = "Template acara",
+                info = "Template mengisi agenda & slide awal secara otomatis saat acara dibuat. " +
+                    "Ketuk untuk melihat pratinjau hidup semua template."
             )
             Spacer(Modifier.height(8.dp))
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                items(templates, key = { it.id }) { template ->
-                    TemplateMiniCard(
-                        template = template,
-                        palette = vm.decodePalette(template),
-                        selected = form.templateId == template.id,
-                        onClick = { vm.update { it.copy(templateId = template.id) } }
+            val selectedTemplate = templates.firstOrNull { it.id == form.templateId }
+            val previewSlide = remember(selectedTemplate?.id) {
+                selectedTemplate?.let { TemplatePreview.previewSlides(it) }?.firstOrNull()
+            }
+            val palette = remember(selectedTemplate?.id) {
+                selectedTemplate?.let { TemplatePreview.paletteOf(it) }
+            }
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
+                    .clickable { showTemplateGallery = true }
+                    .padding(10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    Modifier
+                        .width(136.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(palette?.bg1?.toColor() ?: MaterialTheme.colorScheme.surface)
+                ) {
+                    if (previewSlide != null) {
+                        SlidePreviewBox(slide = previewSlide, modifier = Modifier.fillMaxWidth())
+                    } else {
+                        Box(
+                            Modifier.fillMaxWidth().aspectRatio(16f / 9f),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("Tanpa template", style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        selectedTemplate?.name ?: "Belum pilih template",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
                     )
+                    Text(
+                        selectedTemplate?.category ?: "Mulai dari kosong",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    TextButton(
+                        onClick = { showTemplateGallery = true },
+                        contentPadding = PaddingValues(horizontal = 0.dp, vertical = 0.dp)
+                    ) { Text("Buka galeri template") }
                 }
             }
             Spacer(Modifier.height(24.dp))
@@ -243,6 +308,15 @@ fun EventEditorScreen(
             )
             Spacer(Modifier.height(32.dp))
         }
+    }
+
+    if (showTemplateGallery) {
+        TemplateGallerySheet(
+            templates = templates,
+            selectedId = form.templateId,
+            onSelect = { id -> vm.update { it.copy(templateId = id) } },
+            onDismiss = { showTemplateGallery = false }
+        )
     }
 
     if (showDatePicker) {
@@ -295,60 +369,3 @@ fun EventEditorScreen(
     }
 }
 
-@Composable
-private fun TemplateMiniCard(
-    template: EventTemplateEntity,
-    palette: com.tanwir.majelisdisplay.domain.PaletteSpec,
-    selected: Boolean,
-    onClick: () -> Unit
-) {
-    Column(
-        Modifier
-            .width(150.dp)
-            .clip(MaterialTheme.shapes.medium)
-            .background(
-                if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
-                else MaterialTheme.colorScheme.surface
-            )
-            .border(
-                width = if (selected) 2.dp else 1.dp,
-                color = if (selected) MaterialTheme.colorScheme.primary
-                else MaterialTheme.colorScheme.outlineVariant,
-                shape = MaterialTheme.shapes.medium
-            )
-            .clickable(onClick = onClick)
-            .padding(10.dp)
-    ) {
-        Row {
-            Box(
-                Modifier.weight(1f).height(18.dp)
-                    .background(palette.bg1.toColor(), RoundedCornerShape(4.dp))
-            )
-            Spacer(Modifier.width(4.dp))
-            Box(
-                Modifier.weight(1f).height(18.dp)
-                    .background(palette.bg2.toColor(), RoundedCornerShape(4.dp))
-            )
-            Spacer(Modifier.width(4.dp))
-            Box(
-                Modifier.weight(1f).height(18.dp)
-                    .background(palette.accent.toColor(), RoundedCornerShape(4.dp))
-            )
-        }
-        Spacer(Modifier.height(8.dp))
-        Text(
-            template.name,
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis
-        )
-        Text(
-            template.category,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-    }
-}

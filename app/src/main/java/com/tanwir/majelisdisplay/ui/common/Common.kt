@@ -460,6 +460,8 @@ fun SlideCanvas(
     val textColor = slide.textColor.toColor()
     val muted = lerp(textColor, bg, 0.5f)
     val scale = slide.fontScale.coerceAtLeast(0.5f)
+    // Font pilihan slide (bawaan / terunduh / berkas HP); null = ikut tema.
+    val customFont = rememberFontFamily(slide.fontPath)
 
     Box(modifier.background(Brush.verticalGradient(listOf(bg, bgDeep)))) {
         androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
@@ -490,7 +492,8 @@ fun SlideCanvas(
                     fontSize = 44.sp * scale,
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
-                    lineHeight = 54.sp * scale
+                    lineHeight = 54.sp * scale,
+                    fontFamily = customFont
                 )
                 if (slide.subtitle.isNotBlank()) {
                     Spacer(Modifier.height(14.dp))
@@ -504,7 +507,8 @@ fun SlideCanvas(
             }
 
             SlideLayout.BROADCAST -> BroadcastLowerThird(
-                slide, textColor = textColor, muted = muted, accent = accent, scale = scale
+                slide, textColor = textColor, muted = muted, accent = accent,
+                scale = scale, fontFamily = customFont
             )
 
             SlideLayout.TEXT -> Column(
@@ -527,7 +531,8 @@ fun SlideCanvas(
                     color = textColor,
                     fontSize = 22.sp * scale,
                     textAlign = TextAlign.Center,
-                    lineHeight = 34.sp * scale
+                    lineHeight = 34.sp * scale,
+                    fontFamily = customFont
                 )
             }
 
@@ -540,21 +545,13 @@ fun SlideCanvas(
                     Text(slide.title, color = muted, fontSize = 16.sp * scale)
                     Spacer(Modifier.height(10.dp))
                 }
-                val arabicFont = remember(slide.fontPath) {
-                    val file = File(slide.fontPath)
-                    if (slide.fontPath.isNotBlank() && file.exists()) {
-                        runCatching { FontFamily(Typeface.createFromFile(file)) }.getOrNull()
-                    } else {
-                        null
-                    }
-                }
                 Text(
                     slide.arabic,
                     color = textColor,
                     fontSize = 40.sp * scale,
                     textAlign = TextAlign.Center,
                     lineHeight = 66.sp * scale,
-                    fontFamily = arabicFont
+                    fontFamily = customFont
                 )
                 if (slide.latin.isNotBlank()) {
                     Spacer(Modifier.height(12.dp))
@@ -593,7 +590,8 @@ fun SlideCanvas(
                     fontSize = 26.sp * scale,
                     fontStyle = FontStyle.Italic,
                     textAlign = TextAlign.Center,
-                    lineHeight = 38.sp * scale
+                    lineHeight = 38.sp * scale,
+                    fontFamily = customFont
                 )
                 if (slide.source.isNotBlank()) {
                     Spacer(Modifier.height(14.dp))
@@ -930,7 +928,8 @@ private fun BroadcastLowerThird(
     textColor: Color,
     muted: Color,
     accent: Color,
-    scale: Float
+    scale: Float,
+    fontFamily: FontFamily? = null
 ) {
     Box(Modifier.fillMaxSize()) {
         Row(
@@ -966,7 +965,8 @@ private fun BroadcastLowerThird(
                     slide.title.ifBlank { "Judul Topik" },
                     color = Color.White,
                     fontSize = 30.sp * scale,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = fontFamily
                 )
                 if (slide.body.isNotBlank()) {
                     Spacer(Modifier.height(4.dp))

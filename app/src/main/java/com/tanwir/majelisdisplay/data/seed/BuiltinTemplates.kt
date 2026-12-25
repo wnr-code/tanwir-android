@@ -8,7 +8,7 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 /**
- * 12 template acara bawaan sesuai rancangan produk.
+ * Template acara bawaan: gaya tampilan, momen keislaman, hingga siaran live.
  */
 object BuiltinTemplates {
 
@@ -33,6 +33,14 @@ object BuiltinTemplates {
     private val pPesantren = PaletteSpec("#2B1D12", "#46301C", "#D8B36A", "#F7F0E2", "#221A08", "#C2A98B", 14, 4, "sans")
     private val pWedding = PaletteSpec("#FBF6F1", "#F3E4DC", "#B76E79", "#3A2A28", "#FFF7F4", "#8C6F6A", 24, 3, "serif")
     private val pSeminar = PaletteSpec("#0B2545", "#134074", "#38B6FF", "#EAF4FF", "#06172B", "#9DBBD8", 12, 3, "sans")
+    private val pHaul = PaletteSpec("#0B1F16", "#14342A", "#C8A951", "#F2F6EF", "#1C1402", "#9AB3A6", 16, 5, "serif")
+    private val pTabligh = PaletteSpec("#0B1B33", "#123156", "#F2B33D", "#EFF5FF", "#201802", "#9DB4D2", 14, 4, "sans")
+    private val pWalimah = PaletteSpec("#FBF3F4", "#F5E3E7", "#A85768", "#3A2429", "#FFF8F9", "#8C6A72", 24, 3, "serif")
+    private val pAqiqah = PaletteSpec("#EEF7F1", "#DCEFE3", "#2E8B57", "#12291C", "#F4FFF8", "#4E7A62", 20, 3, "sans")
+    private val pKhataman = PaletteSpec("#08131F", "#0F2438", "#6FB3E0", "#ECF5FC", "#04121F", "#8FA9BF", 18, 4, "serif")
+    private val pHaflah = PaletteSpec("#1B1030", "#2C1A50", "#E4B33E", "#F6F1FF", "#241A02", "#A99CC4", 18, 5, "serif")
+    private val pMilad = PaletteSpec("#0E1A12", "#1B3A28", "#E88C4A", "#F4F7F0", "#2A1402", "#A3B8A9", 20, 4, "sans")
+    private val pTahlil = PaletteSpec("#0A0F14", "#16212B", "#8FB8A8", "#EDF2F0", "#08120F", "#93A6A0", 14, 3, "serif")
 
     // Susunan agenda umum kegiatan keislaman.
     private val agendaPengajian = listOf(
@@ -64,6 +72,59 @@ object BuiltinTemplates {
         TemplateAgendaItem("Tausiyah Peringatan Haul", "Pemateri", 40),
         TemplateAgendaItem("Doa Bersama", "Imam", 20)
     )
+    private val agendaTabligh = listOf(
+        TemplateAgendaItem("Pembukaan oleh MC", "MC", 10),
+        TemplateAgendaItem("Tilawah & Shalawat", "Grup Hadrah", 10),
+        TemplateAgendaItem("Sambutan Panitia", "Ketua Panitia", 10),
+        TemplateAgendaItem("Tabligh Akbar", "Pemateri Utama", 90),
+        TemplateAgendaItem("Doa Bersama", "Ulama", 10),
+        TemplateAgendaItem("Penutup & Ramah Tamah", "MC", 10)
+    )
+    private val agendaWalimah = listOf(
+        TemplateAgendaItem("Penyambutan Tamu", "Penerima Tamu", 40),
+        TemplateAgendaItem("Prosesi Akad / Resepsi", "MC", 25),
+        TemplateAgendaItem("Sambutan Keluarga", "Perwakilan Keluarga", 10),
+        TemplateAgendaItem("Doa & Ucapan Selamat", "Ulama", 10),
+        TemplateAgendaItem("Ramah Tamah & Foto", "Semua", 45)
+    )
+    private val agendaAqiqah = listOf(
+        TemplateAgendaItem("Pembukaan", "MC", 5),
+        TemplateAgendaItem("Pembacaan Kalam Ilahi", "Qori", 10),
+        TemplateAgendaItem("Sambutan Tuan Rumah", "Keluarga", 10),
+        TemplateAgendaItem("Tausiyah Singkat", "Ustadz", 20),
+        TemplateAgendaItem("Doa Aqiqah & Syukuran", "Imam", 10),
+        TemplateAgendaItem("Ramah Tamah", "Semua", 30)
+    )
+    private val agendaKhataman = listOf(
+        TemplateAgendaItem("Pembukaan", "MC", 5),
+        TemplateAgendaItem("Pembacaan Al-Qur'an Bergilir", "Santri", 120),
+        TemplateAgendaItem("Doa Khatam", "Kiai / Imam", 15),
+        TemplateAgendaItem("Sambutan", "Pengasuh", 10),
+        TemplateAgendaItem("Penutup & Foto Bersama", "MC", 15)
+    )
+    private val agendaHaflah = listOf(
+        TemplateAgendaItem("Pembukaan & Pembacaan Shalawat", "MC", 15),
+        TemplateAgendaItem("Prosesi Wisuda Santri", "Panitia", 30),
+        TemplateAgendaItem("Pembacaan Ijazah", "Pengasuh", 20),
+        TemplateAgendaItem("Tausiyah", "Kiai", 30),
+        TemplateAgendaItem("Doa Penutup", "Imam", 10),
+        TemplateAgendaItem("Foto Bersama", "Semua", 20)
+    )
+    private val agendaMilad = listOf(
+        TemplateAgendaItem("Registrasi & Ramah Tamah", "Panitia", 20),
+        TemplateAgendaItem("Pembukaan", "MC", 10),
+        TemplateAgendaItem("Pembacaan Sejarah Majelis", "Sekretaris", 15),
+        TemplateAgendaItem("Tausiyah Milad", "Pemateri", 45),
+        TemplateAgendaItem("Doa & Potong Tumpeng", "Ulama", 15),
+        TemplateAgendaItem("Penutup", "MC", 5)
+    )
+    private val agendaTahlil = listOf(
+        TemplateAgendaItem("Pembukaan", "MC", 5),
+        TemplateAgendaItem("Tahlil & Dzikir Bersama", "Jamaah", 35),
+        TemplateAgendaItem("Doa", "Imam", 10),
+        TemplateAgendaItem("Ramah Tamah", "Semua", 20)
+    )
+
 
     /**
      * Slide bawaan generik: judul, bismillah, susunan acara, pengumuman, doa penutup, terima kasih.
@@ -130,6 +191,44 @@ object BuiltinTemplates {
             title = "Doa Penutup",
             arabic = "\u0628\u0627\u0631\u0643\u0627\u0644\u0644\u0647\u064f \u0641\u064a\u0643\u0645\u064e \u0648\u062c\u0632\u0627\u0643\u064f\u0645\u0652 \u0627\u0644\u0644\u0651\u064e\u0647\u064f \u062e\u064a\u0631\u0627\u064b",
             latin = "Barakallahu fikum wajazakumullahu khaira"
+        )
+    )
+
+    /** Rangkaian slide standar sebuah acara besar (judul, siaran, susunan, doa, penutup). */
+    private fun eventSlides(
+        subtitlePlaceholder: String,
+        topic: String,
+        speaker: String,
+        session: String = "Kajian Langsung",
+        closing: String = "Terima kasih atas kehadiran dan doa hadirin."
+    ): List<TemplateSlide> = listOf(
+        TemplateSlide(
+            layout = "TITLE",
+            title = "Judul Acara",
+            subtitle = subtitlePlaceholder
+        ),
+        TemplateSlide(
+            layout = "BROADCAST",
+            title = topic,
+            subtitle = "LIVE \u2022 " + session,
+            body = "Pemateri: " + speaker
+        ),
+        TemplateSlide(
+            layout = "TEXT",
+            title = "Susunan Acara",
+            body = "\u2022 Pembukaan\n\u2022 Tilawah\n\u2022 Sambutan\n\u2022 " + topic + "\n\u2022 Doa Penutup"
+        ),
+        TemplateSlide(
+            layout = "ARABIC",
+            title = "Doa Penutup",
+            arabic = "\u0628\u064e\u0627\u0631\u064e\u0643\u064e \u0627\u0644\u0644\u0651\u064e\u0647\u064f \u0641\u0650\u064a\u0652\u0643\u064f\u0645\u0652",
+            latin = "Barakallahu fiikum",
+            translation = "Semoga Allah memberkahi kalian"
+        ),
+        TemplateSlide(
+            layout = "TEXT",
+            title = "Terima Kasih",
+            body = closing
         )
     )
 
@@ -202,6 +301,38 @@ object BuiltinTemplates {
         entity(
             "live-broadcast", "Live Broadcast (Lower Third)", "Siaran live & berita majelis",
             pSeminar, agendaPengajian, broadcastSlides()
+        ),
+        entity(
+            "haul-akbar", "Haul Akbar", "Haul & ziarah para ulama",
+            pHaul, agendaHaul, eventSlides("Panitia Haul", "Haul Akbar", "Ulama / Kiai")
+        ),
+        entity(
+            "tabligh-akbar", "Tabligh Akbar", "Tabligh akbar & kajian umum",
+            pTabligh, agendaTabligh, eventSlides("Panitia Tabligh", "Tabligh Akbar", "Pemateri Utama")
+        ),
+        entity(
+            "walimah", "Walimah & Resepsi", "Walimah, resepsi & syukuran nikah",
+            pWalimah, agendaWalimah, eventSlides("Kedua Mempelai", "Walimah", "Tuan Rumah")
+        ),
+        entity(
+            "aqiqah", "Aqiqah & Syukuran", "Aqiqah, syukuran & selamatan",
+            pAqiqah, agendaAqiqah, eventSlides("Nama Keluarga", "Aqiqah", "Tuan Rumah")
+        ),
+        entity(
+            "khataman", "Khataman Al-Qur'an", "Khataman & khotmil Qur'an",
+            pKhataman, agendaKhataman, eventSlides("Nama Masjid / Pesantren", "Khataman", "Pengasuh")
+        ),
+        entity(
+            "haflah", "Haflah & Wisuda Santri", "Haflah, wisuda & imtihan",
+            pHaflah, agendaHaflah, eventSlides("Nama Pesantren", "Haflah Wisuda", "Pengasuh")
+        ),
+        entity(
+            "milad", "Milad Majelis", "Milad & hari jadi majelis",
+            pMilad, agendaMilad, eventSlides("Nama Majelis", "Milad Majelis", "Ketua Majelis")
+        ),
+        entity(
+            "tahlil-bersama", "Tahlil & Doa Bersama", "Tahlil, istighotsah & doa bersama",
+            pTahlil, agendaTahlil, eventSlides("Nama Masjid / Keluarga", "Tahlil Bersama", "Imam / Kiai")
         )
     )
 }
