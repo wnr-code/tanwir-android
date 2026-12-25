@@ -24,6 +24,10 @@ import com.tanwir.majelisdisplay.remote.DEFAULT_REMOTE_PORT
 import com.tanwir.majelisdisplay.remote.DiscoveryBroadcaster
 import com.tanwir.majelisdisplay.remote.RemoteCommand
 import com.tanwir.majelisdisplay.remote.RemoteCommands
+import com.tanwir.majelisdisplay.remote.VoteServer
+import com.tanwir.majelisdisplay.remote.PublicVotePayload
+import com.tanwir.majelisdisplay.remote.VoteSubmitResult
+import com.tanwir.majelisdisplay.remote.DEFAULT_VOTE_PORT
 import com.tanwir.majelisdisplay.remote.RemoteServer
 import com.tanwir.majelisdisplay.remote.RemoteSlide
 import com.tanwir.majelisdisplay.remote.RemoteState
@@ -319,6 +323,49 @@ class PlayerViewModel(
     /** Hitungan suara terbaru di memori (slide id → CSV) agar tampil seketika. */
     private val voteOverrides = mutableStateMapOf<Long, String>()
 
+    /** Server halaman voting penonton (HTTP lokal, tanpa internet). */
+    private val voteServer = VoteServer(
+        port = DEFAULT_VOTE_PORT,
+        stateProvider = { publicVoteState() },
+        onSubmit = { index, _ ->
+            if (currentSlideOf(SlideLayout.VOTE) == null) {
+                VoteSubmitResult(false, "Belum ada sesi voting yang dibuka.")
+            } else {
+                addVote(index)
+                VoteSubmitResult(true)
+            }
+        }
+    )
+
+    /** True bila halaman voting berhasil dibuka di jaringan lokal. */
+    var voteServerReady by mutableStateOf(false)
+        private set
+
+    init {
+        voteServerReady = voteServer.start()
+    }
+
+    /** Alamat yang dibuka penonton di browser HP (hanya berarti di Wi-Fi yang sama). */
+    val publicVoteUrl: String
+        get() = "http://" + (NetworkUtils.localIpv4() ?: "127.0.0.1") + ":" + DEFAULT_VOTE_PORT
+
+    /** Data voting untuk halaman penonton. */
+    private fun publicVoteState(): PublicVotePayload {
+        val slide = currentSlideOf(SlideLayout.VOTE)
+            ?: return PublicVotePayload(active = false)
+        val options = slide.body.split('\n').map { it.trim() }.filter { it.isNotBlank() }
+        val raw = VoteCodec.parse(voteOverrides[slide.id] ?: slide.voteCounts)
+        val counts = List(options.size) { index -> raw.getOrNull(index) ?: 0 }
+        return PublicVotePayload(
+            active = options.isNotEmpty(),
+            title = slide.title.ifBlank { "Pilih salah satu" },
+            subtitle = slide.subtitle,
+            labels = options,
+            counts = counts,
+            total = counts.sum()
+        )
+    }
+
     /** Sudut roda undian untuk slide WHEEL yang sedang tampil. */
     var wheelAngle by mutableFloatStateOf(0f)
         private set
@@ -382,6 +429,7 @@ class PlayerViewModel(
     /** Mengosongkan suara (mulai sesi voting baru). */
     fun resetVotes() {
         val slide = currentSlideOf(SlideLayout.VOTE) ?: return
+        voteServer.clearVotes()
         voteOverrides[slide.id] = ""
         notifyState()
         viewModelScope.launch {
@@ -424,6 +472,8 @@ class PlayerViewModel(
             emergency = emergencyText ?: "",
             timerMillis = timerElapsed(),
             timerRunning = timerRunning,
+            voteUrl = if (voteServerReady) publicVoteUrl else "",
+            voteTotal = current?.let { VoteCodec.total(voteOverrides[it.id] ?: it.voteCounts) } ?: 0,
             slides = list.mapIndexed { i, s ->
                 RemoteSlide(
                     id = s.id,
@@ -494,6 +544,7 @@ class PlayerViewModel(
     }
 
     override fun onCleared() {
+        voteServer.stop()
         server.stop()
         broadcaster.stop()
     }

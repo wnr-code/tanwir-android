@@ -195,6 +195,29 @@ Pustaka bawaan hanya memuat teks yang sangat umum (Al-Qur'an, hadis sahih, doa h
 shalawat) beserta sumbernya dan disimpan lokal. Saat menambah materi baru, perhatikan
 sumber dan lisensi masing-masing.
 
+### Iterasi 22 — Voting Penonton dari HP Masing-Masing (Lokal)
+Penonton kini bisa memilih sendiri, bukan hanya operator yang menekan tombol.
+1. **Halaman voting di jaringan lokal**: saat Layar Presentasi dibuka, perangkat layar
+   menjalankan server HTTP kecil di **port 8081** (tanpa dependensi baru, tanpa internet).
+   Penonton membuka `http://<ip-hp-presentasi>:8081` di browser HP — tidak perlu memasang
+   aplikasi.
+2. **QR di layar**: tombol **QR penonton** di panel operator menampilkan QR + alamat; alamat
+   yang sama juga tercetak kecil di slide voting agar terbaca dari kursi penonton.
+3. **Satu perangkat satu suara**: token acak disimpan di browser penonton (`localStorage`);
+   server menolak suara kedua dengan pesan "Suara Anda sudah tercatat". **Reset suara**
+   mengosongkan hitungan sekaligus izin memilih.
+4. **Hasil langsung**: halaman menampilkan bilah persen + jumlah suara, memperbarui tiap
+   2 detik; layar TV ikut berubah seketika karena suara masuk lewat jalur yang sama dengan
+   tombol operator.
+5. **Remote operator** menampilkan alamat voting + tombol **QR penonton**, sehingga panitia
+   bisa membagikan QR dari HP operator tanpa menyentuh layar utama.
+6. **Panduan** mendapat seksi "Voting publik dari HP penonton" termasuk pemecahan masalah
+   (Wi-Fi berbeda, AP isolation, port terpakai).
+
+Batas yang tetap dijaga: halaman ini **hanya untuk Wi-Fi lokal** (bukan voting internet),
+**tanpa** autentikasi penonton, dan Tanwir tetap **belum** menyiarkan langsung ke
+YouTube/Facebook (RTMP).
+
 ### Iterasi 21 — Tata Letak Dijernihkan (Anti-Bingung)
 Fokus: satu hal di satu tempat, tidak ada tombol ganda, dan panel operator tidak
 mengacaukan tampilan yang ditonton jamaah.

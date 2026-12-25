@@ -38,6 +38,7 @@ import androidx.compose.material.icons.filled.VolumeDown
 import androidx.compose.material.icons.filled.VolumeUp
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -64,6 +65,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tanwir.majelisdisplay.data.local.entity.SlideLayout
 import com.tanwir.majelisdisplay.domain.VoteCodec
+import com.tanwir.majelisdisplay.remote.QrCodeImage
 import com.tanwir.majelisdisplay.remote.RemoteCommand
 import com.tanwir.majelisdisplay.remote.RemoteCommands
 import com.tanwir.majelisdisplay.remote.RemoteState
@@ -83,6 +85,7 @@ fun RemoteScreen(
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     val status by vm.status.collectAsStateWithLifecycle()
+    var showVoteQr by remember { mutableStateOf(false) }
     val devices by vm.devices.collectAsStateWithLifecycle()
     var emergencyInput by remember { mutableStateOf("") }
 
@@ -599,6 +602,7 @@ fun RemoteScreen(
             }
 
             // Voting penonton (layout VOTE) — operator menambah suara per pilihan.
+            val voteUrlText = state?.voteUrl.orEmpty()
             val voteInfo = state?.let { s ->
                 val current = s.slides.getOrNull(s.index)
                 if (current?.layout == SlideLayout.VOTE) current else null
@@ -656,11 +660,37 @@ fun RemoteScreen(
                             ) { Text("+1") }
                         }
                     }
-                    SecondaryButton(
-                        text = "Reset suara",
-                        modifier = Modifier.fillMaxWidth(),
-                        onClick = { vm.send(RemoteCommand(cmd = RemoteCommands.VOTE_RESET)) }
-                    )
+                    if (voteUrlText.isNotBlank()) {
+                        Text(
+                            "Penonton memilih lewat HP:",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            voteUrlText,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        InfoHint(
+                            "Tampilkan QR agar penonton mudah masuk. Satu perangkat satu suara, " +
+                                "hanya di Wi-Fi lokal."
+                        )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        SecondaryButton(
+                            text = "Reset suara",
+                            modifier = Modifier.weight(1f),
+                            onClick = { vm.send(RemoteCommand(cmd = RemoteCommands.VOTE_RESET)) }
+                        )
+                        if (voteUrlText.isNotBlank()) {
+                            SecondaryButton(
+                                text = "QR penonton",
+                                modifier = Modifier.weight(1f),
+                                onClick = { showVoteQr = true }
+                            )
+                        }
+                    }
                 }
             }
 
@@ -808,6 +838,11 @@ fun RemoteScreen(
             Spacer(Modifier.height(48.dp))
         }
     }
+
+    val voteUrlNow = state?.voteUrl.orEmpty()
+    if (showVoteQr && voteUrlNow.isNotBlank()) {
+        VoteQrDialog(url = voteUrlNow, onDismiss = { showVoteQr = false })
+    }
 }
 
 private fun String.toColorSafe(): Color =
@@ -818,6 +853,29 @@ private fun String.toColorSafe(): Color =
 private fun formatTimerRemote(millis: Long): String {
     val totalSeconds = millis / 1000
     return "%02d:%02d".format(totalSeconds / 60, totalSeconds % 60)
+}
+
+@Composable
+private fun VoteQrDialog(url: String, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("QR voting penonton") },
+        text = {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                QrCodeImage(payload = url, size = 200.dp)
+                Spacer(Modifier.height(10.dp))
+                Text(url, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "Penonton memindai QR ini dengan kamera HP, lalu memilih di halaman yang terbuka. " +
+                        "Tidak perlu aplikasi tambahan dan tidak memakai internet.",
+                    style = MaterialTheme.typography.bodySmall,
+                    textAlign = TextAlign.Center
+                )
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Tutup") } }
+    )
 }
 
 private fun layoutLabel(layout: String): String = when (layout) {

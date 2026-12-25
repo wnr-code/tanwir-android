@@ -477,7 +477,9 @@ fun SlideCanvas(
     /** Sudut roda undian (layout WHEEL); diabaikan pada layout lain. */
     wheelAngle: Float = 0f,
     /** Hitungan suara terbaru di memori (layout VOTE); null = pakai data slide. */
-    voteCountsOverride: String? = null
+    voteCountsOverride: String? = null,
+    /** Alamat halaman voting penonton; ditampilkan kecil di slide voting. */
+    publicVoteUrl: String = ""
 ) {
     val bg = slide.bgColor.toColor()
     val bgDeep = lerp(bg, Color.Black, 0.4f)
@@ -555,7 +557,8 @@ fun SlideCanvas(
 
             SlideLayout.VOTE -> VoteSlideCanvas(
                 slide, textColor = textColor, muted = muted, accent = accent, scale = scale,
-                countsCsv = voteCountsOverride ?: slide.voteCounts
+                countsCsv = voteCountsOverride ?: slide.voteCounts,
+                publicVoteUrl = publicVoteUrl
             )
 
             SlideLayout.BROADCAST -> BroadcastLowerThird(
@@ -1483,7 +1486,8 @@ private fun VoteSlideCanvas(
     muted: Color,
     accent: Color,
     scale: Float,
-    countsCsv: String
+    countsCsv: String,
+    publicVoteUrl: String
 ) {
     val options = slide.body.split('\n').map { it.trim() }.filter { it.isNotBlank() }
     val total = VoteCodec.total(countsCsv)
@@ -1558,6 +1562,15 @@ private fun VoteSlideCanvas(
                     )
                 }
             }
+        }
+        if (publicVoteUrl.isNotBlank()) {
+            Spacer(Modifier.height(10.dp))
+            Text(
+                "Ikut memilih dari HP: " + publicVoteUrl,
+                color = accent,
+                fontSize = 13.sp * scale,
+                fontWeight = FontWeight.SemiBold
+            )
         }
     }
 }

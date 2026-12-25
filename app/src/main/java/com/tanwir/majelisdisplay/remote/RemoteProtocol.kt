@@ -60,13 +60,23 @@ data class RemoteState(
     val emergency: String = "",
     val timerMillis: Long = 0,
     val timerRunning: Boolean = false,
-    val slides: List<RemoteSlide> = emptyList()
+    val slides: List<RemoteSlide> = emptyList(),
+    /** Alamat halaman voting penonton (kosong bila server voting tidak aktif). */
+    val voteUrl: String = "",
+    /** Jumlah suara yang sudah masuk pada slide voting yang sedang tampil. */
+    val voteTotal: Int = 0
 )
 
 val RemoteJson: Json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
 /** Port bawaan server remote (gunakan yang sama di perangkat layar & operator). */
 const val DEFAULT_REMOTE_PORT = 57823
+
+/**
+ * Port bawaan halaman voting penonton (HTTP lokal).
+ * Penonton membuka `http://<ip-hp-presentasi>:8081` lewat browser HP.
+ */
+const val DEFAULT_VOTE_PORT = 8081
 
 object RemoteCommands {
     const val PAIR = "pair"

@@ -105,6 +105,7 @@ import com.tanwir.majelisdisplay.data.local.entity.SlideLayout
 import com.tanwir.majelisdisplay.data.local.entity.SlideTransition
 import com.tanwir.majelisdisplay.domain.VoteCodec
 import com.tanwir.majelisdisplay.remote.DEFAULT_REMOTE_PORT
+import com.tanwir.majelisdisplay.remote.DEFAULT_VOTE_PORT
 import com.tanwir.majelisdisplay.remote.QrCodeImage
 import com.tanwir.majelisdisplay.remote.QrPairing
 import com.tanwir.majelisdisplay.ui.common.MarqueeBanner
@@ -281,7 +282,8 @@ fun PlayerScreen(
                     modifier = Modifier.fillMaxSize(),
                     playMedia = !vm.blackScreen && vm.emergencyText == null,
                     wheelAngle = vm.wheelAngle,
-                    voteCountsOverride = vm.voteCountsOf(target)
+                    voteCountsOverride = vm.voteCountsOf(target),
+                    publicVoteUrl = if (vm.voteServerReady) vm.publicVoteUrl else ""
                 )
             } else {
                 Box(
@@ -862,6 +864,7 @@ private fun ScoreControl(name: String, score: Int, onDelta: (Int) -> Unit) {
 @Composable
 private fun PlayerGameBar(vm: PlayerViewModel, slide: SlideEntity?) {
     val s = slide ?: return
+    var showJoinQr by remember { mutableStateOf(false) }
     if (s.layout != SlideLayout.SCOREBOARD &&
         s.layout != SlideLayout.WHEEL &&
         s.layout != SlideLayout.VOTE
@@ -955,6 +958,7 @@ private fun PlayerGameBar(vm: PlayerViewModel, slide: SlideEntity?) {
                     GameChip(label = ('A' + index).toString()) { vm.addVote(index) }
                 }
                 Spacer(Modifier.width(6.dp))
+                GameChip(label = "QR penonton") { showJoinQr = true }
                 Text(
                     "Reset",
                     color = Color.White.copy(alpha = 0.75f),
@@ -966,6 +970,45 @@ private fun PlayerGameBar(vm: PlayerViewModel, slide: SlideEntity?) {
                 )
             }
         }
+    }
+
+    if (showJoinQr) {
+        AlertDialog(
+            onDismissRequest = { showJoinQr = false },
+            title = { Text("Penonton ikut memilih") },
+            text = {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    if (vm.voteServerReady) {
+                        QrCodeImage(payload = vm.publicVoteUrl, size = 200.dp)
+                        Spacer(Modifier.height(10.dp))
+                        Text(
+                            vm.publicVoteUrl,
+                            style = androidx.compose.material3.MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.Center
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            "Penonton memindai QR ini (atau mengetik alamat di browser) " +
+                                "selama HP tersambung ke Wi-Fi yang sama dengan perangkat ini. " +
+                                "Satu perangkat satu suara; tanpa internet.",
+                            style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
+                            textAlign = TextAlign.Center
+                        )
+                    } else {
+                        Text(
+                            "Halaman voting belum bisa dibuka. Pastikan HP tersambung Wi-Fi " +
+                                "dan tidak ada aplikasi lain yang memakai port $DEFAULT_VOTE_PORT.",
+                            style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showJoinQr = false }) { Text("Tutup") }
+            }
+        )
     }
 }
 

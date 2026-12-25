@@ -96,6 +96,13 @@ fun GuideScreen(onBack: () -> Unit) {
                 Bullet("Pengiriman video ke YouTube/Facebook/Zoom dilakukan OBS atau aplikasi platform tersebut.")
                 Bullet("Tanwir belum mengirim siaran langsung sendiri (RTMP) — jangan mengklaim sebaliknya.")
             }
+            Section("Voting publik dari HP penonton (Wi-Fi lokal)") {
+                Bullet("Buka slide Voting → panel operator di bawah layar → tombol QR penonton.")
+                Bullet("Penonton memindai QR (atau mengetik alamat http://ip-hp-presentasi:8081 di browser).")
+                Bullet("Tidak perlu aplikasi tambahan dan tidak memakai internet — semua lewat Wi-Fi yang sama.")
+                Bullet("Satu perangkat satu suara; tombol Reset suara mengosongkan hitungan sekaligus izin memilih lagi.")
+                Bullet("Bila halaman tidak terbuka: pastikan Wi-Fi sama, jaringan tidak mengisolasi antar-perangkat (AP isolation), dan port 8081 tidak dipakai aplikasi lain.")
+            }
             Section("Tampilan & tema (Soft Tactile 3D)") {
                 Bullet("Tanwir memakai tema default Soft Tactile 3D: tombol timbul, sudut membulat, warna ivory–emerald–emas.")
                 Bullet("Tombol terlihat turun saat ditekan dan memberi getaran halus — tanda aksi benar-benar diterima.")
