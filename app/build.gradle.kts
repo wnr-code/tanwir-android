@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -23,7 +25,7 @@ android {
     // maka APK release otomatis ditandatangani.
     val keystorePropsFile = rootProject.file("keystore.properties")
     if (keystorePropsFile.exists()) {
-        val keystoreProps = java.util.Properties().apply {
+        val keystoreProps = Properties().apply {
             keystorePropsFile.inputStream().use { load(it) }
         }
         signingConfigs {
