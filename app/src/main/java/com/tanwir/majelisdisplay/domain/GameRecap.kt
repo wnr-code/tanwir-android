@@ -6,14 +6,27 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/** Satu baris rekap hasil permainan (undian, voting, papan skor). */
+/** Satu baris rekap hasil permainan (undian, voting, papan skor) atau jejak aksi. */
 data class RecapRow(
     val slideNumber: Int,
     val type: String,
     val title: String,
     val detail: String,
     val value: String,
-    val note: String = ""
+    val note: String = "",
+    /** Jam aksi (HH:mm) untuk baris jejak; kosong untuk baris hasil. */
+    val time: String = "",
+    /** Pelaku aksi ("Layar presentasi", nama operator, "Halaman penonton"). */
+    val actor: String = ""
+)
+
+/** Jejak aksi permainan yang masuk ke rekap (tanpa bergantung pada kelas Room). */
+data class GameActionRow(
+    val atMillis: Long,
+    val actor: String,
+    val action: String,
+    val detail: String,
+    val slideNumber: Int = 0
 )
 
 /**
@@ -36,7 +49,10 @@ object GameRecap {
     /** Pilihan voting (satu pilihan per baris pada isi slide). */
     fun voteOptions(slide: SlideEntity): List<String> = wheelNames(slide)
 
-    fun build(slides: List<SlideEntity>): List<RecapRow> {
+    fun build(
+        slides: List<SlideEntity>,
+        actions: List<GameActionRow> = emptyList()
+    ): List<RecapRow> {
         val rows = mutableListOf<RecapRow>()
         slides.forEachIndexed { index, slide ->
             val number = index + 1
@@ -100,11 +116,32 @@ object GameRecap {
                 else -> Unit
             }
         }
+        // Jejak aksi (kronologis): siapa memutar roda / menambah suara / reset, kapan.
+        actions.sortedBy { it.atMillis }.forEach { action ->
+            rows += RecapRow(
+                slideNumber = action.slideNumber,
+                type = "Aksi",
+                title = action.action,
+                detail = action.detail,
+                value = "",
+                time = clock(action.atMillis),
+                actor = action.actor
+            )
+        }
         return rows
     }
 
+    private fun clock(atMillis: Long): String =
+        SimpleDateFormat("HH:mm", Locale("id", "ID")).format(Date(atMillis))
+
     /** Ringkasan satu baris untuk ditampilkan di dialog (tanpa membuka CSV). */
     fun describe(row: RecapRow): String {
+        if (row.type == "Aksi") {
+            val who = row.actor.ifBlank { "operator" }
+            val at = if (row.time.isBlank()) "" else "${row.time} · "
+            val detail = if (row.detail.isBlank()) "" else " — ${row.detail}"
+            return "$at$who: ${row.title}$detail"
+        }
         val base = "Slide ${row.slideNumber} · ${row.type}: ${row.detail} = ${row.value}"
         return if (row.note.isBlank()) base else "$base (${row.note})"
     }
@@ -123,7 +160,10 @@ object GameRecap {
         val builder = StringBuilder()
         builder.append('\uFEFF')
         builder.append(
-            listOf("Acara", "Waktu Ekspor", "Slide", "Tipe", "Judul", "Detail", "Nilai", "Keterangan")
+            listOf(
+                "Acara", "Waktu Ekspor", "Waktu", "Operator/Pelaku",
+                "Slide", "Tipe", "Judul", "Detail", "Nilai", "Keterangan"
+            )
                 .joinToString(",") { field(it) }
         ).append("\r\n")
         rows.forEach { row ->
@@ -131,6 +171,8 @@ object GameRecap {
                 listOf(
                     eventName,
                     stamp,
+                    row.time,
+                    row.actor,
                     row.slideNumber.toString(),
                     row.type,
                     row.title,

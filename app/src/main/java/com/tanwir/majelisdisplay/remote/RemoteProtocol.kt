@@ -101,6 +101,8 @@ object RemoteCommands {
     const val SCORE = "score"
     /** Memutar roda undian (layout WHEEL). */
     const val WHEEL_SPIN = "wheel_spin"
+    /** Menghapus pemenang lalu memutar roda lagi (satu aksi). */
+    const val WHEEL_RESET = "wheel_reset"
     /** Menambah suara pilihan ke-(value) pada slide VOTE. */
     const val VOTE = "vote"
     /** Mengosongkan suara pada slide VOTE. */

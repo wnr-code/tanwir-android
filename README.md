@@ -195,6 +195,25 @@ Pustaka bawaan hanya memuat teks yang sangat umum (Al-Qur'an, hadis sahih, doa h
 shalawat) beserta sumbernya dan disimpan lokal. Saat menambah materi baru, perhatikan
 sumber dan lisensi masing-masing.
 
+### Iterasi 26 — Jejak Aksi Operator & Ringkasan Siap Dibagikan
+1. **Jejak aksi permainan** (tabel `game_actions`, migrasi DB **v11 → v12**): setiap putaran
+   roda, ulangan undian, tambahan suara (layar, remote, halaman penonton), reset suara, dan
+   perubahan skor dicatat lengkap dengan **pelaku & waktu** (maks 300 aksi terbaru per acara).
+2. **Nama operator remote ikut tercatat**: server remote menempelkan nama operator (dari
+   pairing) ke setiap perintah, sehingga rekap menunjukkan siapa yang menekan tombol.
+3. **CSV bertambah kolom**: *Waktu* (HH:mm aksi) dan *Operator/Pelaku*, plus baris bertipe
+   **Aksi** di bagian bawah rekap — panitia bisa menelusuri urutan kejadian di panggung.
+4. **Ringkasan acara siap dibagikan**: ikon grafik di layar presentasi kini punya tombol
+   **Bagikan ringkasan** (teks ke WhatsApp/catatan) berisi durasi tayang, jumlah slide,
+   agenda, dan hasil/jejak aksi.
+5. **Keluar dari presentasi lewat ringkasan**: tombol keluar menampilkan ringkasan lebih dulu
+   dengan pilihan **Keluar**, **Bagikan**, **Ekspor CSV**, atau **Tetap tayang** — tidak ada
+   lagi keluar tidak sengaja.
+6. **Remote operator** mendapat tombol **Ulangi** pada panel roda undian (perintah
+   `wheel_reset`), sepadan dengan tombol di layar.
+7. Jejak aksi ikut terhapus bersama acara (dan saat seluruh data dikosongkan), jadi tidak
+   ada data menggantung.
+
 ### Iterasi 25 — Ringkasan Sesi, Port Voting, CSV Bertanggal
 1. **Ringkasan acara di layar presentasi**: ikon grafik di bar kontrol membuka durasi tayang,
    posisi slide, jumlah butir agenda, serta hasil permainan (undian/voting/papan skor) —

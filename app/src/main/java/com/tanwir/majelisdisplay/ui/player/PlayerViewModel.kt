@@ -14,9 +14,11 @@ import com.tanwir.majelisdisplay.data.local.entity.AgendaItemEntity
 import com.tanwir.majelisdisplay.data.local.entity.EventEntity
 import com.tanwir.majelisdisplay.data.local.entity.RunningTextConfigEntity
 import com.tanwir.majelisdisplay.data.local.entity.RunningTextMessageEntity
+import com.tanwir.majelisdisplay.data.local.entity.GameActionEntity
 import com.tanwir.majelisdisplay.data.local.entity.SlideEntity
 import com.tanwir.majelisdisplay.data.local.entity.SlideLayout
 import com.tanwir.majelisdisplay.data.local.entity.AgendaStatus
+import com.tanwir.majelisdisplay.domain.GameActionRow
 import com.tanwir.majelisdisplay.domain.GameRecap
 import com.tanwir.majelisdisplay.domain.RecapRow
 import com.tanwir.majelisdisplay.domain.VoteCodec
@@ -51,6 +53,11 @@ class PlayerViewModel(
 
     val slides: StateFlow<List<SlideEntity>> = container.slideRepo.observeByEvent(eventId)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** Jejak aksi permainan (undian, voting, skor) untuk rekap & CSV. */
+    val actions: StateFlow<List<GameActionEntity>> =
+        container.gameActionRepo.observeByEvent(eventId)
+            .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     val agenda: StateFlow<List<AgendaItemEntity>> = container.agendaRepo.observeByEvent(eventId)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -384,7 +391,7 @@ class PlayerViewModel(
                 if (currentSlideOf(SlideLayout.VOTE) == null) {
                     VoteSubmitResult(false, "Belum ada sesi voting yang dibuka.")
                 } else {
-                    addVote(index)
+                    addVote(index, actor = "Halaman penonton")
                     VoteSubmitResult(true)
                 }
             }
@@ -429,6 +436,24 @@ class PlayerViewModel(
         return if (slide.layout == layout) slide else null
     }
 
+    /** Mencatat aksi permainan (pelaku + waktu) untuk rekap dan CSV. */
+    private fun logAction(action: String, detail: String, actor: String) {
+        val slideNo = index + 1
+        viewModelScope.launch {
+            runCatching {
+                container.gameActionRepo.record(
+                    GameActionEntity(
+                        eventId = eventId,
+                        actor = actor,
+                        action = action,
+                        detail = detail,
+                        slideNumber = slideNo
+                    )
+                )
+            }
+        }
+    }
+
     /** Daftar peserta roda undian pada sebuah slide (satu nama per baris). */
     fun wheelNames(slide: SlideEntity): List<String> =
         slide.body.split('\n').map { it.trim() }.filter { it.isNotBlank() }
@@ -450,7 +475,7 @@ class PlayerViewModel(
     }
 
     /** Memutar roda undian lalu menyimpan nama pemenang ke slide (tampil di TV). */
-    fun spinWheel() {
+    fun spinWheel(actor: String = "Layar presentasi") {
         if (wheelSpinning) return
         val slide = currentSlideOf(SlideLayout.WHEEL) ?: return
         val names = wheelNames(slide)
@@ -479,27 +504,31 @@ class PlayerViewModel(
             // Roda "dikunci" ke tengah segmen pemenang agar penunjuk & nama cocok.
             wheelAngle = WheelMath.angleFor(winnerIndex, names.size)
             container.slideRepo.save(slide.copy(source = names[winnerIndex]))
+            logAction("Putar roda undian", "Pemenang: " + names[winnerIndex], actor)
             wheelSpinning = false
             notifyState()
         }
     }
 
     /** Membersihkan pemenang sebelumnya lalu memutar roda lagi (satu ketukan). */
-    fun respinWheel() {
+    fun respinWheel(actor: String = "Layar presentasi") {
         if (wheelSpinning) return
         val slide = currentSlideOf(SlideLayout.WHEEL) ?: return
         if (wheelNames(slide).isEmpty()) return
         if (slide.source.isNotBlank()) {
             viewModelScope.launch { container.slideRepo.save(slide.copy(source = "")) }
+            logAction("Ulangi undian", "Pemenang sebelumnya dihapus", actor)
         }
-        spinWheel()
+        spinWheel(actor)
     }
 
     // ------------------------------------------------------------- game: voting
     /** Menambah satu suara pilihan ke-[optionIndex] pada slide VOTE. */
-    fun addVote(optionIndex: Int) {
+    fun addVote(optionIndex: Int, actor: String = "Layar presentasi") {
         val slide = currentSlideOf(SlideLayout.VOTE) ?: return
         if (optionIndex < 0) return
+        val options = wheelNames(slide)
+        val label = ('A' + optionIndex).toString() + ": " + (options.getOrNull(optionIndex) ?: "-")
         // Nilai terbaru di memori dipakai agar ketukan cepat (atau suara dari web
         // penonton yang datang bersamaan) tidak saling menimpa.
         val counts = synchronized(voteLock) {
@@ -507,6 +536,7 @@ class PlayerViewModel(
             VoteCodec.addVote(base, optionIndex).also { voteOverrides[slide.id] = it }
         }
         if (counts.isBlank()) return
+        logAction("Tambah suara", label, actor)
         notifyState()
         viewModelScope.launch {
             container.slideRepo.save(slide.copy(voteCounts = counts))
@@ -514,10 +544,11 @@ class PlayerViewModel(
     }
 
     /** Mengosongkan suara (mulai sesi voting baru). */
-    fun resetVotes() {
+    fun resetVotes(actor: String = "Layar presentasi") {
         val slide = currentSlideOf(SlideLayout.VOTE) ?: return
         voteServer?.clearVotes()
         voteOverrides[slide.id] = ""
+        logAction("Reset suara", slide.title.ifBlank { "Voting" }, actor)
         notifyState()
         viewModelScope.launch {
             container.slideRepo.save(slide.copy(voteCounts = ""))
@@ -532,13 +563,16 @@ class PlayerViewModel(
      * Menambah/mengurangi skor tim pada slide papan skor yang sedang tampil.
      * Perubahan langsung tersimpan sehingga ikut terlihat di layar eksternal.
      */
-    fun adjustScore(teamA: Boolean, delta: Int) {
+    fun adjustScore(teamA: Boolean, delta: Int, actor: String = "Layar presentasi") {
         val slide = currentScoreSlide() ?: return
         val updated = if (teamA) {
             slide.copy(scoreA = (slide.scoreA + delta).coerceAtLeast(0))
         } else {
             slide.copy(scoreB = (slide.scoreB + delta).coerceAtLeast(0))
         }
+        val teamName = (if (teamA) updated.teamA else updated.teamB).ifBlank { if (teamA) "Tim A" else "Tim B" }
+        val score = if (teamA) updated.scoreA else updated.scoreB
+        logAction("Ubah skor", teamName + " → " + score, actor)
         viewModelScope.launch { container.slideRepo.save(updated) }
     }
 
@@ -618,17 +652,26 @@ class PlayerViewModel(
             RemoteCommands.TIMER_RESET -> resetTimer()
             RemoteCommands.TIMER_SHOW -> toggleTimerVisible()
             RemoteCommands.SCENE_NEXT -> jumpToNextScene()
-            RemoteCommands.WHEEL_SPIN -> spinWheel()
-            RemoteCommands.VOTE -> addVote(command.value - 1)
-            RemoteCommands.VOTE_RESET -> resetVotes()
+            RemoteCommands.WHEEL_SPIN -> spinWheel(remoteActor(command))
+            RemoteCommands.WHEEL_RESET -> respinWheel(remoteActor(command))
+            RemoteCommands.VOTE -> addVote(command.value - 1, remoteActor(command))
+            RemoteCommands.VOTE_RESET -> resetVotes(remoteActor(command))
             RemoteCommands.SCORE -> {
                 val delta = if (command.valueSafe(1) > 0) 1 else -1
-                adjustScore(teamA = command.text.equals("A", ignoreCase = true), delta = delta)
+                adjustScore(
+                    teamA = command.text.equals("A", ignoreCase = true),
+                    delta = delta,
+                    actor = remoteActor(command)
+                )
             }
             RemoteCommands.GET_STATE -> notifyState()
         }
         notifyState()
     }
+
+    /** Nama pelaku untuk jejak aksi: operator remote atau sebutan umum. */
+    private fun remoteActor(command: RemoteCommand): String =
+        command.who.trim().ifBlank { "Remote operator" }
 
     // ------------------------------------------------------ ringkasan sesi acara
 
@@ -639,11 +682,16 @@ class PlayerViewModel(
     fun sessionDurationMillis(): Long = System.currentTimeMillis() - sessionStartedAt
 
     /** Ringkasan hasil permainan pada acara ini (dipakai dialog setelah presentasi). */
-    fun recapRows(): List<RecapRow> = GameRecap.build(slides.value)
+    fun recapRows(): List<RecapRow> = GameRecap.build(
+        slides = slides.value,
+        actions = actions.value.map { action ->
+            GameActionRow(action.atMillis, action.actor, action.action, action.detail, action.slideNumber)
+        }
+    )
 
     /** Ekspor rekap hasil ke CSV dari layar presentasi (tanpa keluar ke halaman acara). */
     fun exportRecap(uri: android.net.Uri, onResult: (Boolean) -> Unit) = viewModelScope.launch {
-        val rows = GameRecap.build(slides.value)
+        val rows = recapRows()
         val ok = runCatching {
             val name = event.value?.name ?: "Acara"
             container.appContext.contentResolver.openOutputStream(uri)

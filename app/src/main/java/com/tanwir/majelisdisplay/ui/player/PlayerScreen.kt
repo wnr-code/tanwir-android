@@ -1,6 +1,7 @@
 package com.tanwir.majelisdisplay.ui.player
 
 import android.widget.Toast
+import android.content.Intent
 import android.view.WindowManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -110,6 +111,7 @@ import com.tanwir.majelisdisplay.data.local.entity.SlideEntity
 import com.tanwir.majelisdisplay.data.local.entity.SlideLayout
 import com.tanwir.majelisdisplay.data.local.entity.SlideTransition
 import com.tanwir.majelisdisplay.domain.GameRecap
+import com.tanwir.majelisdisplay.domain.RecapRow
 import com.tanwir.majelisdisplay.domain.VoteCodec
 import com.tanwir.majelisdisplay.remote.DEFAULT_REMOTE_PORT
 import com.tanwir.majelisdisplay.remote.DEFAULT_VOTE_PORT
@@ -508,7 +510,10 @@ fun PlayerScreen(
                     .padding(horizontal = 4.dp, vertical = 2.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = { vm.requestExit() }) {
+                    IconButton(onClick = {
+                        // Keluar lewat ringkasan: panitia melihat hasil acara lebih dulu.
+                        showSummary = true
+                    }) {
                         Icon(Icons.Filled.Close, contentDescription = "Keluar", tint = Color.White)
                     }
                     Text(
@@ -760,24 +765,48 @@ fun PlayerScreen(
                             )
                         }
                     }
+                    Spacer(Modifier.height(10.dp))
+                    TextButton(
+                        onClick = {
+                            val text = buildSummaryText(
+                                eventName = event?.name.orEmpty(),
+                                duration = formatSessionDuration(vm.sessionDurationMillis()),
+                                slideCount = slides.size,
+                                slideIndex = vm.index + 1,
+                                agendaCount = agenda.size,
+                                rows = rows
+                            )
+                            val share = Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(Intent.EXTRA_TEXT, text)
+                            }
+                            activityContext.startActivity(
+                                Intent.createChooser(share, "Bagikan ringkasan acara")
+                            )
+                        }
+                    ) { Text("Bagikan ringkasan") }
+                    TextButton(
+                        enabled = rows.isNotEmpty(),
+                        onClick = {
+                            showSummary = false
+                            val safeName = (event?.name ?: "acara")
+                                .replace(Regex("[^A-Za-z0-9]+"), "-")
+                                .trim('-')
+                                .ifBlank { "acara" }
+                                .lowercase()
+                            recapLauncher.launch("rekap-$safeName.csv")
+                        }
+                    ) { Text("Ekspor CSV") }
                 }
             },
             confirmButton = {
-                TextButton(
-                    enabled = rows.isNotEmpty(),
-                    onClick = {
-                        showSummary = false
-                        val safeName = (event?.name ?: "acara")
-                            .replace(Regex("[^A-Za-z0-9]+"), "-")
-                            .trim('-')
-                            .ifBlank { "acara" }
-                            .lowercase()
-                        recapLauncher.launch("rekap-$safeName.csv")
-                    }
-                ) { Text("Ekspor CSV") }
+                TextButton(onClick = {
+                    showSummary = false
+                    vm.requestExit()
+                }) { Text("Keluar") }
             },
             dismissButton = {
-                TextButton(onClick = { showSummary = false }) { Text("Tutup") }
+                TextButton(onClick = { showSummary = false }) { Text("Tetap tayang") }
             }
         )
     }
@@ -1161,4 +1190,28 @@ private fun formatSessionDuration(millis: Long): String {
         minutes > 0 -> "$minutes m"
         else -> "${(millis / 1000).coerceAtLeast(0)} d"
     }
+}
+
+/** Teks ringkasan siap dibagikan (WhatsApp/WA grup panitia, catatan, dsb). */
+private fun buildSummaryText(
+    eventName: String,
+    duration: String,
+    slideCount: Int,
+    slideIndex: Int,
+    agendaCount: Int,
+    rows: List<RecapRow>
+): String = buildString {
+    appendLine("Ringkasan Acara" + if (eventName.isBlank()) "" else " — $eventName")
+    appendLine("Durasi tayang: $duration")
+    appendLine("Slide ditampilkan: $slideIndex dari $slideCount")
+    appendLine("Agenda: $agendaCount butir")
+    if (rows.isEmpty()) {
+        appendLine("Belum ada hasil undian/voting/skor.")
+    } else {
+        appendLine()
+        appendLine("Hasil & jejak aksi:")
+        rows.forEach { appendLine("• " + GameRecap.describe(it)) }
+    }
+    appendLine()
+    append("Dibuat dengan Majelis Display (offline).")
 }

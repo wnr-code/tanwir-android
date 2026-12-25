@@ -77,6 +77,8 @@ fun GuideScreen(onBack: () -> Unit) {
                 Bullet("Rekap hasil: buka acara → menu ⋮ → Rekap hasil permainan, lalu Ekspor CSV untuk laporan panitia.")
                 Bullet("Pemenang undian, suara tiap pilihan, dan skor akhir semuanya ikut masuk rekap — tanpa internet.")
                 Bullet("Ikon grafik di bar kontrol presentasi membuka Ringkasan acara: durasi tayang, jumlah slide, dan hasil permainan; CSV bisa langsung diekspor dari sana.")
+                Bullet("Di ringkasan ada tombol Bagikan ringkasan (teks) dan tombol keluar juga lewat ringkasan — tidak ada keluar tidak sengaja.")
+                Bullet("Rekap CSV mencatat siapa melakukan apa: kolom Waktu & Operator/Pelaku berisi jejak putaran roda, suara, reset, dan perubahan skor.")
             }
             Section("Panduan bergambar — semua cara koneksi") {
                 Text(

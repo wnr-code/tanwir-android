@@ -592,12 +592,19 @@ fun RemoteScreen(
                             "otomatis tampil dan tersimpan di slide."
                     )
                     Spacer(Modifier.height(8.dp))
-                    PrimaryButton(
-                        text = if (wheelInfo.wheelSpinning) "Roda berputar…" else "Putar roda",
-                        modifier = Modifier.fillMaxWidth(),
-                        enabled = !wheelInfo.wheelSpinning,
-                        onClick = { vm.send(RemoteCommand(cmd = RemoteCommands.WHEEL_SPIN)) }
-                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        PrimaryButton(
+                            text = if (wheelInfo.wheelSpinning) "Roda berputar…" else "Putar roda",
+                            modifier = Modifier.weight(1f),
+                            enabled = !wheelInfo.wheelSpinning,
+                            onClick = { vm.send(RemoteCommand(cmd = RemoteCommands.WHEEL_SPIN)) }
+                        )
+                        SecondaryButton(
+                            text = "Ulangi",
+                            enabled = !wheelInfo.wheelSpinning && wheelInfo.winner.isNotBlank(),
+                            onClick = { vm.send(RemoteCommand(cmd = RemoteCommands.WHEEL_RESET)) }
+                        )
+                    }
                 }
             }
 

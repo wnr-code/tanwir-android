@@ -9,6 +9,7 @@ import com.tanwir.majelisdisplay.data.repository.BackupManager
 import com.tanwir.majelisdisplay.data.repository.ContentRepository
 import com.tanwir.majelisdisplay.data.repository.EventOps
 import com.tanwir.majelisdisplay.data.repository.EventRepository
+import com.tanwir.majelisdisplay.data.repository.GameActionRepository
 import com.tanwir.majelisdisplay.data.repository.MediaRepository
 import com.tanwir.majelisdisplay.data.repository.RunningTextRepository
 import com.tanwir.majelisdisplay.data.repository.SettingsRepository
@@ -42,7 +43,8 @@ class AppContainer(context: Context) {
     val contentRepo = ContentRepository(db.islamicContentDao())
     val mediaRepo = MediaRepository(db.mediaItemDao())
     val settingsRepo = SettingsRepository(db.settingsDao())
-    val eventOps = EventOps(eventRepo, agendaRepo, slideRepo, runningTextRepo)
+    val gameActionRepo = GameActionRepository(db.gameActionDao())
+    val eventOps = EventOps(eventRepo, agendaRepo, slideRepo, runningTextRepo, gameActionRepo)
     val backupManager = BackupManager(
         db, eventRepo, agendaRepo, slideRepo, runningTextRepo,
         templateRepo, settingsRepo, eventOps,

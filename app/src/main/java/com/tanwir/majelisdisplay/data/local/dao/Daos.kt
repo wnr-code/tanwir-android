@@ -2,11 +2,13 @@ package com.tanwir.majelisdisplay.data.local.dao
 
 import androidx.room.Dao
 import androidx.room.Delete
+import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Upsert
 import com.tanwir.majelisdisplay.data.local.entity.AgendaItemEntity
 import com.tanwir.majelisdisplay.data.local.entity.EventEntity
 import com.tanwir.majelisdisplay.data.local.entity.EventTemplateEntity
+import com.tanwir.majelisdisplay.data.local.entity.GameActionEntity
 import com.tanwir.majelisdisplay.data.local.entity.IslamicContentEntity
 import com.tanwir.majelisdisplay.data.local.entity.MediaItemEntity
 import com.tanwir.majelisdisplay.data.local.entity.RunningTextConfigEntity
@@ -217,4 +219,27 @@ interface SettingsDao {
 
     @Upsert
     suspend fun upsert(settings: SettingsEntity)
+}
+
+@Dao
+interface GameActionDao {
+
+    @Insert
+    suspend fun insert(action: GameActionEntity): Long
+
+    @Query("SELECT * FROM game_actions WHERE eventId = :eventId ORDER BY atMillis DESC LIMIT 300")
+    fun observeByEvent(eventId: Long): Flow<List<GameActionEntity>>
+
+    @Query("DELETE FROM game_actions WHERE eventId = :eventId")
+    suspend fun deleteByEvent(eventId: Long)
+
+    @Query("DELETE FROM game_actions")
+    suspend fun clearAll()
+
+    /** Menyisakan [keep] aksi terbaru agar jejak tidak tumbuh tanpa batas. */
+    @Query(
+        "DELETE FROM game_actions WHERE eventId = :eventId AND id NOT IN " +
+            "(SELECT id FROM game_actions WHERE eventId = :eventId ORDER BY atMillis DESC LIMIT :keep)"
+    )
+    suspend fun prune(eventId: Long, keep: Int)
 }

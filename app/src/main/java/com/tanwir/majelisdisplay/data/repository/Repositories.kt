@@ -2,6 +2,8 @@ package com.tanwir.majelisdisplay.data.repository
 
 import com.tanwir.majelisdisplay.data.local.dao.AgendaDao
 import com.tanwir.majelisdisplay.data.local.dao.EventDao
+import com.tanwir.majelisdisplay.data.local.entity.GameActionEntity
+import com.tanwir.majelisdisplay.data.local.dao.GameActionDao
 import com.tanwir.majelisdisplay.data.local.dao.IslamicContentDao
 import com.tanwir.majelisdisplay.data.local.dao.MediaItemDao
 import com.tanwir.majelisdisplay.data.local.dao.RunningTextDao
@@ -220,13 +222,35 @@ class SettingsRepository(private val dao: SettingsDao) {
 }
 
 /**
+ * Jejak aksi permainan per acara (undian, voting, papan skor).
+ * Disimpan maksimal 300 aksi terbaru per acara agar ringan.
+ */
+class GameActionRepository(private val dao: GameActionDao) {
+
+    fun observeByEvent(eventId: Long): Flow<List<GameActionEntity>> = dao.observeByEvent(eventId)
+
+    suspend fun record(action: GameActionEntity) {
+        dao.insert(action)
+        dao.prune(action.eventId, MAX_PER_EVENT)
+    }
+
+    suspend fun deleteByEvent(eventId: Long) = dao.deleteByEvent(eventId)
+    suspend fun clearAll() = dao.clearAll()
+
+    companion object {
+        const val MAX_PER_EVENT = 300
+    }
+}
+
+/**
  * Operasi lintas tabel: duplikasi & penghapusan menyeluruh sebuah acara.
  */
 class EventOps(
     private val eventRepo: EventRepository,
     private val agendaRepo: AgendaRepository,
     private val slideRepo: SlideRepository,
-    private val runningTextRepo: RunningTextRepository
+    private val runningTextRepo: RunningTextRepository,
+    private val gameActionRepo: GameActionRepository
 ) {
     suspend fun duplicate(event: EventEntity): Long {
         val now = System.currentTimeMillis()
@@ -260,6 +284,7 @@ class EventOps(
         slideRepo.deleteByEvent(event.id)
         runningTextRepo.deleteMessagesByEvent(event.id)
         runningTextRepo.deleteConfig(event.id)
+        gameActionRepo.deleteByEvent(event.id)
         eventRepo.delete(event)
     }
 
@@ -268,6 +293,7 @@ class EventOps(
         agendaRepo.clearAll()
         slideRepo.clearAll()
         runningTextRepo.clearAll()
+        gameActionRepo.clearAll()
         eventRepo.clearAll()
     }
 

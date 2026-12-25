@@ -33,6 +33,10 @@ class RemoteServer(
         @Volatile
         var paired = false
 
+        /** Nama operator yang dipakai untuk jejak aksi (diisi saat pairing). */
+        @Volatile
+        var operator = ""
+
         fun sendJson(line: String): Boolean = synchronized(writer) {
             if (!alive) return false
             runCatching {
@@ -125,6 +129,7 @@ class RemoteServer(
                 if (command.cmd == RemoteCommands.PAIR) {
                     if (command.text == pairCode) {
                         client.paired = true
+                        client.operator = command.who.trim()
                         stateProvider?.let { client.sendJson(RemoteJson.encodeToString(it)) }
                         onPair?.invoke(command.who.trim())
                     }
@@ -132,7 +137,10 @@ class RemoteServer(
                     continue
                 }
                 if (!client.paired) continue
-                onCommand?.invoke(command)
+                // Setiap perintah membawa identitas operator agar bisa dicatat di rekap.
+                onCommand?.invoke(
+                    if (client.operator.isBlank()) command else command.copy(who = client.operator)
+                )
             }
         }
         client.close()

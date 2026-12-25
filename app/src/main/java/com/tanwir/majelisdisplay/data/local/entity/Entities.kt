@@ -277,3 +277,19 @@ object DarkMode {
     const val LIGHT = "LIGHT"
     const val DARK = "DARK"
 }
+
+/**
+ * Jejak aksi permainan (undian, voting, papan skor) agar panitia bisa menelusuri
+ * siapa melakukan apa dan kapan — dipakai untuk rekap CSV.
+ */
+@Entity(tableName = "game_actions", indices = [Index("eventId")])
+data class GameActionEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val eventId: Long,
+    val atMillis: Long = System.currentTimeMillis(),
+    /** "Layar presentasi", "Halaman penonton", atau nama operator remote. */
+    val actor: String = "",
+    val action: String = "",
+    val detail: String = "",
+    val slideNumber: Int = 0
+)

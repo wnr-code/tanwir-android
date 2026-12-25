@@ -123,6 +123,25 @@ private class Migrasi10Ke11 : Migration(10, 11) {
     }
 }
 
+/** v11 → v12: jejak aksi permainan (undian/voting/skor) beserta pelakunya. */
+private class Migrasi11Ke12 : Migration(11, 12) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS game_actions (" +
+                "id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "eventId INTEGER NOT NULL, " +
+                "atMillis INTEGER NOT NULL, " +
+                "actor TEXT NOT NULL, " +
+                "action TEXT NOT NULL, " +
+                "detail TEXT NOT NULL, " +
+                "slideNumber INTEGER NOT NULL)"
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS index_game_actions_eventId ON game_actions(eventId)"
+        )
+    }
+}
+
 @Database(
     entities = [
         EventEntity::class,
@@ -133,9 +152,10 @@ private class Migrasi10Ke11 : Migration(10, 11) {
         EventTemplateEntity::class,
         IslamicContentEntity::class,
         SettingsEntity::class,
-        MediaItemEntity::class
+        MediaItemEntity::class,
+        GameActionEntity::class
     ],
-    version = 11,
+    version = 12,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -147,12 +167,14 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun islamicContentDao(): IslamicContentDao
     abstract fun settingsDao(): SettingsDao
     abstract fun mediaItemDao(): MediaItemDao
+    abstract fun gameActionDao(): GameActionDao
 
     companion object {
         val MIGRATIONS = arrayOf<Migration>(
             Migrasi1Ke2(), Migrasi2Ke3(), Migrasi3Ke4(), Migrasi4Ke5(),
             Migrasi5Ke6(), Migrasi6Ke7(), Migrasi7Ke8(), Migrasi8Ke9(), Migrasi9Ke10(),
-            Migrasi10Ke11()
+            Migrasi10Ke11(),
+            Migrasi11Ke12()
         )
     }
 }

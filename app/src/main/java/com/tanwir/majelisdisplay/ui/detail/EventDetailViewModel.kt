@@ -16,6 +16,8 @@ import com.tanwir.majelisdisplay.di.AppContainer
 import com.tanwir.majelisdisplay.domain.PaletteSpec
 import com.tanwir.majelisdisplay.domain.TemplateAgendaItem
 import com.tanwir.majelisdisplay.domain.TemplateApplier
+import com.tanwir.majelisdisplay.data.local.entity.GameActionEntity
+import com.tanwir.majelisdisplay.domain.GameActionRow
 import com.tanwir.majelisdisplay.domain.GameRecap
 import com.tanwir.majelisdisplay.domain.RecapRow
 import com.tanwir.majelisdisplay.domain.TemplateSlide
@@ -271,12 +273,22 @@ class EventDetailViewModel(
         )
     }
 
-    /** Baris rekap hasil permainan (undian, voting, papan skor) untuk dialog. */
-    fun recapRows(): List<RecapRow> = GameRecap.build(slides.value)
+    /** Jejak aksi permainan (pelaku + waktu) untuk rekap. */
+    val actions: StateFlow<List<GameActionEntity>> =
+        container.gameActionRepo.observeByEvent(eventId)
+            .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /** Baris rekap hasil permainan (undian, voting, papan skor) + jejak aksi. */
+    fun recapRows(): List<RecapRow> = GameRecap.build(
+        slides = slides.value,
+        actions = actions.value.map { action ->
+            GameActionRow(action.atMillis, action.actor, action.action, action.detail, action.slideNumber)
+        }
+    )
 
     /** Ekspor rekap hasil permainan sebagai CSV (bisa dibuka di Excel/Sheets). */
     fun exportRecap(uri: Uri, onResult: (Boolean) -> Unit) = viewModelScope.launch {
-        val rows = GameRecap.build(slides.value)
+        val rows = recapRows()
         val ok = runCatching {
             val name = event.value?.name ?: "Acara"
             val csv = GameRecap.toCsv(name, rows)
