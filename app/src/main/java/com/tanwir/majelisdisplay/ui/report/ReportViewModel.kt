@@ -47,7 +47,7 @@ class ReportViewModel(private val container: AppContainer) : ViewModel() {
 
     init {
         viewModelScope.launch {
-            autoSend = container.settingsRepo.getSnapshot().reportAutoSend
+            autoSend = container.settingsRepo.getSnapshot()?.reportAutoSend ?: true
             pendingCount = PendingReports.count(container.appContext)
         }
     }
