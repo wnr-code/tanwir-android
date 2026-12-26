@@ -68,6 +68,7 @@ import androidx.compose.material.icons.filled.Scoreboard
 import androidx.compose.material.icons.filled.AddCircleOutline
 import androidx.compose.material.icons.filled.RemoveCircleOutline
 import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.automirrored.filled.BrandingWatermark
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -612,7 +613,7 @@ fun PlayerScreen(
                         )
                     }
                     PlayerIconToggle(
-                        icon = Icons.Filled.BrandingWatermark,
+                        icon = Icons.AutoMirrored.Filled.BrandingWatermark,
                         description = "Brand Kit di layar",
                         active = vm.brandVisible,
                         onClick = { vm.toggleBrand() }

@@ -32,7 +32,7 @@ class AppContainer(context: Context) {
         "majelis_display.db"
     )
         .addMigrations(*AppDatabase.MIGRATIONS)
-        .fallbackToDestructiveMigration()
+        .fallbackToDestructiveMigration(dropAllTables = true)
         .build()
 
     val eventRepo = EventRepository(db.eventDao())

@@ -146,9 +146,9 @@ Legenda: ✅ selesai · 🚧 sebagian · ⏳ belum (menyusul sesuai tahap)
 
 ## Cara Build
 
-Persyaratan: **Android Studio Ladybug (atau lebih baru)** dengan **JDK 21 (LTS)** — atau JDK 17,
-yang masih didukung sebagai batas bawah. JDK 21 adalah versi terbaru yang didukung penuh oleh
-Gradle 8.10.2; lihat subbagian **Rantai versi build** di bawah ini.
+Persyaratan: **Android Studio Rabbit (2026.2.x) atau lebih baru** dengan **JDK 25 (LTS)** — JDK 17
+masih menjadi batas bawah yang diterima AGP. Rincian pasangan versi ada di subbagian
+**Rantai versi build** di bawah ini.
 
 ```bash
 # Buka di Android Studio (File > Open), atau via terminal:
@@ -157,8 +157,10 @@ Gradle 8.10.2; lihat subbagian **Rantai versi build** di bawah ini.
 
 Hasil APK: `app/build/outputs/apk/debug/app-debug.apk`.
 
-- `minSdk` 26 (Android 8.0+), `targetSdk`/`compileSdk` 35.
-- Wrapper Gradle 8.10.2 + AGP 8.7.3 + Kotlin 2.0.21 (KSP untuk Room).
+- `minSdk` 26 (Android 8.0+), `targetSdk`/`compileSdk` 36.
+- Wrapper **Gradle 9.6.0** + **AGP 9.5.3** + **built-in Kotlin (KGP 2.2.10)** + **KSP 2.3.4** + Room 2.7.1.
+- Plugin `org.jetbrains.kotlin.android` **tidak dipakai lagi** (AGP 9 mengompilasi Kotlin sendiri);
+  plugin `kotlin.plugin.compose` dan `kotlin.plugin.serialization` tetap ada dan versinya = KGP.
 - Izin `INTERNET` hanya dipakai untuk **Remote Control via Wi-Fi lokal (socket LAN)**;
   tidak ada data aplikasi yang dikirim ke internet. Fitur inti tetap 100% offline.
 
@@ -169,20 +171,19 @@ saling mengunci:
 
 | JDK | Status rilis | Gradle minimal untuk menjalankan | Dipakai proyek ini? |
 |---|---|---|---|
-| 17 | LTS lama | 7.3 (AGP 8.7 mewajibkan 17) | masih kompatibel (batas bawah) |
-| **21** | **LTS** | **8.5** | **ya — dipakai di CI sekarang** |
-| 23 | non-LTS | 8.10 | bisa, tapi non-LTS |
-| 24 | non-LTS | 9.0 | belum (butuh Gradle 9.x + AGP 9) |
-| 25 | LTS | 9.1 | belum (butuh Gradle 9.x + AGP 9) |
-| 27 | non-LTS | 9.8 | belum (butuh Gradle 9.x + AGP 9) |
+| 17 | LTS lama | 7.3 | diterima AGP sebagai batas bawah |
+| 21 | LTS | 8.5 | — |
+| 23 | non-LTS | 8.10 | — |
+| 24 | non-LTS | 9.0 | — |
+| **25** | **LTS** | **9.1** | **ya — dipakai di CI sekarang (Gradle 9.6.0)** |
+| 27 | non-LTS | 9.8 | belum (butuh Gradle 9.8; bisa dicoba setelah 9.6 terbukti) |
 
-Status proyek: **JDK 21 + Gradle 8.10.2 + AGP 8.7.3 + Kotlin 2.0.21**.
-Gradle 8.10.2 mendukung JDK 17–23, jadi JDK 21 adalah puncak LTS yang aman tanpa
-mengubah AGP.
+Status proyek (sejak Iterasi 43): **JDK 25 + Gradle 9.6.0 + AGP 9.5.3 + built-in Kotlin (KGP 2.2.10)
++ KSP 2.3.4**. AGP 9.5.x mewajibkan Gradle **9.6.0+** dan mendukung **API 37** serta JDK 17–25.
 
 **Kenapa CI tidak memakai `java-version: 'latest'`?** Alias itu ada di
 `actions/setup-java@v6` dan akan menarik JDK stabil terbaru (kini JDK 27). JDK 27 hanya
-bisa menjalankan Gradle 9.8+, sedangkan AGP 8.7.3 tidak berjalan di Gradle 9.x —
+bisa menjalankan Gradle 9.8+, sedangkan proyek ini dipatok ke Gradle 9.6.0 (default AGP 9.5.x) —
 hasilnya build gagal karena versi JDK bergeser sendiri tanpa ada perubahan kode.
 Karena itu versi JDK **dipatok** (`java-version: "21"`) dan dicetak ke log build
 (langkah "Catat versi JDK, Gradle & AGP") agar mudah diaudit.
@@ -191,10 +192,12 @@ Karena itu versi JDK **dipatok** (`java-version: "21"`) dan dicetak ke log build
 `java -version`, lalu menggagalkan build dengan pesan yang bisa ditindaklanjuti bila kombinasinya
 tidak aman — jadi kesalahan seperti "JDK 27 di atas Gradle 8.10" tidak lolos diam-diam.
 
-**Jalur peningkatan berikutnya** (satu iterasi khusus, tidak dicampur fitur):
-1. AGP 8.7.3 → AGP 9.x + Gradle 8.10.2 → 9.8 + Kotlin 2.0.21 → 2.2.x + KSP2.
-2. Sesuaikan `buildConfig`, `buildFeatures`, DSL `packaging`, dan aturan R8 yang berubah di AGP 9.
-3. Setelah build hijau di Gradle 9.8, baru naikkan CI ke JDK 25 (LTS) — bukan `latest`.
+**Sudah dilakukan (Iterasi 43)**: AGP 8.7.3 → **9.5.3**, Gradle 8.10.2 → **9.6.0**,
+JDK 21 → **25**, Kotlin 2.0.21 → **KGP 2.2.10 bawaan AGP**, KSP 2.0.21-1.0.28 → **2.3.4**,
+Room 2.6.1 → **2.7.1**, `compileSdk`/`targetSdk` 35 → **36**.
+
+**Catatan versi ke depan**: menaikkan Gradle ke 9.8+ (untuk JDK 27) atau AGP ke 9.6+ berarti
+meninjau ulang tabel di atas; `tools/check_build_chain.py` akan menolak kombinasi yang salah.
 
 ## Cara Pakai Remote Control (Dual Device)
 
@@ -255,6 +258,40 @@ tools/build_brand_assets.py  -> drawable-nodpi/logo_mark.webp, logo_lockup.webp,
 Pustaka bawaan hanya memuat teks yang sangat umum (Al-Qur'an, hadis sahih, doa harian,
 shalawat) beserta sumbernya dan disimpan lokal. Saat menambah materi baru, perhatikan
 sumber dan lisensi masing-masing.
+
+### Iterasi 43 — Migrasi Toolchain: AGP 9.5.3, Gradle 9.6, JDK 25 & Built-in Kotlin
+Dikerjakan **sebelum** menambah fitur (belum ada pengguna, jadi aman melakukan perubahan besar).
+
+1. **AGP 8.7.3 → 9.5.3** dan **Gradle 8.10.2 → 9.6.0** (Gradle 9.6.0 adalah minimum sekaligus
+   default untuk AGP 9.5.x). **JDK 21 → JDK 25 (LTS)** di CI.
+2. **Built-in Kotlin AGP 9**: plugin `org.jetbrains.kotlin.android` **dihapus** dari root &
+   modul; AGP mengompilasi Kotlin sendiri dengan KGP **2.2.10** bawaan. Plugin
+   `kotlin.plugin.compose` dan `kotlin.plugin.serialization` tetap dipakai dengan versi
+   yang sama dengan KGP; blok `kotlin { compilerOptions { jvmTarget } }` dihapus karena
+   `jvmTarget` kini otomatis mengikuti `compileOptions.targetCompatibility` (Java 17).
+3. **KSP 2.0.21-1.0.28 → 2.3.4**: KSP 2.2.x masih mendaftarkan sumber generated lewat
+   `kotlin.sourceSets` yang **ditolak built-in Kotlin** (`android.disallowKotlinSourceSets`).
+   Jalur 2.3.x sudah lepas dari versi Kotlin sehingga tidak perlu perancah apa pun.
+4. **Room 2.6.1 → 2.7.1**: Room versi lama belum mendukung KSP2; versi 2.7.x aman untuk
+   `room-compiler` di jalur KSP2. **DB tetap v15**, migrasi tidak berubah.
+5. **`compileSdk`/`targetSdk` 35 → 36** (AGP 9.5 memakai SDK Build Tools 36 dan mendukung
+   API sampai 37; `minSdk` tetap 26).
+6. **Keystore debug stabil**: CI sempat gagal di `:app:packageDebug` karena secret
+   `DEBUG_KEYSTORE_BASE64` (dibuat JDK lama) **tidak bisa dibaca JDK 25**. Solusi:
+   `debug-keystore.p12` (PKCS12, alias `androiddebugkey`, sandi `android`, RSA 2048,
+   SHA-256 — setara keystore debug Android Studio) **disimpan di repo** dan dipakai bila
+   secret tidak valid; secret tetap diutamakan bila masih terbaca (`keytool -list`).
+   Dibuat/dibuat ulang dengan `python3 tools/make_debug_keystore.py`. APK debug kini punya
+   tanda tangan yang sama antar-build, jadi tetap bisa dipasang sebagai pembaruan.
+7. **Diagnostik CI diperkuat**: build memakai `--stacktrace`, kegagalan mengirim anotasi
+   berupa pola error **plus potongan ekor log** (4 × 3200 karakter), dan bila kegagalan
+   berbau keystore ada satu percobaan ulang dengan keystore baru.
+8. **Bersih dari deprecation baru**: ikon pindah ke
+   `Icons.AutoMirrored.Filled.{MenuBook, List, Notes, BrandingWatermark}`,
+   `Locale("id","ID")` → `Locale.forLanguageTag("id-ID")`, dan
+   `fallbackToDestructiveMigration(dropAllTables = true)`.
+9. **Penjaga versi diperbarui** (`tools/check_build_chain.py`): tabel Gradle minimum per rilis
+   AGP (8.9 → 9.5) sehingga kombinasi salah langsung ditolak sebelum kompilasi.
 
 ### Iterasi 42 — Rantai Versi Build Diperbarui (JDK 21 LTS + GitHub Actions Modern)
 1. **JDK build naik ke 21 (LTS)** dari JDK 17 di kedua job CI: JDK 21 adalah versi LTS
@@ -959,7 +996,7 @@ Penyebab nyata ditemukan dan diperbaiki semua:
 
 ## Untuk Pengembang
 
-**Build** — butuh Android Studio (AGP 8.7.3, Gradle 8.10.2, Kotlin 2.0.21, JDK 21 LTS):
+**Build** — butuh Android Studio Rabbit (AGP 9.5.3, Gradle 9.6.0, built-in Kotlin/KGP 2.2.10, JDK 25 LTS):
 - Debug: `./gradlew assembleDebug`
 - Release: buat `keystore.properties` di akar repo (di luar Git):
   `storeFile=…`, `storePassword=…`, `keyAlias=…`, `keyPassword=…`, lalu
@@ -967,6 +1004,9 @@ Penyebab nyata ditemukan dan diperbaiki semua:
 - Pemeriksaan statis (dipakai sebelum setiap commit): `python3 tools/check_kotlin.py`
 - Pemeriksaan rantai versi JDK/Gradle/AGP (dijalankan juga oleh CI):
   `python3 tools/check_build_chain.py`
+- Keystore debug stabil ada di `debug-keystore.p12` (PKCS12, alias `androiddebugkey`,
+  sandi `android` — sama seperti keystore debug bawaan Android Studio). Dibuat ulang dengan
+  `python3 tools/make_debug_keystore.py`. Keystore **rilis** tetap tidak boleh masuk Git.
 
 **Struktur paket** (`app/src/main/java/com/tanwir/majelisdisplay/`):
 - `data/local` — Entities, Daos, AppDatabase (**v7**, migrasi berlapis v1→v7)

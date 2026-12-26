@@ -38,6 +38,7 @@ import androidx.compose.material.icons.filled.LiveTv
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Upload
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
@@ -128,7 +129,7 @@ fun DashboardScreen(
                     // Hanya pintasan yang belum ada di navigasi bawah, agar tidak
                     // ada tombol ganda yang membingungkan.
                     IconButton(onClick = onOpenGuide) {
-                        Icon(Icons.Filled.MenuBook, contentDescription = "Panduan")
+                        Icon(Icons.AutoMirrored.Filled.MenuBook, contentDescription = "Panduan")
                     }
                     Box {
                         IconButton(onClick = { menuOpen = true }) {

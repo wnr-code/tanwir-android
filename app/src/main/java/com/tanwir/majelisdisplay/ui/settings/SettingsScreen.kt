@@ -27,6 +27,7 @@ import androidx.compose.material.icons.filled.BrandingWatermark
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.RestartAlt
+import androidx.compose.material.icons.automirrored.filled.BrandingWatermark
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -238,7 +239,7 @@ fun SettingsScreen(
             SectionCard("Brand Kit — Identitas Organisasi") {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                     Icon(
-                        Icons.Filled.BrandingWatermark,
+                        Icons.AutoMirrored.Filled.BrandingWatermark,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary
                     )

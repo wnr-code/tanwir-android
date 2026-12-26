@@ -175,7 +175,7 @@ object GameRecap {
     }
 
     private fun clock(atMillis: Long): String =
-        SimpleDateFormat("HH:mm", Locale("id", "ID")).format(Date(atMillis))
+        SimpleDateFormat("HH:mm", Locale.forLanguageTag("id-ID")).format(Date(atMillis))
 
     /** Menyaring baris rekap untuk ditampilkan di dialog. */
     fun filter(rows: List<RecapRow>, filter: RecapFilter): List<RecapRow> = when (filter) {
@@ -274,7 +274,7 @@ object GameRecap {
         exportedAtMillis: Long = System.currentTimeMillis(),
         stats: GameStats? = null
     ): String {
-        val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale("id", "ID"))
+        val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.forLanguageTag("id-ID"))
             .format(Date(exportedAtMillis))
         val builder = StringBuilder()
         builder.append('\uFEFF')
