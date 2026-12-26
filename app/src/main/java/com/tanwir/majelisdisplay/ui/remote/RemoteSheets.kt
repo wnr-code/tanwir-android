@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.LinkOff
+import androidx.compose.material.icons.filled.NetworkCheck
 import androidx.compose.material.icons.filled.RemoveCircleOutline
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Poll
@@ -223,6 +224,38 @@ fun LembarTambahLayar(
                 accent = Neo.Cyan
             )
         }
+        // Uji sambungan sekali jalan: menunjukkan langkah mana yang gagal,
+        // sehingga "remote tidak jalan" tidak lagi menjadi tebak-tebakan.
+        NeoButton(
+            onClick = { vm.ujiSambungan() },
+            modifier = Modifier.fillMaxWidth().height(46.dp),
+            icon = Icons.Filled.NetworkCheck,
+            label = if (vm.ujiJalan) "Menguji sambungan…" else "Uji sambungan",
+            accent = Neo.Amber
+        )
+        vm.ujiHasil?.let { hasil ->
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                hasil.forEach { (teks, berhasil) ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            if (berhasil) "✓" else "✗",
+                            fontSize = 11.sp,
+                            color = if (berhasil) Neo.Green else Neo.Red,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            teks,
+                            fontSize = 10.sp,
+                            color = if (berhasil) Neo.Text else Neo.Red
+                        )
+                    }
+                }
+                TextButton(onClick = { vm.bersihkanUji() }) {
+                    Text("Tutup hasil uji", fontSize = 10.sp, color = Neo.Dim)
+                }
+            }
+        }
         if (vm.searching) {
             if (devices.isEmpty()) {
                 Text(
@@ -260,7 +293,7 @@ fun LembarTambahLayar(
         }
         NeoButton(
             onClick = {
-                vm.tambahLayar(nama = nama, host = vm.host)
+                vm.tambahLayar(nama = nama, host = vm.host, port = vm.portDraf)
                 val baru = vm.layarList.lastOrNull()
                 if (baru != null) vm.sambung(baru.id)
                 nama = ""

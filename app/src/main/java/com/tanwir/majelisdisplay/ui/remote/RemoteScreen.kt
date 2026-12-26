@@ -124,6 +124,10 @@ fun RemoteScreen(
 
     val layar = vm.layarAktif()
 
+    // Layar yang sudah tersimpan disambung ulang otomatis saat halaman Remote
+    // dibuka — dulu operator harus menekan tombol sambung lagi setiap kali.
+    LaunchedEffect(Unit) { vm.sambungTersimpan() }
+
     Scaffold(containerColor = Neo.Bg) { pad ->
         BoxWithConstraints(Modifier.fillMaxSize().padding(pad)) {
             val ringkas = maxHeight < 660.dp

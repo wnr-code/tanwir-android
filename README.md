@@ -231,9 +231,9 @@ Aturan mudahnya: *yang menempel ke layar = HP 1, yang dipegang panitia = HP 2.*
 ./gradlew testDebugUnitTest     # jam/jadwal, voting, roda undian, protokol remote,
                                 # deteksi jenis berkas, jalur pengiriman laporan
 ```
-49 tes berjalan murni di JVM (tanpa emulator) dan otomatis dijalankan CI sebelum APK dibangun
-(jam/jadwal 7, deteksi jenis berkas 18, jalur pengiriman laporan 13, voting & roda undian 6,
-protokol remote 5).
+58 tes berjalan murni di JVM (tanpa emulator) dan otomatis dijalankan CI sebelum APK dibangun
+(jam/jadwal 7, deteksi jenis berkas 18, jalur pengiriman laporan 13, kegagalan jaringan &
+alamat lokal 9, voting & roda undian 6, protokol remote 5).
 
 ## Arsitektur
 
@@ -283,6 +283,49 @@ tools/build_brand_assets.py  -> drawable-nodpi/logo_mark.webp, logo_lockup.webp,
 Pustaka bawaan hanya memuat teks yang sangat umum (Al-Qur'an, hadis sahih, doa harian,
 shalawat) beserta sumbernya dan disimpan lokal. Saat menambah materi baru, perhatikan
 sumber dan lisensi masing-masing.
+
+### Iterasi 52 — Remote Hidup Lagi, Kerusakan Palsu Dihentikan & Panduan Pemasangan
+1. **Penyebab utama "remote tidak berfungsi sama sekali" ditemukan.** Laporan isu #4 & #5
+   di repo ini memuat jejak `SocketException: Socket closed` dari thread `remote-client`.
+   Karena exception itu **tidak tertangkap** di thread latar, Android mematikan seluruh
+   proses — jadi setiap kali sambungan remote diputus/disambung ulang, aplikasi tertutup
+   sendiri dan remote terasa mati total. `RemoteClient` sekarang membungkus seluruh
+   perulangan dengan penanganan kesalahan, selalu memberi status terakhir, lalu menyambung
+   ulang otomatis tanpa mematikan aplikasi.
+2. **Kerusakan palsu tidak lagi dilaporkan.** `util/GalatJaringan.kt` mengenali kegagalan
+   sambungan yang wajar (soket ditutup, pipa putus, tugas dibatalkan). `CrashLogger` tidak
+   lagi memperlakukannya sebagai kerusakan: dicatat terpisah di `network_log.txt` dan
+   proses **tidak** dimatikan. Isu GitHub hanya berisi kerusakan sungguhan.
+3. **Alamat IP yang benar untuk remote.** `NetworkUtils` dulu mengambil alamat site-local
+   pertama — sering alamat **data seluler** (`rmnet0`, `10.x.x.x`) sehingga HP operator
+   tidak akan pernah bisa menyambung. Sekarang antarmuka Wi-Fi/hotspot
+   (`wlan*`, `ap*`, `swlan*`, `eth*`) diprioritaskan; alamat seluler/VPN diabaikan.
+4. **Pencarian layar lebih andal.** Pengumuman UDP dikirim ke broadcast jaringan nyata
+   (dihitung dari alamat IP aktif) ditambah `255.255.255.255`, dan soket dibuat saat mulai
+   (tidak lagi di konstruktor) sehingga kegagalan jaringan tidak memicu kerusakan.
+5. **Tombol "Uji sambungan"** pada lembar *Tambah layar*: memeriksa empat langkah dalam
+   bahasa awam — alamat terisi, HP terhubung Wi-Fi, layar terjangkau, kode pairing diterima,
+   data tayangan diterima. Jadi bila masih gagal, penyebabnya terlihat jelas di HP.
+6. **QR pairing diperbaiki.** Gambar QR mengikuti ukuran lembar (dulu selalu 512 px sehingga
+   bisa melebar keluar), dan bila HP layar belum punya alamat Wi-Fi, dialog menampilkan
+   petunjuk menyambungkan Wi-Fi alih-alih QR yang tidak berguna.
+7. **Sambung ulang otomatis.** Membuka halaman Remote kini menyambung ulang semua layar yang
+   tersimpan (tidak perlu menekan sambung lagi), dan port tiap layar disimpan bersama
+   pengaturan (kompatibel dengan data lama).
+8. **Panduan pemasangan APK** ditambahkan di README (rilis ≈4 MB vs debug ≈25 MB, arti pesan
+   "Aplikasi tidak terpasang", dan urutan aman: cadangkan → copot → pasang → pulihkan).
+9. **Unit test baru `JaringanTest` (9 tes; total 58 tes JVM)** untuk pengenalan kegagalan
+   jaringan wajar dan pemilihan alamat/broadcast.
+10. **Versi naik ke `0.2.1` (versionCode 3).**
+
+### Memasang APK di HP (agar tidak "susah install")
+1. **Pakai artefak rilis** `majelis-display-release-apk` (≈4 MB) dari GitHub Actions, bukan
+   `majelis-display-debug-apk` (≈25 MB, berisi alat debug sehingga pemasangan jauh lebih lama).
+2. Bila muncul **"Aplikasi tidak terpasang"**: biasanya karena APK yang lama ditandatangani
+   dengan kunci berbeda (mis. pernah memasang APK debug) atau versi terpasang lebih baru.
+   Urutan aman: **Pengaturan → Cadangan** (ekspor) → copot aplikasi lama → pasang APK baru →
+   **Pulihkan** cadangan.
+3. Jangan bergantian memasang APK debug dan rilis di HP yang sama (kunci berbeda).
 
 ### Iterasi 51 — Rapikan Beranda: Filter Tidak Terpotong & Kolom Cari Ringkas
 1. **Chip filter tidak lagi terpotong.** Beranda memakai `LazyRow` untuk lima filter

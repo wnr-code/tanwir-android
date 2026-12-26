@@ -3,6 +3,7 @@ package com.tanwir.majelisdisplay.remote
 import java.net.DatagramPacket
 import java.net.DatagramSocket
 import java.net.InetAddress
+import com.tanwir.majelisdisplay.util.NetworkUtils
 import kotlin.concurrent.thread
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -25,30 +26,36 @@ class DiscoveryBroadcaster(
     @Volatile
     private var running = false
 
-    private val socket = DatagramSocket().apply {
-        broadcast = true
-        reuseAddress = true
-    }
+    private var socket: DatagramSocket? = null
 
     fun start(localIp: String?) {
         if (running) return
+        // Alamat Wi-Fi didahulukan: alamat data seluler tidak bisa dihubungi
+        // HP operator di Wi-Fi yang sama (bug Iterasi 51 dan sebelumnya).
+        val ip = localIp ?: NetworkUtils.wifiIpv4() ?: NetworkUtils.localIpv4()
         running = true
         thread(isDaemon = true, name = "discovery-broadcaster") {
             val info = DiscoveryInfo(
                 app = "majelis-display",
                 name = deviceName,
-                ip = localIp ?: "0.0.0.0",
+                ip = ip ?: "0.0.0.0",
                 port = port
             )
             val data = RemoteJson.encodeToString(info).toByteArray()
-            val targets = buildList {
-                add("255.255.255.255")
-                localIp?.let { add(it.substringBeforeLast('.') + ".255") }
-            }.mapNotNull { runCatching { InetAddress.getByName(it) }.getOrNull() }
+            val targets = NetworkUtils.broadcastAddresses()
+                .mapNotNull { runCatching { InetAddress.getByName(it) }.getOrNull() }
+            if (targets.isEmpty()) return@thread
+            runCatching {
+                socket = DatagramSocket().apply {
+                    broadcast = true
+                    reuseAddress = true
+                }
+            }
+            val udp = socket ?: return@thread
             while (running) {
                 targets.forEach { address ->
                     runCatching {
-                        socket.send(DatagramPacket(data, data.size, address, DISCOVERY_PORT))
+                        udp.send(DatagramPacket(data, data.size, address, DISCOVERY_PORT))
                     }
                 }
                 runCatching { Thread.sleep(2000) }
@@ -58,7 +65,8 @@ class DiscoveryBroadcaster(
 
     fun stop() {
         running = false
-        runCatching { socket.close() }
+        runCatching { socket?.close() }
+        socket = null
     }
 }
 

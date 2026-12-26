@@ -18,6 +18,18 @@ import com.tanwir.majelisdisplay.remote.RemoteCommand
 import com.tanwir.majelisdisplay.remote.RemoteCommands
 import com.tanwir.majelisdisplay.remote.RemoteState
 import com.tanwir.majelisdisplay.ui.onboarding.StepFlags
+import com.tanwir.majelisdisplay.util.NetworkUtils
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.encodeToString
+import java.io.BufferedReader
+import java.io.BufferedWriter
+import java.io.InputStreamReader
+import java.io.OutputStreamWriter
+import java.net.InetSocketAddress
+import java.net.Socket
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -32,12 +44,14 @@ class LayarSession(
     nama: String,
     host: String,
     kode: String = "",
-    operator: String = ""
+    operator: String = "",
+    port: Int = DEFAULT_REMOTE_PORT
 ) {
     var nama by mutableStateOf(nama)
     var host by mutableStateOf(host)
     var kode by mutableStateOf(kode)
     var operator by mutableStateOf(operator)
+    var port by mutableStateOf(port)
 
     val client = RemoteClient()
 
@@ -59,7 +73,12 @@ class LayarSession(
             pesanAuth = kode
             status = "denied"
         }
+        // Alasan gagal terakhir — ditampilkan dalam bahasa awam pada ringkasan layar.
+        client.onError = { alasan -> galat = alasan }
     }
+
+    /** Alasan gagal sambungan terakhir (kosong bila tidak ada). */
+    var galat by mutableStateOf("")
 
     /** True bila layar ini sedang tersambung DAN berwenang mengirim perintah. */
     val terhubung: Boolean get() = status == "connected" && pesanAuth.isBlank()
@@ -70,6 +89,7 @@ class LayarSession(
     /** Ringkasan tampilan layar: "Slide 3/12 · Judul". */
     fun ringkas(): String {
         if (kodeSalah) return "Kode pairing salah — perbaiki di tombol ⚙"
+        if (galat.isNotBlank() && status != "connected") return "$galat — coba lagi"
         val s = state ?: return if (status == "connected") "Menunggu data layar…" else "Belum tersambung"
         val judul = s.slides.getOrNull(s.index)?.title?.ifBlank { s.title } ?: s.title
         return "Slide ${s.index + 1}/${s.total} · ${judul.ifBlank { "—" }}"
@@ -98,6 +118,7 @@ class RemoteViewModel(private val container: AppContainer) : ViewModel() {
         private const val KEY_HOST = "host"
         private const val KEY_CODE = "code"
         private const val KEY_WHO = "who"
+        private const val KEY_PORT = "port"
         private const val KEY_LAYAR = "daftar_layar"
         private const val KEY_KAMERA = "daftar_kamera"
         private const val KEY_KAMERA_AKTIF = "kamera_aktif"
@@ -123,6 +144,22 @@ class RemoteViewModel(private val container: AppContainer) : ViewModel() {
 
     var operatorName by mutableStateOf(prefs.getString(KEY_WHO, "") ?: "")
         private set
+
+    /** Port draf untuk layar yang baru ditambahkan (dari QR/pencarian). */
+    var portDraf by mutableStateOf(prefs.getInt(KEY_PORT, DEFAULT_REMOTE_PORT))
+        private set
+
+    // ------------------------------------------------------ uji sambungan
+    /** Langkah hasil "Uji sambungan": (keterangan awam, berhasil?). */
+    var ujiHasil by mutableStateOf<List<Pair<String, Boolean>>?>(null)
+        private set
+
+    var ujiJalan by mutableStateOf(false)
+        private set
+
+    fun bersihkanUji() {
+        ujiHasil = null
+    }
 
     // ------------------------------------------------------------ daftar layar
     val layarList = mutableStateListOf<LayarSession>()
@@ -204,7 +241,8 @@ class RemoteViewModel(private val container: AppContainer) : ViewModel() {
                         nama = bagian[1].ifBlank { "Layar" },
                         host = bagian[2],
                         kode = bagian.getOrElse(3) { "" },
-                        operator = bagian.getOrElse(4) { "" }
+                        operator = bagian.getOrElse(4) { "" },
+                        port = bagian.getOrElse(5) { "" }.toIntOrNull() ?: DEFAULT_REMOTE_PORT
                     )
                 )
             }
@@ -252,7 +290,8 @@ class RemoteViewModel(private val container: AppContainer) : ViewModel() {
 
     private fun simpanLayar() {
         val teks = layarList.joinToString("\n") { l ->
-            listOf(l.id, l.nama, l.host, l.kode, l.operator).joinToString(SEP)
+            listOf(l.id, l.nama, l.host, l.kode, l.operator, l.port.toString())
+                .joinToString(SEP)
         }
         prefs.edit().putString(KEY_LAYAR, teks).apply()
     }
@@ -283,7 +322,11 @@ class RemoteViewModel(private val container: AppContainer) : ViewModel() {
     /** Terapkan hasil pemindaian QR / hasil pencarian otomatis ke isian draf. */
     fun applyDiscovered(ip: String, port: Int) {
         host = ip
-        if (port > 0) prefs.edit().putString(KEY_HOST, ip).apply()
+        prefs.edit().putString(KEY_HOST, ip).apply()
+        if (port > 0) {
+            prefs.edit().putInt(KEY_PORT, port).apply()
+            portDraf = port
+        }
     }
 
     // ---------------------------------------------------------- tambah & pilih
@@ -292,7 +335,8 @@ class RemoteViewModel(private val container: AppContainer) : ViewModel() {
         nama: String,
         host: String,
         kode: String = pairCode,
-        operator: String = operatorName
+        operator: String = operatorName,
+        port: Int = DEFAULT_REMOTE_PORT
     ): String {
         val nomor = layarList.size + 1
         val id = "layar-" + nomor + "-" + System.currentTimeMillis().toString().takeLast(6)
@@ -302,7 +346,8 @@ class RemoteViewModel(private val container: AppContainer) : ViewModel() {
                 nama = nama.ifBlank { NAMA_LAYAR.getOrElse(nomor - 1) { "Layar $nomor" } },
                 host = host.trim(),
                 kode = kode,
-                operator = operator
+                operator = operator,
+                port = port
             )
         )
         simpanLayar()
@@ -355,9 +400,10 @@ class RemoteViewModel(private val container: AppContainer) : ViewModel() {
     fun sambung(id: String) {
         val layar = layarList.firstOrNull { it.id == id } ?: return
         if (layar.host.isBlank()) return
+        layar.galat = ""
         layar.client.connect(
             host = layar.host,
-            port = REMOTE_PORT,
+            port = layar.port,
             code = layar.kode.ifBlank { pairCode },
             operator = layar.operator.ifBlank { operatorName }
         )
@@ -365,6 +411,114 @@ class RemoteViewModel(private val container: AppContainer) : ViewModel() {
 
     fun sambungSemua() {
         layarList.forEach { layar -> if (layar.host.isNotBlank()) sambung(layar.id) }
+    }
+
+    /** Menyambung ulang semua layar yang sudah tersimpan (punya alamat). */
+    fun sambungTersimpan() {
+        layarList.forEach { layar ->
+            if (layar.host.isNotBlank() && layar.status != "connected") sambung(layar.id)
+        }
+    }
+
+    /**
+     * "Uji sambungan" sekali jalan: memeriksa alamat, jaringan HP, keterjangkauan
+     * layar, dan apakah kode pairing diterima. Hasilnya bahasa awam sehingga
+     * pengguna tahu persis langkah mana yang gagal — tanpa harus menebak.
+     */
+    fun ujiSambungan() {
+        if (ujiJalan) return
+        val alamat = host.trim()
+        val port = portDraf
+        val kode = pairCode.trim()
+        ujiJalan = true
+        ujiHasil = null
+        viewModelScope.launch(Dispatchers.IO) {
+            val langkah = mutableListOf<Pair<String, Boolean>>()
+            val ipSah = runCatching {
+                val bagian = alamat.split('.')
+                bagian.size == 4 && bagian.all { it.toIntOrNull() in 1..255 }
+            }.getOrDefault(false)
+            langkah += if (ipSah) {
+                "Alamat layar terisi ($alamat)" to true
+            } else {
+                "Alamat layar belum benar — contoh 192.168.1.10" to false
+            }
+            val ipLokal = NetworkUtils.wifiIpv4()
+            langkah += if (ipLokal != null) {
+                "HP ini terhubung ke Wi-Fi/hotspot (${ipLokal})" to true
+            } else {
+                "HP ini belum terhubung ke Wi-Fi/hotspot" to false
+            }
+            var terjangkau = false
+            var kodeDiterima = false
+            var adaData = false
+            var pesanGagal = ""
+            if (ipSah) {
+                val socket = Socket()
+                try {
+                    socket.connect(InetSocketAddress(alamat, port), 3000)
+                    socket.soTimeout = 4000
+                    terjangkau = true
+                    val writer = BufferedWriter(OutputStreamWriter(socket.getOutputStream()))
+                    writer.write(
+                        RemoteJson.encodeToString(
+                            RemoteCommand(cmd = RemoteCommands.PAIR, text = kode, who = operatorName)
+                        )
+                    )
+                    writer.write("\n")
+                    writer.flush()
+                    val reader = BufferedReader(InputStreamReader(socket.getInputStream()))
+                    val baris = runCatching { reader.readLine() }.getOrNull()
+                    val state = baris?.let {
+                        runCatching { RemoteJson.decodeFromString<RemoteState>(it) }.getOrNull()
+                    }
+                    if (state == null) {
+                        pesanGagal = "Layar tersambung tetapi tidak mengirim data"
+                    } else if (state.auth.isNotBlank()) {
+                        kodeDiterima = false
+                        pesanGagal = "Kode pairing ditolak layar — cocokkan dengan kode di TV"
+                    } else {
+                        kodeDiterima = true
+                        adaData = state.total >= 0
+                    }
+                } catch (gagal: Throwable) {
+                    pesanGagal = when (gagal) {
+                        is java.net.SocketTimeoutException ->
+                            "Layar tidak menjawab — alamat benar tetapi sambungan tertahan"
+                        is java.net.ConnectException ->
+                            "Alamat menolak sambungan — pastikan layar presentasi sudah terbuka"
+                        is java.net.NoRouteToHostException ->
+                            "Alamat tidak terjangkau — HP dan layar harus di Wi-Fi yang sama"
+                        else -> "Sambungan gagal: ${gagal.javaClass.simpleName}"
+                    }
+                } finally {
+                    runCatching { socket.close() }
+                }
+            }
+            langkah += if (terjangkau) {
+                "Layar terjangkau di jaringan (${alamat}:$port)" to true
+            } else {
+                (pesanGagal.ifBlank { "Layar tidak terjangkau di jaringan" }) to false
+            }
+            if (terjangkau) {
+                langkah += if (kodeDiterima) {
+                    "Kode pairing diterima layar" to true
+                } else {
+                    pesanGagal.ifBlank { "Kode pairing tidak diterima" } to false
+                }
+                if (kodeDiterima) {
+                    langkah += if (adaData) {
+                        "Data tayangan diterima — remote siap dipakai" to true
+                    } else {
+                        "Layar belum mengirim data tayangan" to false
+                    }
+                }
+            }
+            withContext(Dispatchers.Main) {
+                ujiHasil = langkah
+                ujiJalan = false
+            }
+        }
     }
 
     fun putuskan(id: String) {

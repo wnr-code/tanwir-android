@@ -34,6 +34,9 @@ class RemoteClient {
     /** "disconnected" | "connecting" | "connected" */
     var onStatus: ((String) -> Unit)? = null
 
+    /** Alasan gagal sambungan terakhir (bahasa awam, untuk ditampilkan di HP). */
+    var onError: ((String) -> Unit)? = null
+
     fun connect(host: String, port: Int, code: String, operator: String = "") {
         stop()
         running = true
@@ -42,15 +45,22 @@ class RemoteClient {
         thread(isDaemon = true, name = "remote-client") { loop(host, port) }
     }
 
+    /**
+     * Perulangan sambungan. Seluruh isi dibungkus try/catch: kesalahan soket di
+     * thread latar **tidak boleh** lolos, karena exception yang tidak tertangkap
+     * di thread latar membuat Android menutup seluruh aplikasi (itu yang terjadi
+     * pada laporan isu #4/#5: `SocketException: Socket closed` dari baris ini).
+     */
     private fun loop(host: String, port: Int) {
         while (running) {
             onStatus?.invoke("connecting")
-            runCatching {
-                Socket().apply {
+            var sock: Socket? = null
+            try {
+                sock = Socket().apply {
                     connect(InetSocketAddress(host, port), 3000)
                     tcpNoDelay = true
+                    soTimeout = 0
                 }
-            }.onSuccess { sock ->
                 socket = sock
                 val w = BufferedWriter(OutputStreamWriter(sock.getOutputStream()))
                 writer = w
@@ -63,30 +73,50 @@ class RemoteClient {
                     )
                 )
                 onStatus?.invoke("connected")
-                try {
-                    val reader = BufferedReader(InputStreamReader(sock.getInputStream()))
-                    while (running) {
-                        val line = reader.readLine() ?: break
-                        if (line.isBlank()) continue
-                        runCatching { RemoteJson.decodeFromString<RemoteState>(line) }
-                            .onSuccess { state ->
-                                if (state.auth.isNotBlank()) {
-                                    // Pesan izin (mis. kode pairing salah) tidak boleh
-                                    // menimpa data tayangan yang sudah tampil.
-                                    onAuth?.invoke(state.auth)
-                                } else {
-                                    onState?.invoke(state)
-                                }
+                val reader = BufferedReader(InputStreamReader(sock.getInputStream()))
+                while (running) {
+                    val line = try {
+                        reader.readLine()
+                    } catch (terputus: Throwable) {
+                        // Soket ditutup (aplikasi berhenti/menyambung ulang) = normal.
+                        break
+                    } ?: break
+                    if (line.isBlank()) continue
+                    runCatching { RemoteJson.decodeFromString<RemoteState>(line) }
+                        .onSuccess { state ->
+                            if (state.auth.isNotBlank()) {
+                                // Pesan izin (mis. kode pairing salah) tidak boleh
+                                // menimpa data tayangan yang sudah tampil.
+                                onAuth?.invoke(state.auth)
+                            } else {
+                                onState?.invoke(state)
                             }
-                    }
-                } finally {
-                    runCatching { sock.close() }
-                    writer = null
+                        }
                 }
+            } catch (gagal: Throwable) {
+                if (running) onStatus?.invoke("disconnected")
+                onError?.invoke(pesanGagal(gagal))
+                runCatching { Thread.sleep(250) }
+            } finally {
+                writer = null
+                socket = null
+                runCatching { sock?.close() }
             }
-            if (running) runCatching { Thread.sleep(3000) }
+            if (running) {
+                onStatus?.invoke("disconnected")
+                runCatching { Thread.sleep(3000) }
+            }
         }
         onStatus?.invoke("disconnected")
+    }
+
+    /** Alasan gagal sambungan dalam bahasa awam (tanpa istilah teknis). */
+    private fun pesanGagal(gagal: Throwable): String = when (gagal) {
+        is java.net.SocketTimeoutException -> "Layar tidak menjawab dalam 3 detik"
+        is java.net.ConnectException -> "Alamat layar menolak sambungan"
+        is java.net.NoRouteToHostException -> "Alamat layar tidak terjangkau di jaringan ini"
+        is java.net.UnknownHostException -> "Alamat layar tidak dikenali"
+        else -> "Sambungan ke layar gagal"
     }
 
     private fun sendInternal(command: RemoteCommand) {

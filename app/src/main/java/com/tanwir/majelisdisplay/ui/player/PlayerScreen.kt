@@ -708,8 +708,9 @@ fun PlayerScreen(
                     }
                 }
                 if (vm.remoteEnabled) {
+                    val ipHud = NetworkUtils.wifiIpv4() ?: NetworkUtils.localIpv4()
                     Text(
-                        "Remote: ${NetworkUtils.localIpv4() ?: "IP tidak tersedia"} " +
+                        "Remote: ${ipHud ?: "sambungkan Wi-Fi dulu"} " +
                             "port $DEFAULT_REMOTE_PORT • kode pairing $vm.pairCode" +
                             (if (vm.operators.isNotEmpty()) " • Operator: ${vm.operators.joinToString(", ")}" else ""),
                         color = Color.White.copy(alpha = 0.6f),
@@ -1008,8 +1009,9 @@ fun PlayerScreen(
     }
 
     if (showQrDialog) {
+        val ipOperator = NetworkUtils.wifiIpv4() ?: NetworkUtils.localIpv4()
         val qrPayload = QrPairing.payload(
-            ip = NetworkUtils.localIpv4() ?: "",
+            ip = ipOperator ?: "",
             port = DEFAULT_REMOTE_PORT,
             code = vm.pairCode
         )
@@ -1018,17 +1020,27 @@ fun PlayerScreen(
             title = { Text("QR Pairing HP Operator") },
             text = {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    QrCodeImage(payload = qrPayload, size = 220.dp)
-                    Spacer(Modifier.height(10.dp))
-                    Text(
-                        "Di HP operator: buka Remote Control → \"Pindai QR\".\n" +
-                            "Atau masukkan manual:",
-                        style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
-                        textAlign = TextAlign.Center
-                    )
+                    if (ipOperator != null) {
+                        QrCodeImage(payload = qrPayload, size = 220.dp)
+                        Spacer(Modifier.height(10.dp))
+                        Text(
+                            "Di HP operator: buka Remote Control → \"Pindai QR\".\n" +
+                                "Atau masukkan manual:",
+                            style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
+                            textAlign = TextAlign.Center
+                        )
+                    } else {
+                        Text(
+                            "HP ini belum terhubung ke Wi-Fi/hotspot. Sambungkan dulu ke " +
+                                "Wi-Fi yang sama dengan HP operator, lalu buka QR ini lagi.",
+                            style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
+                            textAlign = TextAlign.Center,
+                            color = androidx.compose.material3.MaterialTheme.colorScheme.error
+                        )
+                    }
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        "IP ${NetworkUtils.localIpv4() ?: "-"} • Port $DEFAULT_REMOTE_PORT\n" +
+                        "IP ${ipOperator ?: "-"} • Port $DEFAULT_REMOTE_PORT\n" +
                             "Kode pairing: $vm.pairCode",
                         style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.SemiBold,

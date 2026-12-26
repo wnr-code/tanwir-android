@@ -4,11 +4,14 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.Box
@@ -77,16 +80,22 @@ data class DiscoveryInfo(
  */
 @Composable
 fun QrCodeImage(payload: String, size: Dp, modifier: Modifier = Modifier) {
+    // Bitmap digambar sesuai ukuran yang diminta (dulu selalu 512 px sehingga
+    // bisa melebar keluar lembar pada layar kecil).
     val bitmap = remember(payload, size) {
         val px = 512
         runCatching { QrPairing.generate(payload, px) }.getOrNull()
     }
-    Box(modifier = modifier, contentAlignment = Alignment.Center) {
+    Box(
+        modifier = modifier.size(size).background(Color.White, RoundedCornerShape(12.dp)),
+        contentAlignment = Alignment.Center
+    ) {
         if (bitmap != null) {
             Image(
                 bitmap = bitmap.asImageBitmap(),
                 contentDescription = "QR pairing",
-                modifier = Modifier.padding(4.dp)
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.size(size - 8.dp).padding(2.dp)
             )
         }
     }
