@@ -108,6 +108,7 @@ fun GuideScreen(onBack: () -> Unit) {
                     ConnectionGuideCard(ConnectionKind.REMOTE_QR)
                     ConnectionGuideCard(ConnectionKind.OBS_OVERLAY)
                     ConnectionGuideCard(ConnectionKind.ANDROID_TV_DPAD)
+                    ConnectionGuideCard(ConnectionKind.CAMERA_PHONE2)
                 }
                 HiddenInfo(
                     explanation = "Semua koneksi di atas memakai Wi-Fi/kabel lokal. Aplikasi tidak " +
@@ -138,6 +139,26 @@ fun GuideScreen(onBack: () -> Unit) {
                         "Aula: HP 1 tersambung ke proyektor + laptop OBS (mode overlay), HP 2 memindah slide.",
                         "Acara besar: HP 1 di panggung, dua HP 2 — satu untuk slide, satu untuk undian/voting.",
                         "Darurat: HP 2 menekan tombol darurat, layar TV langsung menampilkan pesan."
+                    )
+                )
+            }
+            Section("Kamera HP 2 tampil di layar TV") {
+                Bullet("HP 1 tetap yang menempel ke TV dan menayangkan slide.")
+                Bullet("Di HP 2: Remote → sambungkan → nyalakan \"Kirim kamera HP ini ke layar\".")
+                Bullet("Gambar kamera muncul sebagai jendela kecil di TV; bisa dipadukan dengan kartu " +
+                    "info/iklan dan slide tetap berjalan.")
+                Bullet("Matikan sakelar untuk menghentikan; bila sambungan putus, jendela kamera " +
+                    "menutup sendiri.")
+                HiddenInfo(
+                    title = "Info & contoh",
+                    explanation = "Kamera dikirim lewat sambungan Remote yang sudah ada (Wi-Fi lokal), " +
+                        "dengan ukuran gambar kecil agar tidak membebani jaringan. Tidak ada internet " +
+                        "dan tidak ada data yang dikirim ke luar.",
+                    examples = listOf(
+                        "Menyorot penceramah dari dekat saat slide tetap tampil.",
+                        "Menampilkan suasana jamaah di aula lain.",
+                        "Menunjukkan kitab/halaman yang sedang dibahas.",
+                        "Perlu gambar lebih tajam? Dekatkan HP 2 ke objek — ukuran gambar dibatasi 480 px."
                     )
                 )
             }
@@ -264,6 +285,8 @@ fun GuideScreen(onBack: () -> Unit) {
                 Bullet("Versi terpasang bisa dilihat di Pengaturan → Tentang (versi, kode, jenis build).")
             }
             Section("Bila ada masalah") {
+                Bullet("Buka Pengaturan → Laporkan masalah (halaman khusus): pilih jenis masalah, tulis " +
+                    "1–3 kalimat, lalu Kirim. Tidak perlu mengisi pengaturan teknis apa pun.")
                 Bullet("Aplikasi berhenti mendadak: buka lagi — Beranda menampilkan kartu pemulihan dan catatan kerusakan tersimpan offline.")
                 Bullet("Kirim laporan: Pengaturan → bagian 'Laporan bug', lalu 'Laporkan bug / fitur tidak berfungsi' (butuh internet).")
                 Bullet("Laporan hanya berisi teks masalah + versi aplikasi + model perangkat; data acara, nama jamaah, dan media tidak dikirim.")

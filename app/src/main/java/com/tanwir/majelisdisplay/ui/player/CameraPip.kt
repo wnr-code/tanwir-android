@@ -29,6 +29,9 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -85,6 +88,43 @@ fun CameraPipOverlay(vm: PlayerViewModel) {
                         .clip(RoundedCornerShape(16.dp))
                 )
             }
+        }
+    }
+}
+
+/**
+ * Jendela kamera yang dikirim HP 2 (operator) ke perangkat layar. Gambar datang
+ * sebagai JPEG base64 lewat sambungan Remote, jadi tidak butuh internet.
+ */
+@Composable
+fun RemoteCameraPipOverlay(vm: PlayerViewModel) {
+    val frame = vm.remoteCameraFrame ?: return
+    if (vm.blackScreen || vm.emergencyText != null) return
+
+    val pad = if (vm.overlayPosition == OverlayPosition.BAWAH) 250.dp else 20.dp
+    Box(
+        Modifier
+            .fillMaxSize()
+            .padding(horizontal = 18.dp, vertical = pad)
+    ) {
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .width(240.dp)
+                .height(160.dp)
+                .clip(RoundedCornerShape(18.dp))
+                .background(Color(0xF20B1D3A))
+                .border(2.dp, Color(0xFFFFC24B), RoundedCornerShape(18.dp)),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Image(
+                bitmap = frame.asImageBitmap(),
+                contentDescription = "Kamera dari HP operator",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(RoundedCornerShape(16.dp))
+            )
         }
     }
 }

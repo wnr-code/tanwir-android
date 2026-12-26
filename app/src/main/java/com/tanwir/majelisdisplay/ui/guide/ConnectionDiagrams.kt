@@ -54,7 +54,9 @@ enum class ConnectionKind {
     EXTERNAL_DISPLAY,
     REMOTE_QR,
     OBS_OVERLAY,
-    ANDROID_TV_DPAD
+    ANDROID_TV_DPAD,
+    /** Kamera HP 2 dikirim ke layar TV lewat Wi-Fi lokal. */
+    CAMERA_PHONE2
 }
 
 private data class ConnectionSpec(
@@ -154,6 +156,25 @@ private fun specOf(kind: ConnectionKind): ConnectionSpec = when (kind) {
         ),
         info = "Tanwir menyiapkan TAMPILAN siaran; pengiriman ke YouTube/Facebook " +
             "dilakukan OBS/platform, bukan oleh Tanwir."
+    )
+    ConnectionKind.CAMERA_PHONE2 -> ConnectionSpec(
+        kind = kind,
+        title = "Kamera HP 2 tampil di TV (Wi-Fi lokal)",
+        leftIcon = Icons.Filled.Videocam,
+        rightIcon = Icons.Filled.Tv,
+        leftLabel = "HP 2: kamera",
+        rightLabel = "TV: jendela kecil",
+        bridge = "Remote (Wi-Fi sama)",
+        steps = listOf(
+            "HP 1 menayangkan acara seperti biasa (HP 1 yang menempel ke TV).",
+            "Di HP 2: buka Remote → sambungkan ke HP 1 (QR atau kode 6 digit).",
+            "Nyalakan \"Kirim kamera HP ini ke layar\" — izinkan kamera sekali.",
+            "Jendela kamera muncul di TV di atas slide; slide tetap bisa dipindah dari HP 2.",
+            "Matikan sakelar itu (atau tutup aplikasi) untuk menghentikan kamera."
+        ),
+        info = "Gambar dikirim ±5 kali per detik dengan ukuran kecil agar Wi-Fi lokal tetap " +
+            "lancar; tanpa internet dan tanpa server tambahan. Cocok untuk menyorot pembicara " +
+            "atau suasana jamaah."
     )
     ConnectionKind.ANDROID_TV_DPAD -> ConnectionSpec(
         kind = kind,

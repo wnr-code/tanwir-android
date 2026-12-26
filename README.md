@@ -217,6 +217,9 @@ Aturan mudahnya: *yang menempel ke layar = HP 1, yang dipegang panitia = HP 2.*
    pengumuman, tekan **Tampilkan**. Kartu tampil di atas slide TV sementara acara tetap
    berjalan; **Sembunyikan** untuk menghapusnya. Bisa juga dari HP 1 (ikon pengeras suara
    di bilah kendali), plus sunting judul slide yang sedang tampil tanpa menghentikan acara.
+6. **Kamera HP 2 ke TV** (Iterasi 45): di HP 2 nyalakan *Kirim kamera HP ini ke layar* —
+   gambar kamera muncul sebagai jendela kecil di TV (Wi-Fi lokal, tanpa internet), bisa
+   berdampingan dengan kartu info/iklan.
 
 ## Arsitektur
 
@@ -266,6 +269,36 @@ tools/build_brand_assets.py  -> drawable-nodpi/logo_mark.webp, logo_lockup.webp,
 Pustaka bawaan hanya memuat teks yang sangat umum (Al-Qur'an, hadis sahih, doa harian,
 shalawat) beserta sumbernya dan disimpan lokal. Saat menambah materi baru, perhatikan
 sumber dan lisensi masing-masing.
+
+### Iterasi 45 — Halaman "Laporkan" Khusus, Tanpa Istilah Teknis & Kamera HP 2 ke TV
+1. **Halaman baru `laporkan`** (`ui/report/ReportScreen.kt` + `ReportViewModel.kt`), mengikuti
+   pola halaman laporan publik: pilih **jenis masalah** (Aplikasi bermasalah / Fitur tidak
+   berjalan / Tampilan keliru / Usulan), tulis ringkasan + uraian + kontak opsional, lalu
+   **Kirim**. Ada juga **Salin laporan** untuk dikirim lewat WhatsApp/email.
+2. **Istilah teknis dihapus dari aplikasi.** Pengaturan sekarang hanya berisi kartu
+   *"Ada yang tidak berjalan?"* dengan satu tombol **Buka halaman laporan**. Bagian
+   **⚙ Pengaturan relay (pengelola)** — alamat server, App ID/App Key, tes kredensial,
+   status antrean — **dihapus seluruhnya dari UI**, termasuk dialog bug lama.
+   Konfigurasi pengiriman tetap berasal dari proses rilis otomatis (dibangun di CI), dan
+   **tidak pernah ditampilkan atau diminta dari pengguna**.
+3. **Laporan otomatis saat aplikasi bermasalah** tetap ada, kini dijelaskan sebagai sakelar
+   *"Kirim otomatis saat aplikasi bermasalah"* di halaman laporan (bukan istilah relay).
+4. **Kamera HP 2 → layar TV (fitur baru, sesuai permintaan):**
+   - HP 2 mengambil kamera (CameraX `ImageAnalysis`), mengecilkan ke maks. **480 px**,
+     JPEG kualitas 45, maks. **±5 gambar/detik** (`remote/RemoteCameraStreamer.kt`);
+   - gambar dikirim lewat sambungan Remote yang sudah ada sebagai perintah
+     `camera_frame` (base64) — **tanpa internet, tanpa server tambahan**;
+   - HP 1 menampilkannya sebagai jendela kecil di atas slide (`RemoteCameraPipOverlay`);
+     otomatis menutup bila gambar berhenti >6 detik (sambungan putus);
+   - HP 1 tetap menayangkan slide; kamera lokal HP 1 tetap tersedia terpisah.
+5. **Panduan bergambar (vektor) baru**: kartu koneksi **"Kamera HP 2 tampil di TV"** pada
+   `ui/guide/ConnectionDiagrams.kt` (digambar langsung di aplikasi — tajam di semua ukuran,
+   tanpa berkas gambar) beserta bagian panduan **"Kamera HP 2 tampil di layar TV"**.
+6. **`HiddenInfo` di bagian penggunaan baru**: kamera HP 2 (contoh pemakaian + batas 480 px),
+   halaman laporan (apa yang ikut terkirim & tidak), serta panduan "Bila ada masalah" kini
+   menunjuk halaman Laporkan.
+7. **Perbaikan pemeriksa**: aturan `encodeToString` tidak lagi salah menuduh
+   `Base64.encodeToString` sebagai pemakaian kotlinx.serialization.
 
 ### Iterasi 44 — Pengaturan Ramah Pengguna, Kartu Info Saat Live & Audit Kode
 1. **Layar Pengaturan tidak lagi teknis.** Bagian relay laporan bug dirapikan menjadi
@@ -1084,7 +1117,7 @@ batas media dihitung dari ruang HP (cadangan sistem dijaga, lihat `StoragePolicy
    waktu, keyframe grup, dan transisi antar-scene khusus.
 4. **Tahap 6 — media lanjutan** — kategori kustom, pencarian konten Islami, dan mode
    gelap penuh untuk TV.
-5. **Penyempurnaan kamera PiP** — pilihan kamera depan/belakang dari HP 2, ukuran/posisi
-   jendela yang bisa diatur, dan cermin (mirror) untuk kamera depan.
+5. **Penyempurnaan kamera** — pilih kamera depan/belakang dari HP 2, ukuran/posisi jendela,
+   mode cermin, dan peningkatan kualitas saat Wi-Fi lega.
 6. **Unit test JVM pertama** — uji migrasi Room, `StoragePolicy`, `HijriDateFormatter`,
    dan codec slide agar CI punya job test nyata.

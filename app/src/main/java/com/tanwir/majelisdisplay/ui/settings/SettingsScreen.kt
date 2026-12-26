@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.automirrored.filled.BrandingWatermark
+import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -51,14 +52,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import android.widget.Toast
 import com.tanwir.majelisdisplay.data.local.entity.DarkMode
-import com.tanwir.majelisdisplay.data.report.BugReportRelay
 import com.tanwir.majelisdisplay.di.LocalAppContainer
 import com.tanwir.majelisdisplay.domain.toColor
 import com.tanwir.majelisdisplay.domain.Brand
@@ -76,7 +75,8 @@ import com.tanwir.majelisdisplay.util.StoragePolicy
 fun SettingsScreen(
     vm: SettingsViewModel,
     onBack: () -> Unit,
-    onOpenTheme: () -> Unit = {}
+    onOpenTheme: () -> Unit = {},
+    onOpenReport: () -> Unit = {}
 ) {
     val settings by vm.settings.collectAsStateWithLifecycle()
     val stats by vm.stats.collectAsStateWithLifecycle()
@@ -92,11 +92,6 @@ fun SettingsScreen(
     var brandColorPicker by remember { mutableStateOf(false) }
 
     // Form Brand Kit diinisialisasi dari pengaturan tersimpan.
-    var showBugDialog by remember { mutableStateOf(false) }
-    // Detail teknis relay disembunyikan agar layar tetap ramah pengguna.
-    var relayAdvanced by remember { mutableStateOf(false) }
-    var bugTitle by remember { mutableStateOf("") }
-    var bugDescription by remember { mutableStateOf("") }
     var brandName by remember(settings) { mutableStateOf(settings?.brandName ?: "") }
     var brandTagline by remember(settings) { mutableStateOf(settings?.brandTagline ?: "") }
 
@@ -445,158 +440,40 @@ fun SettingsScreen(
 
             Spacer(Modifier.height(16.dp))
 
-            SettingsGroup("Bantuan & laporan masalah")
-            SectionCard("Melaporkan masalah") {
-                HiddenInfo(
-                    title = "Info & contoh laporan",
-                    explanation = "Sampaikan masalah atau usulan lewat tombol di bawah. Laporan berisi " +
-                        "tulisan Anda + versi aplikasi + model HP; isi acara tidak ikut dikirim.",
-                    examples = listOf(
-                        "Fitur tidak berfungsi: \"Tombol impor media tidak membuka galeri\".",
-                        "Tampilan salah: \"Teks Arab terpotong di slide ayat\".",
-                        "Usulan: \"Mohon tambah ukuran huruf teks berjalan\"."
-                    )
-                )
+            SettingsGroup("Bantuan")
+            SectionCard("Laporkan masalah") {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Kirim otomatis saat aplikasi bermasalah", style = MaterialTheme.typography.titleSmall)
+                    Icon(
+                        Icons.Filled.BugReport,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                    Column(Modifier.padding(start = 10.dp)) {
+                        Text("Ada yang tidak berjalan?", fontWeight = FontWeight.SemiBold)
                         Text(
-                            "Bila aplikasi tertutup sendiri, laporan dikirim sekali saat dibuka lagi " +
-                                "agar masalahnya bisa diperbaiki.",
+                            "Buka halaman khusus untuk menulis laporan. Tidak perlu mengisi " +
+                                "pengaturan apa pun — cukup ceritakan masalahnya.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    Switch(
-                        checked = settings?.reportAutoSend == true,
-                        onCheckedChange = { vm.setReportAutoSend(it) }
-                    )
                 }
                 Spacer(Modifier.height(10.dp))
                 PrimaryButton(
-                    text = "Laporkan masalah",
-                    onClick = { showBugDialog = true },
+                    text = "Buka halaman laporan",
+                    onClick = onOpenReport,
                     modifier = Modifier.fillMaxWidth()
                 )
-                if (vm.pendingReports > 0) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            "${vm.pendingReports} laporan menunggu terkirim (akan dikirim otomatis " +
-                                "saat ada internet)",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.weight(1f)
-                        )
-                        TextButton(
-                            enabled = !vm.reportBusy,
-                            onClick = { vm.flushPendingReports() }
-                        ) { Text("Kirim sekarang") }
-                    }
-                }
-                vm.reportStatus?.let { status ->
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        status,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary
+                HiddenInfo(
+                    title = "Info & contoh",
+                    explanation = "Laporan dipakai untuk memperbaiki aplikasi. Isi acara Anda tidak ikut " +
+                        "dikirim, dan pengiriman berjalan sendiri di latar belakang.",
+                    examples = listOf(
+                        "Aplikasi tertutup saat menekan Tayangkan.",
+                        "Tulisan Arab terpotong di slide ayat.",
+                        "Usulan: tambah ukuran huruf teks berjalan."
                     )
-                }
-                Spacer(Modifier.height(6.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(
-                        enabled = !vm.reportBusy,
-                        onClick = { vm.sendCrashReportNow() }
-                    ) { Text(if (vm.reportBusy) "Mengirim…" else "Kirim laporan kerusakan tersimpan") }
-                }
-                Text(
-                    "Yang dikirim: judul, uraian, versi aplikasi, model perangkat, dan versi Android. " +
-                        "Data acara (nama jamaah, isi slide, media) tidak ikut dikirim.",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-
-                // ---- Pengaturan lanjutan: hanya untuk pengelola relay ----
-                Spacer(Modifier.height(4.dp))
-                TextButton(onClick = { relayAdvanced = !relayAdvanced }) {
-                    Text(if (relayAdvanced) "▲ Sembunyikan pengaturan relay" else "⚙ Pengaturan relay (pengelola)")
-                }
-                if (relayAdvanced) {
-                    Column(Modifier.fillMaxWidth()) {
-                        Text(
-                            "Bagian ini untuk pengurus yang mengelola server laporan. Pengguna biasa " +
-                                "tidak perlu mengubahnya.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                            Text("Aktifkan pengiriman ke server", Modifier.weight(1f))
-                            Switch(
-                                checked = settings?.reportEnabled == true,
-                                onCheckedChange = { vm.setReportEnabled(it) }
-                            )
-                        }
-                        var endpointText by remember(settings?.reportEndpoint) {
-                            mutableStateOf(settings?.reportEndpoint ?: BugReportRelay.DEFAULT_ENDPOINT)
-                        }
-                        var appIdText by remember(settings?.reportAppId) {
-                            mutableStateOf(settings?.reportAppId ?: "")
-                        }
-                        var appKeyText by remember(settings?.reportAppKey) {
-                            mutableStateOf(settings?.reportAppKey ?: "")
-                        }
-                        OutlinedTextField(
-                            value = endpointText,
-                            onValueChange = { endpointText = it.trim() },
-                            label = { Text("Alamat server laporan") },
-                            singleLine = true,
-                            isError = !(endpointText.startsWith("https://") || endpointText.startsWith("http://")),
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        OutlinedTextField(
-                            value = appIdText,
-                            onValueChange = { appIdText = it.trim() },
-                            label = { Text("Kode aplikasi (App ID)") },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        OutlinedTextField(
-                            value = appKeyText,
-                            onValueChange = { appKeyText = it.trim() },
-                            label = { Text("Kunci aplikasi (App Key)") },
-                            singleLine = true,
-                            visualTransformation = PasswordVisualTransformation(),
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        val buildAppId = com.tanwir.majelisdisplay.BuildConfig.REPORT_APP_ID
-                        Text(
-                            if (buildAppId.isBlank()) "Aplikasi ini belum membawa kode aplikasi bawaan."
-                            else "Aplikasi ini sudah membawa kode bawaan ($buildAppId); kosongkan isian " +
-                                "di atas untuk memakainya.",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        PrimaryButton(
-                            text = "Simpan pengaturan relay",
-                            onClick = {
-                                vm.setReportEndpoint(endpointText)
-                                vm.setReportCredentials(appIdText, appKeyText)
-                            },
-                            enabled = endpointText != settings?.reportEndpoint ||
-                                appIdText != settings?.reportAppId ||
-                                appKeyText != settings?.reportAppKey,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        TextButton(
-                            enabled = !vm.reportBusy,
-                            onClick = { vm.testRelayCredentials() }
-                        ) { Text("Tes kirim laporan uji") }
-                    }
-                }
             }
             Spacer(Modifier.height(16.dp))
 
@@ -844,45 +721,6 @@ fun SettingsScreen(
             }
             Spacer(Modifier.height(48.dp))
         }
-    }
-
-    if (showBugDialog) {
-        AlertDialog(
-            onDismissRequest = { showBugDialog = false },
-            title = { Text("Laporkan bug / fitur tidak berfungsi") },
-            text = {
-                Column {
-                    OutlinedTextField(
-                        value = bugTitle,
-                        onValueChange = { bugTitle = it.take(120) },
-                        label = { Text("Judul singkat") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    OutlinedTextField(
-                        value = bugDescription,
-                        onValueChange = { bugDescription = it.take(4000) },
-                        label = { Text("Apa yang terjadi? (langkah, layar, pesan galat)") },
-                        minLines = 3,
-                        maxLines = 6,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton(
-                    enabled = !vm.reportBusy && bugDescription.isNotBlank(),
-                    onClick = {
-                        vm.sendManualReport(bugTitle, bugDescription)
-                        showBugDialog = false
-                    }
-                ) { Text("Kirim") }
-            },
-            dismissButton = {
-                TextButton(onClick = { showBugDialog = false }) { Text("Batal") }
-            }
-        )
     }
 
     if (showAutoRestoreConfirm) {

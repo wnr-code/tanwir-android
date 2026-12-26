@@ -64,7 +64,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
 import com.tanwir.majelisdisplay.data.local.entity.SlideLayout
 import com.tanwir.majelisdisplay.domain.VoteCodec
 import com.tanwir.majelisdisplay.remote.QrCodeImage
@@ -90,6 +94,19 @@ fun RemoteScreen(
     var showVoteQr by remember { mutableStateOf(false) }
     val devices by vm.devices.collectAsStateWithLifecycle()
     var emergencyInput by remember { mutableStateOf("") }
+
+    // Untuk siaran kamera HP 2 → layar TV.
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val izinKamera = ContextCompat.checkSelfPermission(
+        context,
+        android.Manifest.permission.CAMERA
+    ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+    val cameraPerm = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) vm.startCameraFeed(lifecycleOwner)
+    }
 
     // Pemindai QR pairing (memudahkan koneksi HP → TV tanpa mengetik).
     val scanLauncher = rememberLauncherForActivityResult(
@@ -846,6 +863,37 @@ fun RemoteScreen(
                     modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(Modifier.height(8.dp))
+                // ---- Kirim kamera HP 2 ke layar TV ----
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Kirim kamera HP ini ke layar", style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            "Gambar kamera HP 2 tampil sebagai jendela kecil di TV, berdampingan " +
+                                "dengan slide. Kualitas disesuaikan agar Wi-Fi lokal tetap lancar.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Switch(
+                        checked = vm.cameraStreaming,
+                        onCheckedChange = { aktif ->
+                            if (aktif) {
+                                if (izinKamera) vm.startCameraFeed(lifecycleOwner)
+                                else cameraPerm.launch(android.Manifest.permission.CAMERA)
+                            } else {
+                                vm.stopCameraFeed()
+                            }
+                        }
+                    )
+                }
+                vm.cameraStreamError?.let { pesan ->
+                    Text(
+                        "Kamera tidak aktif: $pesan",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+                Spacer(Modifier.height(10.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("Jendela kamera penceramah", style = MaterialTheme.typography.titleSmall)

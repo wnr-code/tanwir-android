@@ -115,7 +115,8 @@ def main():
             (r'(?<![\w\.])collectAsStateWithLifecycle\(',
              ["androidx.lifecycle.compose.collectAsStateWithLifecycle"]),
             (r'\bdecodeFromString\b', ["kotlinx.serialization.decodeFromString"]),
-            (r'\bencodeToString\b', ["kotlinx.serialization.encodeToString"]),
+            # Hanya pemanggilan lepas (Json.encodeToString), bukan Base64.encodeToString.
+            (r'(?<![\w.])encodeToString\b', ["kotlinx.serialization.encodeToString"]),
             (r'(?<![\w\.])FontWeight\.', ["androidx.compose.ui.text.font.FontWeight"]),
             (r'(?<![\w\.])MaterialTheme\.', ["androidx.compose.material3.MaterialTheme"]),
             (r'(?<![\w\.])LocalContext\.current', ["androidx.compose.ui.platform.LocalContext"]),

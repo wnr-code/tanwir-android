@@ -50,6 +50,8 @@ import com.tanwir.majelisdisplay.ui.media.MediaLibraryViewModel
 import com.tanwir.majelisdisplay.ui.player.PlayerScreen
 import com.tanwir.majelisdisplay.ui.player.PlayerViewModel
 import com.tanwir.majelisdisplay.ui.remote.RemoteScreen
+import com.tanwir.majelisdisplay.ui.report.ReportScreen
+import com.tanwir.majelisdisplay.ui.report.ReportViewModel
 import com.tanwir.majelisdisplay.ui.remote.RemoteViewModel
 import com.tanwir.majelisdisplay.ui.settings.SettingsScreen
 import com.tanwir.majelisdisplay.ui.settings.SettingsViewModel
@@ -70,6 +72,7 @@ object Routes {
     const val OBJECT_EDITOR = "objectEditor/{slideId}"
     const val PLAYER = "player/{eventId}"
     const val STUDIO = "studio"
+    const val REPORT = "laporkan"
 
     fun eventEditor(eventId: Long = -1L, templateId: String = "") =
         "eventEditor?eventId=$eventId&templateId=$templateId"
@@ -271,6 +274,13 @@ fun MajelisNavHost(navController: NavHostController) {
             )
         }
 
+        composable(Routes.REPORT) {
+            val vm: ReportViewModel = viewModel(
+                initializer = { ReportViewModel(container) }
+            )
+            ReportScreen(vm = vm, onBack = { navController.popBackStack() })
+        }
+
         composable(Routes.SETTINGS) {
             val vm: SettingsViewModel = viewModel(
                 initializer = { SettingsViewModel(container) }
@@ -278,7 +288,8 @@ fun MajelisNavHost(navController: NavHostController) {
             SettingsScreen(
                 vm = vm,
                 onBack = { navController.popBackStack() },
-                onOpenTheme = { navController.navigate(Routes.THEME) }
+                onOpenTheme = { navController.navigate(Routes.THEME) },
+                onOpenReport = { navController.navigate(Routes.REPORT) }
             )
         }
     }

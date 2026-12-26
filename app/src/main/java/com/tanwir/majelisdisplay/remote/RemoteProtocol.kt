@@ -69,8 +69,10 @@ data class RemoteState(
     val voteTotal: Int = 0,
     /** Isi kartu info/iklan yang sedang tampil (kosong = tidak ada). */
     val overlay: String = "",
-    /** True bila jendela kamera penceramah sedang tampil. */
-    val camera: Boolean = false
+    /** True bila kamera lokal HP layar sedang tampil. */
+    val camera: Boolean = false,
+    /** True bila HP 2 sedang mengirim gambar kamera ke layar ini. */
+    val cameraFeed: Boolean = false
 )
 
 val RemoteJson: Json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
@@ -121,6 +123,10 @@ object RemoteCommands {
     const val OVERLAY = "overlay"
     /** Menyembunyikan kartu info/iklan. */
     const val OVERLAY_HIDE = "overlay_hide"
-    /** Menyalakan (value=1) / mematikan (value=0) jendela kamera penceramah. */
+    /** Menyalakan (value=1) / mematikan (value=0) kamera lokal HP layar. */
     const val CAMERA = "camera"
+    /** HP 2 memberi tahu bahwa siaran kamera HP 2 mulai (value=1) / berhenti (value=0). */
+    const val CAMERA_FEED = "camera_feed"
+    /** Satu gambar kamera HP 2 (teks = JPEG base64) untuk ditampilkan di layar. */
+    const val CAMERA_FRAME = "camera_frame"
 }

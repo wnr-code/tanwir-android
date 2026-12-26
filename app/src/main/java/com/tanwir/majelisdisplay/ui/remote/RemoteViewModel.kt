@@ -4,7 +4,10 @@ import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import android.util.Base64
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.LifecycleOwner
+import com.tanwir.majelisdisplay.remote.RemoteCameraStreamer
 import com.tanwir.majelisdisplay.ui.onboarding.StepFlags
 import com.tanwir.majelisdisplay.di.AppContainer
 import com.tanwir.majelisdisplay.remote.DEFAULT_REMOTE_PORT
@@ -56,6 +59,15 @@ class RemoteViewModel(private val container: AppContainer) : ViewModel() {
 
     var searching by mutableStateOf(false)
         private set
+
+    /** True bila kamera HP ini sedang dikirim ke layar TV. */
+    var cameraStreaming by mutableStateOf(false)
+        private set
+
+    var cameraStreamError by mutableStateOf<String?>(null)
+        private set
+
+    private var cameraStreamer: RemoteCameraStreamer? = null
 
     init {
         client.onStatus = { status -> _status.value = status }
@@ -109,6 +121,38 @@ class RemoteViewModel(private val container: AppContainer) : ViewModel() {
         client.send(command)
     }
 
+    /**
+     * Mulai mengirim gambar kamera HP ini ke perangkat layar (HP 1) lewat
+     * sambungan Remote. Gambar tampil sebagai jendela kecil di atas slide.
+     */
+    fun startCameraFeed(lifecycleOwner: LifecycleOwner, useFrontCamera: Boolean = false) {
+        if (cameraStreaming) return
+        cameraStreamError = null
+        val streamer = RemoteCameraStreamer(container.appContext)
+        streamer.onError = { pesan ->
+            cameraStreamError = pesan
+            cameraStreaming = false
+            send(RemoteCommand(cmd = RemoteCommands.CAMERA_FEED, value = 0))
+        }
+        streamer.onFrame = { bytes ->
+            val encoded = Base64.encodeToString(bytes, Base64.NO_WRAP)
+            send(RemoteCommand(cmd = RemoteCommands.CAMERA_FRAME, text = encoded))
+        }
+        cameraStreamer = streamer
+        cameraStreaming = true
+        send(RemoteCommand(cmd = RemoteCommands.CAMERA_FEED, value = 1))
+        streamer.start(lifecycleOwner, useFrontCamera)
+    }
+
+    fun stopCameraFeed() {
+        cameraStreamer?.stop()
+        cameraStreamer = null
+        if (cameraStreaming) {
+            cameraStreaming = false
+            send(RemoteCommand(cmd = RemoteCommands.CAMERA_FEED, value = 0))
+        }
+    }
+
     /** Tampilkan kartu info/iklan di layar TV (acara tetap berjalan). */
     fun showOverlay(title: String, body: String, position: Int = 0) {
         val payload = if (title.isBlank()) body else title + "\n" + body
@@ -121,6 +165,7 @@ class RemoteViewModel(private val container: AppContainer) : ViewModel() {
     fun setCamera(on: Boolean) = send(RemoteCommand(cmd = RemoteCommands.CAMERA, value = if (on) 1 else 0))
 
     override fun onCleared() {
+        stopCameraFeed()
         client.stop()
         discovery.stop()
     }

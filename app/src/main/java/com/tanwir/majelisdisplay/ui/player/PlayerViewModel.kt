@@ -119,6 +119,17 @@ class PlayerViewModel(
     /** Pilih kamera depan (selfie) alih-alih belakang. */
     var cameraFront by mutableStateOf(false)
         private set
+
+    // ------------------------------- kamera HP 2 yang dikirim ke layar (PiP)
+    /** True bila HP operator (HP 2) sedang mengirim gambar kamera ke layar ini. */
+    var remoteCameraActive by mutableStateOf(false)
+        private set
+
+    /** Gambar terakhir dari kamera HP 2 (null = belum ada). */
+    var remoteCameraFrame by mutableStateOf<android.graphics.Bitmap?>(null)
+        private set
+
+    private var remoteCameraWatchdog: Job? = null
     var controlsVisible by mutableStateOf(true)
         private set
     var filmstripVisible by mutableStateOf(true)
@@ -697,6 +708,7 @@ class PlayerViewModel(
             voteTotal = current?.let { VoteCodec.total(voteOverrides[it.id] ?: it.voteCounts) } ?: 0,
             overlay = overlayText,
             camera = cameraVisible,
+            cameraFeed = remoteCameraActive,
             slides = list.mapIndexed { i, s ->
                 RemoteSlide(
                     id = s.id,
@@ -752,6 +764,43 @@ class PlayerViewModel(
                 if (isi.isBlank()) hideLiveOverlay() else showLiveOverlay(judul, isi, posisi)
             }
             RemoteCommands.OVERLAY_HIDE -> hideLiveOverlay()
+            RemoteCommands.CAMERA_FEED -> {
+                val aktif = command.valueSafe(1) > 0
+                remoteCameraActive = aktif
+                if (!aktif) {
+                    remoteCameraFrame = null
+                    remoteCameraWatchdog?.cancel()
+                } else {
+                    // Jaga-jaga: bila gambar berhenti datang (mis. HP 2 putus),
+                    // jendela kamera ditutup sendiri setelah 6 detik.
+                    remoteCameraWatchdog?.cancel()
+                    remoteCameraWatchdog = viewModelScope.launch {
+                        delay(6000)
+                        remoteCameraFrame = null
+                        remoteCameraActive = false
+                    }
+                }
+                notifyState()
+            }
+            RemoteCommands.CAMERA_FRAME -> {
+                // Frame dikirim ±5x/detik; jadwal tutup diperpanjang tiap frame.
+                if (!remoteCameraActive) remoteCameraActive = true
+                remoteCameraWatchdog?.cancel()
+                remoteCameraWatchdog = viewModelScope.launch {
+                    delay(6000)
+                    remoteCameraFrame = null
+                    remoteCameraActive = false
+                }
+                viewModelScope.launch(kotlinx.coroutines.Dispatchers.Default) {
+                    val bytes = runCatching {
+                        android.util.Base64.decode(command.text, android.util.Base64.NO_WRAP)
+                    }.getOrNull()
+                    val bitmap = bytes?.let {
+                        android.graphics.BitmapFactory.decodeByteArray(it, 0, it.size)
+                    }
+                    if (bitmap != null) remoteCameraFrame = bitmap
+                }
+            }
             RemoteCommands.CAMERA -> {
                 val target = command.valueSafe(1) > 0
                 if (cameraVisible != target) setCameraPiP(target)
