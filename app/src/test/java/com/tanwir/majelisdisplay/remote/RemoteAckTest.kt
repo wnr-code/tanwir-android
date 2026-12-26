@@ -69,11 +69,16 @@ class RemoteAckTest {
     }
 
     @Test
-    fun nomor_urut_lama_diabaikan() {
+    fun jawaban_tanpa_nomor_diabaikan_dan_nomor_dari_operator_lain_tetap_mengonfirmasi() {
         val tracker = AckTracker()
         tracker.berikut(RemoteCommands.NEXT, sekarang = 0L)
+        // Nomor 0 = layar belum menjalankan perintah apa pun: bukan bukti.
         assertFalse("jawaban tanpa nomor tidak boleh dianggap bukti", tracker.jawab(0, 10L))
-        assertFalse("nomor yang belum pernah dikirim bukan bukti", tracker.jawab(99, 10L))
+        // Nomor urut layar dipakai bersama semua operator. Bila operator lain
+        // mengirim perintah lebih dulu, perintah kita yang lebih lama sudah pasti
+        // diproses layar — jadi tetap dianggap terkonfirmasi.
+        assertTrue("nomor lebih tinggi mengonfirmasi perintah kita", tracker.jawab(99, 20L))
+        assertEquals(0, tracker.tertunda)
     }
 
     @Test
