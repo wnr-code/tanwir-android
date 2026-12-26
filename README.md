@@ -195,6 +195,22 @@ Pustaka bawaan hanya memuat teks yang sangat umum (Al-Qur'an, hadis sahih, doa h
 shalawat) beserta sumbernya dan disimpan lokal. Saat menambah materi baru, perhatikan
 sumber dan lisensi masing-masing.
 
+### Iterasi 36 — Panduan Memulai 9 Langkah Saat Pertama Dibuka
+1. **Wizard penyambutan** (`ui/onboarding/OnboardingScreen.kt`) tampil **otomatis sekali** pada
+   pemasangan pertama, menutup seluruh layar termasuk navigasi melayang:
+   - **1** Buat acara · **2** Susun agenda & timer · **3** Pilih & susun slide · **4** Rapikan
+     tampilan & brand · **5** Siapkan media · **6** Tayangkan di layar · **7** Kendalikan dari HP
+     (remote Wi-Fi) · **8** Undian, voting & skor (termasuk mode latihan) · **9** Tutup acara &
+     simpan rekap (bagikan/CSV/cadangan).
+2. Setiap langkah berisi **ringkasan**, **tindakan konkret bernomor**, dan **letak menunya**
+   ("Menu: Beranda → Acara Baru"), plus bilah kemajuan, tombol **Sebelumnya/Lanjut**,
+   **Lewati**, dan **Mulai pakai aplikasi** di langkah terakhir.
+3. **Penanda lokal** (`first_run` SharedPreferences) — tidak menambah tabel/migrasi; panduan
+   hanya muncul sekali per pemasangan, dan **tidak** muncul pada pembaruan APK biasa.
+4. **Putar ulang** kapan saja: Pengaturan → Tentang → "Putar ulang panduan memulai" (muncul lagi
+   saat aplikasi dibuka berikutnya). Berguna untuk melatih operator baru.
+5. Panduan (GuideScreen) diperbarui dengan ringkasan 9 langkah tersebut.
+
 ### Iterasi 35 — Pemasangan APK yang Bisa Diperbarui & Diagnosis Versi
 1. **Tanda tangan debug stabil (opsional)**: bila secret **`DEBUG_KEYSTORE_BASE64`** diisi, CI
    memulihkan `~/.android/debug.keystore` yang sama di setiap build sehingga APK baru bisa

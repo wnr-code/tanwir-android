@@ -12,6 +12,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -37,6 +41,8 @@ import com.tanwir.majelisdisplay.ui.editor.ObjectSlideEditorViewModel
 import com.tanwir.majelisdisplay.ui.editor.SlideEditorScreen
 import com.tanwir.majelisdisplay.ui.editor.SlideEditorViewModel
 import com.tanwir.majelisdisplay.ui.media.MediaLibraryScreen
+import com.tanwir.majelisdisplay.ui.onboarding.FirstRunGuide
+import com.tanwir.majelisdisplay.ui.onboarding.OnboardingScreen
 import com.tanwir.majelisdisplay.ui.media.MediaLibraryViewModel
 import com.tanwir.majelisdisplay.ui.player.PlayerScreen
 import com.tanwir.majelisdisplay.ui.player.PlayerViewModel
@@ -83,6 +89,10 @@ fun AppRoot() {
 @Composable
 fun MajelisNavHost(navController: NavHostController) {
     val container = LocalAppContainer.current
+    val context = LocalContext.current
+    // Panduan memulai muncul sekali pada pemasangan pertama; bisa diputar ulang
+    // dari Pengaturan → Tentang.
+    var showOnboarding by remember { mutableStateOf(FirstRunGuide.shouldShow(context)) }
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
     // Navigasi melayang hanya di layar tingkat atas; presentasi & editor tetap fokus.
@@ -283,6 +293,16 @@ fun MajelisNavHost(navController: NavHostController) {
                         launchSingleTop = true
                         restoreState = true
                     }
+                }
+            )
+        }
+
+        // Ditumpuk paling atas agar menutup navigasi & konten saat pertama dibuka.
+        if (showOnboarding) {
+            OnboardingScreen(
+                onFinish = {
+                    FirstRunGuide.markDone(context)
+                    showOnboarding = false
                 }
             )
         }

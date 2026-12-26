@@ -301,6 +301,11 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         refresh()
     }
 
+    /** Putar ulang panduan memulai saat aplikasi dibuka lagi. */
+    fun replayOnboarding() {
+        com.tanwir.majelisdisplay.ui.onboarding.FirstRunGuide.reset(container.appContext)
+    }
+
     // ------------------------------------------------ relay laporan bug
 
     var reportStatus by mutableStateOf<String?>(null)

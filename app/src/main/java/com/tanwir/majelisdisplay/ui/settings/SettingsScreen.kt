@@ -757,6 +757,14 @@ fun SettingsScreen(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                TextButton(onClick = {
+                    vm.replayOnboarding()
+                    Toast.makeText(
+                        context,
+                        "Panduan memulai akan tampil saat aplikasi dibuka lagi",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }) { Text("Putar ulang panduan memulai") }
                 Spacer(Modifier.height(6.dp))
                 Text(
                     "Bila pemasangan APK gagal: hapus versi lama lebih dulu (tanda tangan build " +
