@@ -146,9 +146,17 @@ class RemoteServer(
                         client.paired = true
                         client.operator = command.who.trim()
                         onEvent?.invoke("pair-ok")
-                        stateProvider?.let {
-                            client.sendJson(RemoteJson.encodeToString(it))
-                            onEvent?.invoke("kirim kondisi")
+                        stateProvider?.let { kondisi ->
+                            val teks = runCatching { RemoteJson.encodeToString(kondisi) }
+                                .getOrElse { galat ->
+                                    onEvent?.invoke("galat encode: ${galat::class.simpleName}: ${galat.message}")
+                                    ""
+                                }
+                            if (teks.isNotBlank() && client.sendJson(teks)) {
+                                onEvent?.invoke("kirim kondisi")
+                            } else if (teks.isNotBlank()) {
+                                onEvent?.invoke("gagal kirim kondisi")
+                            }
                         }
                         onPair?.invoke(command.who.trim())
                     }
@@ -168,6 +176,10 @@ class RemoteServer(
                     if (client.operator.isBlank()) command else command.copy(who = client.operator)
                 )
             }
+        }.onFailure { galat ->
+            // Dulu ditelan diam-diam: klien melihat "tersambung" tetapi tidak pernah
+            // menerima data. Sekarang alasannya tercatat.
+            onEvent?.invoke("galat layar: ${galat::class.simpleName}: ${galat.message}")
         }
         client.close()
         clients.remove(client)

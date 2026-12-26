@@ -88,6 +88,9 @@ class RemoteClient {
                     onEvent?.invoke("terima: ${line.take(80)}")
                     if (line.isBlank()) continue
                     runCatching { RemoteJson.decodeFromString<RemoteState>(line) }
+                        .onFailure { galat ->
+                            onEvent?.invoke("baris tak dikenali: ${galat::class.simpleName}")
+                        }
                         .onSuccess { state ->
                             if (state.auth.isNotBlank()) {
                                 // Pesan izin (mis. kode pairing salah) tidak boleh
