@@ -1,0 +1,11 @@
+<resources>
+    <!--
+      Android 12+ menampilkan splash bawaan memakai ikon aplikasi. Latarnya
+      disamakan dengan latar logo (hitam) supaya tidak muncul kotak putih di
+      sekeliling logo saat aplikasi dibuka.
+    -->
+    <style name="Theme.MajelisDisplay" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowSplashScreenBackground">#000000</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/logo_lockup</item>
+    </style>
+</resources>

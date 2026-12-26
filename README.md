@@ -284,6 +284,25 @@ Pustaka bawaan hanya memuat teks yang sangat umum (Al-Qur'an, hadis sahih, doa h
 shalawat) beserta sumbernya dan disimpan lokal. Saat menambah materi baru, perhatikan
 sumber dan lisensi masing-masing.
 
+### Iterasi 55 — Semua Ikon Memakai Logo Resmi Tanwir Studio (latar hitam)
+1. **Ikon aplikasi diganti total** dengan logo resmi yang dilampirkan pemilik proyek —
+   **logo lengkap** (emblem "T" + play + TANWIR STUDIO + تنوير + "Satu Studio, Semua
+   Tampilan." + pita "Presentation & Multimedia Studio"), bukan lagi emblem saja:
+   `ic_launcher`, `ic_launcher_round`, dan lapisan `ic_launcher_foreground` (adaptif)
+   semua dimensi (mdpi–xxxhdpi).
+2. **Latar ikon hitam** (`#000000`), sama dengan latar asli logo; `colors.xml` ikut
+   disesuaikan sehingga ikon adaptif tidak lagi berlatar navy.
+3. **Ikon tema Android 13+** ditambahkan (`ic_launcher_monochrome`): siluet emblem, jadi
+   saat pengguna memakai "ikon bertema", bentuknya tetap rapi satu warna.
+4. **Kartu brand di dalam aplikasi** (Beranda, Panduan, Tentang) kini berlatar hitam dan
+   memakai aset logo yang dibangkitkan ulang dari berkas yang sama.
+5. **Splash Android 12+** disetel: latar hitam + logo lengkap, agar tidak muncul kotak
+   putih di sekeliling logo saat aplikasi dibuka.
+6. **Aset siap toko**: `brand/ikon-aplikasi-512.png` (512×512) untuk unggahan Play Store.
+7. Semua dibangkitkan ulang oleh `tools/build_brand_assets.py` (bukan ditempel manual),
+   sehingga logo bisa diganti lagi dengan satu perintah.
+8. **Versi naik ke `0.2.6` (versionCode 8).**
+
 ### Iterasi 54b — PENYEBAB UTAMA REMOTE DITEMUKAN (lambda tidak dipanggil)
 1. **Remote "tersambung" tetapi tidak pernah menerima data — ini akar masalahnya.**
    Di `RemoteServer`, kondisi tayangan dikirim dengan

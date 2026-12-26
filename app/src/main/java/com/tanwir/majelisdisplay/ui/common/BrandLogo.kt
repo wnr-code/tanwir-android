@@ -28,10 +28,11 @@ import com.tanwir.majelisdisplay.R
 import com.tanwir.majelisdisplay.domain.Brand
 
 /**
- * Warna latar kartu brand. Logo resmi dibuat untuk latar gelap, jadi logo
- * selalu ditempel di atas latar navy ini — tidak di atas latar tema terang.
+ * Warna latar kartu brand. Logo resmi Tanwir Studio dibuat untuk **latar hitam**
+ * (sama dengan ikon aplikasi dan latar aslinya), jadi logo selalu ditempel di
+ * atas hitam ini — bukan di atas latar tema terang.
  */
-private val BrandNavy = Color(0xFF0B1D3A)
+private val BrandHitam = Color(0xFF000000)
 
 /**
  * Lambang resmi Tanwir Studio (emblem "T") dengan latar transparan.
@@ -64,7 +65,7 @@ fun BrandLockupCard(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(BrandNavy, RoundedCornerShape(22.dp))
+            .background(BrandHitam, RoundedCornerShape(22.dp))
             .padding(horizontal = 16.dp, vertical = 18.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -144,7 +145,7 @@ fun BrandMarkBadge(
     Box(
         modifier = modifier
             .size(size)
-            .background(BrandNavy, RoundedCornerShape(size * 0.24f)),
+            .background(BrandHitam, RoundedCornerShape(size * 0.24f)),
         contentAlignment = Alignment.Center
     ) {
         BrandMark(size = size * 0.78f)
