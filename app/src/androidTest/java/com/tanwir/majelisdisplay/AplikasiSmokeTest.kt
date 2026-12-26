@@ -155,10 +155,11 @@ class AplikasiSmokeTest {
         if (bitmap == null) {
             throw AssertionError("tangkapan layar \"$nama\" gagal diambil")
         }
-        // Android/media/<paket> bisa dibaca `adb pull` (Android/data tidak, sejak
-        // penyimpanan terbatas). Folder cadangan dipakai bila media gagal dibuat.
+        // Penyimpanan INTERNAL aplikasi: selalu bisa ditulis dan bisa diambil CI
+        // lewat `adb exec-out run-as <paket> tar -cf -`. Folder Android/data tidak
+        // bisa di-`adb pull` pada Android 11+ (penyimpanan terbatas).
         val kandidat = listOf(
-            File("/sdcard/Android/media/$PAKET/tangkapan"),
+            File(konteks.filesDir, "tangkapan"),
             File(konteks.getExternalFilesDir(null), "tangkapan")
         )
         var tersimpan = false

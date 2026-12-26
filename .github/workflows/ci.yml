@@ -449,27 +449,21 @@ jobs:
           code=$?
           tail -n 60 uji.log
           # Android/media bisa dibaca `adb pull`; Android/data tidak (penyimpanan terbatas).
-          "$ADB" pull /sdcard/Android/media/com.tanwir.majelisdisplay/tangkapan ./tangkapan \
-            > /dev/null 2>&1
-          if [ ! -d tangkapan ]; then
-            "$ADB" pull /sdcard/Android/data/com.tanwir.majelisdisplay/files/tangkapan ./tangkapan \
-              > /dev/null 2>&1
+          # Tangkapan layar hasil uji ada di penyimpanan internal aplikasi; diambil
+          # lewat `run-as` (adb pull tidak bisa membaca Android/data pada Android 11+).
+          rm -f tangkapan.tar
+          "$ADB" exec-out run-as com.tanwir.majelisdisplay tar -cf - files/tangkapan > tangkapan.tar 2>/dev/null || true
+          mkdir -p tangkapan
+          if [ -s tangkapan.tar ]; then
+            tar -xf tangkapan.tar -C tangkapan --strip-components=2 || true
           fi
-          # Bukti visual: ambil layar aplikasi lalu kirim sebagai anotasi (gambar
-          # kecil base64) supaya hasilnya bisa diperiksa tanpa mengunduh artefak.
+          ls -l tangkapan || true
+          # Kirim dua layar sebagai anotasi (gambar kecil base64) supaya bisa
+          # diperiksa tanpa mengunduh artefak.
           python3 -m pip install --quiet --break-system-packages pillow > /dev/null 2>&1 || true
-          "$ADB" shell am force-stop com.tanwir.majelisdisplay > /dev/null 2>&1 || true
-          "$ADB" shell am start -n com.tanwir.majelisdisplay/.MainActivity > /dev/null 2>&1 || true
-          sleep 8
-          "$ADB" exec-out screencap -p > layar-beranda.png 2>/dev/null || true
-          python3 tools/kecilkan_gambar.py layar-beranda.png 360 40 || true
-          if [ -d tangkapan ]; then
-            for g in tangkapan/*.png; do
-              python3 tools/kecilkan_gambar.py "$g" 320 35 || true
-            done
-          else
-            echo "::notice title=Tangkapan uji::folder tangkapan tidak ada di perangkat"
-          fi
+          for g in tangkapan/01-beranda.png tangkapan/04-remote.png; do
+            [ -f "$g" ] && python3 tools/kecilkan_gambar.py "$g" 360 40 || true
+          done
           "$ADB" logcat -d -v time > logcat-emulator.txt 2>/dev/null
 
           if [ "$code" -ne 0 ]; then
