@@ -141,7 +141,11 @@ fun RemoteScreen(
                     Spacer(Modifier.height(4.dp))
                     Box(Modifier.weight(1f)) {
                         if (vm.semuaMode || layar == null) {
-                            HalamanSemua(vm = vm, onTambah = { lembar = "tambah" })
+                            HalamanSemua(
+                                vm = vm,
+                                onTambah = { lembar = "tambah" },
+                                onAtur = { lembar = "pengaturan" }
+                            )
                         } else {
                             HalamanLayar(
                                 vm = vm,
@@ -196,9 +200,10 @@ fun RemoteScreen(
             onQr = { lembar = "vote" }
         )
         "keluar" -> DialogKeluar(vm = vm, onTutup = { lembar = "" })
-        "vote" -> layar?.state?.voteUrl?.takeIf { it.isNotBlank() }?.let { url ->
-            DialogQrVoting(url = url, onTutup = { lembar = "" })
-        }
+        "vote" -> DialogQrVoting(
+            url = layar?.state?.voteUrl.orEmpty(),
+            onTutup = { lembar = "" }
+        )
     }
 }
 
@@ -344,7 +349,7 @@ private fun TabLayar(vm: RemoteViewModel, onTambah: () -> Unit) {
 
 /** Halaman "Semua Layar": matriks semua perangkat layar + kendali per layar. */
 @Composable
-private fun HalamanSemua(vm: RemoteViewModel, onTambah: () -> Unit) {
+private fun HalamanSemua(vm: RemoteViewModel, onTambah: () -> Unit, onAtur: () -> Unit) {
     val d = LocalNeoDimens.current
     val terhubung = vm.layarList.count { it.terhubung }
 
@@ -382,7 +387,8 @@ private fun HalamanSemua(vm: RemoteViewModel, onTambah: () -> Unit) {
                             vm = vm,
                             layar = layar,
                             modifier = Modifier.weight(1f),
-                            onBuka = { vm.pilihLayar(layar.id) }
+                            onBuka = { vm.pilihLayar(layar.id) },
+                            onAtur = onAtur
                         )
                     }
                     if (baris.size == 1) Spacer(Modifier.weight(1f))
@@ -422,7 +428,8 @@ private fun KartuLayar(
     vm: RemoteViewModel,
     layar: LayarSession,
     modifier: Modifier = Modifier,
-    onBuka: () -> Unit
+    onBuka: () -> Unit,
+    onAtur: () -> Unit
 ) {
     val d = LocalNeoDimens.current
     val st = layar.state
@@ -461,12 +468,14 @@ private fun KartuLayar(
                 }
                 NeoTag(
                     teks = when {
+                        layar.kodeSalah -> "KODE SALAH"
                         hitam -> "PADAM"
                         layar.terhubung -> "AKTIF"
                         layar.status == "connecting" -> "…"
                         else -> "PUTUS"
                     },
                     warna = when {
+                        layar.kodeSalah -> Neo.Red
                         hitam -> Neo.Red
                         layar.terhubung -> Neo.Green
                         else -> Neo.Dim
@@ -514,11 +523,21 @@ private fun KartuLayar(
                 )
                 Spacer(Modifier.weight(1f))
                 NeoPill(
-                    text = if (layar.terhubung) "Buka" else "Sambung",
-                    accent = Neo.Cyan,
+                    text = when {
+                        layar.host.isBlank() -> "Isi alamat"
+                        layar.kodeSalah -> "Perbaiki kode"
+                        layar.terhubung -> "Buka"
+                        else -> "Sambung"
+                    },
+                    accent = if (layar.kodeSalah) Neo.Red else Neo.Cyan,
                     active = false,
                     onClick = {
-                        if (layar.terhubung) vm.pilihLayar(layar.id) else vm.sambung(layar.id)
+                        when {
+                            // Alamat/kode belum benar: jangan diam saja, buka isiannya.
+                            layar.host.isBlank() || layar.kodeSalah -> onAtur()
+                            layar.terhubung -> vm.pilihLayar(layar.id)
+                            else -> vm.sambung(layar.id)
+                        }
                     }
                 )
             }
@@ -552,7 +571,8 @@ private fun HalamanLayar(
                 vm = vm,
                 layar = layar,
                 modifier = Modifier.weight(1f).fillMaxHeight(),
-                onKamera = onKamera
+                onKamera = onKamera,
+                onInfo = onInfo
             )
             PanelNavigasi(vm = vm, layar = layar, modifier = Modifier.weight(1f).fillMaxHeight())
         }
@@ -610,6 +630,10 @@ private fun BarisStatusLayar(
                     overflow = TextOverflow.Ellipsis
                 )
             }
+            if (layar.kodeSalah) {
+                NeoTag("KODE SALAH", Neo.Red, true)
+                Spacer(Modifier.width(4.dp))
+            }
             if (st?.black == true) {
                 NeoTag("PADAM", Neo.Red, true)
                 Spacer(Modifier.width(4.dp))
@@ -651,7 +675,8 @@ private fun PanelDaya(
     vm: RemoteViewModel,
     layar: LayarSession,
     modifier: Modifier = Modifier,
-    onKamera: () -> Unit
+    onKamera: () -> Unit,
+    onInfo: () -> Unit
 ) {
     val d = LocalNeoDimens.current
     val st = layar.state
@@ -721,7 +746,7 @@ private fun PanelDaya(
                     onClick = { vm.setKameraLayar(layar.id, !kameraLayar) }
                 )
                 NeoPill(
-                    text = "Kamera HP",
+                    text = "Kamera HP ›",
                     modifier = Modifier.weight(1f),
                     accent = Neo.Green,
                     active = kameraHp,
@@ -734,7 +759,14 @@ private fun PanelDaya(
                     modifier = Modifier.weight(1f),
                     accent = Neo.Cyan,
                     active = infoTampil,
-                    onClick = { vm.sendKe(layar.id, RemoteCommand(cmd = RemoteCommands.OVERLAY_HIDE)) }
+                    onClick = {
+                        // Sudah tampil → sembunyikan; belum → buka isian kartu info.
+                        if (infoTampil) {
+                            vm.sendKe(layar.id, RemoteCommand(cmd = RemoteCommands.OVERLAY_HIDE))
+                        } else {
+                            onInfo()
+                        }
+                    }
                 )
                 NeoPill(
                     text = "Timer",
@@ -831,10 +863,18 @@ private fun PanelNavigasi(
                     }
                 )
                 NeoPill(
-                    text = "Menu",
+                    text = "Jam",
                     accent = Neo.Cyan,
                     active = st?.clock == true,
                     onClick = { vm.sendKe(layar.id, RemoteCommand(cmd = RemoteCommands.CLOCK)) }
+                )
+                NeoPill(
+                    text = "Daftar",
+                    accent = Neo.Cyan,
+                    active = st?.filmstrip == true,
+                    onClick = {
+                        vm.sendKe(layar.id, RemoteCommand(cmd = RemoteCommands.FILMSTRIP))
+                    }
                 )
             }
         }

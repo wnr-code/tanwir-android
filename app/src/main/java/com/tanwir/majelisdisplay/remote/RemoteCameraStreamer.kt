@@ -26,7 +26,15 @@ import java.util.concurrent.Executors
  * Semua kegagalan kamera ditelan (`runCatching`) supaya kendali slide tidak
  * ikut terganggu.
  */
-class RemoteCameraStreamer(private val context: Context) {
+class RemoteCameraStreamer(
+    private val context: Context,
+    /** Lebar gambar maksimum (px) — makin kecil makin ringan untuk Wi-Fi. */
+    private val lebarMaks: Int = 480,
+    /** Kualitas JPEG 0–100. */
+    private val kualitasJpeg: Int = 45,
+    /** Jeda antar gambar (ms) — 180 ms ≈ 5 gambar/detik. */
+    private val jedaMs: Long = 180
+) {
 
     private val executor = Executors.newSingleThreadExecutor()
     private var provider: ProcessCameraProvider? = null
@@ -53,7 +61,7 @@ class RemoteCameraStreamer(private val context: Context) {
                         ResolutionSelector.Builder()
                             .setResolutionStrategy(
                                 ResolutionStrategy(
-                                    Size(480, 360),
+                                    Size(lebarMaks, lebarMaks * 3 / 4),
                                     ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER
                                 )
                             )
@@ -78,17 +86,22 @@ class RemoteCameraStreamer(private val context: Context) {
         try {
             if (!running) return
             val now = System.currentTimeMillis()
-            // Batasi ±5 gambar/detik agar Wi-Fi lokal tidak sesak.
-            if (now - lastFrameAt < 180) return
+            // Batasi laju gambar agar Wi-Fi lokal tidak sesak (default ±5/detik).
+            if (now - lastFrameAt < jedaMs) return
             lastFrameAt = now
             val bitmap = image.toBitmap()
-            val scaled = if (bitmap.width > 480) {
-                Bitmap.createScaledBitmap(bitmap, 480, bitmap.height * 480 / bitmap.width, true)
+            val scaled = if (bitmap.width > lebarMaks) {
+                Bitmap.createScaledBitmap(
+                    bitmap,
+                    lebarMaks,
+                    bitmap.height * lebarMaks / bitmap.width,
+                    true
+                )
             } else {
                 bitmap
             }
             val out = ByteArrayOutputStream()
-            scaled.compress(Bitmap.CompressFormat.JPEG, 45, out)
+            scaled.compress(Bitmap.CompressFormat.JPEG, kualitasJpeg, out)
             onFrame?.invoke(out.toByteArray())
         } catch (_: Throwable) {
             // jangan pernah mengganggu kendali slide

@@ -31,6 +31,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.foundation.Image
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -142,6 +143,7 @@ fun RemoteCameraPipOverlay(vm: PlayerViewModel) {
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .fillMaxSize()
+                    .graphicsLayer(scaleX = if (vm.remoteCameraMirror) -1f else 1f)
                     .clip(RoundedCornerShape(16.dp))
             )
         }

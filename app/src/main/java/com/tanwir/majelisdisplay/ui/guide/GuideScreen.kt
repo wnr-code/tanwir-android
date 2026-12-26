@@ -110,6 +110,8 @@ fun GuideScreen(onBack: () -> Unit) {
                     ConnectionGuideCard(ConnectionKind.ANDROID_TV_DPAD)
                     ConnectionGuideCard(ConnectionKind.CAMERA_PHONE2)
                     ConnectionGuideCard(ConnectionKind.MULTI_LAYAR)
+                    ConnectionGuideCard(ConnectionKind.MULTI_KAMERA)
+                    ConnectionGuideCard(ConnectionKind.VOTING_PENONTON)
                 }
                 HiddenInfo(
                     explanation = "Semua koneksi di atas memakai Wi-Fi/kabel lokal. Aplikasi tidak " +
@@ -143,6 +145,24 @@ fun GuideScreen(onBack: () -> Unit) {
                     )
                 )
             }
+            Section("Jam & waktu: cukup ketuk, tanpa mengetik") {
+                Bullet("Semua isian jam sekarang berupa tombol: ketuk kolom jam → pilih angka " +
+                    "jam (00–23) → pilih menit (kelipatan 5) → Simpan.")
+                Bullet("Tombol bantu: Sekarang (jam HP saat ini), +15 menit, dan Kosongkan.")
+                Bullet("Dipakai di form agenda, jadwal teks berjalan, dan pemilih jam acara — " +
+                    "tidak ada lagi isian \"HH:mm\" yang harus diketik.")
+                Bullet("Durasi agenda juga punya tombol cepat 10/15/20/30/45/60/90/120 menit.")
+                HiddenInfo(
+                    title = "Info & contoh",
+                    explanation = "Pemilih jam dibuat besar agar nyaman ditekan ibu jari dan " +
+                        "tidak mungkin salah format.",
+                    examples = listOf(
+                        "Agenda Kajian: ketuk jam → 16 → 30 → Simpan (16:30).",
+                        "Teks berjalan hanya siang: Aktif mulai 11:00, Sampai 13:00.",
+                        "Acara molor 15 menit: buka jam, ketuk +15 menit, Simpan."
+                    )
+                )
+            }
             Section("Remote cerdas: banyak layar & banyak kamera") {
                 Bullet("Remote baru memakai satu layar penuh HP: tab layar di atas, panel kendali " +
                     "di tengah, bilah status di bawah — tidak perlu menggulir untuk fungsi utama.")
@@ -154,6 +174,10 @@ fun GuideScreen(onBack: () -> Unit) {
                     "pilih mana yang dikirim, atur letak jendela (4 sudut) dan ukurannya (S/M/L).")
                 Bullet("Warna indikator selalu sama artinya: cyan = aktif/sehat, merah = daya padam & " +
                     "LIVE, hijau = kamera, amber = pengaturan/timer, ungu = permainan & voting.")
+                Bullet("Kamera: pilih mutu Hemat Wi-Fi / Normal / Tajam dan sakelar Cermin untuk " +
+                    "mode selfie.")
+                Bullet("Bila kode pairing salah, kartu layar menampilkan KODE SALAH (merah) dan " +
+                    "tombol ⚙ membuka isian kode untuk diperbaiki.")
                 HiddenInfo(
                     title = "Info & contoh",
                     explanation = "Semua layar dan kamera bekerja di Wi-Fi lokal yang sama tanpa " +

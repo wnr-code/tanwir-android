@@ -28,6 +28,9 @@ class RemoteClient {
 
     var onState: ((RemoteState) -> Unit)? = null
 
+    /** Dipanggil bila layar menolak sambungan (kode pairing salah). */
+    var onAuth: ((String) -> Unit)? = null
+
     /** "disconnected" | "connecting" | "connected" */
     var onStatus: ((String) -> Unit)? = null
 
@@ -66,7 +69,15 @@ class RemoteClient {
                         val line = reader.readLine() ?: break
                         if (line.isBlank()) continue
                         runCatching { RemoteJson.decodeFromString<RemoteState>(line) }
-                            .onSuccess { state -> onState?.invoke(state) }
+                            .onSuccess { state ->
+                                if (state.auth.isNotBlank()) {
+                                    // Pesan izin (mis. kode pairing salah) tidak boleh
+                                    // menimpa data tayangan yang sudah tampil.
+                                    onAuth?.invoke(state.auth)
+                                } else {
+                                    onState?.invoke(state)
+                                }
+                            }
                     }
                 } finally {
                     runCatching { sock.close() }

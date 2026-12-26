@@ -44,17 +44,33 @@ class LayarSession(
     var status by mutableStateOf("disconnected")
     var state by mutableStateOf<RemoteState?>(null)
 
+    /** Pesan bila layar menolak sambungan (mis. "rejected" = kode pairing salah). */
+    var pesanAuth by mutableStateOf("")
+        private set
+
     init {
         client.onStatus = { baru -> status = baru }
-        client.onState = { baru -> state = baru }
+        client.onState = { baru ->
+            state = baru
+            // Data tayangan hanya dikirim layar bila operator berwenang.
+            if (pesanAuth.isNotBlank()) pesanAuth = ""
+        }
+        client.onAuth = { kode ->
+            pesanAuth = kode
+            status = "denied"
+        }
     }
 
-    /** True bila layar ini sedang tersambung. */
-    val terhubung: Boolean get() = status == "connected"
+    /** True bila layar ini sedang tersambung DAN berwenang mengirim perintah. */
+    val terhubung: Boolean get() = status == "connected" && pesanAuth.isBlank()
+
+    /** True bila kode pairing ditolak layar. */
+    val kodeSalah: Boolean get() = pesanAuth == "rejected"
 
     /** Ringkasan tampilan layar: "Slide 3/12 · Judul". */
     fun ringkas(): String {
-        val s = state ?: return if (terhubung) "Menunggu data layar…" else "Belum tersambung"
+        if (kodeSalah) return "Kode pairing salah — perbaiki di tombol ⚙"
+        val s = state ?: return if (status == "connected") "Menunggu data layar…" else "Belum tersambung"
         val judul = s.slides.getOrNull(s.index)?.title?.ifBlank { s.title } ?: s.title
         return "Slide ${s.index + 1}/${s.total} · ${judul.ifBlank { "—" }}"
     }
@@ -86,6 +102,8 @@ class RemoteViewModel(private val container: AppContainer) : ViewModel() {
         private const val KEY_KAMERA = "daftar_kamera"
         private const val KEY_KAMERA_AKTIF = "kamera_aktif"
         private const val KEY_PILIHAN = "layar_pilihan"
+        private const val KEY_KUALITAS = "kualitas_kamera"
+        private const val KEY_CERMIN = "cermin_kamera"
         private const val SEP = "\u001F"
         private val NAMA_LAYAR = listOf(
             "Layar 1", "Layar 2", "Layar 3", "Layar 4", "Layar 5", "Layar 6"
@@ -144,6 +162,14 @@ class RemoteViewModel(private val container: AppContainer) : ViewModel() {
 
     /** Ukuran jendela kamera di layar: "S", "M", atau "L". */
     var cameraSize by mutableStateOf("M")
+        private set
+
+    /** Mutu gambar kamera ke layar: "HEMAT", "NORMAL", atau "TAJAM". */
+    var kualitasKamera by mutableStateOf(prefs.getString(KEY_KUALITAS, "NORMAL") ?: "NORMAL")
+        private set
+
+    /** True bila jendela kamera di layar dibalik seperti cermin. */
+    var cerminKamera by mutableStateOf(prefs.getBoolean(KEY_CERMIN, false))
         private set
 
     private var cameraStreamer: RemoteCameraStreamer? = null
@@ -208,8 +234,9 @@ class RemoteViewModel(private val container: AppContainer) : ViewModel() {
         }
 
         val pilihan = prefs.getString(KEY_PILIHAN, "") ?: ""
-        semuaMode = pilihan.isBlank()
-        activeId = if (pilihan.isNotBlank()) pilihan else ""
+        val masihAda = layarList.any { it.id == pilihan }
+        semuaMode = pilihan.isBlank() || !masihAda
+        activeId = if (!semuaMode) pilihan else ""
     }
 
     private fun simpanLayar() {
@@ -257,7 +284,7 @@ class RemoteViewModel(private val container: AppContainer) : ViewModel() {
         operator: String = operatorName
     ): String {
         val nomor = layarList.size + 1
-        val id = "layar-" + System.currentTimeMillis().toString().takeLast(6)
+        val id = "layar-" + nomor + "-" + System.currentTimeMillis().toString().takeLast(6)
         layarList.add(
             LayarSession(
                 id = id,
@@ -287,7 +314,11 @@ class RemoteViewModel(private val container: AppContainer) : ViewModel() {
         if (layarList.isEmpty()) {
             layarList.add(LayarSession("layar-1", "Layar 1", ""))
         }
-        if (activeId == id) activeId = layarList.first().id
+        if (activeId == id) {
+            activeId = ""
+            semuaMode = true
+            prefs.edit().putString(KEY_PILIHAN, "").apply()
+        }
         simpanLayar()
     }
 
@@ -397,7 +428,18 @@ class RemoteViewModel(private val container: AppContainer) : ViewModel() {
         val slot = kameraList.firstOrNull { it.id == slotId } ?: return
         if (cameraStreaming) stopKamera()
         cameraStreamError = null
-        val streamer = RemoteCameraStreamer(container.appContext)
+        // Mutu gambar dipilih operator: hemat kuota Wi-Fi atau lebih tajam.
+        val (lebar, kualitas, jeda) = when (kualitasKamera) {
+            "HEMAT" -> Triple(360, 35, 260L)
+            "TAJAM" -> Triple(640, 60, 120L)
+            else -> Triple(480, 45, 180L)
+        }
+        val streamer = RemoteCameraStreamer(
+            context = container.appContext,
+            lebarMaks = lebar,
+            kualitasJpeg = kualitas,
+            jedaMs = jeda
+        )
         streamer.onError = { pesan ->
             cameraStreamError = pesan
             cameraStreaming = false
@@ -416,6 +458,12 @@ class RemoteViewModel(private val container: AppContainer) : ViewModel() {
         cameraFps = 0
         prefs.edit().putString(KEY_KAMERA_AKTIF, slot.id).apply()
         sendSemua(RemoteCommand(cmd = RemoteCommands.CAMERA_FEED, value = 1))
+        sendSemua(
+            RemoteCommand(
+                cmd = RemoteCommands.CAMERA_MIRROR,
+                value = if (cerminKamera) 1 else 0
+            )
+        )
         sendSemua(
             RemoteCommand(
                 cmd = RemoteCommands.CAMERA_LAYOUT,
@@ -448,6 +496,21 @@ class RemoteViewModel(private val container: AppContainer) : ViewModel() {
                 value = cameraCorner,
                 text = cameraSize
             )
+        )
+    }
+
+    /** Atur mutu gambar kamera (berlaku saat kamera berikutnya dikirim). */
+    fun aturKualitas(nama: String) {
+        kualitasKamera = nama.uppercase()
+        prefs.edit().putString(KEY_KUALITAS, kualitasKamera).apply()
+    }
+
+    /** Balik jendela kamera di layar seperti cermin (mode selfie). */
+    fun aturCermin(aktif: Boolean) {
+        cerminKamera = aktif
+        prefs.edit().putBoolean(KEY_CERMIN, aktif).apply()
+        sendSemua(
+            RemoteCommand(cmd = RemoteCommands.CAMERA_MIRROR, value = if (aktif) 1 else 0)
         )
     }
 
@@ -491,11 +554,6 @@ class RemoteViewModel(private val container: AppContainer) : ViewModel() {
     /** Nyalakan/matikan jendela kamera penceramah di perangkat layar. */
     fun setCamera(on: Boolean) =
         send(RemoteCommand(cmd = RemoteCommands.CAMERA, value = if (on) 1 else 0))
-
-    fun setLayarHitam(on: Boolean) =
-        send(RemoteCommand(cmd = RemoteCommands.BLACK, value = if (on) 1 else 0))
-
-    fun setAuto(on: Boolean) = send(RemoteCommand(cmd = RemoteCommands.AUTO))
 
     fun setTeksBerjalan(on: Boolean) =
         send(RemoteCommand(cmd = RemoteCommands.RUNNING, value = if (on) 1 else 0))

@@ -40,10 +40,8 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TimePicker
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberDatePickerState
-import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -72,6 +70,8 @@ import com.tanwir.majelisdisplay.util.MediaImport
 import com.tanwir.majelisdisplay.di.LocalAppContainer
 import android.widget.Toast
 import java.io.File
+import com.tanwir.majelisdisplay.ui.common.JamPickerDialog
+import com.tanwir.majelisdisplay.ui.common.uraiJam
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
@@ -341,29 +341,27 @@ fun EventEditorScreen(
     }
 
     if (showTimePicker) {
-        val tpState = rememberTimePickerState(is24Hour = true)
-        AlertDialog(
-            onDismissRequest = { showTimePicker = false },
-            title = { Text("Pilih jam mulai") },
-            text = { TimePicker(state = tpState) },
-            confirmButton = {
-                TextButton(onClick = {
-                    val dateMillis = pendingDateMillis
-                    if (dateMillis != null) {
-                        val newMillis = Instant.ofEpochMilli(dateMillis)
-                            .atZone(ZoneOffset.UTC)
-                            .toLocalDate()
-                            .atTime(tpState.hour, tpState.minute)
-                            .atZone(ZoneId.systemDefault())
-                            .toInstant()
-                            .toEpochMilli()
-                        vm.update { it.copy(dateTimeMillis = newMillis) }
-                    }
-                    showTimePicker = false
-                }) { Text("Pilih") }
-            },
-            dismissButton = {
-                TextButton(onClick = { showTimePicker = false }) { Text("Batal") }
+        // Pemilih jam Tanwir: cukup ketuk angka jam & menit (tanpa mengetik),
+        // sama seperti form agenda dan teks berjalan.
+        val acuanMillis = pendingDateMillis ?: form.dateTimeMillis
+        val waktuAwal = Instant.ofEpochMilli(acuanMillis)
+            .atZone(ZoneId.systemDefault())
+            .toLocalTime()
+        JamPickerDialog(
+            nilai = "%02d:%02d".format(waktuAwal.hour, waktuAwal.minute),
+            bolehKosong = false,
+            onDismiss = { showTimePicker = false },
+            onPilih = { teks ->
+                val (jam, menit) = uraiJam(teks) ?: (waktuAwal.hour to waktuAwal.minute)
+                val newMillis = Instant.ofEpochMilli(acuanMillis)
+                    .atZone(ZoneOffset.UTC)
+                    .toLocalDate()
+                    .atTime(jam, menit)
+                    .atZone(ZoneId.systemDefault())
+                    .toInstant()
+                    .toEpochMilli()
+                vm.update { it.copy(dateTimeMillis = newMillis) }
+                showTimePicker = false
             }
         )
     }

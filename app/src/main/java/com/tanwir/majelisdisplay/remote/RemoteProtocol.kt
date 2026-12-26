@@ -65,6 +65,8 @@ data class RemoteState(
     val practice: Boolean = false,
     /** Alamat halaman voting penonton (kosong bila server voting tidak aktif). */
     val voteUrl: String = "",
+    /** True bila jendela kamera HP operator dibalik seperti cermin. */
+    val cameraMirror: Boolean = false,
     /** Jumlah suara yang sudah masuk pada slide voting yang sedang tampil. */
     val voteTotal: Int = 0,
     /** Isi kartu info/iklan yang sedang tampil (kosong = tidak ada). */
@@ -82,7 +84,12 @@ data class RemoteState(
     /** True bila suara tayangan sedang dibisukan. */
     val muted: Boolean = false,
     /** True bila daftar slide kecil (filmstrip) tampil di layar. */
-    val filmstrip: Boolean = false
+    val filmstrip: Boolean = false,
+    /**
+     * Status izin sambungan. Kosong = operator berwenang. "rejected" = kode
+     * pairing salah sehingga seluruh perintah diabaikan layar.
+     */
+    val auth: String = ""
 )
 
 val RemoteJson: Json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
@@ -145,6 +152,8 @@ object RemoteCommands {
      * text = ukuran ("S"/"M"/"L").
      */
     const val CAMERA_LAYOUT = "camera_layout"
+    /** Mencerminkan (value=1) / mengembalikan (value=0) jendela kamera HP operator. */
+    const val CAMERA_MIRROR = "camera_mirror"
     /** Menyetel volume tayangan (value = 0..100). */
     const val VOLUME_SET = "volume_set"
     /** Membisukan (value=1) / menyalakan lagi (value=0) suara tayangan. */

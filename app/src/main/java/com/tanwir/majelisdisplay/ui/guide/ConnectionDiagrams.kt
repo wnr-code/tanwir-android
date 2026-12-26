@@ -58,7 +58,11 @@ enum class ConnectionKind {
     /** Kamera HP 2 dikirim ke layar TV lewat Wi-Fi lokal. */
     CAMERA_PHONE2,
     /** Satu HP operator mengendalikan beberapa layar sekaligus. */
-    MULTI_LAYAR
+    MULTI_LAYAR,
+    /** Beberapa kamera tampil di satu layar (kamera HP layar + kamera HP operator). */
+    MULTI_KAMERA,
+    /** Penonton memilih lewat browser HP di Wi-Fi lokal. */
+    VOTING_PENONTON
 }
 
 private data class ConnectionSpec(
@@ -195,6 +199,43 @@ private fun specOf(kind: ConnectionKind): ConnectionSpec = when (kind) {
         ),
         info = "Setiap layar punya sambungan sendiri, jadi acara besar tetap rapi: " +
             "proyektor utama, TV selasar, dan layar panitia dapat berbeda tampilan."
+    )
+    ConnectionKind.MULTI_KAMERA -> ConnectionSpec(
+        kind = kind,
+        title = "Banyak kamera dalam satu layar",
+        leftIcon = Icons.Filled.Videocam,
+        rightIcon = Icons.Filled.Tv,
+        leftLabel = "Kamera layar + HP",
+        rightLabel = "TV: dua jendela",
+        bridge = "Remote (Wi-Fi sama)",
+        steps = listOf(
+            "Di remote ketuk ikon kamera (hijau) → Tambah kamera.",
+            "Pilih kamera depan/belakang, lalu ketuk Kirim pada kamera yang dipakai.",
+            "Nyalakan juga \"Kamera layar\" bila HP yang menempel TV ikut menyorot.",
+            "Atur letak jendela (4 sudut) dan ukuran (S/M/L) agar tidak saling menutup.",
+            "Pilih Hemat Wi-Fi bila jaringan sesak; pilih Tajam bila Wi-Fi lega."
+        ),
+        info = "Satu HP hanya dapat mengirim satu kamera pada satu waktu (kamera dipakai " +
+            "bergantian), tetapi kamera HP layar dapat tampil bersamaan sehingga dua " +
+            "jendela gambar tetap mungkin."
+    )
+    ConnectionKind.VOTING_PENONTON -> ConnectionSpec(
+        kind = kind,
+        title = "Voting penonton dari HP masing-masing",
+        leftIcon = Icons.Filled.PhoneAndroid,
+        rightIcon = Icons.Filled.Tv,
+        leftLabel = "HP penonton",
+        rightLabel = "TV: hasil suara",
+        bridge = "Halaman web lokal",
+        steps = listOf(
+            "Buka slide Voting di layar presentasi.",
+            "Di remote ketuk Voting → QR penonton, lalu tampilkan QR-nya.",
+            "Penonton memindai QR dengan kamera HP — tanpa memasang aplikasi.",
+            "Pilih jawaban di halaman yang terbuka; bilah hasil di TV langsung bergerak.",
+            "Operator juga dapat menambah suara manual atau mengosongkan suara."
+        ),
+        info = "Berjalan hanya di Wi-Fi lokal (tanpa internet). Satu perangkat satu suara " +
+            "per slide; hasil tersimpan bersama acara."
     )
     ConnectionKind.ANDROID_TV_DPAD -> ConnectionSpec(
         kind = kind,

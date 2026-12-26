@@ -137,6 +137,10 @@ class PlayerViewModel(
     var remoteCameraSize by mutableStateOf("M")
         private set
 
+    /** True bila jendela kamera HP operator dicerminkan (mode selfie). */
+    var remoteCameraMirror by mutableStateOf(false)
+        private set
+
     /** Volume tayangan 0..100 (-1 = belum diketahui). */
     var audioVolume by mutableStateOf(-1)
         private set
@@ -727,6 +731,7 @@ class PlayerViewModel(
             cameraFeed = remoteCameraActive,
             cameraCorner = remoteCameraCorner,
             cameraSize = remoteCameraSize,
+            cameraMirror = remoteCameraMirror,
             volume = audioVolume,
             muted = audioMuted,
             filmstrip = filmstripVisible,
@@ -757,6 +762,8 @@ class PlayerViewModel(
     }
 
     private fun notifyState() {
+        // Isi volume awal supaya remote tidak menampilkan "—" saat pertama dibuka.
+        if (audioVolume < 0) audioVolume = bacaVolumePersen()
         if (remoteEnabled) server.broadcast(currentState())
     }
 
@@ -832,6 +839,9 @@ class PlayerViewModel(
                 if (command.text.isNotBlank()) {
                     remoteCameraSize = command.text.trim().uppercase().take(1)
                 }
+            }
+            RemoteCommands.CAMERA_MIRROR -> {
+                remoteCameraMirror = command.valueSafe(1) > 0
             }
             RemoteCommands.VOLUME_SET -> {
                 val persen = command.value.coerceIn(0, 100)

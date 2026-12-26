@@ -133,7 +133,13 @@ class RemoteServer(
                         stateProvider?.let { client.sendJson(RemoteJson.encodeToString(it)) }
                         onPair?.invoke(command.who.trim())
                     }
-                    // Kode salah: koneksi dibiarkan terbuka tetapi tetap tak berwenang.
+                    // Kode salah: beri tahu operator supaya tidak mengira sudah
+                    // tersambung (sebelumnya perintah diabaikan tanpa penjelasan).
+                    else {
+                        client.sendJson(
+                            RemoteJson.encodeToString(RemoteState(auth = "rejected"))
+                        )
+                    }
                     continue
                 }
                 if (!client.paired) continue

@@ -46,6 +46,8 @@ import com.tanwir.majelisdisplay.ui.common.EmptyState
 import com.tanwir.majelisdisplay.ui.common.PrimaryButton
 import com.tanwir.majelisdisplay.ui.common.ReorderableList
 import com.tanwir.majelisdisplay.ui.common.StatusBadge
+import com.tanwir.majelisdisplay.ui.common.DurasiCepat
+import com.tanwir.majelisdisplay.ui.common.JamField
 import com.tanwir.majelisdisplay.util.parseHhMm
 
 @Composable
@@ -300,23 +302,23 @@ private fun AgendaDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        value = startText,
-                        onValueChange = { startText = it },
-                        label = { Text("Jam mulai (HH:mm)") },
-                        singleLine = true,
-                        isError = startTimeError,
-                        modifier = Modifier.weight(1f)
-                    )
-                    OutlinedTextField(
-                        value = duration,
-                        onValueChange = { duration = it.filter { c -> c.isDigit() } },
-                        label = { Text("Durasi (mnt)") },
-                        singleLine = true,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
+                JamField(
+                    value = startText,
+                    onChange = { startText = it },
+                    label = "Jam mulai agenda",
+                    bolehKosong = true,
+                    keterangan = "Ketuk untuk memilih jam — tidak perlu mengetik."
+                )
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = duration,
+                    onValueChange = { duration = it.filter { c -> c.isDigit() } },
+                    label = { Text("Durasi (menit)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(Modifier.height(6.dp))
+                DurasiCepat(nilai = duration, onPilih = { duration = it })
                 if (slideTitles.isNotEmpty()) {
                     Spacer(Modifier.height(12.dp))
                     Text(

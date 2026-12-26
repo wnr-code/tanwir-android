@@ -275,6 +275,33 @@ Pustaka bawaan hanya memuat teks yang sangat umum (Al-Qur'an, hadis sahih, doa h
 shalawat) beserta sumbernya dan disimpan lokal. Saat menambah materi baru, perhatikan
 sumber dan lisensi masing-masing.
 
+### Iterasi 47 — Audit Remote, Pemilih Jam Tanpa Mengetik & Panduan Vektor Tambahan
+1. **Audit fungsi remote & konektor (temuan diperbaiki):**
+   - **Kode pairing salah sebelumnya tampak "terhubung"** padahal semua perintah diabaikan.
+     Sekarang layar membalas status izin (`auth = "rejected"`) → remote menampilkan
+     **KODE SALAH** merah dan tombol ⚙ membuka isian kode yang bisa langsung diperbaiki
+     (sebelumnya kode pairing tidak dapat diubah setelah layar ditambahkan).
+   - Tab layar yang sudah dihapus tidak lagi menyisakan halaman kosong (pilihan disaring
+     saat memuat dan saat menghapus).
+   - Kartu layar tanpa alamat/kode tidak lagi "diam" saat ditekan — membuka isian.
+   - Volume awal tayangan langsung terbaca (sebelumnya menampilkan "—" sampai diubah).
+   - Ikon/pil yang menyesatkan dibereskan: "Kamera HP ›" (pembuka, bukan sakelar),
+     "Jam" & "Daftar" pada navigasi, pil info membuka isian bila kartu belum tampil.
+   - ID layar dibuat unik, fungsi mati (`setAuto` berparameter, `setLayarHitam`) dibuang.
+2. **Pemilih jam tanpa mengetik** (`ui/common/JamPicker.kt`): ketuk kolom jam → kisi tombol
+   jam 00–23 dan menit kelipatan 5 + tombol **Sekarang / +15 menit / Kosongkan**.
+   Dipakai di **form agenda**, **jadwal teks berjalan**, dan **pemilih waktu acara**
+   (menggantikan `TimePicker` kecil dan isian `HH:mm` yang harus diketik).
+3. **Durasi agenda tombol cepat** (`DurasiCepat`): 10/15/20/30/45/60/90/120 menit sekali ketuk.
+4. **Usul yang langsung dikerjakan:**
+   - **Cermin kamera** (mode selfie) untuk jendela kamera HP operator (`camera_mirror`).
+   - **Mutu kamera** Hemat Wi-Fi / Normal / Tajam (±360 px/35, 480 px/45, 640 px/60) —
+     gambar & laju kirim menyesuaikan kekuatan Wi-Fi.
+   - **Darurat bisa dikirim ke semua layar** sekaligus (chip "Kirim ke semua layar").
+5. **Panduan vektor bertambah**: kartu **"Banyak kamera dalam satu layar"** dan
+   **"Voting penonton dari HP masing-masing"**, plus bagian panduan
+   **"Jam & waktu: cukup ketuk, tanpa mengetik"** dengan `HiddenInfo` & contoh.
+
 ### Iterasi 46 — Remote Total: Multi-Layar, Multi-Kamera, Neumorphism & Neon Glow
 1. **Tampilan remote dibangun ulang dari nol** (`ui/remote/RemoteScreen.kt`, `RemoteSheets.kt`,
    `NeoUi.kt`) mengikuti rancangan operator: kepala *PENGENDALI MULTI LAYAR*, tab layar,

@@ -293,7 +293,9 @@ fun LembarKamera(
             contoh = listOf(
                 "Kamera belakang untuk menyorot penceramah dari sisi ruang.",
                 "Kamera depan untuk pengumuman panitia di depan panggung.",
-                "Jendela kecil di kiri bawah bila kanan bawah sudah dipakai kamera layar."
+                "Jendela kecil di kiri bawah bila kanan bawah sudah dipakai kamera layar.",
+                "Wi-Fi sesak: pilih Hemat Wi-Fi. Gambar lebih kecil tetapi tetap jelas di TV.",
+                "Mode selfie/cermin dipakai saat operator tampil sendiri di layar."
             )
         )
         if (vm.cameraStreaming) {
@@ -389,6 +391,39 @@ fun LembarKamera(
                     onClick = { vm.aturJendelaKamera(idx, vm.cameraSize) }
                 )
             }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("HEMAT" to "Hemat Wi-Fi", "NORMAL" to "Normal", "TAJAM" to "Tajam").forEach {
+                (kode, label) ->
+                NeoPill(
+                    text = label,
+                    modifier = Modifier.weight(1f),
+                    accent = Neo.Green,
+                    active = vm.kualitasKamera == kode,
+                    onClick = { vm.aturKualitas(kode) }
+                )
+            }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    "Cermin (mode selfie)",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Neo.Text
+                )
+                Text(
+                    "Gambar dibalik kiri-kanan seperti di cermin.",
+                    fontSize = 9.sp,
+                    color = Neo.Dim
+                )
+            }
+            NeoPill(
+                text = if (vm.cerminKamera) "Cermin" else "Normal",
+                accent = Neo.Cyan,
+                active = vm.cerminKamera,
+                onClick = { vm.aturCermin(!vm.cerminKamera) }
+            )
         }
         Text("Ukuran jendela", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Neo.Text)
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -506,6 +541,7 @@ fun LembarInfo(vm: RemoteViewModel, layar: LayarSession?, onTutup: () -> Unit) {
 @Composable
 fun LembarDarurat(vm: RemoteViewModel, onTutup: () -> Unit) {
     var pesan by remember { mutableStateOf("") }
+    var keSemua by remember { mutableStateOf(vm.layarList.size > 1) }
     LembarRemote("Layar darurat", Neo.Red, onTutup) {
         BarisKeterangan(
             judul = "Layar darurat",
@@ -524,10 +560,19 @@ fun LembarDarurat(vm: RemoteViewModel, onTutup: () -> Unit) {
             minLines = 3,
             singleLine = false
         )
+        if (vm.layarList.size > 1) {
+            NeoPill(
+                text = if (keSemua) "Kirim ke semua layar" else "Hanya layar ini",
+                accent = Neo.Red,
+                active = keSemua,
+                onClick = { keSemua = !keSemua }
+            )
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             NeoButton(
                 onClick = {
-                    vm.send(RemoteCommand(cmd = RemoteCommands.EMERGENCY, text = pesan))
+                    val perintah = RemoteCommand(cmd = RemoteCommands.EMERGENCY, text = pesan)
+                    if (keSemua) vm.sendSemua(perintah) else vm.send(perintah)
                     onTutup()
                 },
                 modifier = Modifier.weight(1f).height(44.dp),
@@ -539,7 +584,8 @@ fun LembarDarurat(vm: RemoteViewModel, onTutup: () -> Unit) {
             NeoButton(
                 onClick = {
                     pesan = ""
-                    vm.send(RemoteCommand(cmd = RemoteCommands.EMERGENCY, text = ""))
+                    val hapus = RemoteCommand(cmd = RemoteCommands.EMERGENCY, text = "")
+                    if (keSemua) vm.sendSemua(hapus) else vm.send(hapus)
                 },
                 modifier = Modifier.weight(1f).height(44.dp),
                 icon = Icons.Filled.Close,
@@ -566,6 +612,7 @@ fun LembarPengaturan(vm: RemoteViewModel, layar: LayarSession?, onTutup: () -> U
 
     var nama by remember(layar.id) { mutableStateOf(layar.nama) }
     var alamat by remember(layar.id) { mutableStateOf(layar.host) }
+    var kode by remember(layar.id) { mutableStateOf(layar.kode) }
     val st = layar.state
     val timer = formatWaktu(st?.timerMillis ?: 0)
 
@@ -579,12 +626,26 @@ fun LembarPengaturan(vm: RemoteViewModel, layar: LayarSession?, onTutup: () -> U
                 "Putuskan sambungan layar yang tidak dipakai agar sinyal Wi-Fi tetap lapang."
             )
         )
+        if (layar.kodeSalah) {
+            Text(
+                "Kode pairing ditolak layar. Ketik ulang kode 6 digit yang tampil di TV, " +
+                    "lalu sambungkan lagi.",
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                color = Neo.Red
+            )
+        }
         NeoField(nama, { nama = it }, "Nama layar")
         NeoField(alamat, { alamat = it }, "Alamat layar (IP)")
+        NeoField(
+            kode,
+            { kode = it.filter { c -> c.isDigit() }.take(6) },
+            "Kode pairing 6 digit (tampil di TV)"
+        )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             NeoButton(
                 onClick = {
-                    vm.ubahLayar(layar.id, nama, alamat, layar.kode)
+                    vm.ubahLayar(layar.id, nama, alamat, kode)
                     vm.sambung(layar.id)
                     onTutup()
                 },
@@ -921,6 +982,15 @@ fun DialogQrVoting(url: String, onTutup: () -> Unit) {
         title = { Text("QR voting penonton") },
         text = {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                if (url.isBlank()) {
+                    Text(
+                        "Halaman voting belum aktif. Buka slide Voting di layar presentasi " +
+                            "lebih dulu, lalu buka QR ini lagi.",
+                        fontSize = 12.sp,
+                        textAlign = TextAlign.Center
+                    )
+                    return@Column
+                }
                 QrCodeImage(payload = url, size = 200.dp)
                 Spacer(Modifier.height(10.dp))
                 Text(url, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
