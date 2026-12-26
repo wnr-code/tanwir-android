@@ -46,6 +46,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -75,6 +76,7 @@ import com.tanwir.majelisdisplay.util.uraiHhMm
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -88,14 +90,18 @@ fun EventEditorScreen(
     val context = LocalContext.current
     val container = com.tanwir.majelisdisplay.di.LocalAppContainer.current
 
+    val scope = rememberCoroutineScope()
+
     val pickLogo = rememberLauncherForActivityResult(
         ActivityResultContracts.PickVisualMedia()
     ) { uri ->
         if (uri != null) {
-            when (val result = container.mediaImportSync(uri, setOf("image"))) {
-                is MediaImport.Success -> vm.setLogo(result.path)
-                is MediaImport.Rejected ->
-                    Toast.makeText(context, result.reason, Toast.LENGTH_LONG).show()
+            scope.launch {
+                when (val result = container.mediaImport(uri, setOf("image"))) {
+                    is MediaImport.Success -> vm.setLogo(result.path)
+                    is MediaImport.Rejected ->
+                        Toast.makeText(context, result.reason, Toast.LENGTH_LONG).show()
+                }
             }
         }
     }

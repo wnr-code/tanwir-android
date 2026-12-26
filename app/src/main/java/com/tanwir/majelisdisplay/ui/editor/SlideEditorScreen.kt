@@ -44,6 +44,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -76,6 +77,7 @@ import com.tanwir.majelisdisplay.util.MediaStorage
 import android.widget.Toast
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.launch
 import java.io.File
 import kotlin.math.roundToInt
 
@@ -102,16 +104,19 @@ fun SlideEditorScreen(
         initializer = { MediaLibraryViewModel(container) }
     )
     val mediaItems by mediaVm.items.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
 
     // Video: foto galeri → video; audio & font: dokumen (mime audio/font).
     val pickVideo = rememberLauncherForActivityResult(
         ActivityResultContracts.PickVisualMedia()
     ) { uri ->
         if (uri != null) {
-            when (val result = container.mediaImportSync(uri, setOf("video"))) {
-                is MediaImport.Success ->
-                    draft = draft?.copy(mediaPath = result.path, mediaType = SlideMedia.VIDEO)
-                is MediaImport.Rejected -> importError = result.reason
+            scope.launch {
+                when (val result = container.mediaImport(uri, setOf("video"))) {
+                    is MediaImport.Success ->
+                        draft = draft?.copy(mediaPath = result.path, mediaType = SlideMedia.VIDEO)
+                    is MediaImport.Rejected -> importError = result.reason
+                }
             }
         }
     }
@@ -119,10 +124,12 @@ fun SlideEditorScreen(
         ActivityResultContracts.OpenDocument()
     ) { uri ->
         if (uri != null) {
-            when (val result = container.mediaImportSync(uri, setOf("audio"))) {
-                is MediaImport.Success ->
-                    draft = draft?.copy(mediaPath = result.path, mediaType = SlideMedia.AUDIO)
-                is MediaImport.Rejected -> importError = result.reason
+            scope.launch {
+                when (val result = container.mediaImport(uri, setOf("audio"))) {
+                    is MediaImport.Success ->
+                        draft = draft?.copy(mediaPath = result.path, mediaType = SlideMedia.AUDIO)
+                    is MediaImport.Rejected -> importError = result.reason
+                }
             }
         }
     }
@@ -130,9 +137,11 @@ fun SlideEditorScreen(
         ActivityResultContracts.OpenDocument()
     ) { uri ->
         if (uri != null) {
-            when (val result = container.mediaImportSync(uri, setOf("font"))) {
-                is MediaImport.Success -> draft = draft?.copy(fontPath = result.path)
-                is MediaImport.Rejected -> importError = result.reason
+            scope.launch {
+                when (val result = container.mediaImport(uri, setOf("font"))) {
+                    is MediaImport.Success -> draft = draft?.copy(fontPath = result.path)
+                    is MediaImport.Rejected -> importError = result.reason
+                }
             }
         }
     }
@@ -149,9 +158,11 @@ fun SlideEditorScreen(
         ActivityResultContracts.PickVisualMedia()
     ) { uri ->
         if (uri != null) {
-            when (val result = container.mediaImportSync(uri, setOf("image"))) {
-                is MediaImport.Success -> draft = draft?.copy(imagePath = result.path)
-                is MediaImport.Rejected -> importError = result.reason
+            scope.launch {
+                when (val result = container.mediaImport(uri, setOf("image"))) {
+                    is MediaImport.Success -> draft = draft?.copy(imagePath = result.path)
+                    is MediaImport.Rejected -> importError = result.reason
+                }
             }
         }
     }

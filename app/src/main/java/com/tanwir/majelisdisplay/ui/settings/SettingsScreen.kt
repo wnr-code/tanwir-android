@@ -45,6 +45,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -56,6 +57,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.launch
 import android.widget.Toast
 import com.tanwir.majelisdisplay.data.local.entity.DarkMode
 import com.tanwir.majelisdisplay.di.LocalAppContainer
@@ -95,17 +97,26 @@ fun SettingsScreen(
     var brandName by remember(settings) { mutableStateOf(settings?.brandName ?: "") }
     var brandTagline by remember(settings) { mutableStateOf(settings?.brandTagline ?: "") }
 
+    val scope = rememberCoroutineScope()
+
     val pickBrandLogo = rememberLauncherForActivityResult(
         ActivityResultContracts.PickVisualMedia()
     ) { uri ->
         if (uri != null) {
-            when (val result = container.mediaImportSync(uri, setOf("image"))) {
-                is MediaImport.Success -> {
-                    vm.saveBrand(brandName, brandTagline, result.path, settings?.brandColor ?: "#F2C879")
-                    Toast.makeText(context, "Logo tersimpan", Toast.LENGTH_SHORT).show()
+            scope.launch {
+                when (val result = container.mediaImport(uri, setOf("image"))) {
+                    is MediaImport.Success -> {
+                        vm.saveBrand(
+                            brandName,
+                            brandTagline,
+                            result.path,
+                            settings?.brandColor ?: "#F2C879"
+                        )
+                        Toast.makeText(context, "Logo tersimpan", Toast.LENGTH_SHORT).show()
+                    }
+                    is MediaImport.Rejected ->
+                        Toast.makeText(context, result.reason, Toast.LENGTH_LONG).show()
                 }
-                is MediaImport.Rejected ->
-                    Toast.makeText(context, result.reason, Toast.LENGTH_LONG).show()
             }
         }
     }

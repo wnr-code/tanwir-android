@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -90,6 +91,14 @@ fun MediaLibraryScreen(
         if (uris.isNotEmpty()) vm.precheck(uris, importCategory)
     }
 
+    // Semua berkas: jenis ditentukan dari isi berkas (magic bytes), MIME, lalu
+    // nama. Menyelamatkan berkas dari WhatsApp/Drive yang MIME-nya kosong.
+    val pickAnyFile = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenMultipleDocuments()
+    ) { uris ->
+        if (uris.isNotEmpty()) vm.precheck(uris, importCategory, autoKategori = true)
+    }
+
     Scaffold(
         topBar = {
             androidx.compose.material3.TopAppBar(
@@ -127,13 +136,35 @@ fun MediaLibraryScreen(
             HiddenInfo(
                 title = "Info & contoh media",
                 explanation = "Semua berkas disalin ke dalam HP agar presentasi tetap jalan tanpa " +
-                    "internet. Batas ukuran mengikuti ruang kosong yang tersedia.",
+                    "internet. Jenis berkas dikenali otomatis dari isinya (bukan hanya dari " +
+                    "nama), jadi berkas dari WhatsApp/Drive yang ekstensinya hilang tetap masuk. " +
+                    "Batas ukuran mengikuti ruang kosong yang tersedia.",
                 examples = listOf(
                     "Gambar latar slide: JPG/PNG, idealnya 1920×1080.",
                     "Video pembuka 1–2 menit: MP4 (H.264) paling aman untuk semua TV.",
                     "Audio murottal: MP3, pilih slide yang menautkan berkas audio."
                 )
             )
+
+            // Progres singkat: pemeriksaan jenis berkas & penyalinan berjalan di
+            // latar belakang, jadi pengguna tetap melihat kegiatan aplikasi.
+            if (vm.busy) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
+                ) {
+                    androidx.compose.material3.CircularProgressIndicator(
+                        modifier = Modifier.size(16.dp),
+                        strokeWidth = 2.dp
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        "Memeriksa & menyalin berkas…",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
 
             // Indikator penyimpanan adaptif + peringatan hampir penuh.
             val storageSnap by vm.storage.collectAsStateWithLifecycle()
@@ -193,6 +224,9 @@ fun MediaLibraryScreen(
                                 }
                             }
                         }) { Text("Hapus Media Tidak Terpakai") }
+                        TextButton(onClick = { vm.repairExtensions() }) {
+                            Text("Rapikan Jenis Berkas")
+                        }
                     }
                     vm.cleanupMessage?.let { message ->
                         Text(
@@ -416,7 +450,7 @@ fun MediaLibraryScreen(
                     Spacer(Modifier.height(8.dp))
                     androidx.compose.material3.ListItem(
                         headlineContent = { Text("Gambar / foto") },
-                        supportingContent = { Text("PNG, JPG, WEBP") },
+                        supportingContent = { Text("JPG, PNG, WEBP, HEIC") },
                         modifier = Modifier.clickable {
                             fabMenuOpen = false
                             pickMedia.launch(
@@ -430,6 +464,16 @@ fun MediaLibraryScreen(
                         modifier = Modifier.clickable {
                             fabMenuOpen = false
                             pickVideoAudio.launch(arrayOf("video/*", "audio/*"))
+                        }
+                    )
+                    androidx.compose.material3.ListItem(
+                        headlineContent = { Text("Semua berkas (otomatis)") },
+                        supportingContent = {
+                            Text("Jenis dikenali dari isi berkas: JPG, PNG, MP4, MP3, TTF…")
+                        },
+                        modifier = Modifier.clickable {
+                            fabMenuOpen = false
+                            pickAnyFile.launch(arrayOf("*/*"))
                         }
                     )
                 }
@@ -534,6 +578,17 @@ fun MediaLibraryScreen(
             },
             dismissButton = {
                 TextButton(onClick = { vm.dismissCleanup() }) { Text("Batal") }
+            }
+        )
+    }
+
+    vm.repairMessage?.let { pesan ->
+        AlertDialog(
+            onDismissRequest = { vm.dismissRepairMessage() },
+            title = { Text("Perapian jenis berkas") },
+            text = { Text(pesan) },
+            confirmButton = {
+                TextButton(onClick = { vm.dismissRepairMessage() }) { Text("Mengerti") }
             }
         )
     }

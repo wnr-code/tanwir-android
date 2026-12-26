@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import android.os.StatFs
 import android.provider.OpenableColumns
+import java.io.BufferedInputStream
 import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
@@ -111,7 +112,21 @@ object StoragePolicy {
  * Hasil impor berkas dengan validasi adaptif.
  */
 sealed class MediaImport {
-    data class Success(val path: String, val bytes: Long) : MediaImport()
+    /**
+     * @param kind "image" / "video" / "audio" / "font" hasil deteksi.
+     * @param mime MIME hasil deteksi (bisa lebih tepat daripada MIME pemilih berkas).
+     * @param ekstensi ekstensi berkas yang benar-benar tersimpan.
+     * @param namaAsli nama berkas dari aplikasi asal.
+     */
+    data class Success(
+        val path: String,
+        val bytes: Long,
+        val kind: String = "",
+        val mime: String = "",
+        val ekstensi: String = "",
+        val namaAsli: String = ""
+    ) : MediaImport()
+
     data class Rejected(val reason: String) : MediaImport()
 }
 
@@ -123,57 +138,84 @@ sealed class MediaImport {
  */
 object MediaStorage {
 
-    /** MIME yang dipakai berbagai aplikasi dokumen untuk TTF/OTF. */
-    private val FONT_MIMES = setOf(
-        "application/x-font-ttf", "application/x-truetype-font", "application/font-ttf",
-        "application/font-sfnt", "application/x-font-sfnt",
-        "application/vnd.ms-opentype", "application/x-font-opentype",
-        "application/x-font-otf", "application/font-otf",
-        "font/ttf", "font/otf", "font/sfnt", "font/collection",
-        "application/octet-stream", "application/binary", "binary/octet-stream"
-    )
+    /** Jumlah byte yang dibaca untuk mengenali isi berkas (magic bytes). */
+    const val KEPALA_BYTES = 64
 
     /**
-     * Jenis media berdasarkan MIME **dan** nama berkas.
+     * Jenis media berdasarkan **isi berkas**, MIME, dan nama berkas.
      *
-     * Banyak pemilih dokumen di Android melaporkan TTF/OTF sebagai
-     * `application/octet-stream`; karena itu nama berkas ikut diperiksa agar impor
-     * font tidak gagal hanya karena MIME-nya umum.
+     * Banyak pemilih berkas Android (WhatsApp, Telegram, Drive, folder Unduhan)
+     * melaporkan `application/octet-stream` atau MIME kosong — dulu berkas
+     * seperti itu ditolak atau tersimpan sebagai `.bin`. Sekarang
+     * [MediaDetector] memeriksa isi berkas lebih dulu, lalu MIME, lalu ekstensi
+     * nama berkas.
      */
-    fun kindOf(mime: String?, fileName: String? = null): String? = when {
-        mime == null -> if (FontFile.looksLikeFontName(fileName)) "font" else null
-        mime.startsWith("image/") -> "image"
-        mime.startsWith("video/") -> "video"
-        mime.startsWith("audio/") -> "audio"
-        mime in FONT_MIMES && FontFile.looksLikeFontName(fileName) -> "font"
-        mime.contains("font", ignoreCase = true) || mime.contains("opentype", ignoreCase = true) ->
-            if (FontFile.looksLikeFontName(fileName)) "font" else null
-        else -> null
+    fun kindOf(
+        mime: String?,
+        fileName: String? = null,
+        kepala: ByteArray = ByteArray(0)
+    ): String? = MediaDetector.deteksi(mime, fileName, kepala)?.kind
+
+    /** Deteksi lengkap: jenis, MIME, dan ekstensi tujuan simpan. */
+    fun detect(
+        mime: String?,
+        fileName: String? = null,
+        kepala: ByteArray = ByteArray(0)
+    ): DeteksiMedia? = MediaDetector.deteksi(mime, fileName, kepala)
+
+    /**
+     * Deteksi cepat langsung dari penyedia konten: MIME + nama berkas + 64 byte
+     * pertama. Dipakai pemeriksaan pra-impor agar dialog menampilkan jenis yang
+     * benar sebelum pengguna menekan "Impor".
+     */
+    fun deteksiCepat(context: Context, uri: Uri): DeteksiMedia? {
+        val mime = runCatching { context.contentResolver.getType(uri) }.getOrNull()
+        val name = queryName(context, uri) ?: uri.lastPathSegment
+        val kepala = runCatching {
+            context.contentResolver.openInputStream(uri)?.use { mentah ->
+                peekKepala(BufferedInputStream(mentah), KEPALA_BYTES)
+            }
+        }.getOrNull() ?: ByteArray(0)
+        return MediaDetector.deteksi(mime, name, kepala)
     }
 
-    /** Ekstensi tujuan simpan: untuk font ikuti nama aslinya, selain itu dari MIME. */
-    private fun targetExtension(mime: String?, name: String, kind: String): String =
-        if (kind == "font") {
-            FontFile.extensionOf(name).takeIf { it in FontFile.EXTENSIONS } ?: "ttf"
-        } else {
-            extensionOf(mime ?: "")
-        }
+    /** Membaca [jumlah] byte awal tanpa memindahkan posisi aliran. */
+    fun peekKepala(input: BufferedInputStream, jumlah: Int = KEPALA_BYTES): ByteArray =
+        runCatching {
+            input.mark(jumlah + 1)
+            val buf = ByteArray(jumlah)
+            var total = 0
+            while (total < jumlah) {
+                val n = input.read(buf, total, jumlah - total)
+                if (n <= 0) break
+                total += n
+            }
+            input.reset()
+            if (total <= 0) ByteArray(0) else buf.copyOf(total)
+        }.getOrDefault(ByteArray(0))
 
-    private fun extensionOf(mime: String): String = when (mime) {
-        "image/png" -> "png"
-        "image/webp" -> "webp"
-        "image/gif" -> "gif"
-        "video/mp4", "video/h264" -> "mp4"
-        "video/webm" -> "webm"
-        "video/3gpp" -> "3gp"
-        "audio/mpeg" -> "mp3"
-        "audio/mp4", "audio/m4a" -> "m4a"
-        "audio/aac" -> "aac"
-        "audio/ogg", "application/ogg" -> "ogg"
-        "audio/wav", "audio/x-wav" -> "wav"
-        "application/x-font-ttf", "font/ttf" -> "ttf"
-        "font/otf" -> "otf"
-        else -> "bin"
+    /** Deteksi berkas lokal di penyimpanan aplikasi (dipakai merapikan media lama). */
+    fun deteksiBerkas(file: File): DeteksiMedia? = runCatching {
+        file.inputStream().use { mentah ->
+            val input = BufferedInputStream(mentah)
+            MediaDetector.deteksi(null, file.name, peekKepala(input, KEPALA_BYTES))
+        }
+    }.getOrNull()
+
+    /** Nama file simpan: unik walau banyak berkas diimpor pada milidetik sama. */
+    fun namaSimpan(kind: String, ekstensi: String): String {
+        val detik = System.currentTimeMillis()
+        val acak = (100..999).random()
+        return "${kind}_${detik}_$acak.$ekstensi"
+    }
+
+    /** Sebutan jenis berkas dalam bahasa Indonesia untuk pesan kesalahan. */
+    fun jenisTeks(kind: String): String = when (kind) {
+        MediaDetector.KIND_IMAGE -> "foto/gambar"
+        MediaDetector.KIND_VIDEO -> "video"
+        MediaDetector.KIND_AUDIO -> "audio"
+        MediaDetector.KIND_FONT -> "font"
+        else -> "berkas"
     }
 
     fun mediaDir(context: Context): File =
@@ -222,66 +264,74 @@ object MediaStorage {
             val resolver = context.contentResolver
             val mime = resolver.getType(uri)
             val name = queryName(context, uri) ?: uri.lastPathSegment ?: "berkas"
-            val kind = kindOf(mime, name)
-                ?: return MediaImport.Rejected(
-                    "Jenis berkas tidak didukung (${mime ?: "tidak diketahui"}). " +
-                        "Untuk font, pilih berkas .ttf atau .otf."
-                )
-            if (kinds != null && kind !in kinds) {
-                return MediaImport.Rejected("Jenis ${mime ?: "?"} tidak sesuai slot impor ini")
-            }
-
-            // Font punya jalur batas sendiri: kecil, sering gagal bila mengikuti
-            // batas media besar yang bisa menjadi 0 pada HP dengan ruang menipis.
-            val isFont = kind == "font"
-            val limit = if (isFont) {
-                minOf(maxBytes.coerceAtLeast(0L), StoragePolicy.fontLimitBytes(context))
-                    .takeIf { it > 0L } ?: StoragePolicy.FONT_MAX_BYTES
-            } else {
-                maxBytes
-            }
-            val budget = if (isFont) StoragePolicy.fontBudgetBytes(context) else usableBytes
-            if (limit <= 0) {
-                return MediaImport.Rejected("Ruang penyimpanan tidak cukup (cadangan sistem dijaga)")
-            }
-
-            val size = querySize(context, uri)
-            if (size != null && size > budget) {
-                return MediaImport.Rejected(
-                    "$name butuh ${StoragePolicy.formatSize(size)}, ruang bisa dipakai hanya " +
-                        StoragePolicy.formatSize(budget)
-                )
-            }
-            if (size != null && size > limit) {
-                return MediaImport.Rejected(
-                    "$name (${StoragePolicy.formatSize(size)}) melebihi batas per berkas " +
-                        StoragePolicy.formatSize(limit)
-                )
-            }
-
-            val file = File(
-                mediaDir(context),
-                "${kind}_${System.currentTimeMillis()}.${targetExtension(mime, name, kind)}"
-            )
-            val input = resolver.openInputStream(uri)
+            val mentah = resolver.openInputStream(uri)
                 ?: return MediaImport.Rejected("Tidak dapat membuka $name")
-            input.use { stream ->
+            mentah.use { aliran ->
+                val input = BufferedInputStream(aliran)
+                val deteksi = MediaDetector.deteksi(mime, name, peekKepala(input, KEPALA_BYTES))
+                    ?: return MediaImport.Rejected(MediaDetector.pesanTidakDikenal(name, mime))
+                val kind = deteksi.kind
+                if (kinds != null && kind !in kinds) {
+                    return MediaImport.Rejected(
+                        "\"$name\" terdeteksi sebagai ${jenisTeks(kind)}, " +
+                            "bukan jenis yang diminta di sini"
+                    )
+                }
+
+                // Font punya jalur batas sendiri: kecil, sering gagal bila mengikuti
+                // batas media besar yang bisa menjadi 0 pada HP dengan ruang menipis.
+                val isFont = kind == MediaDetector.KIND_FONT
+                val limit = if (isFont) {
+                    minOf(maxBytes.coerceAtLeast(0L), StoragePolicy.fontLimitBytes(context))
+                        .takeIf { it > 0L } ?: StoragePolicy.FONT_MAX_BYTES
+                } else {
+                    maxBytes
+                }
+                val budget = if (isFont) StoragePolicy.fontBudgetBytes(context) else usableBytes
+                if (limit <= 0) {
+                    return MediaImport.Rejected(
+                        "Ruang penyimpanan tidak cukup (cadangan sistem dijaga)"
+                    )
+                }
+
+                val size = querySize(context, uri)
+                if (size != null && size > budget) {
+                    return MediaImport.Rejected(
+                        "$name butuh ${StoragePolicy.formatSize(size)}, ruang bisa dipakai hanya " +
+                            StoragePolicy.formatSize(budget)
+                    )
+                }
+                if (size != null && size > limit) {
+                    return MediaImport.Rejected(
+                        "$name (${StoragePolicy.formatSize(size)}) melebihi batas per berkas " +
+                            StoragePolicy.formatSize(limit)
+                    )
+                }
+
+                val file = File(mediaDir(context), namaSimpan(kind, deteksi.ekstensi))
                 file.outputStream().use { output ->
-                    val copied = copyLimited(stream, output, limit)
-                    if (copied == CopyResult.EXCEEDED) {
+                    if (copyLimited(input, output, limit) == CopyResult.EXCEEDED) {
                         file.delete()
                         return MediaImport.Rejected(
-                            "$name melebihi batas per berkas ${StoragePolicy.formatSize(limit)} — impor dihentikan"
+                            "$name melebihi batas per berkas " +
+                                "${StoragePolicy.formatSize(limit)} — impor dihentikan"
                         )
                     }
                 }
+                if (isFont && !FontFile.isValid(file)) {
+                    val reason = FontFile.rejectionReason(file)
+                    file.delete()
+                    return MediaImport.Rejected("$name: $reason")
+                }
+                MediaImport.Success(
+                    path = file.absolutePath,
+                    bytes = file.length(),
+                    kind = kind,
+                    mime = deteksi.mime,
+                    ekstensi = deteksi.ekstensi,
+                    namaAsli = name
+                )
             }
-            if (isFont && !FontFile.isValid(file)) {
-                val reason = FontFile.rejectionReason(file)
-                file.delete()
-                return MediaImport.Rejected("$name: $reason")
-            }
-            MediaImport.Success(file.absolutePath, file.length())
         }.getOrElse { throwable ->
             MediaImport.Rejected("Gagal menyalin berkas: ${throwable.message ?: "galat tak diketahui"}")
         }
@@ -302,14 +352,14 @@ object MediaStorage {
         }
     }
 
-    fun isVideo(path: String): Boolean = path.substringAfterLast('.', "").lowercase() in
-        setOf("mp4", "webm", "3gp", "mkv", "mov")
+    fun isVideo(path: String): Boolean =
+        MediaDetector.dariNama(path)?.kind == MediaDetector.KIND_VIDEO
 
-    fun isAudio(path: String): Boolean = path.substringAfterLast('.', "").lowercase() in
-        setOf("mp3", "m4a", "aac", "ogg", "wav", "flac")
+    fun isAudio(path: String): Boolean =
+        MediaDetector.dariNama(path)?.kind == MediaDetector.KIND_AUDIO
 
-    fun isFont(path: String): Boolean = path.substringAfterLast('.', "").lowercase() in
-        setOf("ttf", "otf")
+    fun isFont(path: String): Boolean =
+        MediaDetector.dariNama(path)?.kind == MediaDetector.KIND_FONT
 
     fun isImage(path: String): Boolean =
         !isVideo(path) && !isAudio(path) && !isFont(path)

@@ -10,6 +10,7 @@ import com.tanwir.majelisdisplay.data.local.entity.MediaCategory
 import com.tanwir.majelisdisplay.data.local.entity.MediaItemEntity
 import com.tanwir.majelisdisplay.di.AppContainer
 import com.tanwir.majelisdisplay.domain.ObjectCodec
+import com.tanwir.majelisdisplay.util.MediaDetector
 import com.tanwir.majelisdisplay.util.MediaImport
 import com.tanwir.majelisdisplay.util.MediaStorage
 import com.tanwir.majelisdisplay.util.StoragePolicy
@@ -61,6 +62,13 @@ class MediaLibraryViewModel(private val container: AppContainer) : ViewModel() {
 
     /** Hasil pemeriksaan pra-impor; ditampilkan bila ada berkas yang ditolak. */
     var precheck by mutableStateOf<List<PrecheckItem>?>(null)
+        private set
+
+    /** Impor berikutnya menentukan kategori otomatis dari isi berkas. */
+    private var importAutoKategori = false
+
+    /** Pesan hasil merapikan jenis berkas media lama. */
+    var repairMessage by mutableStateOf<String?>(null)
         private set
 
     /** Info blokir hapus: berkas masih dipakai slide/acara. */
@@ -140,8 +148,14 @@ class MediaLibraryViewModel(private val container: AppContainer) : ViewModel() {
         }.getOrDefault(StoragePolicy.Policy())
     }
 
-    /** Mendaftarkan berkas media lama (sebelum ada tabel metadata) ke basis data. */
+    /**
+     * Mendaftarkan berkas media lama (sebelum ada tabel metadata) ke basis data
+     * dan membuang entri **yatim** — baris basis data yang berkasnya sudah tidak
+     * ada (mis. dibersihkan sistem) — supaya galeri tidak menampilkan item rusak.
+     */
     private fun backfill() = viewModelScope.launch(Dispatchers.IO) {
+        val semua = container.mediaRepo.observeAllSnapshot()
+        semua.filter { !File(it.path).exists() }.forEach { container.mediaRepo.delete(it) }
         val known = container.mediaRepo.allPaths()
         MediaStorage.mediaDir(container.appContext)
             .listFiles()
@@ -182,37 +196,54 @@ class MediaLibraryViewModel(private val container: AppContainer) : ViewModel() {
 
     // ------------------------------------------------ pemeriksaan pra-impor
 
-    /** Memeriksa setiap berkas: kapasitas, ukuran, ruang cadangan, perkiraan sisa. */
-    fun precheck(uris: List<Uri>, selectedCategory: String) {
-        val policy = currentPolicy()
-        val limit = StoragePolicy.perFileLimitBytes(container.appContext, policy)
-        val usable = StoragePolicy.usableBytes(container.appContext, policy)
-        val checked = uris.map { uri ->
-            val name = MediaStorage.queryName(container.appContext, uri) ?: uri.lastPathSegment ?: "berkas"
-            val mime = container.appContext.contentResolver.getType(uri)
-            val kind = MediaStorage.kindOf(mime, name)
-            val size = MediaStorage.querySize(container.appContext, uri)
-            // Font punya batas sendiri: tidak ikut batas media besar yang bisa 0.
-            val fileLimit = if (kind == "font") {
-                StoragePolicy.fontLimitBytes(container.appContext)
-            } else {
-                limit
+    /** Memeriksa setiap berkas: jenis (isi berkas), kapasitas, ukuran, ruang cadangan. */
+    fun precheck(uris: List<Uri>, selectedCategory: String, autoKategori: Boolean = false) {
+        importAutoKategori = autoKategori
+        // Deteksi membuka aliran berkas & membaca pengaturan basis data — harus
+        // di luar thread UI supaya pemilih berkas tidak terasa membeku (dulu
+        // seluruh pemeriksaan berjalan di thread utama).
+        busy = true
+        viewModelScope.launch(Dispatchers.IO) {
+            val policy = currentPolicy()
+            val limit = StoragePolicy.perFileLimitBytes(container.appContext, policy)
+            val usable = StoragePolicy.usableBytes(container.appContext, policy)
+            val checked = uris.map { uri ->
+                val name = MediaStorage.queryName(container.appContext, uri)
+                    ?: uri.lastPathSegment
+                    ?: "berkas"
+                // Deteksi memakai isi berkas (magic bytes), MIME, lalu nama —
+                // supaya berkas dari WhatsApp/Drive yang MIME-nya kosong tetap
+                // dikenali dan tidak lagi tersimpan sebagai `.bin`.
+                val deteksi = MediaStorage.deteksiCepat(container.appContext, uri)
+                val kind = deteksi?.kind
+                val size = MediaStorage.querySize(container.appContext, uri)
+                // Font punya batas sendiri: tidak ikut batas media besar yang bisa 0.
+                val fileLimit = if (kind == MediaDetector.KIND_FONT) {
+                    StoragePolicy.fontLimitBytes(container.appContext)
+                } else {
+                    limit
+                }
+                val reason = when {
+                    deteksi == null ->
+                        "Jenis tidak dikenali — bukan foto, video, audio, atau font"
+                    fileLimit <= 0 -> "Ruang tidak cukup — cadangan sistem dijaga"
+                    size != null && size > fileLimit ->
+                        "${StoragePolicy.formatSize(size)} > batas " +
+                            StoragePolicy.formatSize(fileLimit)
+                    else -> ""
+                }
+                PrecheckItem(uri, name, kind, size, reason.isBlank(), reason)
             }
-            val reason = when {
-                kind == null -> "Jenis tidak didukung (${mime ?: "?"})"
-                fileLimit <= 0 -> "Ruang tidak cukup — cadangan sistem dijaga"
-                size != null && size > fileLimit ->
-                    "${StoragePolicy.formatSize(size)} > batas ${StoragePolicy.formatSize(fileLimit)}"
-                else -> ""
+            withContext(Dispatchers.Main) {
+                busy = false
+                if (checked.all { it.ok }) {
+                    // Semua lolos — langsung impor.
+                    precheck = null
+                    importApproved(checked.map { it.uri }, selectedCategory, autoKategori) { _, _ -> }
+                } else {
+                    precheck = checked
+                }
             }
-            PrecheckItem(uri, name, kind, size, reason.isBlank(), reason)
-        }
-        if (checked.all { it.ok }) {
-            // Semua lolos — langsung impor.
-            precheck = null
-            importApproved(checked.map { it.uri }, selectedCategory) { _, _ -> }
-        } else {
-            precheck = checked
         }
     }
 
@@ -221,7 +252,7 @@ class MediaLibraryViewModel(private val container: AppContainer) : ViewModel() {
         val okUris = precheck?.filter { it.ok }?.map { it.uri } ?: emptyList()
         precheck = null
         if (okUris.isEmpty()) return
-        importApproved(okUris, selectedCategory) { _, _ -> }
+        importApproved(okUris, selectedCategory, importAutoKategori) { _, _ -> }
     }
 
     fun dismissPrecheck() {
@@ -231,9 +262,11 @@ class MediaLibraryViewModel(private val container: AppContainer) : ViewModel() {
     private fun importApproved(
         uris: List<Uri>,
         selectedCategory: String,
+        autoKategori: Boolean,
         onDone: (Int, List<String>) -> Unit
     ) = viewModelScope.launch(Dispatchers.IO) {
         busy = true
+        val auto = autoKategori
         val policy = currentPolicy()
         val limit = StoragePolicy.perFileLimitBytes(container.appContext, policy)
         val usable = StoragePolicy.usableBytes(container.appContext, policy)
@@ -245,11 +278,18 @@ class MediaLibraryViewModel(private val container: AppContainer) : ViewModel() {
             )) {
                 is MediaImport.Success -> {
                     val file = File(result.path)
+                    val namaAsli = result.namaAsli.ifBlank {
+                        MediaStorage.queryName(container.appContext, uri) ?: file.name
+                    }
                     container.mediaRepo.upsert(
                         MediaItemEntity(
                             path = result.path,
-                            name = MediaStorage.queryName(container.appContext, uri) ?: file.name,
-                            category = selectedCategory,
+                            name = namaTampil(namaAsli, result.ekstensi),
+                            category = if (auto) {
+                                MediaDetector.kategoriUntuk(result.kind)
+                            } else {
+                                selectedCategory
+                            },
                             sizeBytes = result.bytes,
                             addedAt = System.currentTimeMillis()
                         )
@@ -262,6 +302,65 @@ class MediaLibraryViewModel(private val container: AppContainer) : ViewModel() {
         busy = false
         refreshStorage()
         withContext(Dispatchers.Main) { onDone(count, rejected) }
+    }
+
+    /** Nama tampil: ekstensi disesuaikan dengan jenis yang benar-benar terdeteksi. */
+    private fun namaTampil(namaAsli: String, ekstensi: String): String {
+        val bersih = namaAsli.trim().ifBlank { "berkas" }
+        if (ekstensi.isBlank()) return bersih
+        val ext = MediaDetector.ekstensiDari(bersih)
+        return if (ext.equals(ekstensi, ignoreCase = true)) {
+            bersih
+        } else {
+            bersih.substringBeforeLast('.', bersih) + "." + ekstensi
+        }
+    }
+
+    /**
+     * Merapikan media lama yang tersimpan dengan ekstensi salah (mis. `.bin`
+     * karena MIME pemilih berkas tidak dikenal). Isi berkas dibaca, lalu berkas
+     * diganti nama sesuai ekstensi yang benar agar bisa dipratinjau/diputar.
+     */
+    fun repairExtensions() = viewModelScope.launch(Dispatchers.IO) {
+        busy = true
+        val daftar = container.mediaRepo.observeAllSnapshot()
+        var diperbaiki = 0
+        var tidakDikenal = 0
+        var gagal = 0
+        daftar.forEach { item ->
+            val file = File(item.path)
+            if (!file.exists() || MediaDetector.ekstensiDikenal(item.path)) return@forEach
+            val deteksi = MediaStorage.deteksiBerkas(file)
+            if (deteksi == null) {
+                tidakDikenal++
+                return@forEach
+            }
+            val baru = File(file.parentFile, MediaStorage.namaSimpan(deteksi.kind, deteksi.ekstensi))
+            if (file.renameTo(baru)) {
+                container.mediaRepo.upsert(
+                    item.copy(path = baru.absolutePath, name = namaTampil(item.name, deteksi.ekstensi))
+                )
+                diperbaiki++
+            } else {
+                gagal++
+            }
+        }
+        busy = false
+        refreshStorage()
+        val pesan = buildString {
+            append("Perapian jenis berkas selesai: $diperbaiki diperbaiki")
+            if (tidakDikenal > 0) append(", $tidakDikenal tidak dikenali")
+            if (gagal > 0) append(", $gagal gagal diganti nama")
+            append(".")
+            if (diperbaiki == 0 && tidakDikenal == 0 && gagal == 0) {
+                append(" Semua media sudah memiliki ekstensi yang benar.")
+            }
+        }
+        withContext(Dispatchers.Main) { repairMessage = pesan }
+    }
+
+    fun dismissRepairMessage() {
+        repairMessage = null
     }
 
     // ---------------------------------------------------- proteksi & pembersihan
@@ -296,9 +395,21 @@ class MediaLibraryViewModel(private val container: AppContainer) : ViewModel() {
                 }
                 onResult(false)
             } else {
-                File(item.path).delete()
-                container.mediaRepo.delete(item)
-                withContext(Dispatchers.Main) { onResult(true) }
+                val file = File(item.path)
+                // Baris basis data hanya dihapus bila berkas benar-benar hilang;
+                // kalau gagal (masih dipakai aplikasi lain), jangan tinggalkan
+                // entri tanpa berkas yang akan muncul lagi sebagai item rusak.
+                val hilang = !file.exists() || file.delete()
+                if (hilang) {
+                    container.mediaRepo.delete(item)
+                    withContext(Dispatchers.Main) { onResult(true) }
+                } else {
+                    withContext(Dispatchers.Main) {
+                        blockedDeleteMessage = "Berkas \"${item.name}\" gagal dihapus — " +
+                            "mungkin masih dipakai aplikasi lain. Coba lagi sebentar lagi."
+                        onResult(false)
+                    }
+                }
             }
         }
 
@@ -331,16 +442,23 @@ class MediaLibraryViewModel(private val container: AppContainer) : ViewModel() {
             val all = container.mediaRepo.observeAllSnapshot()
             val list = all.filter { it.path !in used }
             var bytes = 0L
+            var gagal = 0
             list.forEach { item ->
                 val file = File(item.path)
-                bytes += file.length()
-                file.delete()
-                container.mediaRepo.delete(item)
+                if (!file.exists() || file.delete()) {
+                    bytes += item.sizeBytes
+                    container.mediaRepo.delete(item)
+                } else {
+                    gagal++
+                }
             }
             busy = false
             refreshStorage()
+            val sukses = list.size - gagal
             withContext(Dispatchers.Main) {
-                cleanupMessage = "${list.size} berkas dihapus (${StoragePolicy.formatSize(bytes)} dibebaskan)."
+                cleanupMessage = "$sukses berkas dihapus " +
+                    "(${StoragePolicy.formatSize(bytes)} dibebaskan)" +
+                    (if (gagal > 0) ", $gagal gagal dihapus (masih dipakai)." else ".")
             }
         }
     }
@@ -355,7 +473,14 @@ class MediaLibraryViewModel(private val container: AppContainer) : ViewModel() {
     fun rename(item: MediaItemEntity, newName: String) = viewModelScope.launch(Dispatchers.IO) {
         val clean = newName.trim()
         if (clean.isBlank()) return@launch
-        container.mediaRepo.upsert(item.copy(name = clean))
+        // Jaga ekstensi agar nama tampil tetap menunjukkan jenis berkas yang benar.
+        val ext = MediaDetector.ekstensiDari(item.path) ?: MediaDetector.ekstensiDari(item.name)
+        val nama = if (MediaDetector.ekstensiDari(clean) != null || ext == null) {
+            clean
+        } else {
+            "$clean.$ext"
+        }
+        container.mediaRepo.upsert(item.copy(name = nama))
     }
 
     /** Duplikat berkas media (salinan berkas + metadata baru) dengan batas adaptif. */
@@ -364,16 +489,27 @@ class MediaLibraryViewModel(private val container: AppContainer) : ViewModel() {
         val usable = StoragePolicy.usableBytes(container.appContext, policy)
         if (item.sizeBytes > usable) return@launch
         val src = File(item.path)
-        if (!src.exists()) return@launch
+        if (!src.exists()) {
+            withContext(Dispatchers.Main) {
+                blockedDeleteMessage = "Berkas \"${item.name}\" sudah tidak ada di penyimpanan."
+            }
+            return@launch
+        }
+        // Salinan memakai ekstensi hasil deteksi: nama asli bisa saja tanpa
+        // ekstensi atau berekstensi salah (mis. .bin dari versi lama).
+        val ext = MediaDetector.ekstensiDari(item.path)
+            ?: MediaStorage.deteksiBerkas(src)?.ekstensi
+            ?: "bin"
+        val dasar = item.name.substringBeforeLast('.', item.name).ifBlank { "media" }
         val dst = File(
             MediaStorage.mediaDir(container.appContext),
-            "salinan_${System.currentTimeMillis()}.${src.extension}"
+            MediaStorage.namaSimpan("salinan", ext)
         )
         src.copyTo(dst, overwrite = true)
         container.mediaRepo.upsert(
             MediaItemEntity(
                 path = dst.absolutePath,
-                name = dst.name,
+                name = "$dasar (salinan).$ext",
                 category = item.category,
                 sizeBytes = dst.length(),
                 addedAt = System.currentTimeMillis()

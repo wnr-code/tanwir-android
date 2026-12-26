@@ -228,7 +228,7 @@ Aturan mudahnya: *yang menempel ke layar = HP 1, yang dipegang panitia = HP 2.*
 
 ## Unit Test
 ```bash
-./gradlew testDebugUnitTest     # logika jam/jadwal, voting, roda undian, protokol remote
+./gradlew testDebugUnitTest     # jam/jadwal, voting, roda undian, protokol remote, deteksi jenis berkas
 ```
 Tes berjalan murni di JVM (tanpa emulator) dan otomatis dijalankan CI sebelum APK dibangun.
 
@@ -280,6 +280,41 @@ tools/build_brand_assets.py  -> drawable-nodpi/logo_mark.webp, logo_lockup.webp,
 Pustaka bawaan hanya memuat teks yang sangat umum (Al-Qur'an, hadis sahih, doa harian,
 shalawat) beserta sumbernya dan disimpan lokal. Saat menambah materi baru, perhatikan
 sumber dan lisensi masing-masing.
+
+### Iterasi 49 — Deteksi Jenis Berkas Otomatis & Impor Media Tanpa Membeku
+1. **Ekstensi berkas tidak lagi salah (tidak ada `.bin`).** Dulu ekstensi hanya diambil
+   dari daftar MIME sempit yang **tidak memuat `image/jpeg`**, sehingga foto JPEG dari
+   kamera tersimpan sebagai `image_….bin` dan tidak bisa dipratinjau. Modul baru
+   `util/MediaDetector.kt` mengenali jenis dari **urutan prioritas**:
+   **isi berkas (magic bytes)** → **MIME** → **ekstensi nama asli**. Dikenali: JPG/JPEG,
+   PNG, WEBP, GIF, BMP, HEIC/HEIF, AVIF, MP4, MOV, MKV, WEBM, 3GP, MP3, M4A, AAC, OGG,
+   OPUS, WAV, FLAC, AMR, TTF, OTF, TTC.
+2. **Berkas dari WhatsApp/Drive/folder Unduhan tidak ditolak lagi.** Banyak aplikasi
+   melaporkan `application/octet-stream` atau MIME kosong; dulu berkas seperti itu
+   ditolak ("jenis tidak didukung"). Kini isi berkas dibaca 64 byte pertama lalu dipakai
+   sebagai bukti — dan bila isi pun tak terbaca, ekstensi nama asli masih menyelamatkan.
+   Sebaliknya MIME yang **berbohong** (mis. `video/mp4` padahal isinya PNG) dikoreksi
+   oleh isi berkas.
+3. **Impor media tidak lagi membekukan layar.** Pemeriksaan pra-impor dan penyalinan
+   berkas dulu berjalan di thread utama (video 100 MB = layar berhenti merespons).
+   Sekarang seluruh pemeriksaan/penyalinan berjalan di latar belakang lewat
+   `AppContainer.mediaImport(...)` + `precheck` berbasis coroutine, dengan penanda kecil
+   "Memeriksa & menyalin berkas…" di Media Library.
+4. **Pilihan impor bertambah "Semua berkas (otomatis)".** Pemilih `*/*` memakai deteksi
+   isi berkas, dan kategori (**Foto/Video/Audio**) ditentukan otomatis dari jenis hasil
+   deteksi — tidak lagi bergantung pada pilihan pemilih berkas yang bisa keliru.
+5. **Menu Rapikan Jenis Berkas.** Media lama yang terlanjur tersimpan `.bin`/tanpa
+   ekstensi bisa dirapikan sekali tekan: isi berkas dibaca, berkas diganti nama dengan
+   ekstensi yang benar, dan entri basis data diperbarui.
+6. **Perapian hasil audit lain** (`MediaLibraryViewModel`): entri yatim (baris DB yang
+   berkasnya sudah hilang) dibuang saat membuka galeri; hapus berkas tidak lagi
+   menghapus baris DB bila berkas gagal dihapus; pembersihan media tak terpakai
+   melaporkan jumlah yang benar-benar terhapus; ganti nama & duplikat menjaga ekstensi
+   yang benar.
+7. **Unit test baru `MediaDetectorTest` (19 tes)**: magic bytes (JPEG, PNG, RIFF/WEBP vs
+   WAVE, kotak `ftyp` HEIC/MOV/MP4/M4A, EBML MKV vs WEBM, ID3/FLAC/OggS/AMR, OTTO/TrueType),
+   MIME umum diabaikan, SVG ditolak, prioritas isi > MIME > nama, dan penegasan bahwa
+   ekstensi tujuan tidak pernah `bin`.
 
 ### Iterasi 48 — Dua Kamera Bersamaan, Sisa Istilah Teknis Dibersihkan & Unit Test Pertama
 1. **Dua kamera operator tampil bersamaan di layar.** Gambar kamera kini dipisah per

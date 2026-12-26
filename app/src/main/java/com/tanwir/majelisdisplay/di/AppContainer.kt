@@ -58,6 +58,19 @@ class AppContainer(context: Context) {
     }
 
     /**
+     * Impor media di luar thread UI. Berkas video bisa puluhan/ratusan MB, jadi
+     * penyalinan **tidak boleh** berjalan di thread utama (dulu layar membeku
+     * saat mengimpor video besar dari editor slide).
+     */
+    suspend fun mediaImport(
+        uri: android.net.Uri,
+        kinds: Set<String>? = null
+    ): com.tanwir.majelisdisplay.util.MediaImport =
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            mediaImportSync(uri, kinds)
+        }
+
+    /**
      * Impor media dengan batas adaptif dari pengaturan saat ini
      * (mengikuti mode OTOMATIS/MANUAL + cadangan sistem).
      */
