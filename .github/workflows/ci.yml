@@ -462,14 +462,7 @@ jobs:
             # Isi layar saat gagal: sangat membantu untuk tes antarmuka.
             "$ADB" shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
             "$ADB" pull /sdcard/ui.xml ./ui.xml > /dev/null 2>&1 || true
-            python3 - <<'PYLAPOR' || true
-import re, pathlib
-p = pathlib.Path("ui.xml")
-if p.exists():
-    teks = re.findall(r'text="([^"]+)"', p.read_text(errors="ignore"))
-    teks = [t for t in teks if t.strip()][:40]
-    print("::error title=Isi layar saat uji gagal::" + " | ".join(teks)[:3000])
-PYLAPOR
+            python3 tools/isi_layar.py || true
             grep -E "FATAL EXCEPTION|com.tanwir.majelisdisplay" logcat-emulator.txt | tail -n 20 \
               | tr '\n' '|' | cut -c1-3500 | while IFS= read -r l; do
               echo "::error title=Logcat::$l"
