@@ -83,6 +83,7 @@ class RemoteServer(
         while (running) {
             runCatching {
                 val socket = ServerSocket(port).also { serverSocket = it }
+                onEvent?.invoke("dengar di port $port")
                 while (running) {
                     val client = Client(socket.accept())
                     clients.add(client)
@@ -95,6 +96,7 @@ class RemoteServer(
                     thread(isDaemon = true, name = "remote-client") { listen(client) }
                 }
             }.onFailure {
+                onEvent?.invoke("gagal menyiapkan soket: ${it.message}")
                 runCatching { serverSocket?.close() }
                 serverSocket = null
                 if (running) runCatching { Thread.sleep(2000) }

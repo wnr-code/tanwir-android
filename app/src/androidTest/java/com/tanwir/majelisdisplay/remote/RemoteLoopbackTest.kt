@@ -34,12 +34,15 @@ class RemoteLoopbackTest {
 
     private companion object {
         const val KODE = "123456"
-        const val PORT_UTAMA = 58141
-        const val PORT_KODE_SALAH = 58142
-        const val PORT_PUTUS = 58143
-        const val PORT_ULANG = 58144
         const val TUNGGU = 20L
     }
+
+    /**
+     * Port bebas yang dipilih sistem (bukan angka tetap): angka tetap bisa
+     * bertabrakan dengan soket yang masih ditutup asinkron, dan gejalanya
+     * menyesatkan ("tersambung" tetapi bukan ke layar kita).
+     */
+    private fun portBebas(): Int = java.net.ServerSocket(0).use { it.localPort }
 
     /** Exception yang lolos dari thread latar (penyebab aplikasi mati). */
     private val bocor = AtomicReference<Throwable?>(null)
@@ -86,7 +89,8 @@ class RemoteLoopbackTest {
         val sampai = CountDownLatch(1)
         val perintah = CopyOnWriteArrayList<RemoteCommand>()
 
-        val layar = RemoteServer(port = PORT_UTAMA, pairCode = KODE).apply {
+        val port = portBebas()
+        val layar = RemoteServer(port = port, pairCode = KODE).apply {
             stateProvider = { RemoteState(index = 2, total = 5, title = "Uji Loopback") }
             onCommand = { perintah.add(it) }
             onEvent = { jejak.add("layar: $it") }
@@ -100,7 +104,7 @@ class RemoteLoopbackTest {
             if (status == "connected") tersambung.countDown()
         }
         client = hp
-        hp.connect("127.0.0.1", PORT_UTAMA, KODE, "Operator Uji")
+        hp.connect("127.0.0.1", port, KODE, "Operator Uji")
 
         assertTrue("operator tidak tersambung ke layar; jejak=$jejak", tersambung.await(TUNGGU, TimeUnit.SECONDS))
         assertTrue("layar tidak mengirim kondisi awal; jejak=$jejak", sampai.await(TUNGGU, TimeUnit.SECONDS))
@@ -122,7 +126,8 @@ class RemoteLoopbackTest {
         val sampai = CountDownLatch(1)
         val dataTerlarang = AtomicReference<RemoteState?>(null)
 
-        val layar = RemoteServer(port = PORT_KODE_SALAH, pairCode = KODE).apply {
+        val port = portBebas()
+        val layar = RemoteServer(port = port, pairCode = KODE).apply {
             stateProvider = { RemoteState(title = "Tidak boleh tampil") }
             onEvent = { jejak.add("layar: $it") }
         }
@@ -133,7 +138,7 @@ class RemoteLoopbackTest {
         // exception di sana justru mematikan proses uji (persis bug yang diuji).
         val hp = operator(izin = { tolak.set(it); sampai.countDown() }, data = { dataTerlarang.set(it) })
         client = hp
-        hp.connect("127.0.0.1", PORT_KODE_SALAH, "000000", "Operator Salah")
+        hp.connect("127.0.0.1", port, "000000", "Operator Salah")
 
         assertTrue("layar tidak menjawab kode salah; jejak=$jejak", sampai.await(TUNGGU, TimeUnit.SECONDS))
         assertEquals("pesan izin salah; jejak=$jejak", "rejected", tolak.get())
@@ -146,7 +151,8 @@ class RemoteLoopbackTest {
         val lepas = CountDownLatch(1)
         val galat = AtomicReference<String?>(null)
 
-        val layar = RemoteServer(port = PORT_PUTUS, pairCode = KODE).apply {
+        val port = portBebas()
+        val layar = RemoteServer(port = port, pairCode = KODE).apply {
             stateProvider = { RemoteState(title = "Putus") }
             onEvent = { jejak.add("layar: $it") }
         }
@@ -161,7 +167,7 @@ class RemoteLoopbackTest {
         }
         hp.onError = { pesan -> jejak.add("galat=$pesan"); galat.set(pesan) }
         client = hp
-        hp.connect("127.0.0.1", PORT_PUTUS, KODE, "Operator Putus")
+        hp.connect("127.0.0.1", port, KODE, "Operator Putus")
 
         assertTrue("operator tidak pernah tersambung; jejak=$jejak", tersambung.await(TUNGGU, TimeUnit.SECONDS))
         // Inilah kejadian nyata pada isu #4–#9: layar berhenti saat operator
@@ -183,7 +189,8 @@ class RemoteLoopbackTest {
         val kembali = CountDownLatch(1)
         val jumlahSambung = AtomicInteger(0)
 
-        val layar = RemoteServer(port = PORT_ULANG, pairCode = KODE).apply {
+        val port = portBebas()
+        val layar = RemoteServer(port = port, pairCode = KODE).apply {
             stateProvider = { RemoteState(title = "Sambung Ulang") }
             onEvent = { jejak.add("layar: $it") }
         }
@@ -198,7 +205,7 @@ class RemoteLoopbackTest {
             }
         }
         client = hp
-        hp.connect("127.0.0.1", PORT_ULANG, KODE, "Operator Ulang")
+        hp.connect("127.0.0.1", port, KODE, "Operator Ulang")
         assertTrue("sambungan pertama gagal; jejak=$jejak", tersambung.await(TUNGGU, TimeUnit.SECONDS))
 
         // Menekan "putus" saat klien menunggu data = soket ditutup di tengah
@@ -208,7 +215,7 @@ class RemoteLoopbackTest {
         assertNull("exception lolos saat operator dihentikan; jejak=$jejak", bocor.get())
 
         // Layar harus tetap hidup dan menerima operator baru.
-        hp.connect("127.0.0.1", PORT_ULANG, KODE, "Operator Ulang")
+        hp.connect("127.0.0.1", port, KODE, "Operator Ulang")
         assertTrue("tidak bisa menyambung ulang; jejak=$jejak", kembali.await(TUNGGU, TimeUnit.SECONDS))
     }
 }
