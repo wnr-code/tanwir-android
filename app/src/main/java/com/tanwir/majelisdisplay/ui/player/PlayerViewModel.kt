@@ -471,16 +471,6 @@ class PlayerViewModel(
         private set
 
     private var voteConfigured = false
-
-    init {
-        // Ikuti pengaturan: port & sakelar halaman voting.
-        viewModelScope.launch {
-            container.settingsRepo.observe().collect { settings ->
-                configureVoteServer(settings.voteServerEnabled, settings.votePort)
-            }
-        }
-    }
-
     /** Terapkan pengaturan server voting; server dijalankan ulang hanya bila berubah. */
     private fun configureVoteServer(enabled: Boolean, port: Int) {
         val safePort = port.coerceIn(1024, 65535)
@@ -973,6 +963,10 @@ class PlayerViewModel(
     // SEBELUM deklarasi state tersebut, field delegasi masih null dan aplikasi
     // melempar NullPointerException (laporan relay: PlayerViewModel.kt:865).
     // Dengan init di akhir, seluruh properti pasti sudah terinisialisasi.
+    // --- Inisialisasi dipindah ke akhir kelas (perbaikan kerusakan) ---
+    // Seluruh properti state Compose WAJIB sudah terbentuk sebelum blok init
+    // berjalan. Bila init berada di atas deklarasi, penulisan state mengenai
+    // delegasi yang masih null -> NullPointerException, aplikasi tertutup.
     init {
         viewModelScope.launch {
             runningVisible = container.runningTextRepo.getConfigOrDefault(eventId).visible
@@ -1030,6 +1024,20 @@ class PlayerViewModel(
             }
         }
     }
+
+    // --- Inisialisasi dipindah ke akhir kelas (perbaikan kerusakan) ---
+    // Seluruh properti state Compose WAJIB sudah terbentuk sebelum blok init
+    // berjalan. Bila init berada di atas deklarasi, penulisan state mengenai
+    // delegasi yang masih null -> NullPointerException, aplikasi tertutup.
+    init {
+        // Ikuti pengaturan: port & sakelar halaman voting.
+        viewModelScope.launch {
+            container.settingsRepo.observe().collect { settings ->
+                configureVoteServer(settings.voteServerEnabled, settings.votePort)
+            }
+        }
+    }
+
 }
 
 private fun RemoteCommand.valueSafe(default: Int): Int = if (value in 0..1) value else default

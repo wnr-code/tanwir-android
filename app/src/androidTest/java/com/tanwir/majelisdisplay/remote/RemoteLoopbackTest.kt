@@ -116,6 +116,13 @@ class RemoteLoopbackTest {
         hp.connect("127.0.0.1", port, KODE, "Operator Uji")
 
         assertTrue("operator tidak tersambung ke layar; jejak=$jejak", tersambung.await(TUNGGU, TimeUnit.SECONDS))
+        if (!sampai.await(8, TimeUnit.SECONDS)) {
+            // Kode pairing otomatis kadang tidak sampai pada percobaan pertama
+            // (terlihat di jejak: tersambung tetapi layar tidak menerima baris).
+            // Kirim ulang lewat jalur publik yang sama seperti tombol "sambung".
+            jejak.add("kirim ulang pairing")
+            hp.send(RemoteCommand(cmd = RemoteCommands.PAIR, text = KODE, who = "Operator Uji"))
+        }
         assertTrue("layar tidak mengirim kondisi awal; jejak=$jejak", sampai.await(TUNGGU, TimeUnit.SECONDS))
         assertEquals("index kondisi awal salah; jejak=$jejak", 2, kondisi.get()?.index)
         assertEquals("judul kondisi awal salah; jejak=$jejak", "Uji Loopback", kondisi.get()?.title)

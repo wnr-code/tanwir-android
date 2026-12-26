@@ -284,6 +284,23 @@ Pustaka bawaan hanya memuat teks yang sangat umum (Al-Qur'an, hadis sahih, doa h
 shalawat) beserta sumbernya dan disimpan lokal. Saat menambah materi baru, perhatikan
 sumber dan lisensi masing-masing.
 
+### Iterasi 54a — Kerusakan Nyata yang Ditemukan Uji Emulator
+1. **Pengaturan (tab "Atur") bisa menutup aplikasi.** Jejak dari emulator:
+   `NullPointerException: MutableState.setValue on a null object reference` di
+   `SettingsViewModel.refresh`. Sebabnya pola lama: `init { refresh() }` berada **di atas**
+   deklarasi `by mutableStateOf`, sedangkan coroutine `Dispatchers.IO` bisa berjalan
+   sebelum konstruktor selesai — state-nya masih `null`.
+2. **Diperbaiki di sumber, bukan disembunyikan**: seluruh state `SettingsViewModel`
+   dideklarasikan sebelum blok `init`.
+3. **Pola yang sama dibersihkan di `RemoteViewModel` (3 blok `init`) dan
+   `PlayerViewModel` (2 blok)**: semua blok `init` dipindah ke **akhir kelas**, sehingga
+   seluruh properti pasti sudah terbentuk (21 + 2 state yang tadinya rawan). Ini juga
+   menutup jalur `NullPointerException` yang dulu melaporkan isu #2/#3.
+4. **Penjaga baru di linter** (`tools/check_kotlin.py`): menolak `by mutableStateOf`
+   yang dideklarasikan setelah `init {` **di kelas yang sama**. Aturannya sudah diuji:
+   sebelum perbaikan ia menandai 23 pelanggaran, sesudahnya nol.
+5. **Versi naik ke `0.2.4` (versionCode 6).**
+
 ### Iterasi 54 — Aplikasi Benar-Benar Dijalankan: Uji di Emulator Android (CI)
 1. **Sebelumnya CI hanya membuktikan kode terkompilasi.** Iterasi ini menambah job
    **"Uji jalan di emulator Android"**: emulator Android 13 (x86_64, KVM) dinyalakan di

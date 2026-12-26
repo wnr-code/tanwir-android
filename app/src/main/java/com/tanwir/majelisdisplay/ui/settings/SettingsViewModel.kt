@@ -51,7 +51,22 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     val settings: StateFlow<SettingsEntity?> = container.settingsRepo.observe()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    /**
+     * Semua state Compose WAJIB dideklarasikan SEBELUM blok [init].
+     *
+     * Alasan (kerusakan nyata, tertangkap uji emulator Iterasi 54):
+     * `init { refresh() }` menjalankan coroutine `Dispatchers.IO` yang bisa
+     * berjalan saat konstruktor belum selesai. Kalau properti delegasi
+     * (`by mutableStateOf`) dideklarasikan SETELAH init, nilainya masih null →
+     * `NullPointerException: MutableState.setValue on a null object reference`
+     * dan aplikasi tertutup saat membuka Pengaturan. Pola ini juga penyebab
+     * kerusakan roda undian pada versi 0.1.0 (PlayerViewModel).
+     */
     var busy by mutableStateOf(false)
+    var latestAutoBackup by mutableStateOf<String?>(null)
+        private set
+    var lastCrash by mutableStateOf<String?>(null)
+    var lastCrashSent by mutableStateOf<String?>(null)
         private set
 
     init {
@@ -152,10 +167,6 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     /** Alamat halaman voting pada jaringan lokal saat ini (null bila tanpa Wi-Fi). */
     fun voteUrl(port: Int): String? =
         NetworkUtils.localIpv4()?.let { ip -> "http://$ip:$port" }
-
-    /** Tanggal cadangan otomatis terakhir (null bila belum ada). */
-    var latestAutoBackup by mutableStateOf<String?>(null)
-        private set
 
     /** Pulihkan dari cadangan otomatis terakhir; mengembalikan jumlah acara. */
     fun restoreAutoBackup(onResult: (Int?) -> Unit) = viewModelScope.launch {
@@ -291,11 +302,6 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
 
     // ------------------------------------------------ laporan kerusakan
 
-    var lastCrash by mutableStateOf<String?>(null)
-
-    /** Catatan kerusakan terakhir yang sudah terkirim (arsip lokal). */
-    var lastCrashSent by mutableStateOf<String?>(null)
-        private set
 
     fun clearCrashReport() {
         CrashLogger.clear(container.appContext)

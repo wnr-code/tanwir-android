@@ -63,22 +63,6 @@ class LayarSession(
     /** Pesan bila layar menolak sambungan (mis. "rejected" = kode pairing salah). */
     var pesanAuth by mutableStateOf("")
         private set
-
-    init {
-        client.onStatus = { baru -> status = baru }
-        client.onState = { baru ->
-            state = baru
-            // Data tayangan hanya dikirim layar bila operator berwenang.
-            if (pesanAuth.isNotBlank()) pesanAuth = ""
-        }
-        client.onAuth = { kode ->
-            pesanAuth = kode
-            status = "denied"
-        }
-        // Alasan gagal terakhir — ditampilkan dalam bahasa awam pada ringkasan layar.
-        client.onError = { alasan -> galat = alasan }
-    }
-
     /** Alasan gagal sambungan terakhir (kosong bila tidak ada). */
     var galat by mutableStateOf("")
 
@@ -96,6 +80,25 @@ class LayarSession(
         val judul = s.slides.getOrNull(s.index)?.title?.ifBlank { s.title } ?: s.title
         return "Slide ${s.index + 1}/${s.total} · ${judul.ifBlank { "—" }}"
     }
+    // --- Inisialisasi dipindah ke akhir kelas (perbaikan kerusakan) ---
+    // Seluruh properti state Compose WAJIB sudah terbentuk sebelum blok init
+    // berjalan. Bila init berada di atas deklarasi, penulisan state mengenai
+    // delegasi yang masih null -> NullPointerException, aplikasi tertutup.
+    init {
+        client.onStatus = { baru -> status = baru }
+        client.onState = { baru ->
+            state = baru
+            // Data tayangan hanya dikirim layar bila operator berwenang.
+            if (pesanAuth.isNotBlank()) pesanAuth = ""
+        }
+        client.onAuth = { kode ->
+            pesanAuth = kode
+            status = "denied"
+        }
+        // Alasan gagal terakhir — ditampilkan dalam bahasa awam pada ringkasan layar.
+        client.onError = { alasan -> galat = alasan }
+    }
+
 }
 
 /** Satu kamera yang dapat dipakai operator (kamera HP ini atau kamera layar). */
@@ -109,11 +112,6 @@ class KameraSlot(
 }
 
 class RemoteViewModel(private val container: AppContainer) : ViewModel() {
-    init {
-        // Progres panduan memulai: layar remote pernah dibuka.
-        StepFlags.mark(container.appContext, StepFlags.REMOTE)
-    }
-
     companion object {
         const val REMOTE_PORT = DEFAULT_REMOTE_PORT
         private const val PREFS = "remote_prefs"
@@ -224,11 +222,6 @@ class RemoteViewModel(private val container: AppContainer) : ViewModel() {
     /** Slot yang benar-benar dipakai siaran berjalan (bisa beda bila operator ganti slot). */
     private var slotAktif = 1
     private val stempelFrame = ArrayDeque<Long>()
-
-    init {
-        muatDaftar()
-    }
-
     // ------------------------------------------------------------- penyimpanan
     private fun muatDaftar() {
         val barisLayar = (prefs.getString(KEY_LAYAR, "") ?: "")
@@ -753,4 +746,21 @@ class RemoteViewModel(private val container: AppContainer) : ViewModel() {
         layarList.forEach { it.client.stop() }
         discovery.stop()
     }
+    // --- Inisialisasi dipindah ke akhir kelas (perbaikan kerusakan) ---
+    // Seluruh properti state Compose WAJIB sudah terbentuk sebelum blok init
+    // berjalan. Bila init berada di atas deklarasi, penulisan state mengenai
+    // delegasi yang masih null -> NullPointerException, aplikasi tertutup.
+    init {
+        muatDaftar()
+    }
+
+    // --- Inisialisasi dipindah ke akhir kelas (perbaikan kerusakan) ---
+    // Seluruh properti state Compose WAJIB sudah terbentuk sebelum blok init
+    // berjalan. Bila init berada di atas deklarasi, penulisan state mengenai
+    // delegasi yang masih null -> NullPointerException, aplikasi tertutup.
+    init {
+        // Progres panduan memulai: layar remote pernah dibuka.
+        StepFlags.mark(container.appContext, StepFlags.REMOTE)
+    }
+
 }

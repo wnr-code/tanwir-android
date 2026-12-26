@@ -67,6 +67,7 @@ class RemoteClient {
                 socket = sock
                 val w = BufferedWriter(OutputStreamWriter(sock.getOutputStream()))
                 writer = w
+                onEvent?.invoke("siap kirim")
                 // Kirim kode pairing (beserta nama operator) sebelum apapun lainnya.
                 sendInternal(
                     RemoteCommand(

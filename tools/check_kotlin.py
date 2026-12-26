@@ -21,6 +21,78 @@ def strip_code(text):
     s = re.sub(r'/\*.*?\*/', '', s, flags=re.S)
     return re.sub(r'//.*', '', s)
 
+def _peta_kode(text):
+    """Salinan teks dengan string/komentar dihapus (posisi tetap sama)."""
+    keluar = list(text)
+    i, n = 0, len(text)
+    while i < n:
+        c = text[i]
+        if c == '/' and i + 1 < n and text[i+1] == '/':
+            j = text.find("\n", i); j = n if j < 0 else j
+            for k in range(i, j): keluar[k] = ' '
+            i = j
+        elif c == '/' and i + 1 < n and text[i+1] == '*':
+            j = text.find("*/", i + 2); j = n if j < 0 else j + 2
+            for k in range(i, j): keluar[k] = ' '
+            i = j
+        elif text.startswith('"""', i):
+            j = text.find('"""', i + 3); j = n if j < 0 else j + 3
+            for k in range(i, j): keluar[k] = ' '
+            i = j
+        elif c in ('"', "'"):
+            q, j = c, i + 1
+            while j < n:
+                if text[j] == '\\': j += 2; continue
+                if text[j] == q: j += 1; break
+                j += 1
+            for k in range(i, j): keluar[k] = ' '
+            i = j
+        else:
+            i += 1
+    return ''.join(keluar)
+
+
+def state_setelah_init(text):
+    """Cari `by mutableStateOf` yang dideklarasikan SETELAH blok `init {` di kelas yang sama.
+
+    Kerusakan yang dicegah (terjadi dua kali sungguhan):
+    `init { refresh() }` menjalankan coroutine yang bisa berjalan sebelum
+    konstruktor selesai. Properti delegasi yang dideklarasikan setelah init
+    masih null saat ditulis -> `NullPointerException: MutableState.setValue on a
+    null object reference` dan aplikasi tertutup (PlayerViewModel 0.1.0, lalu
+    SettingsViewModel, RemoteViewModel & PlayerViewModel sebelum Iterasi 54).
+    """
+    kode = _peta_kode(text)
+    masalah = []
+    for m in re.finditer(r'(?m)^class\s+\w+', text):
+        i = m.start()
+        while i < len(text) and not (kode[i] == '{'):
+            i += 1
+        if i >= len(text):
+            continue
+        depth, j, akhir = 1, i + 1, None
+        while j < len(text):
+            if kode[j] == '{':
+                depth += 1
+            elif kode[j] == '}':
+                depth -= 1
+                if depth == 0:
+                    akhir = j
+                    break
+            j += 1
+        if akhir is None:
+            continue
+        badan = kode[i:akhir]
+        init = re.search(r'(?m)^\s*init\s*\{', badan)
+        if not init:
+            continue
+        geser = i + init.start()
+        for st in re.finditer(r'\b(?:val|var)\s+(\w+)[^\n]*\bby\s+mutableState(?:Of|ListOf)\b', badan):
+            if i + st.start() > geser:
+                masalah.append((text.count("\n", 0, i + st.start()) + 1, st.group(1)))
+    return masalah
+
+
 def collect_files():
     out = []
     for dp, _, fs in os.walk(ROOT):
@@ -36,6 +108,11 @@ def main():
     for path in files:
         text = open(path, encoding="utf-8").read()
         rel = os.path.relpath(path, ROOT)
+        for baris, nama in state_setelah_init(text):
+            problems.append(
+                f"{rel}:{baris}: state `{nama}` dideklarasikan setelah blok init "
+                f"(pemicu NullPointerException saat init berjalan lebih dulu)"
+            )
         # keseimbangan kurung
         s = strip_code(text)
         counts = {c: s.count(c) for c in "{}()[]"}
