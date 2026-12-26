@@ -230,7 +230,8 @@ Aturan mudahnya: *yang menempel ke layar = HP 1, yang dipegang panitia = HP 2.*
 ```bash
 ./gradlew testDebugUnitTest     # jam/jadwal, voting, roda undian, protokol remote, deteksi jenis berkas
 ```
-Tes berjalan murni di JVM (tanpa emulator) dan otomatis dijalankan CI sebelum APK dibangun.
+36 tes berjalan murni di JVM (tanpa emulator) dan otomatis dijalankan CI sebelum APK dibangun
+(jam/jadwal 7, deteksi jenis berkas 18, voting & roda undian 6, protokol remote 5).
 
 ## Arsitektur
 
@@ -311,7 +312,7 @@ sumber dan lisensi masing-masing.
    menghapus baris DB bila berkas gagal dihapus; pembersihan media tak terpakai
    melaporkan jumlah yang benar-benar terhapus; ganti nama & duplikat menjaga ekstensi
    yang benar.
-7. **Unit test baru `MediaDetectorTest` (19 tes)**: magic bytes (JPEG, PNG, RIFF/WEBP vs
+7. **Unit test baru `MediaDetectorTest` (18 tes; total 36 tes JVM)**: magic bytes (JPEG, PNG, RIFF/WEBP vs
    WAVE, kotak `ftyp` HEIC/MOV/MP4/M4A, EBML MKV vs WEBM, ID3/FLAC/OggS/AMR, OTTO/TrueType),
    MIME umum diabaikan, SVG ditolak, prioritas isi > MIME > nama, dan penegasan bahwa
    ekstensi tujuan tidak pernah `bin`.
