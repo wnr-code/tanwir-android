@@ -455,6 +455,21 @@ jobs:
             "$ADB" pull /sdcard/Android/data/com.tanwir.majelisdisplay/files/tangkapan ./tangkapan \
               > /dev/null 2>&1
           fi
+          # Bukti visual: ambil layar aplikasi lalu kirim sebagai anotasi (gambar
+          # kecil base64) supaya hasilnya bisa diperiksa tanpa mengunduh artefak.
+          python3 -m pip install --quiet --break-system-packages pillow > /dev/null 2>&1 || true
+          "$ADB" shell am force-stop com.tanwir.majelisdisplay > /dev/null 2>&1 || true
+          "$ADB" shell am start -n com.tanwir.majelisdisplay/.MainActivity > /dev/null 2>&1 || true
+          sleep 8
+          "$ADB" exec-out screencap -p > layar-beranda.png 2>/dev/null || true
+          python3 tools/kecilkan_gambar.py layar-beranda.png 420 45 || true
+          if [ -d tangkapan ]; then
+            for g in tangkapan/*.png; do
+              python3 tools/kecilkan_gambar.py "$g" 380 40 || true
+            done
+          else
+            echo "::notice title=Tangkapan uji::folder tangkapan tidak ada di perangkat"
+          fi
           "$ADB" logcat -d -v time > logcat-emulator.txt 2>/dev/null
 
           if [ "$code" -ne 0 ]; then
