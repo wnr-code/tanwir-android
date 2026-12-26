@@ -462,10 +462,10 @@ jobs:
           "$ADB" shell am start -n com.tanwir.majelisdisplay/.MainActivity > /dev/null 2>&1 || true
           sleep 8
           "$ADB" exec-out screencap -p > layar-beranda.png 2>/dev/null || true
-          python3 tools/kecilkan_gambar.py layar-beranda.png 420 45 || true
+          python3 tools/kecilkan_gambar.py layar-beranda.png 360 40 || true
           if [ -d tangkapan ]; then
             for g in tangkapan/*.png; do
-              python3 tools/kecilkan_gambar.py "$g" 380 40 || true
+              python3 tools/kecilkan_gambar.py "$g" 320 35 || true
             done
           else
             echo "::notice title=Tangkapan uji::folder tangkapan tidak ada di perangkat"

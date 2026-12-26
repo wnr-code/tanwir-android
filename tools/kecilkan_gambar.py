@@ -18,7 +18,7 @@ import io
 import sys
 from pathlib import Path
 
-BAGIAN = 24_000  # aman di bawah batas 64 KB per anotasi
+BAGIAN = 3_800  # tiap anotasi GitHub dibatasi 4.096 karakter
 
 
 def main() -> int:
@@ -42,11 +42,12 @@ def main() -> int:
     gambar = gambar.resize((lebar, max(1, int(gambar.height * skala))))
     buffer = io.BytesIO()
     gambar.save(buffer, format="JPEG", quality=mutu, optimize=True)
-    data = base64.b64encode(buffer.getvalue()).decode()
+    # base64 URL-safe: tidak memuat "+"/"/" yang bisa diubah GitHub.
+    data = base64.urlsafe_b64encode(buffer.getvalue()).decode()
     jumlah = (len(data) + BAGIAN - 1) // BAGIAN
     for i in range(jumlah):
         potong = data[i * BAGIAN:(i + 1) * BAGIAN]
-        print(f"::notice title=Layar aplikasi (bagian {i + 1}/{jumlah})::{potong}")
+        print(f"::notice title=Layar {i + 1:02d}/{jumlah:02d}::{potong}")
     print(f"gambar {gambar.width}x{gambar.height}, {len(buffer.getvalue())} bait, {jumlah} anotasi")
     return 0
 
