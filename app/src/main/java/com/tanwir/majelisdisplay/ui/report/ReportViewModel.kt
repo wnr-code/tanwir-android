@@ -52,7 +52,7 @@ class ReportViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
-    fun setAutoSend(enabled: Boolean) {
+    fun ubahAutoSend(enabled: Boolean) {
         autoSend = enabled
         viewModelScope.launch { container.settingsRepo.setReportAutoSend(enabled) }
     }

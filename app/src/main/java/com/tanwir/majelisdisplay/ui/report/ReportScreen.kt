@@ -218,7 +218,7 @@ fun ReportScreen(vm: ReportViewModel, onBack: () -> Unit) {
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    Switch(checked = vm.autoSend, onCheckedChange = { vm.setAutoSend(it) })
+                    Switch(checked = vm.autoSend, onCheckedChange = { vm.ubahAutoSend(it) })
                 }
                 Spacer(Modifier.height(6.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
