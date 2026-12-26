@@ -63,6 +63,13 @@ class RemoteServer(
     private var running = false
 
     var onCommand: ((RemoteCommand) -> Unit)? = null
+
+    /**
+     * Jejak peristiwa sambungan (bahasa awam) untuk diagnosa: "sambung",
+     * "terima <perintah>", "pair-ok"/"pair-salah", "kirim kondisi".
+     * Dipakai uji perangkat & berguna saat menelusuri keluhan remote.
+     */
+    var onEvent: ((String) -> Unit)? = null
     var onPair: ((operatorName: String) -> Unit)? = null
     var stateProvider: (() -> RemoteState)? = null
 
@@ -79,6 +86,7 @@ class RemoteServer(
                 while (running) {
                     val client = Client(socket.accept())
                     clients.add(client)
+                    onEvent?.invoke("sambung")
                     if (pairCode.isBlank()) {
                         // Mode tanpa kode: langsung berwenang & kirim kondisi awal.
                         client.paired = true
@@ -126,16 +134,22 @@ class RemoteServer(
                     RemoteJson.decodeFromString<RemoteCommand>(line)
                 }.getOrNull() ?: continue
 
+                onEvent?.invoke("terima ${command.cmd}")
                 if (command.cmd == RemoteCommands.PAIR) {
                     if (command.text == pairCode) {
                         client.paired = true
                         client.operator = command.who.trim()
-                        stateProvider?.let { client.sendJson(RemoteJson.encodeToString(it)) }
+                        onEvent?.invoke("pair-ok")
+                        stateProvider?.let {
+                            client.sendJson(RemoteJson.encodeToString(it))
+                            onEvent?.invoke("kirim kondisi")
+                        }
                         onPair?.invoke(command.who.trim())
                     }
                     // Kode salah: beri tahu operator supaya tidak mengira sudah
                     // tersambung (sebelumnya perintah diabaikan tanpa penjelasan).
                     else {
+                        onEvent?.invoke("pair-salah")
                         client.sendJson(
                             RemoteJson.encodeToString(RemoteState(auth = "rejected"))
                         )

@@ -89,7 +89,7 @@ class RemoteLoopbackTest {
         val layar = RemoteServer(port = PORT_UTAMA, pairCode = KODE).apply {
             stateProvider = { RemoteState(index = 2, total = 5, title = "Uji Loopback") }
             onCommand = { perintah.add(it) }
-            onPair = { jejak.add("pair=$it") }
+            onEvent = { jejak.add("layar: $it") }
         }
         server = layar
         layar.start()
@@ -124,6 +124,7 @@ class RemoteLoopbackTest {
 
         val layar = RemoteServer(port = PORT_KODE_SALAH, pairCode = KODE).apply {
             stateProvider = { RemoteState(title = "Tidak boleh tampil") }
+            onEvent = { jejak.add("layar: $it") }
         }
         server = layar
         layar.start()
@@ -147,6 +148,7 @@ class RemoteLoopbackTest {
 
         val layar = RemoteServer(port = PORT_PUTUS, pairCode = KODE).apply {
             stateProvider = { RemoteState(title = "Putus") }
+            onEvent = { jejak.add("layar: $it") }
         }
         server = layar
         layar.start()
@@ -183,6 +185,7 @@ class RemoteLoopbackTest {
 
         val layar = RemoteServer(port = PORT_ULANG, pairCode = KODE).apply {
             stateProvider = { RemoteState(title = "Sambung Ulang") }
+            onEvent = { jejak.add("layar: $it") }
         }
         server = layar
         layar.start()
