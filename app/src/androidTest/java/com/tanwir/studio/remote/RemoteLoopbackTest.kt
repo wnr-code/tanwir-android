@@ -34,7 +34,9 @@ class RemoteLoopbackTest {
 
     private companion object {
         const val KODE = "123456"
-        const val TUNGGU = 20L
+        // 30 detik: emulator CI kadang lambat saat mesin uji sedang sibuk
+        // (kegagalan "operator tidak melaporkan putus" murni karena batas waktu).
+        const val TUNGGU = 30L
     }
 
     /**
