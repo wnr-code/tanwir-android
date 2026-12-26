@@ -11,27 +11,37 @@ android {
     namespace = "com.tanwir.majelisdisplay"
     compileSdk = 36
 
-    // Kunci relay laporan (opsional). Dibaca dari Gradle property atau environment
-    // CI (GitHub Actions secrets LAPORAN_APP_ID / LAPORAN_APP_KEY). Bila kosong,
-    // kredensial diisi manual di aplikasi (Pengaturan → Relay laporan bug).
+    // Kunci kanal laporan. Dibaca dari Gradle property atau environment CI
+    // (GitHub Actions secrets LAPORAN_APP_ID / LAPORAN_APP_KEY). Nilainya
+    // dibersihkan dari spasi/baris baru/kutip: secret yang ditempel sering
+    // membawa "\n" di ujung, dan header HTTP dengan baris baru DITOLAK
+    // (IllegalArgumentException) sehingga laporan tidak pernah terkirim.
     fun reportSecret(name: String): String =
-        (project.findProperty(name) as String?)?.takeIf { it.isNotBlank() }
-            ?: System.getenv(name)?.takeIf { it.isNotBlank() }
+        ((project.findProperty(name) as String?) ?: System.getenv(name))
+            ?.filterNot { it.isWhitespace() }
+            ?.replace("\"", "")
+            ?.replace("\\", "")
+            ?.trim()
             ?: ""
 
-    // Karakter kutip/backslash dibuang agar nilai aman ditulis sebagai literal Java.
-    val reportAppId = reportSecret("LAPORAN_APP_ID").replace("\\", "").replace("\"", "")
-    val reportAppKey = reportSecret("LAPORAN_APP_KEY").replace("\\", "").replace("\"", "")
+    val reportAppId = reportSecret("LAPORAN_APP_ID")
+    val reportAppKey = reportSecret("LAPORAN_APP_KEY")
+    // Alamat kanal laporan opsional (tidak pernah ditampilkan ke pengguna).
+    val reportEndpoint = System.getenv("LAPORAN_ENDPOINT")
+        ?.filterNot { it.isWhitespace() }
+        ?.trim()
+        ?: ""
 
     defaultConfig {
         applicationId = "com.tanwir.majelisdisplay"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
         // Ditulis sebagai BuildConfig; hanya dipakai bila pengguna belum mengisi kredensial.
         buildConfigField("String", "REPORT_APP_ID", "\"$reportAppId\"")
         buildConfigField("String", "REPORT_APP_KEY", "\"$reportAppKey\"")
+        buildConfigField("String", "REPORT_ENDPOINT", "\"$reportEndpoint\"")
     }
 
     // Tanda tangan rilis (Tahap 8): buat berkas keystore.properties di akar repo

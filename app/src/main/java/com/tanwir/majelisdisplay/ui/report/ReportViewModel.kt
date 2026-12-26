@@ -3,6 +3,8 @@ package com.tanwir.majelisdisplay.ui.report
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.tanwir.majelisdisplay.data.report.BugReportRelay
+import com.tanwir.majelisdisplay.data.report.HasilKirim
+import com.tanwir.majelisdisplay.data.report.StatusKirim
 import com.tanwir.majelisdisplay.util.CrashLogger
 import com.tanwir.majelisdisplay.data.report.PendingReports
 import com.tanwir.majelisdisplay.di.AppContainer
@@ -39,6 +41,14 @@ class ReportViewModel(private val container: AppContainer) : ViewModel() {
     var status by mutableStateOf<String?>(null)
         private set
 
+    /** Status kiriman terakhir — dipakai mewarnai/ikon pesan, bukan istilah teknis. */
+    var lastStatus by mutableStateOf<StatusKirim?>(null)
+        private set
+
+    /** Apakah pengiriman otomatis siap di perangkat ini. */
+    var siapKirim by mutableStateOf(true)
+        private set
+
     var autoSend by mutableStateOf(true)
         private set
 
@@ -47,7 +57,9 @@ class ReportViewModel(private val container: AppContainer) : ViewModel() {
 
     init {
         viewModelScope.launch {
-            autoSend = container.settingsRepo.getSnapshot()?.reportAutoSend ?: true
+            val settings = container.settingsRepo.getSnapshot()
+            autoSend = settings?.reportAutoSend ?: true
+            siapKirim = BugReportRelay.siapKirim(settings)
             pendingCount = PendingReports.count(container.appContext)
         }
     }
@@ -62,6 +74,7 @@ class ReportViewModel(private val container: AppContainer) : ViewModel() {
         description = ""
         contact = ""
         status = null
+        lastStatus = null
     }
 
     /** Kirim laporan yang sedang ditulis. Bila tidak ada internet, laporan disimpan dulu. */
@@ -76,7 +89,7 @@ class ReportViewModel(private val container: AppContainer) : ViewModel() {
             busy = true
             status = "Mengirim laporan…"
             val judul = title.trim().ifBlank { category.label }
-            val (ok, pesan) = BugReportRelay.sendOrQueue(
+            val hasil = BugReportRelay.kirim(
                 context = container.appContext,
                 settings = container.settingsRepo.getSnapshot(),
                 title = "[${category.label}] $judul",
@@ -88,12 +101,11 @@ class ReportViewModel(private val container: AppContainer) : ViewModel() {
             )
             busy = false
             pendingCount = PendingReports.count(container.appContext)
-            status = if (ok) {
-                "Terima kasih — laporan sudah terkirim. Tim akan memeriksanya."
-            } else {
-                "Laporan tersimpan di HP ini. $pesan Akan dikirim otomatis saat ada internet."
-            }
-            if (ok) reset()
+            // Pesan apa adanya dari jalur pengiriman: terkirim / disimpan untuk
+            // dikirim nanti / belum aktif (jangan mengaku "tersimpan" bila tidak).
+            status = hasil.pesan
+            lastStatus = hasil.status
+            if (hasil.terkirim) reset()
         }
     }
 
@@ -108,7 +120,7 @@ class ReportViewModel(private val container: AppContainer) : ViewModel() {
             }
             busy = true
             status = "Mengirim catatan kerusakan…"
-            val (ok, pesan) = BugReportRelay.sendOrQueue(
+            val hasil: HasilKirim = BugReportRelay.kirim(
                 context = container.appContext,
                 settings = container.settingsRepo.getSnapshot(),
                 title = "Laporan kerusakan otomatis",
@@ -116,9 +128,10 @@ class ReportViewModel(private val container: AppContainer) : ViewModel() {
                 metadata = mapOf("source" to "saved-crash")
             )
             busy = false
-            if (ok) CrashLogger.markSent(container.appContext)
+            if (hasil.terkirim) CrashLogger.markSent(container.appContext)
             pendingCount = PendingReports.count(container.appContext)
-            status = if (ok) "Catatan kerusakan terkirim." else "Belum terkirim: $pesan"
+            status = if (hasil.terkirim) "Catatan kerusakan terkirim." else hasil.pesan
+            lastStatus = hasil.status
         }
     }
 
@@ -126,16 +139,23 @@ class ReportViewModel(private val container: AppContainer) : ViewModel() {
         if (busy) return
         viewModelScope.launch {
             busy = true
-            BugReportRelay.flushPending(
+            val terkirim = BugReportRelay.flushPending(
                 context = container.appContext,
                 settings = container.settingsRepo.getSnapshot()
             )
             busy = false
             pendingCount = PendingReports.count(container.appContext)
-            status = if (pendingCount == 0) "Semua laporan sudah terkirim."
-            else "$pendingCount laporan masih menunggu internet."
+            status = when {
+                pendingCount == 0 -> "$terkirim laporan terkirim — antrean sudah kosong."
+                terkirim == 0 -> "$pendingCount laporan masih menunggu internet."
+                else -> "$terkirim laporan terkirim, $pendingCount masih menunggu."
+            }
+            lastStatus = if (pendingCount == 0) StatusKirim.TERKIRIM else StatusKirim.DIANTREKAN
         }
     }
+
+    /** Ringkasan siap bagikan — dipakai tombol "Kirim lewat aplikasi lain". */
+    fun buildShareText(): String = buildClipboardText()
 
     /** Salin laporan ke papan klip — jalan terakhir bila pengiriman tidak tersedia. */
     fun buildClipboardText(): String = buildString {

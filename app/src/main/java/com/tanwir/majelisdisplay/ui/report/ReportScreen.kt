@@ -3,6 +3,7 @@ package com.tanwir.majelisdisplay.ui.report
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -20,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -37,6 +39,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.tanwir.majelisdisplay.data.report.RelayWire
+import com.tanwir.majelisdisplay.data.report.StatusKirim
 import com.tanwir.majelisdisplay.domain.Brand
 import com.tanwir.majelisdisplay.ui.common.HiddenInfo
 import com.tanwir.majelisdisplay.ui.common.PrimaryButton
@@ -92,6 +96,26 @@ fun ReportScreen(vm: ReportViewModel, onBack: () -> Unit) {
                     )
                 }
             }
+            // Status kesiapan pengiriman otomatis — bahasa awam, tanpa istilah teknis.
+            val siapTeks = RelayWire.statusRingkas(vm.siapKirim)
+            Spacer(Modifier.height(10.dp))
+            Text(
+                siapTeks,
+                style = MaterialTheme.typography.labelSmall,
+                color = if (vm.siapKirim) {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                } else {
+                    MaterialTheme.colorScheme.tertiary
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(
+                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+                        RoundedCornerShape(12.dp)
+                    )
+                    .padding(10.dp)
+            )
+
             Spacer(Modifier.height(14.dp))
 
             SectionCard("Jenis masalah") {
@@ -168,6 +192,28 @@ fun ReportScreen(vm: ReportViewModel, onBack: () -> Unit) {
             )
             Spacer(Modifier.height(8.dp))
             SecondaryButton(
+                text = "Kirim lewat aplikasi lain (WhatsApp/email)",
+                onClick = {
+                    val bagikan = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_SUBJECT, "Laporan ${Brand.NAME}")
+                        putExtra(Intent.EXTRA_TEXT, vm.buildShareText())
+                    }
+                    val aman = runCatching {
+                        context.startActivity(Intent.createChooser(bagikan, "Kirim laporan"))
+                    }
+                    if (aman.isFailure) {
+                        Toast.makeText(
+                            context,
+                            "Belum ada aplikasi WhatsApp/email di HP ini — pakai Salin laporan.",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                },
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(8.dp))
+            SecondaryButton(
                 text = "Salin laporan (kirim lewat WhatsApp/email)",
                 onClick = {
                     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
@@ -192,9 +238,17 @@ fun ReportScreen(vm: ReportViewModel, onBack: () -> Unit) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        Icons.Filled.CheckCircle,
+                        if (vm.lastStatus == StatusKirim.TERKIRIM) {
+                            Icons.Filled.CheckCircle
+                        } else {
+                            Icons.Filled.Info
+                        },
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary
+                        tint = when (vm.lastStatus) {
+                            StatusKirim.TERKIRIM -> MaterialTheme.colorScheme.primary
+                            StatusKirim.DIANTREKAN -> MaterialTheme.colorScheme.tertiary
+                            else -> MaterialTheme.colorScheme.error
+                        }
                     )
                     Spacer(Modifier.height(0.dp))
                     Text(

@@ -110,6 +110,19 @@ jobs:
           fi
           exit "$code"
 
+      # Diagnosa tanpa membocorkan nilai: panjang saja. Bila kosong, halaman
+      # "Laporkan" hanya bisa mengantre/menyalin laporan (tidak masuk ke isu).
+      - name: Periksa ketersediaan kunci pelaporan
+        env:
+          LAPORAN_APP_ID: ${{ secrets.LAPORAN_APP_ID }}
+          LAPORAN_APP_KEY: ${{ secrets.LAPORAN_APP_KEY }}
+        run: |
+          if [ -z "$LAPORAN_APP_ID" ] || [ -z "$LAPORAN_APP_KEY" ]; then
+            echo "::warning title=Pelaporan belum aktif::Kunci pelaporan kosong pada build ini (secret LAPORAN_APP_ID/LAPORAN_APP_KEY). Halaman Laporkan tetap bisa dipakai, tetapi laporan belum bisa dikirim otomatis."
+          else
+            echo "Kunci pelaporan tersedia untuk build ini (id=${#LAPORAN_APP_ID} karakter, key=${#LAPORAN_APP_KEY} karakter)."
+          fi
+
       - name: Build debug APK
         env:
           # Kredensial relay laporan (opsional). Bila secret belum diisi, nilainya
@@ -136,6 +149,22 @@ jobs:
             fi
           fi
           exit "$code"
+
+      # Verifikasi akhir: kunci pelaporan benar-benar masuk ke BuildConfig APK.
+      # Bila kosong, halaman Laporkan hanya bisa mengantre/menyalin laporan.
+      - name: Pastikan APK memuat kunci pelaporan
+        if: success()
+        run: |
+          berkas=$(find app/build/generated -name BuildConfig.java 2>/dev/null | head -n 1)
+          if [ -z "$berkas" ]; then
+            echo "::warning title=BuildConfig tidak ditemukan::Tidak bisa memeriksa kunci pelaporan pada build ini."
+            exit 0
+          fi
+          if grep -q 'REPORT_APP_ID = ""' "$berkas" || grep -q 'REPORT_APP_KEY = ""' "$berkas"; then
+            echo "::warning title=Pelaporan belum aktif di APK ini::BuildConfig tanpa kunci pelaporan — laporan akan tersimpan/menyalin saja, belum terkirim otomatis."
+          else
+            echo "BuildConfig APK debug memuat kunci pelaporan (tidak ditampilkan)."
+          fi
 
       - name: Laporkan error kompilasi sebagai anotasi
         if: failure()
@@ -208,14 +237,45 @@ jobs:
           EOF
           chmod +x gradlew
 
+      # PENTING (perbaikan Iterasi 50): kunci pelaporan dahulu hanya di-inject ke
+      # build debug, sehingga APK rilis yang dipasang pengguna tidak punya kunci
+      # dan halaman "Laporkan" tidak pernah bisa mengirim (tidak masuk ke isu).
+      - name: Periksa ketersediaan kunci pelaporan
+        env:
+          LAPORAN_APP_ID: ${{ secrets.LAPORAN_APP_ID }}
+          LAPORAN_APP_KEY: ${{ secrets.LAPORAN_APP_KEY }}
+        run: |
+          if [ -z "$LAPORAN_APP_ID" ] || [ -z "$LAPORAN_APP_KEY" ]; then
+            echo "::warning title=Pelaporan belum aktif (rilis)::Kunci pelaporan kosong pada build rilis; laporan tidak akan terkirim otomatis dari APK ini."
+          else
+            echo "Kunci pelaporan rilis tersedia (id=${#LAPORAN_APP_ID} karakter, key=${#LAPORAN_APP_KEY} karakter)."
+          fi
+
       - name: Build APK rilis
         if: env.KEYSTORE_BASE64 != ''
+        env:
+          LAPORAN_APP_ID: ${{ secrets.LAPORAN_APP_ID }}
+          LAPORAN_APP_KEY: ${{ secrets.LAPORAN_APP_KEY }}
         run: |
           set +e
           ./gradlew --no-daemon assembleRelease > release_output.txt 2>&1
           code=$?
           tail -n 60 release_output.txt
           exit $code
+
+      - name: Pastikan APK rilis memuat kunci pelaporan
+        if: env.KEYSTORE_BASE64 != ''
+        run: |
+          berkas=$(find app/build/generated -name BuildConfig.java 2>/dev/null | head -n 1)
+          if [ -z "$berkas" ]; then
+            echo "::warning title=BuildConfig rilis tidak ditemukan::Tidak bisa memeriksa kunci pelaporan."
+            exit 0
+          fi
+          if grep -q 'REPORT_APP_ID = ""' "$berkas" || grep -q 'REPORT_APP_KEY = ""' "$berkas"; then
+            echo "::warning title=Pelaporan belum aktif di APK rilis::BuildConfig rilis tanpa kunci pelaporan — halaman Laporkan tidak bisa mengirim ke daftar isu."
+          else
+            echo "BuildConfig APK rilis memuat kunci pelaporan (tidak ditampilkan)."
+          fi
 
       - name: Unggah APK rilis
         if: env.KEYSTORE_BASE64 != ''

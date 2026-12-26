@@ -228,10 +228,12 @@ Aturan mudahnya: *yang menempel ke layar = HP 1, yang dipegang panitia = HP 2.*
 
 ## Unit Test
 ```bash
-./gradlew testDebugUnitTest     # jam/jadwal, voting, roda undian, protokol remote, deteksi jenis berkas
+./gradlew testDebugUnitTest     # jam/jadwal, voting, roda undian, protokol remote,
+                                # deteksi jenis berkas, jalur pengiriman laporan
 ```
-36 tes berjalan murni di JVM (tanpa emulator) dan otomatis dijalankan CI sebelum APK dibangun
-(jam/jadwal 7, deteksi jenis berkas 18, voting & roda undian 6, protokol remote 5).
+49 tes berjalan murni di JVM (tanpa emulator) dan otomatis dijalankan CI sebelum APK dibangun
+(jam/jadwal 7, deteksi jenis berkas 18, jalur pengiriman laporan 13, voting & roda undian 6,
+protokol remote 5).
 
 ## Arsitektur
 
@@ -281,6 +283,37 @@ tools/build_brand_assets.py  -> drawable-nodpi/logo_mark.webp, logo_lockup.webp,
 Pustaka bawaan hanya memuat teks yang sangat umum (Al-Qur'an, hadis sahih, doa harian,
 shalawat) beserta sumbernya dan disimpan lokal. Saat menambah materi baru, perhatikan
 sumber dan lisensi masing-masing.
+
+### Iterasi 50 — Halaman "Laporkan" Bisa Mengirim Lagi (Sampai ke Daftar Isu)
+1. **Akar masalah: kunci pengiriman tidak ikut ke APK rilis.** Job CI `release-apk`
+   membangun APK bertanda tangan **tanpa** variabel `LAPORAN_APP_ID` / `LAPORAN_APP_KEY`
+   (hanya job debug yang memilikinya). Akibatnya APK rilis yang dipasang pengguna tidak
+   punya kunci, halaman **Laporkan** selalu gagal, dan tidak ada isu yang dibuat. Kedua
+   job kini memakai kunci yang sama, dan CI **memverifikasi** `BuildConfig` benar-benar
+   memuat kunci (peringatan bila kosong, tanpa mencetak nilainya).
+2. **Secret yang membawa baris baru tidak lagi mematikan pengiriman.** Kunci dibersihkan
+   dari spasi/baris baru/tanda kutip di dua tempat: saat Gradle menulis `BuildConfig`,
+   dan saat runtime (`RelayWire.kredensial`). Sebelumnya nilai seperti `"abc\n"` membuat
+   `HttpURLConnection` menolak header sehingga setiap kiriman gagal diam-diam.
+3. **Pesan jujur, bukan "tersimpan" palsu.** Dulu kegagalan apa pun dijawab
+   "Laporan tersimpan di HP ini… Akan dikirim otomatis". Sekarang hasil kiriman
+   dibedakan menjadi **terkirim / diantrekan / belum aktif / ditolak**, masing-masing
+   dengan kalimat dan langkah lanjut yang benar.
+4. **Selalu ada jalan agar laporan sampai.** Halaman Laporkan menampilkan status
+   kesiapan pengiriman (bahasa awam) dan tombol baru **"Kirim lewat aplikasi lain
+   (WhatsApp/email)"** memakai lembar berbagi Android — laporan tetap sampai walau kanal
+   otomatis sedang bermasalah. Tombol Salin laporan tetap ada.
+5. **Cadangan cara kirim (Bearer).** Bila kanal menolak header kunci (400/401/403),
+   pengiriman dicoba sekali lagi dengan `Authorization: Bearer` memakai
+   `idempotency-key` yang sama, sehingga perbedaan kontrak relay tidak lagi berarti
+   "laporan tidak pernah masuk ke isu".
+6. **Pengaturan menampilkan status ringkas** "Pelaporan otomatis: aktif / belum aktif"
+   tanpa alamat server, kunci, atau kode galat — sesuai aturan tampilan aplikasi.
+7. **Unit test baru `RelayWireTest` (13 tes)** untuk pembersihan kunci, pemilihan alamat,
+   pembatasan judul/isi, pemetaan status, larangan istilah teknis pada semua pesan, dan
+   bentuk data laporan (`app_version`, `platform`).
+8. **Versi naik ke `0.2.0` (versionCode 2)** supaya APK baru bisa dipasang sebagai
+   pembaruan dan membawa kunci pelaporan.
 
 ### Iterasi 49 — Deteksi Jenis Berkas Otomatis & Impor Media Tanpa Membeku
 1. **Ekstensi berkas tidak lagi salah (tidak ada `.bin`).** Dulu ekstensi hanya diambil

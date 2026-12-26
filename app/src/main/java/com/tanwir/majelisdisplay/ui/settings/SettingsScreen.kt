@@ -62,6 +62,8 @@ import android.widget.Toast
 import com.tanwir.majelisdisplay.data.local.entity.DarkMode
 import com.tanwir.majelisdisplay.di.LocalAppContainer
 import com.tanwir.majelisdisplay.domain.toColor
+import com.tanwir.majelisdisplay.data.report.BugReportRelay
+import com.tanwir.majelisdisplay.data.report.RelayWire
 import com.tanwir.majelisdisplay.domain.Brand
 import com.tanwir.majelisdisplay.ui.common.BrandLockupCard
 import com.tanwir.majelisdisplay.ui.common.PrimaryButton
@@ -469,6 +471,17 @@ fun SettingsScreen(
                         )
                     }
                 }
+                Spacer(Modifier.height(6.dp))
+                // Kesiapan pengiriman otomatis — bahasa awam, tanpa alamat/kunci.
+                Text(
+                    RelayWire.statusRingkas(BugReportRelay.siapKirim(settings)),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (BugReportRelay.siapKirim(settings)) {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    } else {
+                        MaterialTheme.colorScheme.tertiary
+                    }
+                )
                 Spacer(Modifier.height(10.dp))
                 PrimaryButton(
                     text = "Buka halaman laporan",
