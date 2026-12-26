@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,7 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -83,7 +84,7 @@ import com.tanwir.majelisdisplay.util.Format
 import java.io.File
 import android.widget.Toast
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun DashboardScreen(
     vm: DashboardViewModel,
@@ -351,25 +352,47 @@ fun DashboardScreen(
             androidx.compose.material3.OutlinedTextField(
                 value = searchQuery,
                 onValueChange = { vm.setSearch(it) },
-                placeholder = { Text("Cari acara, lokasi, penyelenggara…") },
+                // Placeholder pendek + satu baris: teks panjang sebelumnya membungkus
+                // dua baris sehingga kotak pencarian tampak tinggi dan berantakan.
+                placeholder = {
+                    Text(
+                        "Cari acara, lokasi…",
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                },
                 leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
                 singleLine = true,
+                textStyle = MaterialTheme.typography.bodyMedium,
                 shape = MaterialTheme.shapes.large,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 6.dp)
+                    .padding(horizontal = 16.dp, vertical = 4.dp)
             )
 
-            // Filter
-            LazyRow(
+            // Filter: memakai FlowRow agar kelima chip selalu terlihat utuh.
+            // Dengan LazyRow, chip terakhir ("Selesai"/"Arsip") terpotong di tepi
+            // layar dan pengguna tidak tahu masih ada pilihan lain.
+            FlowRow(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 6.dp)
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                items(EventFilter.entries) { f ->
+                EventFilter.entries.forEach { f ->
                     FilterChip(
                         selected = uiState.filter == f,
                         onClick = { vm.setFilter(f) },
-                        label = { Text(f.label) }
+                        label = {
+                            Text(
+                                f.label,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                style = MaterialTheme.typography.labelLarge
+                            )
+                        }
                     )
                 }
             }

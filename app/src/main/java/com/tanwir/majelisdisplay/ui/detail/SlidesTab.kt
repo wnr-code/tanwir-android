@@ -224,7 +224,13 @@ fun SlidesTab(
                     OutlinedTextField(
                         value = contentQuery,
                         onValueChange = { contentQuery = it },
-                        placeholder = { Text("Cari judul, kategori, atau terjemah…") },
+                        placeholder = {
+                            Text(
+                                "Cari judul, kategori, atau terjemah…",
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )

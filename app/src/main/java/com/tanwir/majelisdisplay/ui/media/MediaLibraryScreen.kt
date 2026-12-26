@@ -242,7 +242,13 @@ fun MediaLibraryScreen(
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = { vm.setQuery(it) },
-                placeholder = { Text("Cari berkas media…") },
+                placeholder = {
+                    Text(
+                        "Cari berkas media…",
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                },
                 singleLine = true,
                 shape = MaterialTheme.shapes.large,
                 modifier = Modifier.fillMaxWidth()

@@ -284,6 +284,22 @@ Pustaka bawaan hanya memuat teks yang sangat umum (Al-Qur'an, hadis sahih, doa h
 shalawat) beserta sumbernya dan disimpan lokal. Saat menambah materi baru, perhatikan
 sumber dan lisensi masing-masing.
 
+### Iterasi 51 — Rapikan Beranda: Filter Tidak Terpotong & Kolom Cari Ringkas
+1. **Chip filter tidak lagi terpotong.** Beranda memakai `LazyRow` untuk lima filter
+   (Semua/Draft/Siap Tayang/Selesai/Arsip), sehingga chip terakhir terpotong di tepi layar
+   — pada tangkapan layar perangkat terlihat "Selesai" terbelah dan "Arsip" tidak kelihatan
+   sama sekali. Sekarang `FlowRow`: semua chip membungkus ke baris berikutnya bila ruang
+   sempit, tetap utuh pada ukuran huruf besar (aksesibilitas) maupun layar kecil.
+2. **Kolom pencarian ringkas satu baris.** Placeholder panjang
+   ("Cari acara, lokasi, penyelenggara…") membungkus dua baris sehingga kotak pencarian
+   tampak tinggi dan berantakan. Placeholder dipendekkan ("Cari acara, lokasi…"),
+   `maxLines = 1` + elipsis, dan gaya teks `bodyMedium` agar tinggi kolom konsisten.
+   Pencarian tetap menyaring **nama, lokasi, dan penyelenggara**.
+3. **Placeholder pencarian lain ikut dijaga** (`Pustaka Konten Islami` dan `Media Library`):
+   satu baris + elipsis, sehingga tidak ada kotak isian yang meninggi tiba-tiba.
+4. **Label chip juga satu baris** (`maxLines = 1` + elipsis) agar tidak pecah dua baris
+   pada layar sempit.
+
 ### Iterasi 50 — Halaman "Laporkan" Bisa Mengirim Lagi (Sampai ke Daftar Isu)
 1. **Akar masalah: kunci pengiriman tidak ikut ke APK rilis.** Job CI `release-apk`
    membangun APK bertanda tangan **tanpa** variabel `LAPORAN_APP_ID` / `LAPORAN_APP_KEY`
