@@ -1570,3 +1570,19 @@ batas media dihitung dari ruang HP (cadangan sistem dijaga, lihat `StoragePolicy
    karena identitasnya berbeda.
 6. Versi naik ke **0.3.0 (versionCode 12)** — nomor minor dinaikkan karena
    identitas paket berubah (bukan sekadar perbaikan).
+
+### Iterasi 60 — Penyempurnaan kecil yang terasa
+1. **Dialog "Terapkan template" pindah ke `DialogLembar`**: daftar template memakai
+   `weight` sehingga tetap bisa digulir saat HP diputar mendatar (sebelumnya batas
+   360 dp membuat daftar terpotong dan tidak bisa digulir — persis keluhan rotasi).
+2. **Ikon set Rounded diperluas** ke Media Library, pemilih media, Studio, Pengaturan,
+   dan tab Slide (Total ±13 ikon baru; Beranda sudah lebih dulu di Iterasi 58), supaya
+   tampilan sejalan dengan navigasi bawah.
+3. **Panduan ditambah bagian "Pindah HP atau setelah pasang versi baru"** berilustrasi:
+   langkah ekspor ZIP (media lengkap) → pulihkan di perangkat/versi baru, termasuk
+   penjelasan skenario dua aplikasi berdampingan setelah identitas paket berganti.
+4. Versi naik ke **0.3.1 (versionCode 13)**.
+
+Catatan: alat pindah data (ekspor JSON, ekspor ZIP berisi media, dan pemulihan) sudah
+tersedia sejak iterasi sebelumnya di Pengaturan → Cadangan; Iterasi 60 hanya menutup
+celah dokumentasi & tampilan.

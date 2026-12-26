@@ -24,6 +24,8 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.PlayCircle
+import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Casino
 import androidx.compose.material.icons.filled.LiveTv
@@ -159,7 +161,7 @@ fun StudioScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
-                            Icons.Filled.PlayCircle,
+                            Icons.Rounded.PlayCircle,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(16.dp)
@@ -214,7 +216,7 @@ fun StudioScreen(
                         leadingIcon = {
                             Icon(
                                 when (group) {
-                                    "Webinar" -> Icons.Filled.Videocam
+                                    "Webinar" -> Icons.Rounded.Videocam
                                     "Game & Quiz" -> Icons.Filled.Quiz
                                     "Undian & Voting" -> Icons.Filled.Casino
                                     else -> Icons.Filled.LiveTv

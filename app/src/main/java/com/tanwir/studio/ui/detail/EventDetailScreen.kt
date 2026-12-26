@@ -74,6 +74,7 @@ import com.tanwir.studio.data.local.entity.EventStatus
 import com.tanwir.studio.domain.RecapFilter
 import com.tanwir.studio.domain.RecapRange
 import com.tanwir.studio.domain.GameRecap
+import com.tanwir.studio.ui.common.DialogLembar
 import com.tanwir.studio.ui.common.SparklineBars
 import com.tanwir.studio.ui.common.ConfirmDialog
 import com.tanwir.studio.ui.common.CountdownText
@@ -399,11 +400,9 @@ fun EventDetailScreen(
     }
 
     if (showApplyTemplate) {
-        AlertDialog(
-            onDismissRequest = { showApplyTemplate = false },
-            title = { Text("Terapkan template") },
-            text = {
-                Column {
+        // DialogLembar: daftar template memakai weight sehingga tetap bisa digulir
+        // saat HP diputar mendatar (dulu batas 360 dp membuat daftar terpotong).
+        DialogLembar("Terapkan template", onTutup = { showApplyTemplate = false }) {
                     Text(
                         "Agenda & slide saat ini akan DIGANTI dengan isi template yang dipilih:",
                         style = MaterialTheme.typography.bodySmall,
@@ -412,7 +411,8 @@ fun EventDetailScreen(
                     Spacer(Modifier.height(10.dp))
                     Column(
                         Modifier
-                            .heightIn(max = 360.dp)
+                            .fillMaxWidth()
+                            .weight(1f)
                             .verticalScroll(rememberScrollState())
                     ) {
                         templates.forEach { template ->
@@ -438,12 +438,9 @@ fun EventDetailScreen(
                             }
                         }
                     }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { showApplyTemplate = false }) { Text("Tutup") }
-            }
-        )
+            Spacer(Modifier.height(8.dp))
+            TextButton(onClick = { showApplyTemplate = false }) { Text("Tutup") }
+        }
     }
 
     if (showSaveTemplate) {

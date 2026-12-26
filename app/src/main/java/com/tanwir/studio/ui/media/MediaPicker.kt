@@ -20,6 +20,8 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material3.AlertDialog
@@ -177,7 +179,7 @@ fun MediaFilePickerDialog(
                             .padding(vertical = 8.dp)
                     ) {
                         Icon(
-                            if (kind == "video") Icons.Filled.PlayCircle else Icons.Filled.GraphicEq,
+                            if (kind == "video") Icons.Rounded.PlayCircle else Icons.Rounded.GraphicEq,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary
                         )
@@ -198,7 +200,7 @@ fun MediaFilePickerDialog(
                         }
                         IconButton(onClick = { pratinjau = item }) {
                             Icon(
-                                Icons.Filled.PlayCircle,
+                                Icons.Rounded.PlayCircle,
                                 contentDescription = "Pratinjau",
                                 tint = MaterialTheme.colorScheme.secondary
                             )

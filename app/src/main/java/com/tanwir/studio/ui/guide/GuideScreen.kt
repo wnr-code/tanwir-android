@@ -93,6 +93,13 @@ fun GuideScreen(onBack: () -> Unit) {
                 Bullet("Kapsul navigasi hanya muncul di layar utama — saat presentasi, layar tetap bersih.")
                 Bullet("Tombol [+] mengambang untuk membuat acara baru ada di Beranda; tombol Impor Media ada di menu Media.")
             }
+            Section("Pindah HP atau setelah pasang versi baru", JenisIlustrasi.CADANGAN) {
+                Bullet("Pengaturan → Cadangan: tekan \"Ekspor Cadangan ZIP (termasuk media)\" agar acara, agenda, slide, pengaturan, dan berkas media ikut tersimpan dalam satu berkas.")
+                Bullet("Di HP atau versi baru, buka Pengaturan → Cadangan → \"Pulihkan dari ZIP (media lengkap)\", lalu pilih berkas tadi.")
+                Bullet("Bila hanya butuh teks/isi acara (tanpa foto & video), cukup \"Ekspor Cadangan Lengkap\" lalu \"Pulihkan dari Berkas\".")
+                Bullet("Bila aplikasi dipasang dengan nama paket baru (mis. setelah berganti identitas), keduanya bisa hidup berdampingan — ekspor dari yang lama, pulihkan di yang baru, baru kemudian hapus yang lama.")
+                Bullet("Aktifkan \"Cadangan otomatis harian\" agar data aman tanpa internet; maksimal tiga berkas terbaru disimpan di dalam aplikasi.")
+            }
             Section("Kalau tombol remote terasa tidak bekerja", JenisIlustrasi.REMOTE) {
                 Bullet("Lihat banner di bawah tab layar: hijau = siap dikendalikan, kuning = masih menyambung, merah = belum tersambung.")
                 Bullet("Setiap tombol yang ditekan memberi bukti: nama perintah + waktu jawaban layar (mis. \"Slide berikutnya ✓ 24 ms\").")

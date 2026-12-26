@@ -23,6 +23,10 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
@@ -123,7 +127,7 @@ fun MediaLibraryScreen(
             // atau muncul di luar layar pada layar kecil.
             ExtendedFloatingActionButton(
                 onClick = { fabMenuOpen = true },
-                icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+                icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
                 text = { Text("Impor Media") }
             )
         }
@@ -310,7 +314,7 @@ fun MediaLibraryScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     EmptyState(
-                        icon = Icons.Filled.Image,
+                        icon = Icons.Rounded.Image,
                         title = "Belum ada media",
                         subtitle = "Impor foto, logo, atau ornamen dari penyimpanan HP."
                     )
@@ -343,14 +347,14 @@ fun MediaLibraryScreen(
                             ) {
                                 if (MediaStorage.isVideo(item.path)) {
                                     Icon(
-                                        Icons.Filled.PlayCircle,
+                                        Icons.Rounded.PlayCircle,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.primary,
                                         modifier = Modifier.height(44.dp)
                                     )
                                 } else if (MediaStorage.isAudio(item.path)) {
                                     Icon(
-                                        Icons.Filled.GraphicEq,
+                                        Icons.Rounded.GraphicEq,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.primary,
                                         modifier = Modifier.height(44.dp)

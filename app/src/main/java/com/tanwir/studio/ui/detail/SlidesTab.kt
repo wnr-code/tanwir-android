@@ -17,6 +17,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.FormatQuote
 import androidx.compose.material.icons.filled.Image
@@ -100,7 +102,7 @@ fun SlidesTab(
         if (slides.isEmpty()) {
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                 EmptyState(
-                    icon = Icons.Filled.PhotoLibrary,
+                    icon = Icons.Rounded.PhotoLibrary,
                     title = "Belum ada slide",
                     subtitle = "Buat slide baru atau sisipkan dari Pustaka Islami."
                 )
@@ -163,7 +165,7 @@ fun SlidesTab(
                     Triple(Icons.AutoMirrored.Filled.Notes, "Teks", "Pengumuman, materi, poin acara"),
                     Triple(Icons.Filled.Translate, "Arab + Latin", "Ayat, doa, shalawat, terjemahan"),
                     Triple(Icons.Filled.FormatQuote, "Kutipan", "Hadis, kutipan ulama"),
-                    Triple(Icons.Filled.Image, "Gambar", "Foto, poster, logo dengan keterangan"),
+                    Triple(Icons.Rounded.Image, "Gambar", "Foto, poster, logo dengan keterangan"),
                     Triple(Icons.Filled.Slideshow, "Siaran (Lower Third)", "Topik & pembicara ala berita TV"),
                     Triple(Icons.Filled.Dashboard, "Objek Bebas", "Teks & gambar bebas: geser, rotasi, lapisan"),
                     Triple(Icons.Filled.QrCode2, "QR Siaran", "QR menuju YouTube, Zoom, atau grup"),

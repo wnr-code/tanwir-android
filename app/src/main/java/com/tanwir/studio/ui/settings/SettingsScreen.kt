@@ -21,6 +21,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Backup
+import androidx.compose.material.icons.rounded.BugReport
+import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.BrandingWatermark
@@ -199,7 +204,7 @@ fun SettingsScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Icon(
-                        Icons.Filled.DarkMode,
+                        Icons.Rounded.DarkMode,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary
                     )
@@ -230,7 +235,7 @@ fun SettingsScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Icon(
-                        Icons.Filled.Palette,
+                        Icons.Rounded.Palette,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary
                     )
@@ -321,7 +326,7 @@ fun SettingsScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Icon(
-                        Icons.Filled.Backup,
+                        Icons.Rounded.Backup,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary
                     )
@@ -472,7 +477,7 @@ fun SettingsScreen(
             SectionCard("Laporkan masalah") {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                     Icon(
-                        Icons.Filled.BugReport,
+                        Icons.Rounded.BugReport,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary
                     )
@@ -615,7 +620,7 @@ fun SettingsScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Icon(
-                        Icons.Filled.RestartAlt,
+                        Icons.Rounded.RestartAlt,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.error
                     )
