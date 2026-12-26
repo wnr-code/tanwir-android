@@ -284,6 +284,25 @@ Pustaka bawaan hanya memuat teks yang sangat umum (Al-Qur'an, hadis sahih, doa h
 shalawat) beserta sumbernya dan disimpan lokal. Saat menambah materi baru, perhatikan
 sumber dan lisensi masing-masing.
 
+### Iterasi 54b — PENYEBAB UTAMA REMOTE DITEMUKAN (lambda tidak dipanggil)
+1. **Remote "tersambung" tetapi tidak pernah menerima data — ini akar masalahnya.**
+   Di `RemoteServer`, kondisi tayangan dikirim dengan
+   `stateProvider?.let { RemoteJson.encodeToString(it) }`. `let` menerima **lambdanya**,
+   bukan hasilnya, sehingga yang diserialisasi adalah objek lambda. Hasilnya:
+   `SerializationException: Serializer for subclass '...$$ExternalSyntheticLambda16' is
+   not found in the polymorphic scope of 'Function0'`.
+2. **Akibatnya berantai:** tepat setelah kode pairing cocok, layar menutup sambungan.
+   Operator melihat "tersambung" lalu putus; klien menyambung ulang dan gagal terus, dan
+   pada versi 0.2.0 exception soket di thread latar ikut menutup aplikasi — persis isu
+   #4–#9 dan keluhan "remote tidak berfungsi".
+3. **Perbaikan**: fungsi `kirimKondisi()` memanggil `stateProvider()` (dengan `invoke`),
+   dipakai di dua tempat (mode tanpa kode & setelah pairing). Bila penyandian gagal,
+   alasannya dicatat lewat `onEvent`, tidak lagi ditelan diam-diam.
+4. **Bukti dari emulator**: uji `RemoteLoopbackTest` kini menampilkan jejak lengkap —
+   `terima pair` → `pair-ok` → `kirim kondisi` → operator menerima kondisi awal dan
+   perintah `next` sampai ke layar beserta nama operator.
+5. **Versi naik ke `0.2.5` (versionCode 7).**
+
 ### Iterasi 54a — Kerusakan Nyata yang Ditemukan Uji Emulator
 1. **Pengaturan (tab "Atur") bisa menutup aplikasi.** Jejak dari emulator:
    `NullPointerException: MutableState.setValue on a null object reference` di

@@ -91,7 +91,7 @@ class RemoteServer(
                     if (pairCode.isBlank()) {
                         // Mode tanpa kode: langsung berwenang & kirim kondisi awal.
                         client.paired = true
-                        stateProvider?.let { client.sendJson(RemoteJson.encodeToString(it)) }
+                        kirimKondisi(client)
                     }
                     thread(isDaemon = true, name = "remote-client") { listen(client) }
                 }
@@ -126,6 +126,31 @@ class RemoteServer(
         clients.clear()
     }
 
+    /**
+     * Kirim kondisi tayangan terbaru ke satu operator.
+     *
+     * PENTING: `stateProvider` adalah **lambda**, jadi harus DIPANGGIL.
+     * Bug lama (`stateProvider?.let { encodeToString(it) }`) menyerialisasi
+     * lambdanya sendiri, bukan hasilnya: `SerializationException: Serializer for
+     * subclass '...$$ExternalSyntheticLambda' is not found in the polymorphic
+     * scope of 'Function0'`. Akibatnya sambungan ditutup tepat setelah kode
+     * pairing cocok — operator tampak "tersambung" tetapi tidak pernah menerima
+     * data, dan aplikasi operator sempat ikut tertutup (isu #4/#5).
+     */
+    private fun kirimKondisi(client: Client) {
+        val provider = stateProvider ?: return
+        val teks = runCatching { RemoteJson.encodeToString(provider()) }
+            .getOrElse { galat ->
+                onEvent?.invoke("galat encode: ${galat::class.simpleName}: ${galat.message}")
+                return
+            }
+        if (client.sendJson(teks)) {
+            onEvent?.invoke("kirim kondisi")
+        } else {
+            onEvent?.invoke("gagal kirim kondisi")
+        }
+    }
+
     private fun listen(client: Client) {
         runCatching {
             val reader = BufferedReader(InputStreamReader(client.socket.getInputStream()))
@@ -146,18 +171,7 @@ class RemoteServer(
                         client.paired = true
                         client.operator = command.who.trim()
                         onEvent?.invoke("pair-ok")
-                        stateProvider?.let { kondisi ->
-                            val teks = runCatching { RemoteJson.encodeToString(kondisi) }
-                                .getOrElse { galat ->
-                                    onEvent?.invoke("galat encode: ${galat::class.simpleName}: ${galat.message}")
-                                    ""
-                                }
-                            if (teks.isNotBlank() && client.sendJson(teks)) {
-                                onEvent?.invoke("kirim kondisi")
-                            } else if (teks.isNotBlank()) {
-                                onEvent?.invoke("gagal kirim kondisi")
-                            }
-                        }
+                        kirimKondisi(client)
                         onPair?.invoke(command.who.trim())
                     }
                     // Kode salah: beri tahu operator supaya tidak mengira sudah
