@@ -109,6 +109,7 @@ fun GuideScreen(onBack: () -> Unit) {
                     ConnectionGuideCard(ConnectionKind.OBS_OVERLAY)
                     ConnectionGuideCard(ConnectionKind.ANDROID_TV_DPAD)
                     ConnectionGuideCard(ConnectionKind.CAMERA_PHONE2)
+                    ConnectionGuideCard(ConnectionKind.MULTI_LAYAR)
                 }
                 HiddenInfo(
                     explanation = "Semua koneksi di atas memakai Wi-Fi/kabel lokal. Aplikasi tidak " +
@@ -142,9 +143,33 @@ fun GuideScreen(onBack: () -> Unit) {
                     )
                 )
             }
+            Section("Remote cerdas: banyak layar & banyak kamera") {
+                Bullet("Remote baru memakai satu layar penuh HP: tab layar di atas, panel kendali " +
+                    "di tengah, bilah status di bawah — tidak perlu menggulir untuk fungsi utama.")
+                Bullet("Banyak layar: ketuk + di samping tab → isi nama & alamat tiap layar. Tab " +
+                    "\"Semua Layar\" menampilkan matriks semua layar beserta statusnya.")
+                Bullet("Kendali per layar: ketuk kartu layar → panel Daya & Sumber Input, Navigasi, " +
+                    "Kontrol Live & Audio, dan Fungsi Cepat khusus layar itu.")
+                Bullet("Banyak kamera: ikon kamera di kepala remote → Tambah kamera (depan/belakang), " +
+                    "pilih mana yang dikirim, atur letak jendela (4 sudut) dan ukurannya (S/M/L).")
+                Bullet("Warna indikator selalu sama artinya: cyan = aktif/sehat, merah = daya padam & " +
+                    "LIVE, hijau = kamera, amber = pengaturan/timer, ungu = permainan & voting.")
+                HiddenInfo(
+                    title = "Info & contoh",
+                    explanation = "Semua layar dan kamera bekerja di Wi-Fi lokal yang sama tanpa " +
+                        "internet. Remote hanya menyimpan daftar layar di HP operator.",
+                    examples = listOf(
+                        "Masjid besar: Layar 1 proyektor utama, Layar 2 TV selasar, Layar 3 ruang panitia.",
+                        "Undangan ustadz dari luar kota: kamera HP panitia tampil di proyektor utama.",
+                        "Acara game show: matriks dipakai memantau layar skor dan layar soal sekaligus.",
+                        "Wi-Fi lemah: kirim kamera dari HP yang paling dekat dengan router."
+                    )
+                )
+            }
             Section("Kamera HP 2 tampil di layar TV") {
                 Bullet("HP 1 tetap yang menempel ke TV dan menayangkan slide.")
-                Bullet("Di HP 2: Remote → sambungkan → nyalakan \"Kirim kamera HP ini ke layar\".")
+                Bullet("Di HP 2: Remote → sambungkan → ketuk ikon kamera di kepala remote → pilih " +
+                    "kamera → Kirim.")
                 Bullet("Gambar kamera muncul sebagai jendela kecil di TV; bisa dipadukan dengan kartu " +
                     "info/iklan dan slide tetap berjalan.")
                 Bullet("Matikan sakelar untuk menghentikan; bila sambungan putus, jendela kamera " +

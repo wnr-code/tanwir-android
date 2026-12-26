@@ -72,7 +72,17 @@ data class RemoteState(
     /** True bila kamera lokal HP layar sedang tampil. */
     val camera: Boolean = false,
     /** True bila HP 2 sedang mengirim gambar kamera ke layar ini. */
-    val cameraFeed: Boolean = false
+    val cameraFeed: Boolean = false,
+    /** Sudut jendela kamera HP operator: 0 kanan atas, 1 kiri atas, 2 kiri bawah, 3 kanan bawah. */
+    val cameraCorner: Int = 2,
+    /** Ukuran jendela kamera HP operator: "S", "M", atau "L". */
+    val cameraSize: String = "M",
+    /** Volume tayangan 0..100 (-1 = belum diketahui). */
+    val volume: Int = -1,
+    /** True bila suara tayangan sedang dibisukan. */
+    val muted: Boolean = false,
+    /** True bila daftar slide kecil (filmstrip) tampil di layar. */
+    val filmstrip: Boolean = false
 )
 
 val RemoteJson: Json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
@@ -129,4 +139,14 @@ object RemoteCommands {
     const val CAMERA_FEED = "camera_feed"
     /** Satu gambar kamera HP 2 (teks = JPEG base64) untuk ditampilkan di layar. */
     const val CAMERA_FRAME = "camera_frame"
+    /**
+     * Mengatur letak & ukuran jendela kamera HP operator di layar:
+     * value = sudut (0 kanan atas, 1 kiri atas, 2 kiri bawah, 3 kanan bawah),
+     * text = ukuran ("S"/"M"/"L").
+     */
+    const val CAMERA_LAYOUT = "camera_layout"
+    /** Menyetel volume tayangan (value = 0..100). */
+    const val VOLUME_SET = "volume_set"
+    /** Membisukan (value=1) / menyalakan lagi (value=0) suara tayangan. */
+    const val AUDIO_MUTE = "audio_mute"
 }

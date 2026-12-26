@@ -1,56 +1,58 @@
 package com.tanwir.majelisdisplay.ui.remote
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import com.tanwir.majelisdisplay.ui.common.InfoHint
-import com.tanwir.majelisdisplay.ui.common.HiddenInfo
-import com.tanwir.majelisdisplay.ui.common.SoftCard
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Campaign
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Link
-import androidx.compose.material.icons.filled.LinkOff
-import androidx.compose.material.icons.filled.NotificationImportant
-import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.Layers
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.PowerSettingsNew
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Replay
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Slideshow
-import androidx.compose.material.icons.filled.Timer
-import androidx.compose.material.icons.filled.VolumeDown
+import androidx.compose.material.icons.filled.Tv
+import androidx.compose.material.icons.filled.Videocam
+import androidx.compose.material.icons.filled.VolumeOff
 import androidx.compose.material.icons.filled.VolumeUp
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -59,1031 +61,1067 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.tanwir.majelisdisplay.data.local.entity.SlideLayout
-import com.tanwir.majelisdisplay.domain.VoteCodec
-import com.tanwir.majelisdisplay.remote.QrCodeImage
 import com.tanwir.majelisdisplay.remote.RemoteCommand
 import com.tanwir.majelisdisplay.remote.RemoteCommands
-import com.tanwir.majelisdisplay.remote.RemoteState
-import com.tanwir.majelisdisplay.ui.common.PrimaryButton
-import com.tanwir.majelisdisplay.ui.common.SecondaryButton
-import com.tanwir.majelisdisplay.ui.common.SectionCard
-import com.tanwir.majelisdisplay.ui.common.StatusBadge
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import kotlinx.coroutines.delay
 
-private val AccentTint = Color(0xFF54D9A0)
-private val DangerTint = Color(0xFFFF7043)
-
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * Remote operator "PENGENDALI MULTI LAYAR" (Iterasi 46).
+ *
+ * Prinsip desain:
+ * 1. Satu layar HP dipakai penuh: kepala → tab layar → panel kendali → bilah
+ *    status. Tidak perlu menggulir untuk fungsi utama.
+ * 2. Setiap perangkat layar punya sambungan sendiri, sehingga satu HP dapat
+ *    mengendalikan beberapa TV/proyektor sekaligus (atau satu per satu).
+ * 3. Neumorphism (soft 3D) + garis tepi menyala: cyan = aktif/sehat,
+ *    merah = daya padam & siaran LIVE, hijau = kamera, amber = fungsi cepat,
+ *    ungu = permainan/voting.
+ * 4. Semua fungsi punya keterangan tersembunyi lewat ikon ⓘ.
+ */
 @Composable
 fun RemoteScreen(
     vm: RemoteViewModel,
     onBack: () -> Unit
 ) {
-    val state by vm.state.collectAsStateWithLifecycle()
-    val status by vm.status.collectAsStateWithLifecycle()
-    var showVoteQr by remember { mutableStateOf(false) }
-    val devices by vm.devices.collectAsStateWithLifecycle()
-    var emergencyInput by remember { mutableStateOf("") }
-
-    // Untuk siaran kamera HP 2 → layar TV.
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
+    var lembar by remember { mutableStateOf("") }
+    var mintaKamera by remember { mutableStateOf<String?>(null) }
+
     val izinKamera = ContextCompat.checkSelfPermission(
         context,
         android.Manifest.permission.CAMERA
     ) == android.content.pm.PackageManager.PERMISSION_GRANTED
-    val cameraPerm = rememberLauncherForActivityResult(
+
+    val launcherKamera = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        if (granted) vm.startCameraFeed(lifecycleOwner)
+    ) { diberi ->
+        val id = mintaKamera
+        mintaKamera = null
+        if (diberi && id != null) vm.startKamera(id, lifecycleOwner)
     }
 
-    // Pemindai QR pairing (memudahkan koneksi HP → TV tanpa mengetik).
     val scanLauncher = rememberLauncherForActivityResult(
         com.journeyapps.barcodescanner.ScanContract()
-    ) { result ->
-        val contents = result.contents ?: return@rememberLauncherForActivityResult
-        com.tanwir.majelisdisplay.remote.QrPairing.parse(contents)?.let { (ip, port, code) ->
-            vm.applyDiscovered(ip, port)
-            vm.editPairCode(code)
+    ) { hasil ->
+        val isi = hasil.contents ?: return@rememberLauncherForActivityResult
+        com.tanwir.majelisdisplay.remote.QrPairing.parse(isi)?.let { (ip, _, kode) ->
+            vm.applyDiscovered(ip, 0)
+            vm.editPairCode(kode)
         }
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Remote Control") },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Kembali")
-                    }
-                }
-            )
-        }
-    ) { padding ->
-        Column(
-            Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .padding(horizontal = 16.dp)
-                .verticalScroll(rememberScrollState())
-        ) {
-            // Strip status: satu baris, selalu terlihat, supaya operator tahu
-            // sedang mengendalikan apa tanpa menggulir.
-            val statusState = state
-            val statusLayout = statusState?.let { s -> s.slides.getOrNull(s.index)?.layout }
-            Row(
-                Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+    val layar = vm.layarAktif()
+
+    Scaffold(containerColor = Neo.Bg) { pad ->
+        BoxWithConstraints(Modifier.fillMaxSize().padding(pad)) {
+            val ringkas = maxHeight < 660.dp
+            CompositionLocalProvider(
+                LocalNeoDimens provides if (ringkas) NeoDimens.Ringkas else NeoDimens.Normal
             ) {
-                StatusBadge(
-                    text = when {
-                        status == "connected" -> "Terhubung"
-                        status.isBlank() -> "Belum tersambung"
-                        else -> status
-                    },
-                    color = if (status == "connected") MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.error
-                )
-                if (statusState != null) {
-                    Text(
-                        "Slide " + (statusState.index + 1) + "/" + statusState.total,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                Column(Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 4.dp)) {
+                    KepalaRemote(
+                        vm = vm,
+                        onBack = onBack,
+                        onKamera = { lembar = "kamera" },
+                        onTambah = { lembar = "tambah" }
                     )
-                    Text("·", style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(
-                        layoutLabel(statusLayout.orEmpty()),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    if (statusState.practice) {
-                        Text("· Latihan", style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.error)
-                    }
-                    if (statusState.black) {
-                        Text("· Layar hitam", style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.error)
-                    }
-                }
-            }
-
-            SectionCard("Koneksi") {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedTextField(
-                        value = vm.host,
-                        onValueChange = { vm.editHost(it) },
-                        label = { Text("IP perangkat layar (mis. 192.168.43.10)") },
-                        singleLine = true,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Spacer(Modifier.width(10.dp))
-                    IconButton(onClick = { if (status == "connected") vm.disconnect() else vm.connect() }) {
-                        Icon(
-                            if (status == "connected") Icons.Filled.LinkOff else Icons.Filled.Link,
-                            contentDescription = if (status == "connected") "Putuskan" else "Sambungkan",
-                            tint = if (status == "connected") DangerTint else MaterialTheme.colorScheme.primary
-                        )
-                    }
-                }
-                Spacer(Modifier.height(8.dp))
-                OutlinedTextField(
-                    value = vm.pairCode,
-                    onValueChange = { vm.editPairCode(it) },
-                    label = { Text("Kode pairing (6 digit)") },
-                    placeholder = { Text("Tertera di layar presentasi") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Spacer(Modifier.height(8.dp))
-                OutlinedTextField(
-                    value = vm.operatorName,
-                    onValueChange = { vm.editOperatorName(it) },
-                    label = { Text("Nama operator (opsional)") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Spacer(Modifier.height(10.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SecondaryButton(
-                        text = "Pindai QR",
-                        onClick = {
-                            scanLauncher.launch(
-                                com.journeyapps.barcodescanner.ScanOptions()
-                                    .setDesiredBarcodeFormats(com.journeyapps.barcodescanner.ScanOptions.QR_CODE)
-                                    .setPrompt("Arahkan ke QR di layar presentasi")
-                                    .setBeepEnabled(false)
-                            )
-                        },
-                        modifier = Modifier.weight(1f)
-                    )
-                    SecondaryButton(
-                        text = if (vm.searching) "Mencari…" else "Cari Otomatis",
-                        onClick = {
-                            if (vm.searching) vm.stopSearch() else vm.startSearch()
-                        },
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-                if (vm.searching && devices.isNotEmpty()) {
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        "Perangkat ditemukan — ketuk untuk memakai:",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    devices.forEach { device ->
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(MaterialTheme.shapes.small)
-                                .background(MaterialTheme.colorScheme.surfaceVariant)
-                                .clickable {
-                                    vm.applyDiscovered(device.ip, device.port)
-                                }
-                                .padding(horizontal = 10.dp, vertical = 8.dp)
-                        ) {
-                            Icon(
-                                Icons.Filled.Place,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Text(
-                                "${device.name} • ${device.ip}",
-                                style = MaterialTheme.typography.bodyMedium
-                            )
-                        }
-                        Spacer(Modifier.height(4.dp))
-                    }
-                }
-                Spacer(Modifier.height(8.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    StatusBadge(
-                        text = when (status) {
-                            "connected" -> "Terhubung"
-                            "connecting" -> "Menghubungkan…"
-                            else -> "Terputus"
-                        },
-                        color = when (status) {
-                            "connected" -> Color(0xFF3AA76D)
-                            "connecting" -> Color(0xFFE0A13C)
-                            else -> MaterialTheme.colorScheme.outline
-                        }
-                    )
-                    Spacer(Modifier.width(10.dp))
-                    Text(
-                        "Port ${RemoteViewModel.REMOTE_PORT} • kode pairing wajib • beberapa HP dapat terhubung • reconnect otomatis",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                Spacer(Modifier.height(10.dp))
-                PrimaryButton(
-                    text = if (status == "connected") "Terhubung — siap mengendalikan" else "Sambungkan ke Perangkat Layar",
-                    enabled = vm.host.isNotBlank(),
-                    onClick = { vm.connect() },
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-            Spacer(Modifier.height(16.dp))
-
-            ClusterLabel("Layar TV")
-            HiddenInfo(
-                title = "Info & contoh koneksi",
-                explanation = "Remote dan layar presentasi harus di Wi-Fi yang sama dan jaringan " +
-                    "tidak mengisolasi perangkat. Kode pairing tampil di layar presentasi.",
-                examples = listOf(
-                    "Masjid: HP layar & HP operator memakai Wi-Fi masjid yang sama.",
-                    "Tanpa Wi-Fi: nyalakan hotspot dari HP layar, sambungkan HP operator ke situ.",
-                    "QR tidak terbaca: ketik kode pairing yang tampil di layar TV."
-                )
-            )
-            SectionCard("Pratinjau tampilan TV") {
-                val current = state
-                if (current == null) {
-                    Text(
-                        "Belum ada data. Sambungkan ke perangkat yang sedang membuka layar presentasi.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                } else {
-                    Text(
-                        current.title,
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold
-                    )
+                    TabLayar(vm = vm, onTambah = { lembar = "tambah" })
                     Spacer(Modifier.height(4.dp))
-                    Text(
-                        layoutLabel(current.layout) +
-                            (if (current.slides.getOrNull(current.index)?.scene?.isNotBlank() == true)
-                                " • Scene: ${current.slides[current.index].scene}" else "") +
-                            " • Slide ${current.index + 1} dari ${current.total}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(Modifier.height(10.dp))
-
-                    // Pratinjau mini-slide mengikuti warna & isi slide asli (Tahap 2).
-                    val currentRemoteSlide = current.slides.getOrNull(current.index)
-                    if (currentRemoteSlide != null) {
-                        Box(
-                            Modifier
-                                .fillMaxWidth()
-                                .aspectRatio(16f / 9f)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(currentRemoteSlide.bg.toColorSafe())
-                                .border(
-                                    1.dp,
-                                    MaterialTheme.colorScheme.outlineVariant,
-                                    RoundedCornerShape(12.dp)
-                                )
-                                .padding(12.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center
-                            ) {
-                                Text(
-                                    currentRemoteSlide.title,
-                                    color = currentRemoteSlide.accent.toColorSafe(),
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    textAlign = TextAlign.Center,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Spacer(Modifier.height(4.dp))
-                                when (currentRemoteSlide.layout) {
-                                    com.tanwir.majelisdisplay.data.local.entity.SlideLayout.ARABIC -> {
-                                        Text(
-                                            currentRemoteSlide.arabic,
-                                            color = currentRemoteSlide.text.toColorSafe(),
-                                            fontSize = 16.sp,
-                                            textAlign = TextAlign.Center,
-                                            maxLines = 3,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                        Text(
-                                            currentRemoteSlide.body,
-                                            color = currentRemoteSlide.text.toColorSafe().copy(alpha = 0.85f),
-                                            fontSize = 10.sp,
-                                            textAlign = TextAlign.Center,
-                                            maxLines = 2,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-                                    com.tanwir.majelisdisplay.data.local.entity.SlideLayout.BROADCAST -> {
-                                        Column(
-                                            horizontalAlignment = Alignment.Start,
-                                            verticalArrangement = Arrangement.Center
-                                        ) {
-                                            Text(
-                                                currentRemoteSlide.subtitle.uppercase(),
-                                                color = currentRemoteSlide.accent.toColorSafe(),
-                                                fontSize = 9.sp,
-                                                fontWeight = FontWeight.Bold,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
-                                            Spacer(Modifier.height(2.dp))
-                                            Text(
-                                                currentRemoteSlide.title,
-                                                color = currentRemoteSlide.text.toColorSafe(),
-                                                fontSize = 12.sp,
-                                                fontWeight = FontWeight.SemiBold,
-                                                maxLines = 2,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
-                                            Text(
-                                                currentRemoteSlide.body,
-                                                color = currentRemoteSlide.text.toColorSafe().copy(alpha = 0.85f),
-                                                fontSize = 9.sp,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
-                                        }
-                                    }
-                                    com.tanwir.majelisdisplay.data.local.entity.SlideLayout.TITLE -> {
-                                        Text(
-                                            currentRemoteSlide.subtitle,
-                                            color = currentRemoteSlide.text.toColorSafe().copy(alpha = 0.85f),
-                                            fontSize = 11.sp,
-                                            textAlign = TextAlign.Center,
-                                            maxLines = 2,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-                                    else -> {
-                                        Text(
-                                            currentRemoteSlide.body.ifBlank { currentRemoteSlide.subtitle },
-                                            color = currentRemoteSlide.text.toColorSafe(),
-                                            fontSize = 11.sp,
-                                            textAlign = TextAlign.Center,
-                                            maxLines = 4,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                        Spacer(Modifier.height(10.dp))
-                    }
-                    if (current.emergency.isNotBlank()) {
-                        Box(
-                            Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(Color(0xFF7A1010))
-                                .padding(12.dp)
-                        ) {
-                            Text(
-                                "LAYAR DARURAT: ${current.emergency}",
-                                color = Color.White,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
-                        Spacer(Modifier.height(8.dp))
-                    }
-                    if (current.black) {
-                        Box(
-                            Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(Color.Black)
-                                .padding(vertical = 18.dp)
-                        ) {
-                            Text(
-                                "Layar hitam aktif",
-                                color = Color.White.copy(alpha = 0.6f),
-                                fontSize = 13.sp,
-                                modifier = Modifier.fillMaxWidth(),
-                                textAlign = TextAlign.Center
-                            )
-                        }
-                        Spacer(Modifier.height(8.dp))
-                    }
-                }
-            }
-            Spacer(Modifier.height(16.dp))
-
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                SecondaryButton(
-                    text = "◀ Sebelumnya",
-                    onClick = { vm.send(RemoteCommand(cmd = RemoteCommands.PREV)) },
-                    modifier = Modifier.weight(1f)
-                )
-                PrimaryButton(
-                    text = "Berikutnya ▶",
-                    onClick = { vm.send(RemoteCommand(cmd = RemoteCommands.NEXT)) },
-                    modifier = Modifier.weight(1f)
-                )
-            }
-            Spacer(Modifier.height(16.dp))
-
-            ClusterLabel("Pindah slide")
-            SectionCard("Pilih slide") {
-                val current = state
-                if (current == null || current.slides.isEmpty()) {
-                    Text(
-                        "Daftar slide muncul setelah terhubung.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                } else {
-                    LazyVerticalGrid(
-                        columns = GridCells.Fixed(5),
-                        modifier = Modifier.heightIn(max = 170.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        itemsIndexed(current.slides, key = { _, s -> s.index }) { _, remoteSlide ->
-                            val selected = remoteSlide.index == current.index
-                            Box(
-                                modifier = Modifier
-                                    .clip(MaterialTheme.shapes.small)
-                                    .background(
-                                        if (selected) MaterialTheme.colorScheme.primary
-                                        else MaterialTheme.colorScheme.surfaceVariant
-                                    )
-                                    .border(
-                                        width = if (selected) 2.dp else 0.dp,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        shape = MaterialTheme.shapes.small
-                                    )
-                                    .clickable {
-                                        vm.send(
-                                            RemoteCommand(cmd = RemoteCommands.JUMP, value = remoteSlide.index)
-                                        )
-                                    }
-                                    .padding(vertical = 10.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    "${remoteSlide.index + 1}",
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (selected) MaterialTheme.colorScheme.onPrimary
-                                    else MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-            Spacer(Modifier.height(16.dp))
-
-            // Kelompok permainan: hanya muncul untuk slide skor/roda/voting.
-            val gameLayoutActive = state?.let { s ->
-                val l = s.slides.getOrNull(s.index)?.layout
-                l == SlideLayout.SCOREBOARD || l == SlideLayout.WHEEL || l == SlideLayout.VOTE
-            } == true
-            if (gameLayoutActive) {
-                ClusterLabel("Permainan di layar")
-            }
-
-            // Skor langsung untuk game show (terlihat di TV saat slide papan skor).
-            val scoreInfo = state?.let { s ->
-                val current = s.slides.getOrNull(s.index)
-                if (current?.layout == SlideLayout.SCOREBOARD) current else null
-            }
-            if (scoreInfo != null) {
-                SectionCard("Papan skor") {
-                    Text(
-                        "Atur skor " + (scoreInfo.title.ifBlank { "dua tim" }),
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    InfoHint(
-                        "Tombol ini mengubah skor slide yang sedang tampil di TV. " +
-                            "Perubahan tersimpan dan langsung terlihat penonton."
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        ScorePad(
-                            label = scoreInfo.teamA.ifBlank { "Tim A" },
-                            score = scoreInfo.scoreA,
-                            modifier = Modifier.weight(1f),
-                            onDelta = { delta ->
-                                vm.send(
-                                    RemoteCommand(
-                                        cmd = RemoteCommands.SCORE,
-                                        value = delta,
-                                        text = "A"
-                                    )
-                                )
-                            }
-                        )
-                        ScorePad(
-                            label = scoreInfo.teamB.ifBlank { "Tim B" },
-                            score = scoreInfo.scoreB,
-                            modifier = Modifier.weight(1f),
-                            onDelta = { delta ->
-                                vm.send(
-                                    RemoteCommand(
-                                        cmd = RemoteCommands.SCORE,
-                                        value = delta,
-                                        text = "B"
-                                    )
-                                )
-                            }
-                        )
-                    }
-                }
-            }
-
-            // Game: roda undian (layout WHEEL) — operator memutar dari HP.
-            val wheelInfo = state?.let { s ->
-                val current = s.slides.getOrNull(s.index)
-                if (current?.layout == SlideLayout.WHEEL) current else null
-            }
-            if (wheelInfo != null) {
-                SectionCard("Roda undian") {
-                    Text(
-                        "Pemenang: " + wheelInfo.winner.ifBlank { "belum diundi" },
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    InfoHint(
-                        "Ketuk putar — roda berputar di layar TV lalu nama pemenang " +
-                            "otomatis tampil dan tersimpan di slide."
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        PrimaryButton(
-                            text = if (wheelInfo.wheelSpinning) "Roda berputar…" else "Putar roda",
-                            modifier = Modifier.weight(1f),
-                            enabled = !wheelInfo.wheelSpinning,
-                            onClick = { vm.send(RemoteCommand(cmd = RemoteCommands.WHEEL_SPIN)) }
-                        )
-                        SecondaryButton(
-                            text = "Ulangi",
-                            enabled = !wheelInfo.wheelSpinning && wheelInfo.winner.isNotBlank(),
-                            onClick = { vm.send(RemoteCommand(cmd = RemoteCommands.WHEEL_RESET)) }
-                        )
-                    }
-                }
-            }
-
-            // Voting penonton (layout VOTE) — operator menambah suara per pilihan.
-            val voteUrlText = state?.voteUrl.orEmpty()
-            val voteInfo = state?.let { s ->
-                val current = s.slides.getOrNull(s.index)
-                if (current?.layout == SlideLayout.VOTE) current else null
-            }
-            if (voteInfo != null) {
-                SectionCard("Voting penonton") {
-                    val options = voteInfo.body.split('\n')
-                        .map { it.trim() }.filter { it.isNotBlank() }
-                    Text(
-                        VoteCodec.totalFor(voteInfo.voteCounts, options.size).toString() + " suara masuk",
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    InfoHint(
-                        "Setiap ketukan menambah satu suara dan langsung tampil di TV. " +
-                            "Gunakan Reset untuk memulai sesi voting baru."
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    options.forEachIndexed { index, option ->
-                        val totalVotes = VoteCodec.totalFor(voteInfo.voteCounts, options.size)
-                        val myVotes = VoteCodec.parse(voteInfo.voteCounts).getOrNull(index) ?: 0
-                        val fraction = if (totalVotes > 0) myVotes.toFloat() / totalVotes else 0f
-                        Row(
-                            Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                ('A' + index).toString(),
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.width(18.dp)
-                            )
-                            Column(Modifier.weight(1f)) {
-                                Text(option, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
-                                Spacer(Modifier.height(4.dp))
-                                Box(
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .height(6.dp)
-                                        .clip(MaterialTheme.shapes.small)
-                                        .background(MaterialTheme.colorScheme.surfaceVariant)
-                                ) {
-                                    Box(
-                                        Modifier
-                                            .fillMaxWidth(fraction.coerceIn(0f, 1f))
-                                            .height(6.dp)
-                                            .clip(MaterialTheme.shapes.small)
-                                            .background(MaterialTheme.colorScheme.primary)
-                                    )
-                                }
-                            }
-                            TextButton(
-                                onClick = {
-                                    vm.send(
-                                        RemoteCommand(cmd = RemoteCommands.VOTE, value = index + 1)
-                                    )
-                                }
-                            ) { Text("+1") }
-                        }
-                    }
-                    if (voteUrlText.isNotBlank()) {
-                        Text(
-                            "Penonton memilih lewat HP:",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            voteUrlText,
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        InfoHint(
-                            "Tampilkan QR agar penonton mudah masuk. Satu perangkat satu suara, " +
-                                "hanya di Wi-Fi lokal."
-                        )
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        SecondaryButton(
-                            text = "Reset suara",
-                            modifier = Modifier.weight(1f),
-                            onClick = { vm.send(RemoteCommand(cmd = RemoteCommands.VOTE_RESET)) }
-                        )
-                        if (voteUrlText.isNotBlank()) {
-                            SecondaryButton(
-                                text = "QR penonton",
-                                modifier = Modifier.weight(1f),
-                                onClick = { showVoteQr = true }
+                    Box(Modifier.weight(1f)) {
+                        if (vm.semuaMode || layar == null) {
+                            HalamanSemua(vm = vm, onTambah = { lembar = "tambah" })
+                        } else {
+                            HalamanLayar(
+                                vm = vm,
+                                layar = layar,
+                                onKamera = { lembar = "kamera" },
+                                onInfo = { lembar = "info" },
+                                onDarurat = { lembar = "darurat" },
+                                onPengaturan = { lembar = "pengaturan" },
+                                onPermainan = { lembar = "permainan" },
+                                onKeluar = { lembar = "keluar" }
                             )
                         }
                     }
+                    BilahBawah(vm = vm)
                 }
             }
-
-            ClusterLabel("Kendali siaran")
-            SectionCard("Kendali") {
-                val current = state
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(
-                        selected = current?.auto == true,
-                        onClick = { vm.send(RemoteCommand(cmd = RemoteCommands.AUTO)) },
-                        label = { Text(if (current?.auto == true) "Otomatis (jalan)" else "Otomatis") }
-                    )
-                    FilterChip(
-                        selected = current?.black == true,
-                        onClick = { vm.send(RemoteCommand(cmd = RemoteCommands.BLACK, value = if (current?.black == true) 0 else 1)) },
-                        label = { Text("Layar hitam") }
-                    )
-                    FilterChip(
-                        selected = current?.running == true,
-                        onClick = { vm.send(RemoteCommand(cmd = RemoteCommands.RUNNING, value = if (current?.running == true) 0 else 1)) },
-                        label = { Text("Teks berjalan") }
-                    )
-                }
-                Spacer(Modifier.height(10.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    IconButton(onClick = {
-                        vm.send(RemoteCommand(cmd = RemoteCommands.JUMP, value = 0))
-                    }) {
-                        Icon(Icons.Filled.Replay, contentDescription = "Slide pembuka", tint = AccentTint)
-                    }
-                    IconButton(onClick = {
-                        vm.send(RemoteCommand(cmd = RemoteCommands.VOLUME_UP))
-                    }) {
-                        Icon(Icons.Filled.VolumeUp, contentDescription = "Volume naik")
-                    }
-                    IconButton(onClick = {
-                        vm.send(RemoteCommand(cmd = RemoteCommands.VOLUME_DOWN))
-                    }) {
-                        Icon(Icons.Filled.VolumeDown, contentDescription = "Volume turun")
-                    }
-                    Spacer(Modifier.weight(1f))
-                    IconButton(onClick = {
-                        vm.send(RemoteCommand(cmd = RemoteCommands.GET_STATE))
-                    }) {
-                        Icon(Icons.Filled.Refresh, contentDescription = "Sinkron ulang", tint = AccentTint)
-                    }
-                    IconButton(onClick = {
-                        vm.send(RemoteCommand(cmd = RemoteCommands.EXIT))
-                    }) {
-                        Icon(Icons.Filled.Close, contentDescription = "Keluar presentasi", tint = DangerTint)
-                    }
-                }
-                Spacer(Modifier.height(8.dp))
-                val timerState = state
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        Icons.Filled.Timer,
-                        contentDescription = null,
-                        tint = if (timerState?.timerRunning == true) AccentTint
-                        else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        "Timer pemateri: " + formatTimerRemote(timerState?.timerMillis ?: 0),
-                        Modifier.weight(1f),
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    TextButton(onClick = {
-                        vm.send(RemoteCommand(cmd = RemoteCommands.TIMER_TOGGLE))
-                    }) {
-                        Text(if (timerState?.timerRunning == true) "Jeda" else "Mulai")
-                    }
-                    TextButton(onClick = {
-                        vm.send(RemoteCommand(cmd = RemoteCommands.TIMER_RESET))
-                    }) { Text("Reset") }
-                    TextButton(onClick = {
-                        vm.send(RemoteCommand(cmd = RemoteCommands.TIMER_SHOW))
-                    }) { Text(if (timerState?.timerRunning == true || (timerState?.timerMillis ?: 0) > 0) "Sembunyi" else "Tampil") }
-                }
-                Spacer(Modifier.height(8.dp))
-                // Pergantian scene: lompat ke bagian acara berikutnya.
-                val sceneNow = timerState?.let { it.slides.getOrNull(it.index)?.scene } ?: ""
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        Icons.Filled.Slideshow,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        if (sceneNow.isBlank()) "Scene: (tanpa label)" else "Scene: $sceneNow",
-                        Modifier.weight(1f),
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    TextButton(onClick = {
-                        vm.send(RemoteCommand(cmd = RemoteCommands.SCENE_NEXT))
-                    }) { Text("Scene berikutnya") }
-                }
-            }
-            Spacer(Modifier.height(16.dp))
-
-            ClusterLabel("Info/iklan di layar")
-            SectionCard("Kartu info di atas tayangan") {
-                HiddenInfo(
-                    title = "Info & contoh",
-                    explanation = "Kartu kecil tampil di atas slide tanpa menghentikan acara — video, " +
-                        "timer, dan teks berjalan tetap jalan. Cocok untuk pengumuman mendadak.",
-                    examples = listOf(
-                        "Info donasi/infaq saat penceramah berbicara.",
-                        "Jadwal kajian berikutnya sebelum acara ditutup.",
-                        "Alamat media sosial atau nomor konfirmasi panitia."
-                    )
-                )
-                if ((state?.overlay ?: "").isNotBlank()) {
-                    Text(
-                        "Sedang tampil: ${state?.overlay}",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    Spacer(Modifier.height(6.dp))
-                }
-                var overlayInput by remember { mutableStateOf("") }
-                OutlinedTextField(
-                    value = overlayInput,
-                    onValueChange = { overlayInput = it.take(220) },
-                    label = { Text("Tulis info singkat") },
-                    minLines = 2,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Spacer(Modifier.height(8.dp))
-                // ---- Kirim kamera HP 2 ke layar TV ----
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Kirim kamera HP ini ke layar", style = MaterialTheme.typography.titleSmall)
-                        Text(
-                            "Gambar kamera HP 2 tampil sebagai jendela kecil di TV, berdampingan " +
-                                "dengan slide. Kualitas disesuaikan agar Wi-Fi lokal tetap lancar.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    Switch(
-                        checked = vm.cameraStreaming,
-                        onCheckedChange = { aktif ->
-                            if (aktif) {
-                                if (izinKamera) vm.startCameraFeed(lifecycleOwner)
-                                else cameraPerm.launch(android.Manifest.permission.CAMERA)
-                            } else {
-                                vm.stopCameraFeed()
-                            }
-                        }
-                    )
-                }
-                vm.cameraStreamError?.let { pesan ->
-                    Text(
-                        "Kamera tidak aktif: $pesan",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.error
-                    )
-                }
-                Spacer(Modifier.height(10.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Jendela kamera penceramah", style = MaterialTheme.typography.titleSmall)
-                        Text(
-                            "Menampilkan gambar kamera HP layar di atas slide. Izin kamera diminta " +
-                                "sekali di HP 1.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    Switch(
-                        checked = state?.camera == true,
-                        onCheckedChange = { vm.setCamera(it) }
-                    )
-                }
-                Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PrimaryButton(
-                        text = "Tampilkan",
-                        enabled = overlayInput.isNotBlank(),
-                        onClick = { vm.showOverlay("", overlayInput) },
-                        modifier = Modifier.weight(1f)
-                    )
-                    SecondaryButton(
-                        text = "Sembunyikan",
-                        onClick = {
-                            overlayInput = ""
-                            vm.hideOverlay()
-                        },
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
-            Spacer(Modifier.height(16.dp))
-
-            ClusterLabel("Bila perlu")
-            SectionCard("Layar Darurat") {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        Icons.Filled.NotificationImportant,
-                        contentDescription = null,
-                        tint = DangerTint
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        "Tampilkan pesan khusus di seluruh layar.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                Spacer(Modifier.height(8.dp))
-                OutlinedTextField(
-                    value = emergencyInput,
-                    onValueChange = { emergencyInput = it },
-                    label = { Text("Pesan darurat") },
-                    minLines = 2,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PrimaryButton(
-                        text = "Tampilkan",
-                        enabled = emergencyInput.isNotBlank(),
-                        onClick = {
-                            vm.send(RemoteCommand(cmd = RemoteCommands.EMERGENCY, text = emergencyInput))
-                        },
-                        modifier = Modifier.weight(1f)
-                    )
-                    SecondaryButton(
-                        text = "Hapus",
-                        onClick = {
-                            emergencyInput = ""
-                            vm.send(RemoteCommand(cmd = RemoteCommands.EMERGENCY, text = ""))
-                        },
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
-            Spacer(Modifier.height(48.dp))
         }
     }
 
-    val voteUrlNow = state?.voteUrl.orEmpty()
-    if (showVoteQr && voteUrlNow.isNotBlank()) {
-        VoteQrDialog(url = voteUrlNow, onDismiss = { showVoteQr = false })
+    when (lembar) {
+        "tambah" -> LembarTambahLayar(
+            vm = vm,
+            onTutup = { lembar = "" },
+            onPindai = {
+                scanLauncher.launch(
+                    com.journeyapps.barcodescanner.ScanOptions()
+                        .setDesiredBarcodeFormats(com.journeyapps.barcodescanner.ScanOptions.QR_CODE)
+                        .setPrompt("Arahkan ke QR di layar presentasi")
+                        .setBeepEnabled(false)
+                )
+            }
+        )
+        "kamera" -> LembarKamera(
+            vm = vm,
+            onTutup = { lembar = "" },
+            onMintaKamera = { id ->
+                if (izinKamera) {
+                    vm.startKamera(id, lifecycleOwner)
+                } else {
+                    mintaKamera = id
+                    launcherKamera.launch(android.Manifest.permission.CAMERA)
+                }
+            }
+        )
+        "info" -> LembarInfo(vm = vm, layar = layar, onTutup = { lembar = "" })
+        "darurat" -> LembarDarurat(vm = vm, onTutup = { lembar = "" })
+        "pengaturan" -> LembarPengaturan(vm = vm, layar = layar, onTutup = { lembar = "" })
+        "permainan" -> LembarPermainan(
+            vm = vm,
+            layar = layar,
+            onTutup = { lembar = "" },
+            onQr = { lembar = "vote" }
+        )
+        "keluar" -> DialogKeluar(vm = vm, onTutup = { lembar = "" })
+        "vote" -> layar?.state?.voteUrl?.takeIf { it.isNotBlank() }?.let { url ->
+            DialogQrVoting(url = url, onTutup = { lembar = "" })
+        }
     }
 }
 
-private fun String.toColorSafe(): Color =
-    runCatching {
-        Color(android.graphics.Color.parseColor(this))
-    }.getOrDefault(Color(0xFF0A1712))
-
-private fun formatTimerRemote(millis: Long): String {
-    val totalSeconds = millis / 1000
-    return "%02d:%02d".format(totalSeconds / 60, totalSeconds % 60)
-}
-
+/** Kepala remote: judul, status sambungan, pemilih kamera, tambah layar. */
 @Composable
-private fun VoteQrDialog(url: String, onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("QR voting penonton") },
-        text = {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                QrCodeImage(payload = url, size = 200.dp)
-                Spacer(Modifier.height(10.dp))
-                Text(url, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    "Penonton memindai QR ini dengan kamera HP, lalu memilih di halaman yang terbuka. " +
-                        "Tidak perlu aplikasi tambahan dan tidak memakai internet.",
-                    style = MaterialTheme.typography.bodySmall,
-                    textAlign = TextAlign.Center
-                )
-            }
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Tutup") } }
-    )
-}
-
-private fun layoutLabel(layout: String): String = when (layout) {
-    SlideLayout.TITLE -> "Judul"
-    SlideLayout.TEXT -> "Teks"
-    SlideLayout.ARABIC -> "Arab"
-    SlideLayout.QUOTE -> "Kutipan"
-    SlideLayout.BROADCAST -> "Siaran (lower third)"
-    SlideLayout.QR -> "QR"
-    SlideLayout.COUNTDOWN -> "Hitung mundur"
-    SlideLayout.SCOREBOARD -> "Papan skor"
-    SlideLayout.QUIZ -> "Kuis"
-    SlideLayout.IMAGE -> "Gambar"
-    SlideLayout.WHEEL -> "Roda undian"
-    SlideLayout.VOTE -> "Voting"
-    else -> "Slide"
-}
-
-/** Tombol −/+ besar untuk mengubah skor dari HP operator. */
-@Composable
-private fun ScorePad(
-    label: String,
-    score: Int,
-    modifier: Modifier = Modifier,
-    onDelta: (Int) -> Unit
+private fun KepalaRemote(
+    vm: RemoteViewModel,
+    onBack: () -> Unit,
+    onKamera: () -> Unit,
+    onTambah: () -> Unit
 ) {
-    SoftCard(modifier) {
-        Column(
-            Modifier.padding(10.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
+    val d = LocalNeoDimens.current
+    val jumlah = vm.layarList.size
+    val terhubung = vm.layarList.count { it.terhubung }
+
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        NeoButton(
+            onClick = onBack,
+            modifier = Modifier.size(38.dp),
+            icon = Icons.AutoMirrored.Filled.ArrowBack,
+            bulat = true,
+            accent = Neo.Cyan
+        )
+        Spacer(Modifier.width(8.dp))
+        Column(Modifier.weight(1f)) {
             Text(
-                label,
-                style = MaterialTheme.typography.labelSmall,
+                "PENGENDALI MULTI LAYAR",
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Black,
+                color = Neo.Text,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
             Text(
-                score.toString(),
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold
+                "Remote Proyektor, Streaming & Live Android",
+                fontSize = d.mikro,
+                color = Neo.Dim,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
-            Spacer(Modifier.height(4.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SecondaryButton(text = "−", onClick = { onDelta(-1) })
-                PrimaryButton(text = "+", onClick = { onDelta(1) })
+            Spacer(Modifier.height(3.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                NeoTag(
+                    teks = if (terhubung > 0) "LIVE • TERHUBUNG $terhubung/$jumlah" else "SIAGA • BELUM TERSAMBUNG",
+                    warna = if (terhubung > 0) Neo.Cyan else Neo.Dim,
+                    menyala = terhubung > 0
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    "TV & PROYEKTOR",
+                    fontSize = d.mikro,
+                    color = Neo.Dim,
+                    maxLines = 1
+                )
+            }
+        }
+        NeoButton(
+            onClick = onKamera,
+            modifier = Modifier.size(38.dp),
+            icon = Icons.Filled.Videocam,
+            bulat = true,
+            accent = Neo.Green,
+            active = vm.cameraStreaming
+        )
+        Spacer(Modifier.width(6.dp))
+        NeoButton(
+            onClick = onTambah,
+            modifier = Modifier.size(38.dp),
+            icon = Icons.Filled.Add,
+            bulat = true,
+            accent = Neo.Purple
+        )
+    }
+}
+
+/** Lencana status menyala (dipakai kepala remote & bilah bawah). */
+@Composable
+private fun NeoTag(teks: String, warna: Color, menyala: Boolean) {
+    NeoSurface(
+        modifier = Modifier.height(18.dp),
+        shape = CircleShape,
+        accent = warna,
+        glow = menyala
+    ) {
+        Row(
+            Modifier.fillMaxSize().padding(horizontal = 7.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(Modifier.size(5.dp).clip(CircleShape).background(warna))
+            Spacer(Modifier.width(4.dp))
+            Text(
+                teks,
+                fontSize = LocalNeoDimens.current.mikro,
+                fontWeight = FontWeight.Bold,
+                color = warna,
+                maxLines = 1
+            )
+        }
+    }
+}
+
+/** Tab layar: "Semua Layar", lalu satu tab per perangkat layar. */
+@Composable
+private fun TabLayar(vm: RemoteViewModel, onTambah: () -> Unit) {
+    val d = LocalNeoDimens.current
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 6.dp)
+            .horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(d.gap),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        NeoPill(
+            text = "Semua Layar",
+            active = vm.semuaMode,
+            accent = Neo.Cyan,
+            onClick = { vm.pilihLayar(null) }
+        )
+        vm.layarList.forEachIndexed { urutan, layar ->
+            NeoPill(
+                text = "${urutan + 1}. ${layar.nama}",
+                active = !vm.semuaMode && vm.activeId == layar.id,
+                accent = if (layar.terhubung) Neo.Cyan else Neo.Dim,
+                onClick = { vm.pilihLayar(layar.id) }
+            )
+        }
+        if (vm.cameraStreaming) {
+            NeoTag(teks = "LIVE KAMERA", warna = Neo.Red, menyala = true)
+        }
+        NeoButton(
+            onClick = onTambah,
+            modifier = Modifier.size(30.dp),
+            icon = Icons.Filled.Add,
+            bulat = true,
+            accent = Neo.Purple
+        )
+    }
+}
+
+/** Halaman "Semua Layar": matriks semua perangkat layar + kendali per layar. */
+@Composable
+private fun HalamanSemua(vm: RemoteViewModel, onTambah: () -> Unit) {
+    val d = LocalNeoDimens.current
+    val terhubung = vm.layarList.count { it.terhubung }
+
+    NeoPanel(
+        judul = "Matriks Multi-Layar" + if (terhubung > 0) " (Aktif)" else "",
+        accent = Neo.Cyan,
+        modifier = Modifier.fillMaxSize(),
+        penjelasan = "Setiap kartu adalah satu perangkat layar yang dikendalikan dari HP " +
+            "ini. Ketuk kartu untuk membuka kendali khusus layar tersebut, atau pakai " +
+            "tombol kecil di kartu untuk memadamkan layar dan menyalakan kameranya.",
+        contoh = listOf(
+            "Acara besar: Layar 1 proyektor utama, Layar 2 TV selasar, Layar 3 layar panitia.",
+            "Ketuk ikon daya di kartu untuk memadamkan satu layar tanpa mengganggu layar lain.",
+            "Tombol di bawah mengatur semua layar sekaligus (sambung/putus)."
+        ),
+        trailing = {
+            NeoTag(
+                teks = "$terhubung/${vm.layarList.size} SIAP",
+                warna = if (terhubung > 0) Neo.Cyan else Neo.Dim,
+                menyala = terhubung > 0
+            )
+        }
+    ) {
+        Column(
+            Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(d.gap)
+        ) {
+            vm.layarList.chunked(2).forEach { baris ->
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(d.gap)
+                ) {
+                    baris.forEach { layar ->
+                        KartuLayar(
+                            vm = vm,
+                            layar = layar,
+                            modifier = Modifier.weight(1f),
+                            onBuka = { vm.pilihLayar(layar.id) }
+                        )
+                    }
+                    if (baris.size == 1) Spacer(Modifier.weight(1f))
+                }
+            }
+            NeoButton(
+                onClick = onTambah,
+                modifier = Modifier.fillMaxWidth().height(d.kotak),
+                icon = Icons.Filled.Add,
+                label = "Tambah layar baru",
+                accent = Neo.Purple
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(d.gap)) {
+                NeoButton(
+                    onClick = { vm.sambungSemua() },
+                    modifier = Modifier.weight(1f).height(d.kotak),
+                    icon = Icons.Filled.Layers,
+                    label = "Sambungkan semua",
+                    accent = Neo.Cyan
+                )
+                NeoButton(
+                    onClick = { vm.putuskanSemua() },
+                    modifier = Modifier.weight(1f).height(d.kotak),
+                    icon = Icons.Filled.Close,
+                    label = "Putuskan semua",
+                    accent = Neo.Red
+                )
+            }
+            Spacer(Modifier.height(2.dp))
+        }
+    }
+}
+
+/** Kartu satu layar di dalam matriks. */
+@Composable
+private fun KartuLayar(
+    vm: RemoteViewModel,
+    layar: LayarSession,
+    modifier: Modifier = Modifier,
+    onBuka: () -> Unit
+) {
+    val d = LocalNeoDimens.current
+    val st = layar.state
+    val hitam = st?.black == true
+
+    NeoSurface(
+        modifier = modifier.height(104.dp).clickable(onClick = onBuka),
+        accent = if (hitam) Neo.Red else Neo.Cyan,
+        glow = layar.terhubung
+    ) {
+        Column(Modifier.fillMaxSize().padding(d.pad)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    Icons.Filled.Tv,
+                    contentDescription = null,
+                    tint = if (hitam) Neo.Red else if (layar.terhubung) Neo.Cyan else Neo.Dim,
+                    modifier = Modifier.size(d.ikon)
+                )
+                Spacer(Modifier.width(5.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        layar.nama,
+                        fontSize = (d.teks.value + 1).sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Neo.Text,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        layar.host.ifBlank { "Alamat belum diisi" },
+                        fontSize = d.mikro,
+                        color = Neo.Dim,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                NeoTag(
+                    teks = when {
+                        hitam -> "PADAM"
+                        layar.terhubung -> "AKTIF"
+                        layar.status == "connecting" -> "…"
+                        else -> "PUTUS"
+                    },
+                    warna = when {
+                        hitam -> Neo.Red
+                        layar.terhubung -> Neo.Green
+                        else -> Neo.Dim
+                    },
+                    menyala = layar.terhubung && !hitam
+                )
+            }
+            Spacer(Modifier.height(3.dp))
+            Text(
+                layar.ringkas(),
+                fontSize = d.mikro,
+                color = Neo.Dim,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                NeoButton(
+                    onClick = {
+                        vm.sendKe(
+                            layar.id,
+                            RemoteCommand(
+                                cmd = RemoteCommands.BLACK,
+                                value = if (hitam) 0 else 1
+                            )
+                        )
+                    },
+                    modifier = Modifier.size(28.dp),
+                    icon = Icons.Filled.PowerSettingsNew,
+                    bulat = true,
+                    accent = Neo.Red,
+                    active = hitam
+                )
+                NeoButton(
+                    onClick = { vm.setKameraLayar(layar.id, st?.camera != true) },
+                    modifier = Modifier.size(28.dp),
+                    icon = Icons.Filled.Videocam,
+                    bulat = true,
+                    accent = Neo.Green,
+                    active = st?.camera == true
+                )
+                Spacer(Modifier.weight(1f))
+                NeoPill(
+                    text = if (layar.terhubung) "Buka" else "Sambung",
+                    accent = Neo.Cyan,
+                    active = false,
+                    onClick = {
+                        if (layar.terhubung) vm.pilihLayar(layar.id) else vm.sambung(layar.id)
+                    }
+                )
             }
         }
     }
 }
 
-/** Label kecil pemisah kelompok kartu di remote, agar alur kerja tidak membingungkan. */
+/** Halaman satu layar: daya, navigasi, live & audio, fungsi cepat. */
 @Composable
-private fun ClusterLabel(text: String) {
-    Row(
-        Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 2.dp),
-        verticalAlignment = Alignment.CenterVertically
+private fun HalamanLayar(
+    vm: RemoteViewModel,
+    layar: LayarSession,
+    onKamera: () -> Unit,
+    onInfo: () -> Unit,
+    onDarurat: () -> Unit,
+    onPengaturan: () -> Unit,
+    onPermainan: () -> Unit,
+    onKeluar: () -> Unit
+) {
+    val d = LocalNeoDimens.current
+    Column(
+        Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.spacedBy(d.gap)
     ) {
-        Text(
-            text.uppercase(),
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 1.2.sp,
-            color = MaterialTheme.colorScheme.primary
+        BarisStatusLayar(vm = vm, layar = layar, onPengaturan = onPengaturan)
+        Row(
+            Modifier.weight(1f).fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(d.gap)
+        ) {
+            PanelDaya(
+                vm = vm,
+                layar = layar,
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                onKamera = onKamera
+            )
+            PanelNavigasi(vm = vm, layar = layar, modifier = Modifier.weight(1f).fillMaxHeight())
+        }
+        PanelLive(
+            vm = vm,
+            layar = layar,
+            modifier = Modifier.weight(1.1f).fillMaxWidth(),
+            onDarurat = onDarurat,
+            onInfo = onInfo,
+            onPermainan = onPermainan,
+            onVote = { onPermainan() }
         )
-        Spacer(Modifier.width(8.dp))
-        Box(
-            Modifier
-                .weight(1f)
-                .height(1.dp)
-                .background(MaterialTheme.colorScheme.outlineVariant)
+        PanelCepat(
+            vm = vm,
+            layar = layar,
+            modifier = Modifier.weight(0.75f).fillMaxWidth(),
+            onPengaturan = onPengaturan,
+            onKeluar = onKeluar
         )
     }
 }
+
+/** Strip status layar: nama, slide saat ini, dan penanda keadaan. */
+@Composable
+private fun BarisStatusLayar(
+    vm: RemoteViewModel,
+    layar: LayarSession,
+    onPengaturan: () -> Unit
+) {
+    val d = LocalNeoDimens.current
+    val st = layar.state
+    NeoSurface(
+        modifier = Modifier.fillMaxWidth().height(46.dp),
+        accent = if (layar.terhubung) Neo.Cyan else Neo.Dim,
+        glow = layar.terhubung
+    ) {
+        Row(
+            Modifier.fillMaxSize().padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    layar.nama + " · " + (layar.host.ifBlank { "alamat belum diisi" }),
+                    fontSize = (d.teks.value + 1).sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Neo.Text,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    layar.ringkas(),
+                    fontSize = d.mikro,
+                    color = Neo.Dim,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            if (st?.black == true) {
+                NeoTag("PADAM", Neo.Red, true)
+                Spacer(Modifier.width(4.dp))
+            }
+            if (st?.cameraFeed == true) {
+                NeoTag("KAMERA", Neo.Green, true)
+                Spacer(Modifier.width(4.dp))
+            }
+            if (st?.practice == true) {
+                NeoTag("LATIHAN", Neo.Amber, true)
+                Spacer(Modifier.width(4.dp))
+            }
+            if (st?.emergency?.isNotBlank() == true) {
+                NeoTag("DARURAT", Neo.Red, true)
+                Spacer(Modifier.width(4.dp))
+            }
+            NeoButton(
+                onClick = onPengaturan,
+                modifier = Modifier.size(32.dp),
+                icon = Icons.Filled.Settings,
+                bulat = true,
+                accent = Neo.Amber
+            )
+            Spacer(Modifier.width(4.dp))
+            NeoButton(
+                onClick = { if (layar.terhubung) vm.putuskan(layar.id) else vm.sambung(layar.id) },
+                modifier = Modifier.size(32.dp),
+                icon = if (layar.terhubung) Icons.Filled.Close else Icons.Filled.Layers,
+                bulat = true,
+                accent = if (layar.terhubung) Neo.Red else Neo.Cyan
+            )
+        }
+    }
+}
+
+/** Panel "Daya & Sumber Input": daya layar + pilihan lapisan yang tampil. */
+@Composable
+private fun PanelDaya(
+    vm: RemoteViewModel,
+    layar: LayarSession,
+    modifier: Modifier = Modifier,
+    onKamera: () -> Unit
+) {
+    val d = LocalNeoDimens.current
+    val st = layar.state
+    val hitam = st?.black == true
+    val kameraLayar = st?.camera == true
+    val kameraHp = st?.cameraFeed == true
+    val infoTampil = (st?.overlay ?: "").isNotBlank()
+    val timerTampil = st?.timerRunning == true || (st?.timerMillis ?: 0) > 0
+
+    NeoPanel(
+        judul = "Daya & Sumber Input",
+        accent = Neo.Red,
+        modifier = modifier,
+        penjelasan = "Tombol daya memadamkan tayangan di layar ini saja (slide tetap " +
+            "tersimpan). Empat kapsul di bawah menyalakan/mematikan lapisan yang tampil " +
+            "di layar: kamera HP layar, kamera HP operator, kartu info, dan timer.",
+        contoh = listOf(
+            "Saat penceramah naik, nyalakan kamera layar tanpa memadamkan slide.",
+            "Sebelum acara dimulai, matikan daya tayangan agar layar tidak menampilkan slide pembuka.",
+            "Kapsul menyala berwarna cyan = lapisan itu sedang tampil di TV."
+        )
+    ) {
+        Column(
+            Modifier.fillMaxWidth().weight(1f),
+            verticalArrangement = Arrangement.SpaceEvenly
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                NeoButton(
+                    onClick = {
+                        vm.sendKe(
+                            layar.id,
+                            RemoteCommand(
+                                cmd = RemoteCommands.BLACK,
+                                value = if (hitam) 0 else 1
+                            )
+                        )
+                    },
+                    modifier = Modifier.size(d.kotak),
+                    icon = Icons.Filled.PowerSettingsNew,
+                    bulat = true,
+                    accent = Neo.Red,
+                    active = hitam
+                )
+                Spacer(Modifier.width(d.gap))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        if (hitam) "DAYA PADAM" else "DAYA HIDUP",
+                        fontSize = (d.teks.value + 1).sp,
+                        fontWeight = FontWeight.Bold,
+                        color = if (hitam) Neo.Red else Neo.Green,
+                        maxLines = 1
+                    )
+                    Text(
+                        if (hitam) "Layar hitam, acara tetap aman" else "Tayangan tampil normal",
+                        fontSize = d.mikro,
+                        color = Neo.Dim,
+                        maxLines = 2
+                    )
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(d.gap)) {
+                NeoPill(
+                    text = "Kamera layar",
+                    modifier = Modifier.weight(1f),
+                    accent = Neo.Green,
+                    active = kameraLayar,
+                    onClick = { vm.setKameraLayar(layar.id, !kameraLayar) }
+                )
+                NeoPill(
+                    text = "Kamera HP",
+                    modifier = Modifier.weight(1f),
+                    accent = Neo.Green,
+                    active = kameraHp,
+                    onClick = onKamera
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(d.gap)) {
+                NeoPill(
+                    text = "Info/iklan",
+                    modifier = Modifier.weight(1f),
+                    accent = Neo.Cyan,
+                    active = infoTampil,
+                    onClick = { vm.sendKe(layar.id, RemoteCommand(cmd = RemoteCommands.OVERLAY_HIDE)) }
+                )
+                NeoPill(
+                    text = "Timer",
+                    modifier = Modifier.weight(1f),
+                    accent = Neo.Amber,
+                    active = timerTampil,
+                    onClick = { vm.sendKe(layar.id, RemoteCommand(cmd = RemoteCommands.TIMER_SHOW)) }
+                )
+            }
+        }
+    }
+}
+
+/** Panel "Navigasi & Menu": tombol arah, tombol OK, dan tiga tombol samping. */
+@Composable
+private fun PanelNavigasi(
+    vm: RemoteViewModel,
+    layar: LayarSession,
+    modifier: Modifier = Modifier
+) {
+    val d = LocalNeoDimens.current
+    val st = layar.state
+    val auto = st?.auto == true
+    val ukuran = d.kotak * 0.66f
+
+    NeoPanel(
+        judul = "Navigasi & Menu",
+        accent = Neo.Cyan,
+        modifier = modifier,
+        penjelasan = "Tombol arah memindahkan slide di layar: atas = slide pembuka, " +
+            "kiri/kanan = slide sebelum/berikutnya, bawah = scene berikutnya. Tombol " +
+            "tengah (OK) memutar atau menjeda slide otomatis.",
+        contoh = listOf(
+            "Penceramah minta kembali ke slide judul: tekan tombol atas.",
+            "Acara jeda: tekan OK supaya slide otomatis berhenti, tekan lagi untuk lanjut.",
+            "Bergerak ke sesi berikutnya: tekan tombol bawah (scene berikutnya)."
+        )
+    ) {
+        Column(
+            Modifier.fillMaxWidth().weight(1f),
+            verticalArrangement = Arrangement.SpaceEvenly,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            NeoButton(
+                onClick = { vm.sendKe(layar.id, RemoteCommand(cmd = RemoteCommands.JUMP, value = 0)) },
+                modifier = Modifier.size(ukuran),
+                icon = Icons.Filled.KeyboardArrowUp,
+                bulat = true,
+                accent = Neo.Cyan,
+                label = "Pembuka"
+            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                NeoButton(
+                    onClick = { vm.sendKe(layar.id, RemoteCommand(cmd = RemoteCommands.PREV)) },
+                    modifier = Modifier.size(ukuran),
+                    icon = Icons.Filled.KeyboardArrowLeft,
+                    bulat = true,
+                    accent = Neo.Cyan
+                )
+                NeoButton(
+                    onClick = { vm.sendKe(layar.id, RemoteCommand(cmd = RemoteCommands.AUTO)) },
+                    modifier = Modifier.size(ukuran),
+                    icon = if (auto) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                    bulat = true,
+                    accent = Neo.Amber,
+                    active = auto,
+                    label = "OK"
+                )
+                NeoButton(
+                    onClick = { vm.sendKe(layar.id, RemoteCommand(cmd = RemoteCommands.NEXT)) },
+                    modifier = Modifier.size(ukuran),
+                    icon = Icons.Filled.KeyboardArrowRight,
+                    bulat = true,
+                    accent = Neo.Cyan
+                )
+            }
+            NeoButton(
+                onClick = { vm.sendKe(layar.id, RemoteCommand(cmd = RemoteCommands.SCENE_NEXT)) },
+                modifier = Modifier.size(ukuran),
+                icon = Icons.Filled.KeyboardArrowDown,
+                bulat = true,
+                accent = Neo.Cyan,
+                label = "Scene"
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                NeoPill(
+                    text = "Beranda",
+                    accent = Neo.Cyan,
+                    onClick = {
+                        vm.sendKe(layar.id, RemoteCommand(cmd = RemoteCommands.JUMP, value = 0))
+                    }
+                )
+                NeoPill(
+                    text = "Menu",
+                    accent = Neo.Cyan,
+                    active = st?.clock == true,
+                    onClick = { vm.sendKe(layar.id, RemoteCommand(cmd = RemoteCommands.CLOCK)) }
+                )
+            }
+        }
+    }
+}
+
+/** Panel "Kontrol Live & Audio": sakelar lapisan langsung + volume + darurat. */
+@Composable
+private fun PanelLive(
+    vm: RemoteViewModel,
+    layar: LayarSession,
+    modifier: Modifier = Modifier,
+    onDarurat: () -> Unit,
+    onInfo: () -> Unit,
+    onPermainan: () -> Unit,
+    onVote: () -> Unit
+) {
+    val d = LocalNeoDimens.current
+    val st = layar.state
+    val auto = st?.auto == true
+    val teks = st?.running == true
+    val jam = st?.clock == true
+    val daftar = st?.filmstrip == true
+    val layoutNow = st?.slides?.getOrNull(st.index)?.layout ?: ""
+    val adaPermainan = layoutNow == SlideLayout.SCOREBOARD ||
+        layoutNow == SlideLayout.WHEEL || layoutNow == SlideLayout.VOTE
+    val darurat = st?.emergency?.isNotBlank() == true
+    val volume = st?.volume ?: -1
+    val bisu = st?.muted == true
+    var geser by remember(layar.id) { mutableStateOf<Float?>(null) }
+
+    NeoPanel(
+        judul = "Kontrol Live & Audio",
+        accent = Neo.Red,
+        modifier = modifier,
+        penjelasan = "Sakelar di sini berlaku saat acara sedang berjalan: teks berjalan, " +
+            "jam, daftar slide, serta putar otomatis. Tombol merah besar membuka pesan " +
+            "darurat yang menutup seluruh layar. Penggeser mengatur suara tayangan di TV.",
+        contoh = listOf(
+            "Pengumuman mendadak: tekan tombol merah, tulis pesan, tampilkan.",
+            "Suara terlalu keras di masjid: geser volume ke 40% atau tekan tombol bisu.",
+            "Saat slide papan skor/undian/voting aktif, tombol Main menyala ungu."
+        )
+    ) {
+        Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(d.gap)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.SpaceEvenly) {
+                Row(horizontalArrangement = Arrangement.spacedBy(d.gap)) {
+                    NeoPill(
+                        text = "Auto",
+                        modifier = Modifier.weight(1f),
+                        accent = Neo.Amber,
+                        active = auto,
+                        onClick = { vm.sendKe(layar.id, RemoteCommand(cmd = RemoteCommands.AUTO)) }
+                    )
+                    NeoPill(
+                        text = "Teks",
+                        modifier = Modifier.weight(1f),
+                        accent = Neo.Green,
+                        active = teks,
+                        onClick = {
+                            vm.sendKe(
+                                layar.id,
+                                RemoteCommand(
+                                    cmd = RemoteCommands.RUNNING,
+                                    value = if (teks) 0 else 1
+                                )
+                            )
+                        }
+                    )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(d.gap)) {
+                    NeoPill(
+                        text = "Jam",
+                        modifier = Modifier.weight(1f),
+                        accent = Neo.Cyan,
+                        active = jam,
+                        onClick = { vm.sendKe(layar.id, RemoteCommand(cmd = RemoteCommands.CLOCK)) }
+                    )
+                    NeoPill(
+                        text = "Daftar",
+                        modifier = Modifier.weight(1f),
+                        accent = Neo.Cyan,
+                        active = daftar,
+                        onClick = {
+                            vm.sendKe(
+                                layar.id,
+                                RemoteCommand(
+                                    cmd = RemoteCommands.FILMSTRIP,
+                                    value = if (daftar) 0 else 1
+                                )
+                            )
+                        }
+                    )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(d.gap)) {
+                    NeoPill(
+                        text = "Info",
+                        modifier = Modifier.weight(1f),
+                        accent = Neo.Cyan,
+                        onClick = onInfo
+                    )
+                    NeoPill(
+                        text = if (layoutNow == SlideLayout.VOTE) "Voting" else "Main",
+                        modifier = Modifier.weight(1f),
+                        accent = Neo.Purple,
+                        active = adaPermainan,
+                        onClick = {
+                            if (layoutNow == SlideLayout.VOTE) {
+                                onVote()
+                            } else {
+                                onPermainan()
+                            }
+                        }
+                    )
+                }
+            }
+            NeoButton(
+                onClick = onDarurat,
+                modifier = Modifier.width(d.kotak + 6.dp).fillMaxHeight(),
+                icon = Icons.Filled.Campaign,
+                label = "Darurat",
+                accent = Neo.Red,
+                active = darurat
+            )
+        }
+        Spacer(Modifier.height(d.gap))
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(d.gap)
+        ) {
+            NeoButton(
+                onClick = {
+                    vm.sendKe(
+                        layar.id,
+                        RemoteCommand(
+                            cmd = RemoteCommands.AUDIO_MUTE,
+                            value = if (bisu) 0 else 1
+                        )
+                    )
+                },
+                modifier = Modifier.size(28.dp),
+                icon = if (bisu) Icons.Filled.VolumeOff else Icons.Filled.VolumeUp,
+                bulat = true,
+                accent = Neo.Amber,
+                active = bisu
+            )
+            Slider(
+                value = geser ?: if (volume in 0..100) volume / 100f else 0.5f,
+                onValueChange = { geser = it },
+                onValueChangeFinished = {
+                    val target = ((geser ?: 0.5f) * 100).toInt()
+                    vm.sendKe(layar.id, RemoteCommand(cmd = RemoteCommands.VOLUME_SET, value = target))
+                    geser = null
+                },
+                modifier = Modifier.weight(1f)
+            )
+            Text(
+                if (volume in 0..100) "$volume%" else "—",
+                fontSize = d.mikro,
+                color = Neo.Dim,
+                maxLines = 1
+            )
+        }
+    }
+}
+
+/** Panel "Fungsi Cepat": aksi satu ketuk yang sering dipakai saat acara. */
+@Composable
+private fun PanelCepat(
+    vm: RemoteViewModel,
+    layar: LayarSession,
+    modifier: Modifier = Modifier,
+    onPengaturan: () -> Unit,
+    onKeluar: () -> Unit
+) {
+    val d = LocalNeoDimens.current
+    val st = layar.state
+    val hitam = st?.black == true
+    NeoPanel(
+        judul = "Fungsi Cepat",
+        accent = Neo.Amber,
+        modifier = modifier,
+        penjelasan = "Enam tombol yang paling sering ditekan operator. Semuanya hanya " +
+            "berlaku pada layar yang sedang dibuka.",
+        contoh = listOf(
+            "Layar Hitam: menutup tayangan sekejap saat ada gangguan teknis.",
+            "Sinkron: meminta data terbaru dari layar bila angka di remote tertinggal.",
+            "Keluar: menutup layar presentasi di perangkat TV (dengan konfirmasi)."
+        )
+    ) {
+        Row(
+            Modifier.fillMaxWidth().weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(d.gap),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            NeoButton(
+                onClick = {
+                    vm.sendKe(
+                        layar.id,
+                        RemoteCommand(cmd = RemoteCommands.BLACK, value = if (hitam) 0 else 1)
+                    )
+                },
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                icon = Icons.Filled.DarkMode,
+                label = "Hitam",
+                accent = Neo.Red,
+                active = hitam
+            )
+            NeoButton(
+                onClick = { vm.sendKe(layar.id, RemoteCommand(cmd = RemoteCommands.OVERLAY_HIDE)) },
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                icon = Icons.Filled.Campaign,
+                label = "Tutup info",
+                accent = Neo.Cyan
+            )
+            NeoButton(
+                onClick = { vm.sendKe(layar.id, RemoteCommand(cmd = RemoteCommands.GET_STATE)) },
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                icon = Icons.Filled.Refresh,
+                label = "Sinkron",
+                accent = Neo.Cyan
+            )
+            NeoButton(
+                onClick = { vm.sendKe(layar.id, RemoteCommand(cmd = RemoteCommands.JUMP, value = 0)) },
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                icon = Icons.Filled.Replay,
+                label = "Slide 1",
+                accent = Neo.Cyan
+            )
+            NeoButton(
+                onClick = { onPengaturan() },
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                icon = Icons.Filled.Settings,
+                label = "Atur",
+                accent = Neo.Amber
+            )
+            NeoButton(
+                onClick = onKeluar,
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                icon = Icons.Filled.Close,
+                label = "Keluar",
+                accent = Neo.Red
+            )
+        }
+    }
+}
+
+/** Bilah bawah: jam, jumlah layar terhubung, dan status kamera/LIVE. */
+@Composable
+private fun BilahBawah(vm: RemoteViewModel) {
+    val d = LocalNeoDimens.current
+    var jam by remember { mutableStateOf(jamSekarang()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            jam = jamSekarang()
+            delay(20000)
+        }
+    }
+    val terhubung = vm.layarList.count { it.terhubung }
+    val total = vm.layarList.size
+
+    Row(
+        Modifier.fillMaxWidth().height(26.dp).padding(horizontal = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Icon(
+            Icons.Filled.Schedule,
+            contentDescription = null,
+            tint = Neo.Dim,
+            modifier = Modifier.size(12.dp)
+        )
+        Text(jam, fontSize = (d.mikro.value + 1).sp, color = Neo.Text, maxLines = 1)
+        Spacer(Modifier.weight(1f))
+        NeoDot("$terhubung/$total layar", if (terhubung > 0) Neo.Cyan else Neo.Dim)
+        NeoDot(
+            if (vm.cameraStreaming) "Kamera ${vm.cameraFps} fps" else "Kamera mati",
+            if (vm.cameraStreaming) Neo.Green else Neo.Dim
+        )
+        NeoTag(
+            teks = if (vm.cameraStreaming) "LIVE" else "SIAGA",
+            warna = if (vm.cameraStreaming) Neo.Red else Neo.Dim,
+            menyala = vm.cameraStreaming
+        )
+    }
+}
+
+private fun jamSekarang(): String =
+    SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())

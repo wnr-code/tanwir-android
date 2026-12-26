@@ -1,0 +1,943 @@
+package com.tanwir.majelisdisplay.ui.remote
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Casino
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Link
+import androidx.compose.material.icons.filled.LinkOff
+import androidx.compose.material.icons.filled.RemoveCircleOutline
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Poll
+import androidx.compose.material.icons.filled.QrCode2
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Scoreboard
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.filled.Tv
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.tanwir.majelisdisplay.data.local.entity.SlideLayout
+import com.tanwir.majelisdisplay.domain.VoteCodec
+import com.tanwir.majelisdisplay.remote.QrCodeImage
+import com.tanwir.majelisdisplay.remote.RemoteCommand
+import com.tanwir.majelisdisplay.remote.RemoteCommands
+
+/** Lembar (sheet) neumorphism yang muncul dari bawah untuk fungsi sekunder. */
+@Composable
+fun LembarRemote(
+    judul: String,
+    accent: Color,
+    onTutup: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.62f))
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null
+            ) { onTutup() }
+    ) {
+        NeoSurface(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .fillMaxHeight(0.9f)
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null
+                ) { },
+            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+            accent = accent
+        ) {
+            Column(Modifier.fillMaxSize().padding(14.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    NeoSheetTitle(judul, accent)
+                    Spacer(Modifier.weight(1f))
+                    NeoButton(
+                        onClick = onTutup,
+                        modifier = Modifier.size(30.dp),
+                        icon = Icons.Filled.Close,
+                        bulat = true,
+                        accent = Neo.Red
+                    )
+                }
+                Spacer(Modifier.height(10.dp))
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    content()
+                }
+            }
+        }
+    }
+}
+
+/** Kolom isian bergaya gelap agar menyatu dengan remote. */
+@Composable
+fun NeoField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    modifier: Modifier = Modifier,
+    minLines: Int = 1,
+    singleLine: Boolean = true
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        label = { Text(label, fontSize = 11.sp) },
+        singleLine = singleLine,
+        minLines = minLines,
+        textStyle = MaterialTheme.typography.bodyMedium.copy(color = Neo.Text),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = Neo.Cyan,
+            unfocusedBorderColor = Neo.Dim,
+            focusedLabelColor = Neo.Cyan,
+            unfocusedLabelColor = Neo.Dim,
+            cursorColor = Neo.Cyan,
+            focusedTextColor = Neo.Text,
+            unfocusedTextColor = Neo.Text
+        ),
+        modifier = modifier.fillMaxWidth()
+    )
+}
+
+/** Keterangan tersembunyi berbentuk baris teks + ikon ⓘ di dalam lembar. */
+@Composable
+fun BarisKeterangan(judul: String, penjelasan: String, contoh: List<String>) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+        NeoInfoButton(judul, penjelasan, contoh, Neo.Cyan)
+        Spacer(Modifier.width(6.dp))
+        Text(
+            "Keterangan & contoh pemakaian",
+            fontSize = 10.sp,
+            color = Neo.Dim,
+            modifier = Modifier.padding(top = 2.dp)
+        )
+    }
+}
+
+/** Lembar menambah / menyunting perangkat layar. */
+@Composable
+fun LembarTambahLayar(
+    vm: RemoteViewModel,
+    onTutup: () -> Unit,
+    onPindai: () -> Unit
+) {
+    val devices by vm.devices.collectAsStateWithLifecycle()
+    var nama by remember { mutableStateOf("") }
+
+    LembarRemote("Tambah layar", Neo.Purple, onTutup) {
+        BarisKeterangan(
+            judul = "Menambah layar",
+            penjelasan = "Satu HP dapat mengendalikan beberapa perangkat layar sekaligus. " +
+                "Setiap layar di Wi-Fi yang sama dengan HP ini, dan sudah membuka layar " +
+                "presentasi (kode pairing tampil di TV).",
+            contoh = listOf(
+                "Layar 1: proyektor utama ruang shalat.",
+                "Layar 2: TV selasar untuk jamaah yang di luar.",
+                "Layar 3: layar kecil di ruang panitia untuk memantau."
+            )
+        )
+        NeoField(
+            value = nama,
+            onValueChange = { nama = it },
+            label = "Nama layar (mis. Layar 2 – TV selasar)"
+        )
+        NeoField(
+            value = vm.host,
+            onValueChange = { vm.editHost(it) },
+            label = "Alamat layar (mis. 192.168.43.10)"
+        )
+        NeoField(
+            value = vm.pairCode,
+            onValueChange = { vm.editPairCode(it) },
+            label = "Kode pairing 6 digit (tampil di TV)"
+        )
+        NeoField(
+            value = vm.operatorName,
+            onValueChange = { vm.editOperatorName(it) },
+            label = "Nama operator (opsional)"
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            NeoButton(
+                onClick = { if (vm.searching) vm.stopSearch() else vm.startSearch() },
+                modifier = Modifier.weight(1f).height(46.dp),
+                icon = Icons.Filled.Search,
+                label = if (vm.searching) "Berhenti mencari" else "Cari otomatis",
+                accent = Neo.Cyan,
+                active = vm.searching
+            )
+            NeoButton(
+                onClick = onPindai,
+                modifier = Modifier.weight(1f).height(46.dp),
+                icon = Icons.Filled.QrCode2,
+                label = "Pindai QR",
+                accent = Neo.Cyan
+            )
+        }
+        if (vm.searching) {
+            if (devices.isEmpty()) {
+                Text(
+                    "Mencari layar di Wi-Fi ini… pastikan layar presentasi sudah terbuka.",
+                    fontSize = 10.sp,
+                    color = Neo.Dim
+                )
+            }
+            devices.forEach { device ->
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Neo.Panel.copy(alpha = 0.7f))
+                        .clickable { vm.applyDiscovered(device.ip, device.port) }
+                        .padding(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        Icons.Filled.Tv,
+                        contentDescription = null,
+                        tint = Neo.Cyan,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        "${device.name} • ${device.ip}",
+                        fontSize = 11.sp,
+                        color = Neo.Text,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+        NeoButton(
+            onClick = {
+                vm.tambahLayar(nama = nama, host = vm.host)
+                val baru = vm.layarList.lastOrNull()
+                if (baru != null) vm.sambung(baru.id)
+                nama = ""
+                onTutup()
+            },
+            modifier = Modifier.fillMaxWidth().height(46.dp),
+            icon = Icons.Filled.Add,
+            label = "Simpan & sambungkan",
+            accent = Neo.Green
+        )
+    }
+}
+
+/** Lembar kamera: daftar kamera, kontrol per kamera, letak & ukuran jendela. */
+@Composable
+fun LembarKamera(
+    vm: RemoteViewModel,
+    onTutup: () -> Unit,
+    onMintaKamera: (String) -> Unit
+) {
+    var namaBaru by remember { mutableStateOf("") }
+    var depanBaru by remember { mutableStateOf(false) }
+
+    LembarRemote("Kamera multi-sumber", Neo.Green, onTutup) {
+        BarisKeterangan(
+            judul = "Kamera multi-sumber",
+            penjelasan = "Tambahkan beberapa kamera lalu pilih mana yang dikirim ke layar. " +
+                "Kamera HP operator dan kamera HP layar dapat tampil bersamaan sebagai dua " +
+                "jendela berbeda. Letak & ukuran jendela diatur di bawah.",
+            contoh = listOf(
+                "Kamera belakang untuk menyorot penceramah dari sisi ruang.",
+                "Kamera depan untuk pengumuman panitia di depan panggung.",
+                "Jendela kecil di kiri bawah bila kanan bawah sudah dipakai kamera layar."
+            )
+        )
+        if (vm.cameraStreaming) {
+            NeoDot(
+                "Mengirim ${vm.kameraList.firstOrNull { it.id == vm.kameraAktifId }?.nama ?: "kamera"} · ${vm.cameraFps} fps",
+                Neo.Green
+            )
+        } else {
+            NeoDot("Belum ada kamera yang dikirim", Neo.Dim)
+        }
+        vm.cameraStreamError?.let { pesan ->
+            Text("Kamera tidak aktif: $pesan", fontSize = 10.sp, color = Neo.Red)
+        }
+
+        vm.kameraList.forEach { slot ->
+            val aktif = vm.kameraStreaming && vm.kameraAktifId == slot.id
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        slot.nama,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = if (aktif) Neo.Green else Neo.Text,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        if (slot.depan) "Kamera depan" else "Kamera belakang",
+                        fontSize = 9.sp,
+                        color = Neo.Dim
+                    )
+                }
+                NeoPill(
+                    text = if (aktif) "Stop" else "Kirim",
+                    accent = if (aktif) Neo.Red else Neo.Green,
+                    active = aktif,
+                    onClick = { if (aktif) vm.stopKamera() else onMintaKamera(slot.id) }
+                )
+                NeoButton(
+                    onClick = { vm.ubahKamera(slot.id, slot.nama, !slot.depan) },
+                    modifier = Modifier.size(30.dp),
+                    icon = Icons.Filled.Refresh,
+                    bulat = true,
+                    accent = Neo.Cyan
+                )
+                NeoButton(
+                    onClick = { vm.hapusKamera(slot.id) },
+                    modifier = Modifier.size(30.dp),
+                    icon = Icons.Filled.Delete,
+                    bulat = true,
+                    accent = Neo.Red
+                )
+            }
+        }
+
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            NeoField(
+                value = namaBaru,
+                onValueChange = { namaBaru = it },
+                label = "Nama kamera baru",
+                modifier = Modifier.weight(1f)
+            )
+            NeoPill(
+                text = if (depanBaru) "Depan" else "Belakang",
+                accent = Neo.Cyan,
+                active = depanBaru,
+                onClick = { depanBaru = !depanBaru }
+            )
+        }
+        NeoButton(
+            onClick = {
+                vm.tambahKamera(namaBaru, depanBaru)
+                namaBaru = ""
+            },
+            modifier = Modifier.fillMaxWidth().height(44.dp),
+            icon = Icons.Filled.Add,
+            label = "Tambah kamera",
+            accent = Neo.Green
+        )
+
+        Text("Letak jendela di layar", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Neo.Text)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("Kanan atas", "Kiri atas", "Kiri bawah", "Kanan bawah").forEachIndexed { idx, label ->
+                NeoPill(
+                    text = label,
+                    modifier = Modifier.weight(1f),
+                    accent = Neo.Cyan,
+                    active = vm.cameraCorner == idx,
+                    onClick = { vm.aturJendelaKamera(idx, vm.cameraSize) }
+                )
+            }
+        }
+        Text("Ukuran jendela", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Neo.Text)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("S" to "Kecil", "M" to "Sedang", "L" to "Besar").forEach { (kode, label) ->
+                NeoPill(
+                    text = label,
+                    modifier = Modifier.weight(1f),
+                    accent = Neo.Cyan,
+                    active = vm.cameraSize == kode,
+                    onClick = { vm.aturJendelaKamera(vm.cameraCorner, kode) }
+                )
+            }
+        }
+
+        Text("Kamera milik tiap layar", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Neo.Text)
+        vm.layarList.forEach { layar ->
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    layar.nama,
+                    fontSize = 11.sp,
+                    color = Neo.Text,
+                    modifier = Modifier.weight(1f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                NeoPill(
+                    text = if (layar.state?.camera == true) "Menyala" else "Mati",
+                    accent = Neo.Green,
+                    active = layar.state?.camera == true,
+                    onClick = { vm.setKameraLayar(layar.id, layar.state?.camera != true) }
+                )
+            }
+        }
+        BarisKeterangan(
+            judul = "Kamera HP layar",
+            penjelasan = "Kamera ini milik HP yang tersambung ke TV. Menyalakannya membuat " +
+                "jendela kamera penceramah muncul di layar tersebut.",
+            contoh = listOf(
+                "HP layar di dekat mimbar: nyalakan agar jamaah melihat penceramah langsung.",
+                "Matikan bila kamera dipakai aplikasi lain (mis. siaran YouTube)."
+            )
+        )
+    }
+}
+
+/** Lembar kartu info/iklan yang tampil di atas tayangan. */
+@Composable
+fun LembarInfo(vm: RemoteViewModel, layar: LayarSession?, onTutup: () -> Unit) {
+    var judul by remember { mutableStateOf("") }
+    var isi by remember { mutableStateOf("") }
+    var posisi by remember { mutableStateOf(0) }
+
+    LembarRemote("Info & iklan di layar", Neo.Cyan, onTutup) {
+        BarisKeterangan(
+            judul = "Info & contoh",
+            penjelasan = "Kartu kecil tampil di atas slide tanpa menghentikan acara — video, " +
+                "timer, dan teks berjalan tetap jalan.",
+            contoh = listOf(
+                "Info donasi/infaq saat penceramah berbicara.",
+                "Jadwal kajian berikutnya sebelum acara ditutup.",
+                "Nomor konfirmasi panitia atau tautan grup."
+            )
+        )
+        val aktif = layar?.state?.overlay.orEmpty()
+        if (aktif.isNotBlank()) {
+            Text("Sedang tampil: $aktif", fontSize = 11.sp, color = Neo.Cyan)
+        }
+        NeoField(judul, { judul = it }, "Judul kecil (opsional)")
+        NeoField(
+            isi,
+            { isi = it.take(220) },
+            "Isi info singkat",
+            minLines = 3,
+            singleLine = false
+        )
+        Text("Posisi kartu", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Neo.Text)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("Bawah", "Atas", "Kiri atas", "Kanan atas").forEachIndexed { idx, label ->
+                NeoPill(
+                    text = label,
+                    modifier = Modifier.weight(1f),
+                    accent = Neo.Cyan,
+                    active = posisi == idx,
+                    onClick = { posisi = idx }
+                )
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            NeoButton(
+                onClick = {
+                    vm.showOverlay(judul, isi, posisi)
+                    onTutup()
+                },
+                modifier = Modifier.weight(1f).height(44.dp),
+                icon = Icons.Filled.PlayArrow,
+                label = "Tampilkan",
+                accent = Neo.Green,
+                enabled = isi.isNotBlank()
+            )
+            NeoButton(
+                onClick = {
+                    isi = ""
+                    vm.hideOverlay()
+                },
+                modifier = Modifier.weight(1f).height(44.dp),
+                icon = Icons.Filled.Close,
+                label = "Sembunyikan",
+                accent = Neo.Red
+            )
+        }
+    }
+}
+
+/** Lembar pesan darurat yang menutup seluruh layar. */
+@Composable
+fun LembarDarurat(vm: RemoteViewModel, onTutup: () -> Unit) {
+    var pesan by remember { mutableStateOf("") }
+    LembarRemote("Layar darurat", Neo.Red, onTutup) {
+        BarisKeterangan(
+            judul = "Layar darurat",
+            penjelasan = "Pesan besar menutup seluruh tayangan. Slide, timer, dan kamera tetap " +
+                "berjalan di belakang; setelah pesan dihapus, tayangan kembali seperti semula.",
+            contoh = listOf(
+                "Ada kendala listrik/mikrofon: beri tahu jamaah tanpa mematikan aplikasi.",
+                "Acara ditunda 10 menit.",
+                "Mohon jamaah berbaris rapi untuk shaf pertama."
+            )
+        )
+        NeoField(
+            pesan,
+            { pesan = it.take(180) },
+            "Pesan darurat",
+            minLines = 3,
+            singleLine = false
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            NeoButton(
+                onClick = {
+                    vm.send(RemoteCommand(cmd = RemoteCommands.EMERGENCY, text = pesan))
+                    onTutup()
+                },
+                modifier = Modifier.weight(1f).height(44.dp),
+                icon = Icons.Filled.PlayArrow,
+                label = "Tampilkan",
+                accent = Neo.Red,
+                enabled = pesan.isNotBlank()
+            )
+            NeoButton(
+                onClick = {
+                    pesan = ""
+                    vm.send(RemoteCommand(cmd = RemoteCommands.EMERGENCY, text = ""))
+                },
+                modifier = Modifier.weight(1f).height(44.dp),
+                icon = Icons.Filled.Close,
+                label = "Hapus pesan",
+                accent = Neo.Cyan
+            )
+        }
+    }
+}
+
+/** Lembar pengaturan layar: identitas, sambungan, timer, dan sakelar tampilan. */
+@Composable
+fun LembarPengaturan(vm: RemoteViewModel, layar: LayarSession?, onTutup: () -> Unit) {
+    if (layar == null) {
+        LembarRemote("Pengaturan layar", Neo.Amber, onTutup) {
+            Text(
+                "Pilih satu layar dulu pada tab di atas untuk membuka pengaturannya.",
+                fontSize = 11.sp,
+                color = Neo.Dim
+            )
+        }
+        return
+    }
+
+    var nama by remember(layar.id) { mutableStateOf(layar.nama) }
+    var alamat by remember(layar.id) { mutableStateOf(layar.host) }
+    val st = layar.state
+    val timer = formatWaktu(st?.timerMillis ?: 0)
+
+    LembarRemote("Pengaturan " + layar.nama, Neo.Amber, onTutup) {
+        BarisKeterangan(
+            judul = "Pengaturan layar",
+            penjelasan = "Semua pilihan di sini berlaku untuk layar " + layar.nama +
+                " saja. Layar lain tidak terpengaruh.",
+            contoh = listOf(
+                "Ubah nama layar agar mudah dikenali saat mengendalikan 3 layar.",
+                "Putuskan sambungan layar yang tidak dipakai agar sinyal Wi-Fi tetap lapang."
+            )
+        )
+        NeoField(nama, { nama = it }, "Nama layar")
+        NeoField(alamat, { alamat = it }, "Alamat layar (IP)")
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            NeoButton(
+                onClick = {
+                    vm.ubahLayar(layar.id, nama, alamat, layar.kode)
+                    vm.sambung(layar.id)
+                    onTutup()
+                },
+                modifier = Modifier.weight(1f).height(42.dp),
+                icon = Icons.Filled.Link,
+                label = "Simpan & sambung",
+                accent = Neo.Green
+            )
+            NeoButton(
+                onClick = { vm.putuskan(layar.id) },
+                modifier = Modifier.weight(1f).height(42.dp),
+                icon = Icons.Filled.LinkOff,
+                label = "Putuskan",
+                accent = Neo.Red
+            )
+        }
+
+        Text("Tampilan di layar", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Neo.Text)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            NeoPill(
+                text = "Jam",
+                modifier = Modifier.weight(1f),
+                accent = Neo.Cyan,
+                active = st?.clock == true,
+                onClick = { vm.sendKe(layar.id, RemoteCommand(cmd = RemoteCommands.CLOCK)) }
+            )
+            NeoPill(
+                text = "Daftar slide",
+                modifier = Modifier.weight(1f),
+                accent = Neo.Cyan,
+                active = st?.filmstrip == true,
+                onClick = { vm.sendKe(layar.id, RemoteCommand(cmd = RemoteCommands.FILMSTRIP)) }
+            )
+            NeoPill(
+                text = "Teks jalan",
+                modifier = Modifier.weight(1f),
+                accent = Neo.Green,
+                active = st?.running == true,
+                onClick = {
+                    vm.sendKe(
+                        layar.id,
+                        RemoteCommand(
+                            cmd = RemoteCommands.RUNNING,
+                            value = if (st?.running == true) 0 else 1
+                        )
+                    )
+                }
+            )
+        }
+
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                Icons.Filled.Timer,
+                contentDescription = null,
+                tint = if (st?.timerRunning == true) Neo.Amber else Neo.Dim,
+                modifier = Modifier.size(16.dp)
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                "Timer pemateri: $timer",
+                fontSize = 12.sp,
+                color = Neo.Text,
+                modifier = Modifier.weight(1f)
+            )
+            NeoPill(
+                text = if (st?.timerRunning == true) "Jeda" else "Mulai",
+                accent = Neo.Amber,
+                active = st?.timerRunning == true,
+                onClick = { vm.sendKe(layar.id, RemoteCommand(cmd = RemoteCommands.TIMER_TOGGLE)) }
+            )
+            Spacer(Modifier.width(6.dp))
+            NeoPill(
+                text = "Reset",
+                accent = Neo.Dim,
+                onClick = { vm.sendKe(layar.id, RemoteCommand(cmd = RemoteCommands.TIMER_RESET)) }
+            )
+        }
+
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            NeoButton(
+                onClick = { vm.sendKe(layar.id, RemoteCommand(cmd = RemoteCommands.EXIT)) },
+                modifier = Modifier.weight(1f).height(42.dp),
+                icon = Icons.Filled.Close,
+                label = "Tutup presentasi",
+                accent = Neo.Red
+            )
+            NeoButton(
+                onClick = {
+                    vm.hapusLayar(layar.id)
+                    onTutup()
+                },
+                modifier = Modifier.weight(1f).height(42.dp),
+                icon = Icons.Filled.Delete,
+                label = "Hapus layar",
+                accent = Neo.Red
+            )
+        }
+    }
+}
+
+/** Lembar permainan: papan skor, roda undian, dan voting penonton. */
+@Composable
+fun LembarPermainan(
+    vm: RemoteViewModel,
+    layar: LayarSession?,
+    onTutup: () -> Unit,
+    onQr: () -> Unit
+) {
+    val slide = layar?.state?.let { st -> st.slides.getOrNull(st.index) }
+    LembarRemote("Permainan di layar", Neo.Purple, onTutup) {
+        BarisKeterangan(
+            judul = "Permainan & voting",
+            penjelasan = "Kendali muncul otomatis sesuai slide yang sedang tampil di layar: " +
+                "papan skor, roda undian, atau voting penonton.",
+            contoh = listOf(
+                "Papan skor: +1 untuk tim yang menjawab benar.",
+                "Roda undian: tekan putar, pemenang tersimpan di slide.",
+                "Voting: penonton memilih lewat HP, operator dapat menambah suara manual."
+            )
+        )
+        if (slide == null) {
+            Text("Belum ada data layar.", fontSize = 11.sp, color = Neo.Dim)
+            return@LembarRemote
+        }
+        when (slide.layout) {
+            SlideLayout.SCOREBOARD -> {
+                Text(slide.title, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Neo.Text)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SkorPad(
+                        nama = slide.teamA.ifBlank { "Tim A" },
+                        skor = slide.scoreA,
+                        modifier = Modifier.weight(1f),
+                        onDelta = { delta ->
+                            vm.send(
+                                RemoteCommand(cmd = RemoteCommands.SCORE, value = delta, text = "A")
+                            )
+                        }
+                    )
+                    SkorPad(
+                        nama = slide.teamB.ifBlank { "Tim B" },
+                        skor = slide.scoreB,
+                        modifier = Modifier.weight(1f),
+                        onDelta = { delta ->
+                            vm.send(
+                                RemoteCommand(cmd = RemoteCommands.SCORE, value = delta, text = "B")
+                            )
+                        }
+                    )
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        Icons.Filled.Scoreboard,
+                        contentDescription = null,
+                        tint = Neo.Purple,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text("Skor tampil langsung di TV", fontSize = 10.sp, color = Neo.Dim)
+                }
+            }
+            SlideLayout.WHEEL -> {
+                Text(
+                    "Pemenang: " + slide.winner.ifBlank { "belum diundi" },
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Neo.Purple
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    NeoButton(
+                        onClick = { vm.send(RemoteCommand(cmd = RemoteCommands.WHEEL_SPIN)) },
+                        modifier = Modifier.weight(1f).height(46.dp),
+                        icon = Icons.Filled.Casino,
+                        label = if (slide.wheelSpinning) "Berputar…" else "Putar roda",
+                        accent = Neo.Purple,
+                        enabled = !slide.wheelSpinning
+                    )
+                    NeoButton(
+                        onClick = { vm.send(RemoteCommand(cmd = RemoteCommands.WHEEL_RESET)) },
+                        modifier = Modifier.weight(1f).height(46.dp),
+                        icon = Icons.Filled.Refresh,
+                        label = "Ulangi",
+                        accent = Neo.Cyan,
+                        enabled = !slide.wheelSpinning && slide.winner.isNotBlank()
+                    )
+                }
+            }
+            SlideLayout.VOTE -> {
+                val opsi = slide.body.split('\n').map { it.trim() }.filter { it.isNotBlank() }
+                val suara = VoteCodec.parse(slide.voteCounts)
+                Text(
+                    VoteCodec.totalFor(slide.voteCounts, opsi.size).toString() + " suara masuk",
+                    fontSize = 12.sp,
+                    color = Neo.Text
+                )
+                opsi.forEachIndexed { index, opsiTeks ->
+                    val jumlah = suara.getOrNull(index) ?: 0
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            opsiTeks,
+                            fontSize = 11.sp,
+                            color = Neo.Text,
+                            modifier = Modifier.weight(1f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text("$jumlah", fontSize = 11.sp, color = Neo.Purple)
+                        Spacer(Modifier.width(6.dp))
+                        NeoPill(
+                            text = "+1",
+                            accent = Neo.Purple,
+                            onClick = {
+                                vm.send(
+                                    RemoteCommand(cmd = RemoteCommands.VOTE, value = index + 1)
+                                )
+                            }
+                        )
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    NeoButton(
+                        onClick = onQr,
+                        modifier = Modifier.weight(1f).height(44.dp),
+                        icon = Icons.Filled.QrCode2,
+                        label = "QR penonton",
+                        accent = Neo.Cyan
+                    )
+                    NeoButton(
+                        onClick = { vm.send(RemoteCommand(cmd = RemoteCommands.VOTE_RESET)) },
+                        modifier = Modifier.weight(1f).height(44.dp),
+                        icon = Icons.Filled.Poll,
+                        label = "Reset suara",
+                        accent = Neo.Red
+                    )
+                }
+            }
+            else -> {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        Icons.Filled.PlayArrow,
+                        contentDescription = null,
+                        tint = Neo.Dim,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        "Slide ini bukan slide permainan. Kendali otomatis muncul saat " +
+                            "slide papan skor, roda undian, atau voting tampil.",
+                        fontSize = 11.sp,
+                        color = Neo.Dim
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Tombol −/+ besar dengan angka skor, dipakai di lembar permainan. */
+@Composable
+private fun SkorPad(
+    nama: String,
+    skor: Int,
+    modifier: Modifier = Modifier,
+    onDelta: (Int) -> Unit
+) {
+    NeoSurface(modifier = modifier, accent = Neo.Purple) {
+        Column(
+            Modifier.fillMaxWidth().padding(10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                nama,
+                fontSize = 10.sp,
+                color = Neo.Dim,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                skor.toString(),
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Black,
+                color = Neo.Text
+            )
+            Spacer(Modifier.height(4.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                NeoButton(
+                    onClick = { onDelta(-1) },
+                    modifier = Modifier.size(34.dp),
+                    icon = Icons.Filled.RemoveCircleOutline,
+                    bulat = true,
+                    accent = Neo.Red,
+                    label = null
+                )
+                NeoButton(
+                    onClick = { onDelta(1) },
+                    modifier = Modifier.size(34.dp),
+                    icon = Icons.Filled.Add,
+                    bulat = true,
+                    accent = Neo.Green
+                )
+            }
+        }
+    }
+}
+
+/** Konfirmasi menutup presentasi di perangkat layar. */
+@Composable
+fun DialogKeluar(vm: RemoteViewModel, onTutup: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onTutup,
+        title = { Text("Tutup presentasi di layar?") },
+        text = {
+            Text(
+                "Layar akan keluar dari mode presentasi. Slide tetap tersimpan dan dapat " +
+                    "dibuka lagi kapan saja."
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                vm.send(RemoteCommand(cmd = RemoteCommands.EXIT))
+                onTutup()
+            }) { Text("Tutup layar") }
+        },
+        dismissButton = {
+            TextButton(onClick = onTutup) { Text("Batal") }
+        }
+    )
+}
+
+/** QR halaman voting penonton. */
+@Composable
+fun DialogQrVoting(url: String, onTutup: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onTutup,
+        title = { Text("QR voting penonton") },
+        text = {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                QrCodeImage(payload = url, size = 200.dp)
+                Spacer(Modifier.height(10.dp))
+                Text(url, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "Penonton memindai QR ini dengan kamera HP, lalu memilih di halaman " +
+                        "yang terbuka. Tidak perlu aplikasi tambahan dan tidak memakai internet.",
+                    fontSize = 11.sp,
+                    textAlign = TextAlign.Center
+                )
+            }
+        },
+        confirmButton = { TextButton(onClick = onTutup) { Text("Tutup") } }
+    )
+}
+
+private fun formatWaktu(millis: Long): String {
+    val detik = millis / 1000
+    return "%02d:%02d".format(detik / 60, detik % 60)
+}

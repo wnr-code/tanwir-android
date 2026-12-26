@@ -217,9 +217,14 @@ Aturan mudahnya: *yang menempel ke layar = HP 1, yang dipegang panitia = HP 2.*
    pengumuman, tekan **Tampilkan**. Kartu tampil di atas slide TV sementara acara tetap
    berjalan; **Sembunyikan** untuk menghapusnya. Bisa juga dari HP 1 (ikon pengeras suara
    di bilah kendali), plus sunting judul slide yang sedang tampil tanpa menghentikan acara.
-6. **Kamera HP 2 ke TV** (Iterasi 45): di HP 2 nyalakan *Kirim kamera HP ini ke layar* —
-   gambar kamera muncul sebagai jendela kecil di TV (Wi-Fi lokal, tanpa internet), bisa
-   berdampingan dengan kartu info/iklan.
+6. **Kamera HP 2 ke TV** (Iterasi 45): di HP 2 ketuk ikon **kamera** di kepala remote →
+   pilih kamera → **Kirim** — gambar muncul sebagai jendela kecil di TV (Wi-Fi lokal,
+   tanpa internet), bisa berdampingan dengan kartu info/iklan.
+7. **Multi-layar** (Iterasi 46): ketuk **+** di samping tab layar → isi nama & alamat layar
+   (TV lain yang membuka Layar Presentasi). Tab **Semua Layar** menampilkan matriks semua
+   layar; ketuk satu kartu untuk mengendalikan layar itu saja.
+8. **Multi-kamera** (Iterasi 46): ikon kamera di kepala remote → **Tambah kamera**, pilih
+   kamera mana yang dikirim, lalu atur **letak jendela** (4 sudut) dan **ukuran** (S/M/L).
 
 ## Arsitektur
 
@@ -239,7 +244,7 @@ app/src/main/java/com/tanwir/majelisdisplay/
 │   ├── repository/   (Repositori + EventOps + Backup: acara & aplikasi penuh)
 │   └── seed/         (12 template bawaan + pustaka konten Islami)
 ├── domain/           (PaletteSpec, TemplateApplier, SlideObject/ObjectCodec)
-├── remote/           (RemoteProtocol, RemoteServer, RemoteClient)
+├── remote/           (RemoteProtocol, RemoteServer, RemoteClient, RemoteCameraStreamer)
 ├── util/             (waktu, Hijriah, media, jaringan lokal)
 └── ui/
     ├── nav/          (Rute & NavHost)
@@ -269,6 +274,39 @@ tools/build_brand_assets.py  -> drawable-nodpi/logo_mark.webp, logo_lockup.webp,
 Pustaka bawaan hanya memuat teks yang sangat umum (Al-Qur'an, hadis sahih, doa harian,
 shalawat) beserta sumbernya dan disimpan lokal. Saat menambah materi baru, perhatikan
 sumber dan lisensi masing-masing.
+
+### Iterasi 46 — Remote Total: Multi-Layar, Multi-Kamera, Neumorphism & Neon Glow
+1. **Tampilan remote dibangun ulang dari nol** (`ui/remote/RemoteScreen.kt`, `RemoteSheets.kt`,
+   `NeoUi.kt`) mengikuti rancangan operator: kepala *PENGENDALI MULTI LAYAR*, tab layar,
+   panel kendali, dan bilah status bawah. **Satu layar HP dipakai penuh** — fungsi utama
+   tidak perlu digulir (ukuran otomatis mengecil di HP pendek).
+2. **Neumorphism (soft 3D)** nyata: setiap tombol/panel punya bayangan gelap lembut di
+   kanan-bawah + pantulan cahaya tipis di kiri-atas, dan "tenggelam" (mengecil + gradasi
+   terbalik) saat ditekan. **Neon glow**: garis tepi cyan menyala untuk layar/kendali aktif,
+   merah untuk daya padam & status LIVE.
+3. **Indikator berwarna beda per fungsi**: cyan = aktif/terhubung, merah = daya padam/LIVE,
+   hijau = kamera mengirim gambar, amber = pengaturan/timer, ungu = permainan & voting,
+   abu = non-aktif.
+4. **Multi-layar sungguhan**: daftar perangkat layar (`LayarSession`) dengan **sambungan
+   sendiri per layar** (`remote/RemoteClient` per layar) — satu HP dapat mengendalikan
+   Layar 1, Layar 2, Layar 3, dst. Ada tab **Semua Layar** (matriks kartu + status + tombol
+   daya/kamera per layar), tab per layar, serta **Sambungkan/Putuskan semua**. Daftar layar
+   tersimpan di HP operator.
+5. **Kendali per layar**: panel **Daya & Sumber Input** (daya padam, kamera HP layar, kamera
+   HP operator, info/iklan, timer), **Navigasi & Menu** (tombol arah + OK putar/jeda + scene),
+   **Kontrol Live & Audio** (auto, teks berjalan, jam, daftar slide, darurat, volume 0–100%
+   + bisu), dan **Fungsi Cepat** (layar hitam, tutup info, sinkron, slide 1, atur, keluar).
+6. **Multi-kamera**: daftar kamera (`KameraSlot`) bisa ditambah/dihapus, masing-masing dengan
+   pilihan kamera depan/belakang, tombol Kirim/Stop, serta **atur letak jendela (4 sudut)** dan
+   **ukuran (S/M/L)**. Perintah baru: `camera_layout`, `volume_set`, `audio_mute` — jendela
+   kamera di TV (`ui/player/CameraPip.kt`) mengikuti sudut & ukuran dari remote.
+7. **Status nyata di bilah bawah**: jam, `x/y layar` terhubung, kecepatan kamera (fps hasil
+   hitungan frame sungguhan), dan lencana **LIVE** merah saat kamera mengirim gambar.
+8. **Keterangan tersembunyi di setiap fungsi**: ikon ⓘ pada setiap panel (daya & sumber,
+   navigasi, live & audio, fungsi cepat, matriks, lembar tambah layar, kamera, info, darurat,
+   pengaturan, permainan) berisi penjelasan + contoh pemakaian.
+9. **Panduan diperbarui**: kartu vektor baru **"Satu remote, banyak layar"** dan bagian
+   panduan **"Remote cerdas: banyak layar & banyak kamera"**.
 
 ### Iterasi 45 — Halaman "Laporkan" Khusus, Tanpa Istilah Teknis & Kamera HP 2 ke TV
 1. **Halaman baru `laporkan`** (`ui/report/ReportScreen.kt` + `ReportViewModel.kt`), mengikuti

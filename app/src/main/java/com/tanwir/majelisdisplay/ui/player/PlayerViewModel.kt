@@ -129,6 +129,22 @@ class PlayerViewModel(
     var remoteCameraFrame by mutableStateOf<android.graphics.Bitmap?>(null)
         private set
 
+    /** Sudut jendela kamera HP operator: 0 kanan atas, 1 kiri atas, 2 kiri bawah, 3 kanan bawah. */
+    var remoteCameraCorner by mutableStateOf(2)
+        private set
+
+    /** Ukuran jendela kamera HP operator: "S", "M", atau "L". */
+    var remoteCameraSize by mutableStateOf("M")
+        private set
+
+    /** Volume tayangan 0..100 (-1 = belum diketahui). */
+    var audioVolume by mutableStateOf(-1)
+        private set
+
+    /** True bila suara tayangan sedang dibisukan dari remote. */
+    var audioMuted by mutableStateOf(false)
+        private set
+
     private var remoteCameraWatchdog: Job? = null
     var controlsVisible by mutableStateOf(true)
         private set
@@ -709,6 +725,11 @@ class PlayerViewModel(
             overlay = overlayText,
             camera = cameraVisible,
             cameraFeed = remoteCameraActive,
+            cameraCorner = remoteCameraCorner,
+            cameraSize = remoteCameraSize,
+            volume = audioVolume,
+            muted = audioMuted,
+            filmstrip = filmstripVisible,
             slides = list.mapIndexed { i, s ->
                 RemoteSlide(
                     id = s.id,
@@ -806,12 +827,46 @@ class PlayerViewModel(
                 if (cameraVisible != target) setCameraPiP(target)
             }
             RemoteCommands.EXIT -> requestExit()
-            RemoteCommands.VOLUME_UP -> audio?.adjustStreamVolume(
-                AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, 0
-            )
-            RemoteCommands.VOLUME_DOWN -> audio?.adjustStreamVolume(
-                AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, 0
-            )
+            RemoteCommands.CAMERA_LAYOUT -> {
+                if (command.value in 0..3) remoteCameraCorner = command.value
+                if (command.text.isNotBlank()) {
+                    remoteCameraSize = command.text.trim().uppercase().take(1)
+                }
+            }
+            RemoteCommands.VOLUME_SET -> {
+                val persen = command.value.coerceIn(0, 100)
+                runCatching {
+                    val maks = audio?.getStreamMaxVolume(AudioManager.STREAM_MUSIC) ?: 0
+                    if (maks > 0) {
+                        audio?.setStreamVolume(
+                            AudioManager.STREAM_MUSIC,
+                            (maks * persen) / 100,
+                            0
+                        )
+                    }
+                }
+                audioVolume = persen
+                if (persen > 0) audioMuted = false
+            }
+            RemoteCommands.AUDIO_MUTE -> {
+                val bisu = command.valueSafe(1) > 0
+                runCatching {
+                    audio?.adjustStreamVolume(
+                        AudioManager.STREAM_MUSIC,
+                        if (bisu) AudioManager.ADJUST_MUTE else AudioManager.ADJUST_UNMUTE,
+                        0
+                    )
+                }
+                audioMuted = bisu
+            }
+            RemoteCommands.VOLUME_UP -> {
+                audio?.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, 0)
+                audioVolume = bacaVolumePersen()
+            }
+            RemoteCommands.VOLUME_DOWN -> {
+                audio?.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, 0)
+                audioVolume = bacaVolumePersen()
+            }
             RemoteCommands.TIMER_TOGGLE -> toggleTimer()
             RemoteCommands.TIMER_RESET -> resetTimer()
             RemoteCommands.TIMER_SHOW -> toggleTimerVisible()
@@ -832,6 +887,13 @@ class PlayerViewModel(
         }
         notifyState()
     }
+
+    /** Volume tayangan saat ini dalam persen (0..100, -1 bila tidak terbaca). */
+    private fun bacaVolumePersen(): Int = runCatching {
+        val maks = audio?.getStreamMaxVolume(AudioManager.STREAM_MUSIC) ?: 0
+        val kini = audio?.getStreamVolume(AudioManager.STREAM_MUSIC) ?: 0
+        if (maks > 0) (kini * 100) / maks else -1
+    }.getOrDefault(-1)
 
     /** Nama pelaku untuk jejak aksi: operator remote atau sebutan umum. */
     private fun remoteActor(command: RemoteCommand): String =

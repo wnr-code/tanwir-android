@@ -101,6 +101,25 @@ fun RemoteCameraPipOverlay(vm: PlayerViewModel) {
     val frame = vm.remoteCameraFrame ?: return
     if (vm.blackScreen || vm.emergencyText != null) return
 
+    // Letak & ukuran jendela diatur operator dari HP remote (sudut + S/M/L),
+    // sehingga beberapa sumber gambar dapat ditata tanpa saling menutup.
+    val lebar = when (vm.remoteCameraSize.uppercase()) {
+        "S" -> 170.dp
+        "L" -> 400.dp
+        else -> 260.dp
+    }
+    val tinggi = when (vm.remoteCameraSize.uppercase()) {
+        "S" -> 106.dp
+        "L" -> 250.dp
+        else -> 163.dp
+    }
+    val sudut = when (vm.remoteCameraCorner) {
+        0 -> Alignment.TopEnd
+        1 -> Alignment.TopStart
+        3 -> Alignment.BottomEnd
+        else -> Alignment.BottomStart
+    }
+
     val pad = if (vm.overlayPosition == OverlayPosition.BAWAH) 250.dp else 20.dp
     Box(
         Modifier
@@ -109,12 +128,12 @@ fun RemoteCameraPipOverlay(vm: PlayerViewModel) {
     ) {
         Column(
             modifier = Modifier
-                .align(Alignment.BottomStart)
-                .width(240.dp)
-                .height(160.dp)
+                .align(sudut)
+                .width(lebar)
+                .height(tinggi)
                 .clip(RoundedCornerShape(18.dp))
                 .background(Color(0xF20B1D3A))
-                .border(2.dp, Color(0xFFFFC24B), RoundedCornerShape(18.dp)),
+                .border(2.dp, Color(0xFF2FE3F5), RoundedCornerShape(18.dp)),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Image(

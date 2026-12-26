@@ -56,7 +56,9 @@ enum class ConnectionKind {
     OBS_OVERLAY,
     ANDROID_TV_DPAD,
     /** Kamera HP 2 dikirim ke layar TV lewat Wi-Fi lokal. */
-    CAMERA_PHONE2
+    CAMERA_PHONE2,
+    /** Satu HP operator mengendalikan beberapa layar sekaligus. */
+    MULTI_LAYAR
 }
 
 private data class ConnectionSpec(
@@ -175,6 +177,24 @@ private fun specOf(kind: ConnectionKind): ConnectionSpec = when (kind) {
         info = "Gambar dikirim ±5 kali per detik dengan ukuran kecil agar Wi-Fi lokal tetap " +
             "lancar; tanpa internet dan tanpa server tambahan. Cocok untuk menyorot pembicara " +
             "atau suasana jamaah."
+    )
+    ConnectionKind.MULTI_LAYAR -> ConnectionSpec(
+        kind = kind,
+        title = "Satu remote, banyak layar (acara besar)",
+        leftIcon = Icons.Filled.Devices,
+        rightIcon = Icons.Filled.Tv,
+        leftLabel = "HP operator",
+        rightLabel = "Layar 1 · 2 · 3",
+        bridge = "Wi-Fi lokal yang sama",
+        steps = listOf(
+            "Buka Remote → ketuk + (Tambah layar), isi nama & alamat layar.",
+            "Ulangi untuk Layar 2 dan Layar 3 (setiap TV membuka Layar Presentasi).",
+            "Tab \"Semua Layar\" menampilkan matriks: satu kartu per layar dengan statusnya.",
+            "Ketuk satu kartu untuk mengendalikan layar itu saja (daya, slide, kamera).",
+            "Tombol Sambungkan semua / Putuskan semua mengatur seluruh layar sekaligus."
+        ),
+        info = "Setiap layar punya sambungan sendiri, jadi acara besar tetap rapi: " +
+            "proyektor utama, TV selasar, dan layar panitia dapat berbeda tampilan."
     )
     ConnectionKind.ANDROID_TV_DPAD -> ConnectionSpec(
         kind = kind,
