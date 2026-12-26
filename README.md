@@ -1,5 +1,9 @@
 # Tanwir Studio — تنوير
 
+<p align="center">
+  <img src="brand/logo_framed.png" alt="Logo Tanwir Studio" width="280">
+</p>
+
 > **Satu Studio, Semua Tampilan.**
 
 | | |
@@ -206,7 +210,7 @@ Aset brand:
 ```
 brand/logo_framed.png     logo lengkap berbingkai (dokumentasi asli)
 brand/logo_black_bg.png   logo lengkap latar hitam (bahan transparansi)
-tools/build_brand_assets.py  -> drawable-nodpi/logo_mark.png, logo_lockup.png,
+tools/build_brand_assets.py  -> drawable-nodpi/logo_mark.webp, logo_lockup.webp,
                                 mipmap-*/ic_launcher[_round|_foreground].png
 ```
 
@@ -218,8 +222,8 @@ sumber dan lisensi masing-masing.
 
 ### Iterasi 41 — Logo Resmi & Nama Final "Tanwir Studio"
 1. **Logo resmi dipakai di dalam aplikasi**: berkas lampiran pemilik proyek diolah menjadi
-   **dua aset transparan** — `drawable-nodpi/logo_mark.png` (lambang "T" saja) dan
-   `drawable-nodpi/logo_lockup.png` (lambang + nama + tulisan Arab + tagline). Latar hitam
+   **dua aset transparan** — `drawable-nodpi/logo_mark.webp` (lambang "T" saja) dan
+   `drawable-nodpi/logo_lockup.webp` (lambang + nama + tulisan Arab + tagline). Latar hitam
    dijadikan transparan lewat perhitungan kecerahan + pembersihan bintik kompresi.
 2. **Ikon APK baru (adaptive icon)**: lapisan depan `ic_launcher_foreground` di semua kerapatan
    berisi lambang di dalam area aman, latar `ic_launcher_background` = navy `#0B1D3A` (senada

@@ -6,8 +6,8 @@ Berkas sumber (dilampirkan pemilik proyek, jangan diubah):
   brand/logo_black_bg.png -> logo lengkap dengan latar hitam (bahan transparansi)
 
 Keluaran:
-  app/src/main/res/drawable-nodpi/logo_mark.png     emblem "T" transparan
-  app/src/main/res/drawable-nodpi/logo_lockup.png   logo lengkap transparan
+  app/src/main/res/drawable-nodpi/logo_mark.webp    emblem "T" transparan
+  app/src/main/res/drawable-nodpi/logo_lockup.webp  logo lengkap transparan
   app/src/main/res/mipmap-*/ic_launcher.png         ikon lama (persegi membulat)
   app/src/main/res/mipmap-*/ic_launcher_round.png   ikon bulat
   app/src/main/res/mipmap-*/ic_launcher_foreground.png  lapisan ikon adaptif
@@ -119,7 +119,11 @@ def circle_mask(size: int) -> Image.Image:
 
 def save(img: Image.Image, path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    img.save(path, optimize=True)
+    if path.suffix == ".webp":
+        # WebP lossless: kualitas tetap, ukuran APK lebih kecil dari PNG
+        img.save(path, "WEBP", lossless=True, quality=100, method=6)
+    else:
+        img.save(path, optimize=True)
     print(f"  {path.relative_to(ROOT)}  {img.width}x{img.height}  "
           f"{os.path.getsize(path) / 1024:.0f} KB")
 
@@ -134,8 +138,8 @@ def main() -> None:
     lockup = drop_specks(trim(alpha_from_black(src)), min_px=80)
 
     print("Logo transparan:")
-    save(on_square(emblem, 512, 0.04), RES / "drawable-nodpi" / "logo_mark.png")
-    save(on_square(lockup, 760, 0.02), RES / "drawable-nodpi" / "logo_lockup.png")
+    save(on_square(emblem, 512, 0.04), RES / "drawable-nodpi" / "logo_mark.webp")
+    save(on_square(lockup, 700, 0.02), RES / "drawable-nodpi" / "logo_lockup.webp")
 
     print("Ikon adaptif (foreground 108dp kanvas, lambang di area aman):")
     adaptive = {"mdpi": 108, "hdpi": 162, "xhdpi": 216, "xxhdpi": 324, "xxxhdpi": 432}
