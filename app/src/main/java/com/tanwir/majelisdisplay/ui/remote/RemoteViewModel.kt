@@ -14,9 +14,11 @@ import com.tanwir.majelisdisplay.remote.DEFAULT_REMOTE_PORT
 import com.tanwir.majelisdisplay.remote.DiscoveryInfo
 import com.tanwir.majelisdisplay.remote.DiscoveryListener
 import com.tanwir.majelisdisplay.remote.RemoteCameraStreamer
+import com.tanwir.majelisdisplay.remote.AckTracker
 import com.tanwir.majelisdisplay.remote.RemoteClient
 import com.tanwir.majelisdisplay.remote.RemoteCommand
 import com.tanwir.majelisdisplay.remote.RemoteCommands
+import com.tanwir.majelisdisplay.remote.RemoteLabels
 import com.tanwir.majelisdisplay.remote.RemoteJson
 import com.tanwir.majelisdisplay.remote.RemoteState
 import com.tanwir.majelisdisplay.ui.onboarding.StepFlags
@@ -69,14 +71,80 @@ class LayarSession(
     /** True bila layar ini sedang tersambung DAN berwenang mengirim perintah. */
     val terhubung: Boolean get() = status == "connected" && pesanAuth.isBlank()
 
+    /**
+     * True bila layar sudah benar-benar mengirim datanya setelah pairing.
+     * Dulu [terhubung] langsung bernilai true begitu soket tersambung, sehingga
+     * panel remote menampilkan angka bawaan seolah "data palsu" walau layar
+     * belum/tidak pernah menjawab (keluhan isu #12).
+     */
+    var siap by mutableStateOf(false)
+        private set
+
+    /** Pencatat bukti terima perintah (nomor urut ↔ jawaban layar). */
+    private val ack = AckTracker()
+
+    /** Nama perintah terakhir yang dikirim operator. */
+    var ackCmd by mutableStateOf("")
+        private set
+    /** Waktu jawaban layar untuk perintah terakhir (ms), -1 = belum dijawab. */
+    var ackMs by mutableStateOf(-1L)
+        private set
+    /** True bila perintah terakhir tidak dijawab layar sampai batas waktu. */
+    var ackHilang by mutableStateOf(false)
+        private set
+
+    /** Jejak sambungan terakhir (bahasa awam) untuk lembar diagnosa. */
+    val jejak = androidx.compose.runtime.mutableStateListOf<String>()
+
     /** True bila kode pairing ditolak layar. */
     val kodeSalah: Boolean get() = pesanAuth == "rejected"
+
+    /**
+     * Kirim satu perintah dengan nomor urut sendiri, lalu catat sebagai
+     * "menunggu jawaban layar" sehingga UI bisa menampilkan bukti terima.
+     */
+    fun kirim(command: RemoteCommand) {
+        val bernomor = if (command.seq > 0) command else {
+            ackCmd = RemoteLabels.nama(command.cmd)
+            ackMs = -1L
+            ackHilang = false
+            command.copy(seq = ack.berikut(command.cmd, android.os.SystemClock.elapsedRealtime()))
+        }
+        client.send(bernomor)
+    }
+
+    /** Periksa batas waktu jawaban (dipanggil berkala oleh layar Remote). */
+    fun periksaAck(sekarang: Long = android.os.SystemClock.elapsedRealtime()) {
+        if (ack.periksa(sekarang)) ackHilang = true
+    }
+
+    /**
+     * Dipanggil saat operator menekan tombol tetapi sambungan belum siap.
+     * Menuliskan alasan yang bisa dibaca manusia, jadi tombol tidak pernah
+     * "diam saja" tanpa penjelasan.
+     */
+    fun catatAlasanTidakTerkirim() {
+        galat = when {
+            host.isBlank() -> "Alamat layar belum diisi"
+            kodeSalah -> "Kode pairing salah"
+            status == "connecting" -> "Masih menyambung ke layar"
+            status == "denied" -> "Layar menolak sambungan ini"
+            status == "connected" -> "Menunggu data layar"
+            else -> "Belum tersambung ke layar"
+        }
+        catatJejak("tombol ditekan tanpa sambungan: $galat")
+    }
+
+    private fun catatJejak(teks: String) {
+        jejak.add(teks)
+        while (jejak.size > 40) jejak.removeAt(0)
+    }
 
     /** Ringkasan tampilan layar: "Slide 3/12 · Judul". */
     fun ringkas(): String {
         if (kodeSalah) return "Kode pairing salah — perbaiki di tombol ⚙"
         if (galat.isNotBlank() && status != "connected") return "$galat — coba lagi"
-        val s = state ?: return if (status == "connected") "Menunggu data layar…" else "Belum tersambung"
+        val s = state ?: return if (status == "connected") "Tersambung, menunggu data layar…" else "Belum tersambung"
         val judul = s.slides.getOrNull(s.index)?.title?.ifBlank { s.title } ?: s.title
         return "Slide ${s.index + 1}/${s.total} · ${judul.ifBlank { "—" }}"
     }
@@ -85,12 +153,27 @@ class LayarSession(
     // berjalan. Bila init berada di atas deklarasi, penulisan state mengenai
     // delegasi yang masih null -> NullPointerException, aplikasi tertutup.
     init {
-        client.onStatus = { baru -> status = baru }
+        client.onStatus = { baru ->
+            status = baru
+            if (baru != "connected") {
+                siap = false
+                ack.reset()
+                ackMs = -1L
+                ackHilang = false
+            }
+        }
         client.onState = { baru ->
             state = baru
+            // Data pertama yang masuk setelah pairing = layar benar-benar siap.
+            siap = true
             // Data tayangan hanya dikirim layar bila operator berwenang.
             if (pesanAuth.isNotBlank()) pesanAuth = ""
+            if (ack.jawab(baru.seq, android.os.SystemClock.elapsedRealtime())) {
+                ackMs = ack.jawabMs
+                ackHilang = false
+            }
         }
+        client.onEvent = { teks -> catatJejak(teks) }
         client.onAuth = { kode ->
             pesanAuth = kode
             status = "denied"
@@ -537,17 +620,24 @@ class RemoteViewModel(private val container: AppContainer) : ViewModel() {
     // --------------------------------------------------------------- perintah
     /** Kirim perintah ke layar yang sedang dipilih (atau semua layar). */
     fun send(command: RemoteCommand) {
-        sasaran().forEach { it.client.send(command) }
+        sasaran().forEach { it.kirim(command) }
     }
 
     /** Kirim perintah hanya ke satu layar tertentu. */
     fun sendKe(id: String, command: RemoteCommand) {
-        layarList.firstOrNull { it.id == id }?.client?.send(command)
+        val layar = layarList.firstOrNull { it.id == id } ?: return
+        if (!layar.terhubung) {
+            // Jangan diam saja: tekan tombol saat belum tersambung harus terlihat
+            // alasannya, bukan terasa seperti tombol palsu (isu #12).
+            layar.catatAlasanTidakTerkirim()
+            return
+        }
+        layar.kirim(command)
     }
 
     /** Kirim perintah ke semua layar yang pernah ditambahkan. */
     fun sendSemua(command: RemoteCommand) {
-        layarList.forEach { it.client.send(command) }
+        layarList.forEach { it.kirim(command) }
     }
 
     // ------------------------------------------------------------------ kamera

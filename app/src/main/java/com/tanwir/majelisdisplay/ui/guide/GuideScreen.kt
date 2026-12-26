@@ -93,6 +93,13 @@ fun GuideScreen(onBack: () -> Unit) {
                 Bullet("Kapsul navigasi hanya muncul di layar utama — saat presentasi, layar tetap bersih.")
                 Bullet("Tombol [+] mengambang untuk membuat acara baru ada di Beranda; tombol Impor Media ada di menu Media.")
             }
+            Section("Kalau tombol remote terasa tidak bekerja", JenisIlustrasi.REMOTE) {
+                Bullet("Lihat banner di bawah tab layar: hijau = siap dikendalikan, kuning = masih menyambung, merah = belum tersambung.")
+                Bullet("Setiap tombol yang ditekan memberi bukti: nama perintah + waktu jawaban layar (mis. \"Slide berikutnya ✓ 24 ms\").")
+                Bullet("Bila tertulis \"belum dijawab layar\", tekan tombol ⓘ di banner untuk membuka Diagnosa kendali lalu \"Salin diagnosa\".")
+                Bullet("Layar presentasi juga menampilkan pemberitahuan kecil di atas (mis. \"Budi: Slide berikutnya\"), jadi Anda tahu perintahnya sampai.")
+                Bullet("Kode pairing berganti setiap tayangan dibuka — salin kode terbaru dari layar bila sambungan ditolak.")
+            }
             Section("Tampil tanpa proyektor — cukup 3 HP", JenisIlustrasi.KAMERA) {
                 Bullet("HP 1 sebagai LAYAR: buka acara → Tayangkan. Putar HP ke mendatar (lanskap) dan naikkan kecerahan. Seluruh slide tampil di HP itu.")
                 Bullet("HP 2 sebagai REMOTE: Remote → pindai QR di HP 1 (atau tekan Cari otomatis). Semua tombol slide, timer, dan efek dikendalikan dari sini.")

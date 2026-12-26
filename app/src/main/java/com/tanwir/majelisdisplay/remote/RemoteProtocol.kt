@@ -16,7 +16,13 @@ data class RemoteCommand(
     val value: Int = -1,
     val text: String = "",
     /** Nama operator (dikirim bersama perintah PAIR untuk ditampilkan di TV). */
-    val who: String = ""
+    val who: String = "",
+    /**
+     * Nomor urut perintah dari HP operator (0 = perintah lama/tanpa nomor).
+     * Layar mengembalikan nomor ini lewat [RemoteState.seq] supaya operator tahu
+     * perintahnya benar-benar dijalankan — bukan sekadar dikirim.
+     */
+    val seq: Int = 0
 )
 
 @Serializable
@@ -89,7 +95,15 @@ data class RemoteState(
      * Status izin sambungan. Kosong = operator berwenang. "rejected" = kode
      * pairing salah sehingga seluruh perintah diabaikan layar.
      */
-    val auth: String = ""
+    val auth: String = "",
+    /** Nomor urut perintah terakhir yang sudah dijalankan layar (bukti terima). */
+    val seq: Int = 0,
+    /** Nama perintah terakhir yang dijalankan layar (untuk diagnosa operator). */
+    val lastCmd: String = "",
+    /** Operator yang mengirim perintah terakhir (kosong bila dari layar sendiri). */
+    val lastWho: String = "",
+    /** Jumlah operator yang sedang tersambung ke layar ini. */
+    val operators: Int = 0
 )
 
 val RemoteJson: Json = Json { ignoreUnknownKeys = true; encodeDefaults = true }

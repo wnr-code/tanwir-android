@@ -30,6 +30,7 @@ import com.tanwir.majelisdisplay.remote.DEFAULT_REMOTE_PORT
 import com.tanwir.majelisdisplay.remote.DiscoveryBroadcaster
 import com.tanwir.majelisdisplay.remote.RemoteCommand
 import com.tanwir.majelisdisplay.remote.RemoteCommands
+import com.tanwir.majelisdisplay.remote.RemoteLabels
 import com.tanwir.majelisdisplay.remote.VoteServer
 import com.tanwir.majelisdisplay.remote.PublicVotePayload
 import com.tanwir.majelisdisplay.remote.VoteSubmitResult
@@ -188,6 +189,20 @@ class PlayerViewModel(
     var operators by mutableStateOf<List<String>>(emptyList())
         private set
 
+    /** Nomor urut perintah remote terakhir yang sudah dijalankan layar ini. */
+    private var seqPerintah = 0
+    /** Nama perintah remote terakhir (bahasa awam) — ikut dikirim ke operator. */
+    private var perintahTerakhir = ""
+    private var perintahDari = ""
+    /**
+     * Pemberitahuan singkat di layar setiap ada perintah remote masuk
+     * (mis. "Remote: Slide berikutnya"). Inilah bukti visual bahwa tombol di HP
+     * operator benar-benar bekerja — keluhan isu #12: "tombol terasa palsu".
+     */
+    var remoteNotice by mutableStateOf("")
+        private set
+    private var noticeJob: Job? = null
+
     private val settings: StateFlow<com.tanwir.majelisdisplay.data.local.entity.SettingsEntity?> =
         container.settingsRepo.observe()
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -208,10 +223,12 @@ class PlayerViewModel(
 
     fun toggleAutoFollow() {
         autoFollowAgenda = !autoFollowAgenda
+        notifyState()
     }
 
     fun toggleBrand() {
         brandVisible = !brandVisible
+        notifyState()
     }
 
     // ---------------------------------------------------------------- navigasi
@@ -264,6 +281,7 @@ class PlayerViewModel(
         controlsVisible = !controlsVisible
     }
 
+
     fun toggleClock() {
         clockVisible = !clockVisible
         notifyState()
@@ -271,6 +289,9 @@ class PlayerViewModel(
 
     fun toggleFilmstrip() {
         filmstripVisible = !filmstripVisible
+        // Wajib disiarkan: tanpa ini saklar "Daftar" di HP operator tidak pernah
+        // berubah walau layar sudah mengikuti (keluhan isu #12).
+        notifyState()
     }
 
     fun toggleRunning() {
@@ -378,6 +399,23 @@ class PlayerViewModel(
         } else {
             timerAccumulated
         }
+
+    /**
+     * Bisukan / nyalakan lagi suara tayangan. Dipakai tombol M di keyboard
+     * eksternal dan remote (perintah AUDIO_MUTE memakai jalur yang sama).
+     */
+    fun toggleMute() {
+        val bisu = !audioMuted
+        runCatching {
+            audio?.adjustStreamVolume(
+                AudioManager.STREAM_MUSIC,
+                if (bisu) AudioManager.ADJUST_MUTE else AudioManager.ADJUST_UNMUTE,
+                0
+            )
+        }
+        audioMuted = bisu
+        notifyState()
+    }
 
     fun toggleTimer() {
         if (timerRunning) {
@@ -730,6 +768,10 @@ class PlayerViewModel(
             volume = audioVolume,
             muted = audioMuted,
             filmstrip = filmstripVisible,
+            seq = seqPerintah,
+            lastCmd = perintahTerakhir,
+            lastWho = perintahDari,
+            operators = operators.size,
             slides = list.mapIndexed { i, s ->
                 RemoteSlide(
                     id = s.id,
@@ -763,6 +805,12 @@ class PlayerViewModel(
     }
 
     private fun handleCommand(command: RemoteCommand) {
+        // Bukti terima: simpan nomor urut & nama perintah, lalu tampilkan
+        // pemberitahuan singkat di layar supaya operator melihat reaksinya.
+        if (command.seq > seqPerintah) seqPerintah = command.seq
+        perintahTerakhir = RemoteLabels.nama(command.cmd)
+        perintahDari = command.who.trim().ifBlank { "Operator" }
+        tampilkanNotice("${perintahDari}: $perintahTerakhir")
         when (command.cmd) {
             RemoteCommands.NEXT -> next()
             RemoteCommands.PREV -> prev()
@@ -882,6 +930,16 @@ class PlayerViewModel(
         notifyState()
     }
 
+    /** Tampilkan pemberitahuan singkat (2,5 detik) lalu bersihkan sendiri. */
+    private fun tampilkanNotice(teks: String) {
+        noticeJob?.cancel()
+        remoteNotice = teks
+        noticeJob = viewModelScope.launch {
+            delay(2500)
+            remoteNotice = ""
+        }
+    }
+
     /** Nomor slot jendela kamera (1 atau 2); nilai 0/tak dikenal dianggap slot 1. */
     private fun slotKamera(nilai: Int): Int = if (nilai in 1..2) nilai else 1
 
@@ -978,6 +1036,7 @@ class PlayerViewModel(
             } else if (operator.isBlank()) {
                 operators = if ("Operator" in operators) operators else operators + "Operator"
             }
+            notifyState()
         }
         // Progres panduan memulai: layar presentasi pernah dibuka.
         StepFlags.mark(container.appContext, StepFlags.PLAYER)

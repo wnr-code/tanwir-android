@@ -6,6 +6,11 @@ import androidx.camera.core.CameraSelector
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -58,17 +63,22 @@ fun CameraPipOverlay(vm: PlayerViewModel) {
         Manifest.permission.CAMERA
     ) == PackageManager.PERMISSION_GRANTED
 
-    val pad = if (vm.overlayPosition == OverlayPosition.BAWAH) 250.dp else 20.dp
-    Box(
-        Modifier
-            .fillMaxSize()
-            .padding(horizontal = 18.dp, vertical = pad)
-    ) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        // Ukuran mengikuti layar: jangan sampai jendela keluar bingkai pada HP
+        // sempit atau menutupi seluruh slide di mode mendatar.
+        val lebar = (maxWidth * 0.34f).coerceIn(150.dp, 300.dp)
+        val tinggi = lebar * 0.66f
+        val ruangBawah = if (vm.overlayPosition == OverlayPosition.BAWAH) {
+            (maxHeight * 0.28f).coerceAtMost(200.dp)
+        } else {
+            0.dp
+        }
         Column(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .width(240.dp)
-                .height(160.dp)
+                .padding(end = 14.dp, bottom = 14.dp + ruangBawah)
+                .width(lebar)
+                .height(tinggi)
                 .clip(RoundedCornerShape(18.dp))
                 .background(Color(0xF20B1D3A))
                 .border(2.dp, Color(0xFFFFC24B), RoundedCornerShape(18.dp)),
@@ -96,6 +106,14 @@ fun CameraPipOverlay(vm: PlayerViewModel) {
 /**
  * Jendela kamera yang dikirim HP 2 (operator) ke perangkat layar. Gambar datang
  * sebagai JPEG base64 lewat sambungan Remote, jadi tidak butuh internet.
+ *
+ * Iterasi 57 — dirapikan (keluhan "bagian kamera tidak rapih"):
+ *  - ukuran jendela sekarang dihitung dari lebar layar (S/M/L = 34 %/46 %/62 %),
+ *    jadi tidak pernah melewati tepi layar pada HP sempit maupun proyektor,
+ *  - tinggi mengikuti rasio 16:10 agar gambar tidak gepeng,
+ *  - jarak tepi seragam 14 dp dan tidak lagi memakai 250 dp di atas DAN bawah
+ *    (dulu itu memampatkan jendela sampai keluar layar di mode mendatar),
+ *  - setiap jendela diberi label "Kamera 1"/"Kamera 2" supaya jelas sumbernya.
  */
 @Composable
 fun RemoteCameraPipOverlay(vm: PlayerViewModel) {
@@ -103,61 +121,93 @@ fun RemoteCameraPipOverlay(vm: PlayerViewModel) {
     if (frames.isEmpty()) return
     if (vm.blackScreen || vm.emergencyText != null) return
 
-    // Letak & ukuran jendela diatur operator dari HP remote (sudut + S/M/L).
-    val lebar = when (vm.remoteCameraSize.uppercase()) {
-        "S" -> 170.dp
-        "L" -> 400.dp
-        else -> 260.dp
-    }
-    val tinggi = when (vm.remoteCameraSize.uppercase()) {
-        "S" -> 106.dp
-        "L" -> 250.dp
-        else -> 163.dp
-    }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val pecahan = when (vm.remoteCameraSize.uppercase()) {
+            "S" -> 0.34f
+            "L" -> 0.62f
+            else -> 0.46f
+        }
+        // Dua jendela bersebelahan harus tetap muat: batasi 48 % lebar layar
+        // bila kedua slot aktif.
+        val batas = if (frames.size >= 2) 0.48f else 0.68f
+        val lebar = (maxWidth * pecahan.coerceAtMost(batas))
+            .coerceAtLeast(120.dp)
+        val tinggi = lebar * 0.625f
+        // Kartu info di bawah: beri ruang, tetapi tidak lebih dari 28 % tinggi.
+        val ruangBawah = if (vm.overlayPosition == OverlayPosition.BAWAH) {
+            (maxHeight * 0.28f).coerceAtMost(200.dp)
+        } else {
+            0.dp
+        }
 
-    val pad = if (vm.overlayPosition == OverlayPosition.BAWAH) 250.dp else 20.dp
-    Box(
-        Modifier
-            .fillMaxSize()
-            .padding(horizontal = 18.dp, vertical = pad)
-    ) {
-        // Slot 1 memakai sudut pilihan operator, slot 2 otomatis di sudut seberang
-        // supaya dua jendela kamera tidak saling menutup.
-        listOf(1, 2).forEach { slot ->
-            val bingkai = frames[slot] ?: return@forEach
-            val sudut = when (if (slot == 1) vm.remoteCameraCorner else (vm.remoteCameraCorner + 2) % 4) {
-                0 -> Alignment.TopEnd
-                1 -> Alignment.TopStart
-                3 -> Alignment.BottomEnd
-                else -> Alignment.BottomStart
-            }
-            Column(
-                modifier = Modifier
-                    .align(sudut)
-                    .width(lebar)
-                    .height(tinggi)
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(Color(0xF20B1D3A))
-                    .border(
-                        2.dp,
-                        if (slot == 1) Color(0xFF2FE3F5) else Color(0xFF3FE08B),
-                        RoundedCornerShape(18.dp)
-                    ),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Image(
-                    bitmap = bingkai.asImageBitmap(),
-                    contentDescription = if (slot == 1) {
-                        "Kamera operator 1"
-                    } else {
-                        "Kamera operator 2"
-                    },
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .graphicsLayer(scaleX = if (vm.remoteCameraMirror) -1f else 1f)
-                        .clip(RoundedCornerShape(16.dp))
+        Box(
+            Modifier
+                .fillMaxSize()
+                .padding(
+                    start = 14.dp,
+                    end = 14.dp,
+                    top = 14.dp,
+                    bottom = 14.dp + ruangBawah
                 )
+        ) {
+            // Slot 1 memakai sudut pilihan operator, slot 2 otomatis di sudut
+            // seberang supaya dua jendela kamera tidak saling menutup.
+            listOf(1, 2).forEach { slot ->
+                val bingkai = frames[slot] ?: return@forEach
+                val sudut =
+                    when (if (slot == 1) vm.remoteCameraCorner else (vm.remoteCameraCorner + 2) % 4) {
+                        0 -> Alignment.TopEnd
+                        1 -> Alignment.TopStart
+                        3 -> Alignment.BottomEnd
+                        else -> Alignment.BottomStart
+                    }
+                val warna = if (slot == 1) Color(0xFF2FE3F5) else Color(0xFF3FE08B)
+                Box(
+                    modifier = Modifier
+                        .align(sudut)
+                        .width(lebar)
+                        .height(tinggi)
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(Color(0xF20B1D3A))
+                        .border(2.dp, warna, RoundedCornerShape(18.dp))
+                ) {
+                    Image(
+                        bitmap = bingkai.asImageBitmap(),
+                        contentDescription = if (slot == 1) {
+                            "Kamera operator 1"
+                        } else {
+                            "Kamera operator 2"
+                        },
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer(scaleX = if (vm.remoteCameraMirror) -1f else 1f)
+                    )
+                    // Label kecil: sumber gambar & status siaran, agar rapi dan jelas.
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .padding(6.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(Color.Black.copy(alpha = 0.55f))
+                            .padding(horizontal = 7.dp, vertical = 3.dp)
+                    ) {
+                        Box(
+                            Modifier
+                                .size(6.dp)
+                                .clip(RoundedCornerShape(50))
+                                .background(warna)
+                        )
+                        Spacer(Modifier.width(5.dp))
+                        Text(
+                            "Kamera $slot",
+                            color = Color.White,
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
             }
         }
     }

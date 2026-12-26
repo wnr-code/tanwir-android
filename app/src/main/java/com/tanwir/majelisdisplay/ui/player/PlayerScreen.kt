@@ -17,7 +17,9 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
@@ -75,6 +77,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -283,6 +286,30 @@ fun PlayerScreen(
                         }
                         Key.DirectionDown -> {
                             vm.toggleFilmstrip(); true
+                        }
+                        // Pintasan gaya studio (keyboard eksternal, DeX, Chromebook):
+                        // spasi = maju, B = layar hitam, T = timer, F = daftar slide,
+                        // C = jam, M = bisu, Esc = sembunyikan panel kendali.
+                        Key.Spacebar -> {
+                            vm.next(); true
+                        }
+                        Key.B -> {
+                            vm.toggleBlack(); true
+                        }
+                        Key.T -> {
+                            vm.toggleTimer(); true
+                        }
+                        Key.F -> {
+                            vm.toggleFilmstrip(); true
+                        }
+                        Key.C -> {
+                            vm.toggleClock(); true
+                        }
+                        Key.M -> {
+                            vm.toggleMute(); true
+                        }
+                        Key.Escape -> {
+                            vm.toggleControls(); true
                         }
                         else -> false
                     }
@@ -717,6 +744,38 @@ fun PlayerScreen(
                         fontSize = 11.sp,
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp),
                         textAlign = TextAlign.Center
+                    )
+                }
+            }
+        }
+
+        // Bukti visual perintah remote: muncul 2,5 detik setiap ada tombol ditekan
+        // dari HP operator ("Operator: Slide berikutnya"). Sebelumnya tidak ada
+        // umpan balik apa pun, sehingga remote terasa tidak bekerja (isu #12).
+        if (vm.remoteNotice.isNotBlank()) {
+            Surface(
+                color = Color.Black.copy(alpha = 0.62f),
+                shape = RoundedCornerShape(50),
+                border = BorderStroke(1.dp, AccentTint.copy(alpha = 0.7f)),
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 12.dp)
+            ) {
+                Row(
+                    Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        Modifier
+                            .size(7.dp)
+                            .background(AccentTint, CircleShape)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        vm.remoteNotice,
+                        color = Color.White,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold
                     )
                 }
             }

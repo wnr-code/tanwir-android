@@ -66,6 +66,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.tanwir.majelisdisplay.BuildConfig
+import com.tanwir.majelisdisplay.domain.Brand
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.tanwir.majelisdisplay.data.local.entity.SlideLayout
@@ -128,6 +130,15 @@ fun RemoteScreen(
     // dibuka — dulu operator harus menekan tombol sambung lagi setiap kali.
     LaunchedEffect(Unit) { vm.sambungTersimpan() }
 
+    // Pemeriksa bukti terima: bila layar tidak menjawab 2,5 detik, status bar
+    // memberi tahu operator (tombol tidak pernah "diam" tanpa penjelasan).
+    LaunchedEffect(Unit) {
+        while (true) {
+            vm.layarAktif()?.periksaAck()
+            kotlinx.coroutines.delay(400)
+        }
+    }
+
     Scaffold(containerColor = Neo.Bg) { pad ->
         BoxWithConstraints(Modifier.fillMaxSize().padding(pad)) {
             val ringkas = maxHeight < 660.dp
@@ -142,6 +153,16 @@ fun RemoteScreen(
                         onTambah = { lembar = "tambah" }
                     )
                     TabLayar(vm = vm, onTambah = { lembar = "tambah" })
+                    layar?.let { aktif ->
+                        BannerSambungan(
+                            vm = vm,
+                            layar = aktif,
+                            onSambung = {
+                                if (aktif.host.isBlank()) lembar = "tambah" else vm.sambung(aktif.id)
+                            },
+                            onDiagnosa = { lembar = "diagnosa" }
+                        )
+                    }
                     Spacer(Modifier.height(4.dp))
                     Box(Modifier.weight(1f)) {
                         if (vm.semuaMode || layar == null) {
@@ -170,6 +191,7 @@ fun RemoteScreen(
     }
 
     when (lembar) {
+        "diagnosa" -> LembarDiagnosa(vm = vm, layar = layar, onTutup = { lembar = "" })
         "tambah" -> LembarTambahLayar(
             vm = vm,
             onTutup = { lembar = "" },
@@ -1169,3 +1191,158 @@ private fun BilahBawah(vm: RemoteViewModel) {
 
 private fun jamSekarang(): String =
     SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
+
+/**
+ * Banner keadaan sambungan: satu baris yang selalu memberi tahu operator apakah
+ * tombol-tombol di bawahnya benar-benar akan sampai ke layar.
+ *
+ * Sebelumnya operator hanya melihat panel yang penuh angka bawaan walau layar
+ * belum pernah menjawab — itulah kesan "data palsu" pada isu #12.
+ */
+@Composable
+private fun BannerSambungan(
+    vm: RemoteViewModel,
+    layar: LayarSession,
+    onSambung: () -> Unit,
+    onDiagnosa: () -> Unit
+) {
+    val d = LocalNeoDimens.current
+    val ackCmd = layar.ackCmd
+    val (warna, pesan) = when {
+        layar.kodeSalah -> Neo.Red to "Kode pairing salah — tekan tombol perbaiki"
+        layar.host.isBlank() -> Neo.Amber to "Alamat layar belum diisi — tambahkan layar"
+        layar.status == "connecting" -> Neo.Amber to "Menyambungkan ke ${layar.host}…"
+        !layar.terhubung -> Neo.Red to layar.galat.ifBlank { "Belum tersambung ke layar" }
+        !layar.siap -> Neo.Amber to "Tersambung — menunggu data layar…"
+        layar.ackHilang -> Neo.Amber to "Perintah terakhir belum dijawab layar"
+        layar.ackMs >= 0L && ackCmd.isNotBlank() ->
+            Neo.Green to "$ackCmd ✓ diterima layar · ${layar.ackMs} ms"
+        else -> Neo.Green to "Siap dikendalikan · layar menjawab"
+    }
+    NeoSurface(
+        modifier = Modifier.fillMaxWidth().height(34.dp).padding(top = 2.dp),
+        accent = warna,
+        glow = layar.siap
+    ) {
+        Row(
+            Modifier.fillMaxSize().padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            NeoDot(pesan, warna, Modifier.weight(1f))
+            NeoButton(
+                onClick = onSambung,
+                modifier = Modifier.size(26.dp),
+                icon = Icons.Filled.Refresh,
+                bulat = true,
+                accent = Neo.Cyan
+            )
+            Spacer(Modifier.width(4.dp))
+            NeoButton(
+                onClick = onDiagnosa,
+                modifier = Modifier.size(26.dp),
+                icon = Icons.Filled.Tv,
+                bulat = true,
+                accent = Neo.Amber
+            )
+        }
+    }
+}
+
+/**
+ * Lembar diagnosa kendali: semua yang dibutuhkan untuk menjawab "kenapa tombol
+ * saya tidak bekerja" tanpa istilah teknis berlebihan, plus tombol salin agar
+ * laporan ke pengembang bisa disertakan apa adanya.
+ */
+@Composable
+private fun LembarDiagnosa(
+    vm: RemoteViewModel,
+    layar: LayarSession?,
+    onTutup: () -> Unit
+) {
+    val context = LocalContext.current
+    val baris = mutableListOf<Pair<String, String>>()
+    baris += "Operator" to vm.operatorName.ifBlank { "(belum diisi)" }
+    baris += "Layar" to (layar?.nama ?: "belum dipilih")
+    baris += "Alamat" to (layar?.host?.ifBlank { "(kosong)" } ?: "(kosong)")
+    baris += "Port" to (layar?.port?.toString() ?: "-")
+    baris += "Keadaan" to when {
+        layar == null -> "belum ada layar"
+        layar.kodeSalah -> "kode pairing salah"
+        layar.status == "connecting" -> "menyambung"
+        !layar.terhubung -> "belum tersambung"
+        !layar.siap -> "tersambung, menunggu data"
+        else -> "siap dikendalikan"
+    }
+    baris += "Perintah terakhir" to (layar?.ackCmd?.ifBlank { "(belum ada)" } ?: "(belum ada)")
+    baris += "Jawaban layar" to when {
+        layar == null -> "-"
+        layar.ackMs >= 0L -> "${layar.ackMs} ms"
+        layar.ackHilang -> "tidak dijawab (2,5 detik)"
+        else -> "menunggu"
+    }
+    val dataLayar = layar?.state
+    baris += "Data slide" to when {
+        dataLayar == null -> "belum diterima"
+        dataLayar.total > 0 -> "slide ${dataLayar.index + 1} dari ${dataLayar.total}"
+        else -> "layar belum memuat acara"
+    }
+    val jejak = layar?.jejak?.toList() ?: emptyList()
+
+    LembarRemote("Diagnosa kendali", Neo.Cyan, onTutup) {
+        BarisKeterangan(
+            judul = "Apa ini?",
+            penjelasan = "Ringkasan keadaan sambungan remote ke layar. Kalau ada tombol yang " +
+                "tidak bekerja, salin isi halaman ini — semua penyebabnya sudah tercatat di sini.",
+            contoh = listOf(
+                "\"Belum tersambung\" = periksa alamat layar & Wi-Fi yang sama.",
+                "\"Kode pairing salah\" = kode 6 digit di layar berubah setiap tayangan dibuka.",
+                "\"Tidak dijawab\" padahal siap = layar sedang sibuk/mati; tekan sambung ulang."
+            )
+        )
+        baris.forEach { (kunci, nilai) ->
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(kunci, fontSize = 11.sp, color = Neo.Dim, modifier = Modifier.weight(1f))
+                Text(nilai, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Neo.Text)
+            }
+        }
+        Spacer(Modifier.height(6.dp))
+        NeoSheetTitle("Jejak terakhir")
+        if (jejak.isEmpty()) {
+            NeoDot("Belum ada jejak", Neo.Dim)
+        } else {
+            jejak.takeLast(12).forEach { t ->
+                Text("• $t", fontSize = 9.sp, color = Neo.Dim)
+            }
+        }
+        Spacer(Modifier.height(6.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            NeoPill(
+                text = "Salin diagnosa",
+                accent = Neo.Cyan,
+                onClick = {
+                    val teks = buildString {
+                        appendLine("Diagnosa remote ${Brand.NAME} ${BuildConfig.VERSION_NAME}")
+                        baris.forEach { (k, v) -> appendLine("$k: $v") }
+                        appendLine("Jejak:")
+                        jejak.forEach { appendLine("- $it") }
+                    }
+                    runCatching {
+                        val cm = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE)
+                            as android.content.ClipboardManager
+                        cm.setPrimaryClip(android.content.ClipData.newPlainText("diagnosa", teks))
+                    }
+                }
+            )
+            NeoPill(
+                text = "Uji koneksi",
+                accent = Neo.Green,
+                onClick = { layar?.let { vm.sendKe(it.id, RemoteCommand(cmd = RemoteCommands.GET_STATE)) } }
+            )
+            NeoPill(
+                text = "Sambung ulang",
+                accent = Neo.Amber,
+                onClick = { layar?.let { vm.sambung(it.id) } }
+            )
+        }
+    }
+}

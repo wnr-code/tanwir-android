@@ -1475,3 +1475,42 @@ batas media dihitung dari ruang HP (cadangan sistem dijaga, lihat `StoragePolicy
    gradasi latar pilihan pengguna, garis tepi aksen, chip "INFO", tepi kiri/kanan
    memudar, teks SemiBold berjarak huruf halus, dan jeda antar pesan tetap dihormati.
 9. Versi naik ke **0.2.7 (versionCode 9)**.
+
+### Iterasi 57 — Remote yang benar-benar terkendali (jawaban atas isu #10, #11, #12)
+1. **Bukti terima perintah.** Setiap tombol remote kini membawa nomor urut
+   (`RemoteCommand.seq`); layar mengembalikan nomor itu (`RemoteState.seq`) setelah
+   perintahnya dijalankan. Banner di bawah tab layar menampilkan hasilnya:
+   `Slide berikutnya ✓ diterima layar · 24 ms`, atau
+   `Perintah terakhir belum dijawab layar` bila 2,5 detik tanpa jawaban.
+   Jadi tombol tidak pernah lagi terasa "data palsu".
+2. **Saklar yang dulu tidak menyiarkan keadaan diperbaiki.** `toggleFilmstrip()`
+   (saklar "Daftar"), `toggleAutoFollow()`, dan `toggleBrand()` tidak memanggil
+   `notifyState()`, sehingga layar mengikuti tetapi HP operator tidak pernah tahu —
+   inilah "saklar on/off tidak berpungsi" pada laporan. Kini semuanya menyiarkan.
+3. **Status sambungan jujur.** Dulu `terhubung` bernilai benar begitu soket tersambung,
+   walau layar belum pernah menjawab (panel penuh angka bawaan). Sekarang ada
+   `siap` = data pertama sudah diterima, dan banner menjelaskan keadaan sebenarnya
+   (belum tersambung / menyambung / menunggu data / siap).
+4. **Tombol saat belum tersambung tidak diam.** `sendKe()` mencatat alasan
+   ("alamat layar belum diisi", "kode pairing salah", dst.) sehingga terlihat di
+   banner, bukan hilang tanpa jejak.
+5. **Layar presentasi memberi umpan balik visual.** Setiap perintah remote memunculkan
+   pemberitahuan singkat di atas layar (mis. `Budi: Slide berikutnya`, 2,5 detik),
+   plus jumlah operator yang tersambung di HUD.
+6. **Lembar Diagnosa kendali** (tombol ⓘ di banner): keadaan, alamat, port, perintah
+   terakhir, waktu jawaban, isi slide, dan 12 jejak sambungan terakhir — dengan tombol
+   **Salin diagnosa** dan **Uji koneksi**.
+7. **Bagian kamera dirapikan** (keluhan "bagian dalam layar/kamera tidak rapih"):
+   jendela kamera operator dihitung dari lebar layar (34 %/46 %/62 %, batas 48 % bila
+   dua jendela), rasio tinggi 16:10, jarak tepi 14 dp, dan label
+   "Kamera 1"/"Kamera 2". Padding lama 250 dp di atas **dan** bawah dihapus karena
+   memampatkan jendela keluar layar di mode mendatar.
+8. **Pintasan papan tunjuk** untuk keyboard eksternal / DeX / Chromebook:
+   ←/→ ganti slide, spasi maju, **B** layar hitam, **T** timer, **F** daftar slide,
+   **C** jam, **M** bisukan suara, **Esc** sembunyikan panel.
+9. **Tombol M / pembisuan** kini benar-benar mengatur volume media perangkat
+   (`toggleMute()`), bukan hanya mengubah penanda di layar.
+10. **Uji baru**: `RemoteAckTest` (7 unit test JVM untuk nomor urut, bukti terima, dan
+    batas waktu) serta satu uji loopback perangkat yang memastikan layar menjawab
+    perintah dengan nomor urut yang sama.
+11. Versi naik ke **0.2.8 (versionCode 10)**.

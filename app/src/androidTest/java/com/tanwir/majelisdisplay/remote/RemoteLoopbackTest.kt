@@ -136,6 +136,61 @@ class RemoteLoopbackTest {
         assertEquals("nama operator tidak tercatat", "Operator Uji", perintah.first().who)
     }
 
+    /**
+     * Bukti terima perintah (isu #12): setiap perintah yang dikirim operator
+     * harus dijawab layar dengan nomor urut yang sama, supaya HP operator bisa
+     * menampilkan "✓ diterima layar · 12 ms" alih-alih menebak.
+     */
+    @Test
+    fun layarMenjawabPerintahDenganNomorUrut() {
+        val tersambung = CountDownLatch(1)
+        val dataAwal = CountDownLatch(1)
+        val jawaban = AtomicReference<RemoteState?>(null)
+        val terkirim = java.util.concurrent.atomic.AtomicInteger(0)
+        val port = portBebas()
+        val layar = RemoteServer(port = port, pairCode = KODE).apply {
+            stateProvider = { RemoteState(total = 1, seq = terkirim.get(), lastCmd = "next") }
+            onEvent = { jejak.add("layar: $it") }
+            onCommand = { command ->
+                terkirim.set(command.seq)
+                // Layar nyata menyiarkan keadaannya setelah menjalankan perintah.
+                broadcast(stateProvider!!.invoke())
+            }
+        }
+        server = layar
+        layar.start()
+
+        val tracker = AckTracker()
+        val hp = operator(data = { kondisi ->
+            // Kondisi awal (sebelum ada perintah) bernomor urut 0; jawaban yang
+            // dicari adalah siaran setelah perintah dijalankan.
+            if (kondisi.seq <= 0) {
+                dataAwal.countDown()
+            } else {
+                jawaban.set(kondisi)
+            }
+        })
+        hp.onStatus = { status ->
+            jejak.add("status=$status")
+            if (status == "connected") tersambung.countDown()
+        }
+        client = hp
+        hp.connect("127.0.0.1", port, KODE, "Operator Uji")
+        assertTrue("operator tidak tersambung; jejak=$jejak", tersambung.await(TUNGGU, TimeUnit.SECONDS))
+        assertTrue("data awal tidak diterima; jejak=$jejak", dataAwal.await(TUNGGU, TimeUnit.SECONDS))
+
+        val nomor = tracker.berikut(RemoteCommands.NEXT, 0L)
+        hp.send(RemoteCommand(cmd = RemoteCommands.NEXT, seq = nomor))
+
+        val batas = System.currentTimeMillis() + TUNGGU * 1000
+        while (jawaban.get() == null && System.currentTimeMillis() < batas) Thread.sleep(50)
+        val state = jawaban.get()
+        assertTrue("layar tidak mengirim jawaban; jejak=$jejak", state != null)
+        assertEquals("nomor urut jawaban salah; jejak=$jejak", nomor, state?.seq)
+        assertTrue("bukti terima tidak tercatat", tracker.jawab(state!!.seq, 40L))
+        assertTrue("waktu jawaban tidak masuk akal: ${tracker.jawabMs}", tracker.jawabMs >= 0L)
+    }
+
     @Test
     fun kodePairingSalahDiberitahu() {
         val tolak = AtomicReference<String?>(null)
