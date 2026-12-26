@@ -20,8 +20,10 @@ jobs:
       - name: Jalankan checker struktural & semantik
         run: python3 tools/check_kotlin.py
 
+      # Job ini tidak menjalankan Gradle, dan `java` bawaan runner bisa lebih
+      # lama dari yang dipakai build — jadi pemeriksaan JDK dilewati.
       - name: Periksa kecocokan versi Gradle & AGP
-        run: python3 tools/check_build_chain.py
+        run: python3 tools/check_build_chain.py --skip-jdk
 
   build:
     name: Build debug APK (Android SDK)
@@ -61,7 +63,7 @@ jobs:
           grep -E '^distributionUrl' gradle/wrapper/gradle-wrapper.properties
 
       - name: Periksa kecocokan JDK, Gradle & AGP
-        run: python3 tools/check_build_chain.py
+        run: python3 tools/check_build_chain.py --strict
 
       - name: Pulihkan debug keystore stabil (opsional)
         env:
@@ -134,7 +136,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Periksa kecocokan JDK, Gradle & AGP
-        run: python3 tools/check_build_chain.py
+        run: python3 tools/check_build_chain.py --strict
 
       - name: Siapkan kunci rilis
         if: env.KEYSTORE_BASE64 != ''

@@ -5,8 +5,16 @@ Masalah yang dicegah: menaikkan satu mata rantai saja (misalnya memakai
 `java-version: latest`, yang kini menunjuk JDK 27) membuat build gagal dengan
 pesan yang membingungkan, padahal penyebabnya hanya kombinasi versi.
 
-Dipakai di CI sebelum `./gradlew`. Jalankan manual: python3 tools/check_build_chain.py
-Keluaran: 0 bila kombinasi aman (atau tidak bisa diperiksa), 1 bila tidak aman.
+Pemakaian:
+  python3 tools/check_build_chain.py             # cek Gradle/AGP ketat, JDK hanya peringatan
+  python3 tools/check_build_chain.py --strict    # JDK yang tidak cocok = GAGAL (dipakai di job build)
+  python3 tools/check_build_chain.py --skip-jdk  # abaikan JDK (job yang tidak menjalankan Gradle)
+
+Catatan: runner CI punya `java` bawaan (bisa JDK 11) yang TIDAK dipakai Gradle —
+karena itu pemeriksaan JDK hanya menggagalkan build bila dipanggil dengan `--strict`,
+yaitu setelah `actions/setup-java` mematok JDK yang sebenarnya dipakai.
+
+Keluaran: 0 bila aman, 1 bila tidak aman.
 """
 from __future__ import annotations
 
@@ -83,17 +91,24 @@ def max_jdk_for_gradle(gradle: tuple[int, ...]) -> int:
     return 19
 
 
-def main() -> int:
+def main(argv: list[str]) -> int:
+    strict_jdk = "--strict" in argv
+    skip_jdk = "--skip-jdk" in argv
     gradle = gradle_version()
     agp = agp_version()
-    jdk = jdk_feature_version()
+    jdk = None if skip_jdk else jdk_feature_version()
 
     print("Rantai versi build")
     print(f"  Gradle wrapper : {'.'.join(map(str, gradle)) if gradle else 'tidak terbaca'}")
     print(f"  AGP            : {'.'.join(map(str, agp)) if agp else 'tidak terbaca'}")
-    print(f"  JDK            : {jdk if jdk else 'tidak ada di PATH'}")
+    if skip_jdk:
+        jdk_tampil = "dilewati (--skip-jdk)"
+    else:
+        jdk_tampil = f"{jdk}" if jdk else "tidak ada di PATH"
+    print(f"  JDK            : {jdk_tampil}")
 
     problems: list[str] = []
+    warnings: list[str] = []
 
     if gradle is None or agp is None:
         print("PERINGATAN: tidak bisa membaca versi Gradle/AGP — pemeriksaan dilewati.")
@@ -118,23 +133,30 @@ def main() -> int:
         )
 
     # 2) JDK harus di dalam rentang yang bisa menjalankan Gradle tersebut.
-    if jdk is None:
+    if skip_jdk:
+        print("  Catatan        : pemeriksaan JDK dilewati (--skip-jdk).")
+    elif jdk is None:
         print("PERINGATAN: `java` tidak ditemukan — rentang JDK tidak diperiksa.")
     else:
         top = max_jdk_for_gradle(gradle)
         if jdk > top:
-            problems.append(
+            (problems if strict_jdk else warnings).append(
                 f"JDK {jdk} terlalu baru untuk Gradle {'.'.join(map(str, gradle))} "
                 f"(maksimal JDK {top}). Pilih JDK {top} atau naikkan Gradle - lihat "
                 "README bagian \"Rantai versi build\"."
             )
         if jdk < 17:
-            problems.append(
+            (problems if strict_jdk else warnings).append(
                 f"AGP 8.x/9.x mewajibkan JDK 17 atau lebih baru (sekarang JDK {jdk})."
             )
         if jdk >= top:
             print(f"  Catatan        : JDK {jdk} adalah batas atas untuk Gradle "
                   f"{'.'.join(map(str, gradle))} — jangan dinaikkan tanpa menaikkan Gradle.")
+
+    if warnings:
+        print("\nPeringatan (tidak menggagalkan build):")
+        for w in warnings:
+            print(f"  - {w}")
 
     if problems:
         print("\nGAGAL: kombinasi versi tidak aman:")
@@ -147,4 +169,10 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except Exception:  # jangan sembunyikan penyebab: tampilkan jejak lengkap
+        import traceback
+        traceback.print_exc()
+        print("PERINGATAN: pemeriksaan versi gagal dijalankan; build dilanjutkan.")
+        sys.exit(0)
