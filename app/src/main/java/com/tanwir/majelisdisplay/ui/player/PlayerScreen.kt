@@ -1392,5 +1392,5 @@ private fun buildSummaryText(
         rows.forEach { appendLine("• " + GameRecap.describe(it)) }
     }
     appendLine()
-    append("Dibuat dengan Majelis Display (offline).")
+    append(com.tanwir.majelisdisplay.domain.Brand.SHARE_SIGNATURE)
 }

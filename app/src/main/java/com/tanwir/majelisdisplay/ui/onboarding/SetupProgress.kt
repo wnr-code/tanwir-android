@@ -2,6 +2,7 @@ package com.tanwir.majelisdisplay.ui.onboarding
 
 import android.content.Context
 import com.tanwir.majelisdisplay.di.AppContainer
+import com.tanwir.majelisdisplay.domain.Brand
 
 /**
  * Progres "mulai dari nol" yang dihitung dari **data nyata**, bukan centang manual:
@@ -82,8 +83,12 @@ object SetupProgress {
             ),
             SetupStep(
                 4, "Rapikan tampilan & brand",
-                "Pengaturan → Brand Kit: isi nama majelis & logo.",
-                done = !settings?.brandName.isNullOrBlank()
+                "Pengaturan → Brand Kit: ganti nama majelis & pasang logo.",
+                // Nilai bawaan ("Studio Tanwir") bukan tanda sudah disesuaikan:
+                // dihitung selesai bila logo dipasang atau identitas diubah.
+                done = !settings?.brandLogoPath.isNullOrBlank() ||
+                    (!settings?.brandName.isNullOrBlank() &&
+                        settings?.brandName?.trim() != Brand.NAME)
             ),
             SetupStep(
                 5, "Siapkan media",

@@ -3,6 +3,7 @@ package com.tanwir.majelisdisplay.data.local.entity
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import com.tanwir.majelisdisplay.domain.Brand
 import kotlinx.serialization.Serializable
 
 /**
@@ -164,9 +165,9 @@ data class SettingsEntity(
     val radiusOverride: Int = 0,
     val depthOverride: Int = 0,
     val lastEventId: Long = 0,
-    /** Brand Kit — identitas visual organisasi. */
-    val brandName: String = "",
-    val brandTagline: String = "",
+    /** Brand Kit — identitas visual organisasi (bawaan: brand aplikasi). */
+    val brandName: String = Brand.NAME,
+    val brandTagline: String = Brand.TAGLINE,
     val brandLogoPath: String = "",
     val brandColor: String = "#F2C879",
     /** Batas media adaptif: OTOMATIS mengikuti kapasitas HP, atau MANUAL. */

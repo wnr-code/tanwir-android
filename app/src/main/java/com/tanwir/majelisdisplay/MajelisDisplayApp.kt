@@ -2,6 +2,7 @@ package com.tanwir.majelisdisplay
 
 import android.app.Application
 import com.tanwir.majelisdisplay.data.report.BugReportRelay
+import com.tanwir.majelisdisplay.domain.Brand
 import com.tanwir.majelisdisplay.di.AppContainer
 import com.tanwir.majelisdisplay.util.AutoBackup
 import com.tanwir.majelisdisplay.util.CrashLogger
@@ -11,7 +12,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 /**
- * Aplikasi Majelis Display — Offline Event Presentation Studio.
+ * Studio Tanwir (تنوير) — Presentation & Multimedia Studio.
+ * Tagline: Satu Studio, Semua Tampilan.
  * Seluruh data tersimpan lokal (Room); tidak ada kebutuhan internet untuk fitur inti.
  */
 class MajelisDisplayApp : Application() {

@@ -380,7 +380,8 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
                 context = container.appContext,
                 settings = container.settingsRepo.getSnapshot(),
                 title = "Uji kredensial relay",
-                description = "Pesan uji dari aplikasi Majelis Display. Boleh diabaikan/ditutup.",
+                description = "Pesan uji dari aplikasi " +
+                    com.tanwir.majelisdisplay.domain.Brand.NAME + ". Boleh diabaikan/ditutup.",
                 metadata = mapOf("source" to "credential-test")
             )
             reportBusy = false

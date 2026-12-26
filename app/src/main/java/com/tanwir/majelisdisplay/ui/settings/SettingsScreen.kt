@@ -60,6 +60,7 @@ import com.tanwir.majelisdisplay.data.local.entity.DarkMode
 import com.tanwir.majelisdisplay.data.report.BugReportRelay
 import com.tanwir.majelisdisplay.di.LocalAppContainer
 import com.tanwir.majelisdisplay.domain.toColor
+import com.tanwir.majelisdisplay.domain.Brand
 import com.tanwir.majelisdisplay.ui.common.PrimaryButton
 import com.tanwir.majelisdisplay.ui.common.HiddenInfo
 import com.tanwir.majelisdisplay.ui.common.SecondaryButton
@@ -242,7 +243,9 @@ fun SettingsScreen(
                     )
                     Spacer(Modifier.width(10.dp))
                     Text(
-                        "Nama organisasi, logo, dan warna ditampilkan sebagai chip di layar presentasi, dan mengisi acara baru secara otomatis.",
+                        "Bawaan: ${Brand.NAME} (${Brand.NAME_ARABIC}) — ${Brand.TAGLINE} " +
+                            "Ganti dengan nama majelis Anda; nama, logo, dan warna dipakai sebagai " +
+                            "chip di layar presentasi dan mengisi acara baru otomatis.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -791,9 +794,16 @@ fun SettingsScreen(
 
             SettingsGroup("Tentang aplikasi")
             SectionCard("Tentang") {
+                Text(Brand.ABOUT_LINE, fontWeight = FontWeight.SemiBold)
                 Text(
-                    "Majelis Display — Offline Event Presentation Studio",
-                    fontWeight = FontWeight.SemiBold
+                    Brand.CATEGORY,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    Brand.TAGLINE,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 val buildVersion = com.tanwir.majelisdisplay.BuildConfig.VERSION_NAME
                 val buildCode = com.tanwir.majelisdisplay.BuildConfig.VERSION_CODE

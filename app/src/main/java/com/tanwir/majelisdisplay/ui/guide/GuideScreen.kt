@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.tanwir.majelisdisplay.ui.common.HiddenInfo
+import com.tanwir.majelisdisplay.domain.Brand
 
 /**
  * Panduan penggunaan offline: ringkasan cara memakai Majelis Display dari
@@ -53,6 +54,20 @@ fun GuideScreen(onBack: () -> Unit) {
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp)
         ) {
+            Section("Tentang ${Brand.NAME}") {
+                Text(
+                    "${Brand.NAME_ARABIC} — ${Brand.MEANING}",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    "${Brand.CATEGORY} · ${Brand.TAGLINE}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(6.dp))
+                Bullet("Studio Tanwir adalah studio presentasi offline: menyusun slide, menampilkan ke TV/proyektor, mengendalikan dari HP, dan menyimpan rekap acara — tanpa internet.")
+            }
             Section("Alur kerja 5 langkah") {
                 Bullet("1. Buat acara — tombol + Acara Baru di dasbor (nama, penyelenggara, tanggal).")
                 Bullet("2. Susun isi — tab Agenda (urutan & petugas) dan tab Slide (tampilan).")
@@ -220,7 +235,8 @@ fun GuideScreen(onBack: () -> Unit) {
             }
             Spacer(Modifier.height(24.dp))
             Text(
-                "Majelis Display — Offline Event Presentation Studio. Semua data tersimpan lokal di HP; tidak ada data yang dikirim ke internet.",
+                "${Brand.ABOUT_LINE} · ${Brand.CATEGORY}. ${Brand.TAGLINE} " +
+                    "Semua data tersimpan lokal di HP; tidak ada data yang dikirim ke internet.",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

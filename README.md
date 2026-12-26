@@ -1,4 +1,15 @@
-# Majelis Display — Offline Event Presentation Studio
+# Studio Tanwir — تنوير
+
+> **Satu Studio, Semua Tampilan.**
+
+| | |
+|---|---|
+| **Nama brand** | Studio Tanwir |
+| **Arab** | تنوير |
+| **Arti** | Pencerahan atau penerangan |
+| **Kategori** | Presentation & Multimedia Studio |
+| **Tagline** | Satu Studio, Semua Tampilan. |
+| **Paket Android** | `com.tanwir.majelisdisplay` (nama paket dipertahankan agar pembaruan tetap bisa dipasang) |
 
 Aplikasi presentasi digital untuk pengajian, majelis taklim, tabligh akbar, Isra Mikraj,
 Maulid Nabi, haul, pernikahan, seminar, dan kegiatan pesantren. Konsep utamanya:
@@ -6,7 +17,7 @@ Maulid Nabi, haul, pernikahan, seminar, dan kegiatan pesantren. Konsep utamanya:
 dengan pengoperasian sepenuhnya offline.**
 
 Repositori ini adalah implementasi Android (Kotlin + Jetpack Compose) dari rancangan
-produk "Majelis Display", dibangun bertahap sesuai prioritas pembangunan.
+produk "Studio Tanwir", dibangun bertahap sesuai prioritas pembangunan.
 
 ---
 
@@ -194,6 +205,19 @@ app/src/main/java/com/tanwir/majelisdisplay/
 Pustaka bawaan hanya memuat teks yang sangat umum (Al-Qur'an, hadis sahih, doa harian,
 shalawat) beserta sumbernya dan disimpan lokal. Saat menambah materi baru, perhatikan
 sumber dan lisensi masing-masing.
+
+### Iterasi 40 — Identitas Brand "Studio Tanwir"
+1. **Satu sumber kebenaran** (`domain/Brand.kt`): nama **Studio Tanwir**, tulisan Arab
+   **تنوير**, arti *Pencerahan atau penerangan*, kategori *Presentation & Multimedia Studio*,
+   tagline **Satu Studio, Semua Tampilan.** — dipakai seragam di seluruh aplikasi.
+2. **Diterapkan di**: label aplikasi (`app_name` = Studio Tanwir), judul Beranda + tagline,
+   Tentang (nama + Arab + arti + kategori + tagline), header panduan memulai, footer Panduan,
+   ciri nama perangkat pada Remote, tanda tangan ringkasan yang dibagikan, dan pesan uji relay.
+3. **Brand Kit bawaan** = Studio Tanwir / Satu Studio, Semua Tampilan; **migrasi DB v14** mengisi
+   kolom brand yang masih kosong pada instalasi lama (tidak menimpa isian pengguna).
+4. **Progres panduan diperbaiki**: langkah "Rapikan tampilan & brand" tidak lagi otomatis
+   selesai karena nilai bawaan — dihitung selesai bila logo dipasang atau identitas diubah.
+5. Nama paket Android **tidak diubah** agar APK baru tetap terpasang sebagai pembaruan.
 
 ### Iterasi 39 — Panduan Ramah Pengguna & "Info Tersembunyi" di Setiap Bagian
 1. **Panduan bebas konten developer**: seluruh butir teknis (CI, keystore, secret, header relay,

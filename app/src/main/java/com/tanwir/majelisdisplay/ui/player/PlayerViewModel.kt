@@ -84,7 +84,7 @@ class PlayerViewModel(
 
     private val broadcaster = DiscoveryBroadcaster(
         port = DEFAULT_REMOTE_PORT,
-        deviceName = "Majelis Display (" + android.os.Build.MODEL + ")"
+        deviceName = com.tanwir.majelisdisplay.domain.Brand.NAME + " (" + android.os.Build.MODEL + ")"
     )
 
     var index by mutableIntStateOf(0)

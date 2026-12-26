@@ -125,6 +125,19 @@ private class Migrasi10Ke11 : Migration(10, 11) {
     }
 }
 
+/** v13 → v14: identitas brand bawaan untuk instalasi lama yang masih kosong. */
+private class Migrasi13Ke14 : Migration(13, 14) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "UPDATE app_settings SET brandName = 'Studio Tanwir' WHERE brandName = ''"
+        )
+        db.execSQL(
+            "UPDATE app_settings SET brandTagline = 'Satu Studio, Semua Tampilan.' " +
+                "WHERE brandTagline = ''"
+        )
+    }
+}
+
 /** v12 → v13: pengaturan relay laporan bug/kerusakan (opsional, butuh internet). */
 private class Migrasi12Ke13 : Migration(12, 13) {
     override fun migrate(db: SupportSQLiteDatabase) {
@@ -171,7 +184,7 @@ private class Migrasi11Ke12 : Migration(11, 12) {
         MediaItemEntity::class,
         GameActionEntity::class
     ],
-    version = 13,
+    version = 14,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -191,7 +204,8 @@ abstract class AppDatabase : RoomDatabase() {
             Migrasi5Ke6(), Migrasi6Ke7(), Migrasi7Ke8(), Migrasi8Ke9(), Migrasi9Ke10(),
             Migrasi10Ke11(),
             Migrasi11Ke12(),
-            Migrasi12Ke13()
+            Migrasi12Ke13(),
+            Migrasi13Ke14()
         )
     }
 }

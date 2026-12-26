@@ -47,6 +47,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.tanwir.majelisdisplay.domain.Brand
 import com.tanwir.majelisdisplay.ui.common.PrimaryButton
 
 /**
@@ -208,11 +209,18 @@ fun OnboardingScreen(onFinish: () -> Unit) {
                     tint = MaterialTheme.colorScheme.primary
                 )
                 Spacer(Modifier.width(8.dp))
-                Text(
-                    "Panduan memulai",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
+                Column {
+                    Text(
+                        "${Brand.NAME} · ${Brand.NAME_ARABIC}",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        Brand.TAGLINE,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
                 Spacer(Modifier.weight(1f))
                 TextButton(onClick = onFinish) { Text("Lewati") }
             }
