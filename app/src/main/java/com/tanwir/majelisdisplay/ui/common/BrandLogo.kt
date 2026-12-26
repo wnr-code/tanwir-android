@@ -21,6 +21,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.tanwir.majelisdisplay.R
@@ -114,11 +115,21 @@ fun BrandHeaderRow(
     ) {
         BrandMark(size = markSize)
         Column {
-            Text(Brand.NAME, fontWeight = FontWeight.Bold)
+            // Satu baris + elipsis agar kepala layar tidak bertambah tinggi
+            // saat ruang sempit (banyak tombol aksi di kanan).
+            Text(
+                Brand.NAME,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
             Text(
                 Brand.TAGLINE,
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }
