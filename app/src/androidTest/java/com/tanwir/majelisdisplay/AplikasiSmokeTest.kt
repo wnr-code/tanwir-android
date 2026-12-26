@@ -9,6 +9,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
+import com.tanwir.majelisdisplay.ui.onboarding.FirstRunGuide
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -41,6 +42,10 @@ class AplikasiSmokeTest {
         val instrumentasi = InstrumentationRegistry.getInstrumentation()
         device = UiDevice.getInstance(instrumentasi)
         konteks = instrumentasi.targetContext
+        // Panduan memulai tampil sekali pada pemasangan pertama dan MENUTUPI
+        // navigasi melayang — pada uji otomatis panduan itu dilewati, karena
+        // yang diuji adalah layar utama, bukan panduannya.
+        FirstRunGuide.markDone(konteks)
         device.pressHome()
         SystemClock.sleep(500)
 
@@ -71,6 +76,9 @@ class AplikasiSmokeTest {
             "Acara" to "06-acara"
         )
         val tidakKetemu = mutableListOf<String>()
+        // Jejakkan juga teks yang benar-benar terlihat, agar kegagalan di CI bisa
+        // didiagnosis tanpa membuka artefak.
+        val terlihat = mutableListOf<String>()
         for ((label, nama) in tab) {
             // Label tab bisa dibaca UiAutomator sebagai teks persis atau sebagai
             // keterangan (contentDescription) — coba keduanya sebelum menyerah.
@@ -79,6 +87,7 @@ class AplikasiSmokeTest {
                 ?: device.wait(Until.findObject(By.textContains(label)), 5_000)
             if (tombol == null) {
                 tidakKetemu.add(label)
+                terlihat.addAll(teksLayar())
                 continue
             }
             tombol!!.click()
@@ -92,13 +101,17 @@ class AplikasiSmokeTest {
             assertTrue("layar $label kosong", device.findObjects(By.pkg(PAKET)).isNotEmpty())
             simpan(nama)
         }
-        assertTrue("tab tidak ditemukan: $tidakKetemu", tidakKetemu.isEmpty())
+        assertTrue(
+            "tab tidak ditemukan: $tidakKetemu; teks di layar: ${terlihat.distinct().take(25)}",
+            tidakKetemu.isEmpty()
+        )
     }
 
     @Test
     fun tombolTambahLayarRemoteTerbuka() {
         val remote = device.wait(Until.findObject(By.text("Remote")), 10_000)
-        assertNotNull("tab Remote tidak ditemukan", remote)
+            ?: device.wait(Until.findObject(By.desc("Remote")), 5_000)
+        assertNotNull("tab Remote tidak ditemukan; teks di layar: ${teksLayar()}", remote)
         remote!!.click()
         device.waitForIdle()
         SystemClock.sleep(1200)
@@ -112,6 +125,16 @@ class AplikasiSmokeTest {
             simpan("07-remote-tambah-layar")
             assertEquals(PAKET, device.currentPackageName)
         }
+    }
+
+    /** Teks & keterangan yang tampak di layar (dari hierarki UiAutomator). */
+    private fun teksLayar(): List<String> {
+        val keluaran = java.io.ByteArrayOutputStream()
+        runCatching { device.dumpWindowHierarchy(keluaran) }
+        val xml = keluaran.toString()
+        val teks = Regex("text=\"([^\"]+)\"").findAll(xml).map { it.groupValues[1] }
+        val keterangan = Regex("content-desc=\"([^\"]+)\"").findAll(xml).map { it.groupValues[1] }
+        return (teks + keterangan).filter { it.isNotBlank() }.take(25).toList()
     }
 
     /** Menutup dialog izin sistem (bahasa Indonesia & Inggris) bila muncul. */
