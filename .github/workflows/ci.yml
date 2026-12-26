@@ -448,8 +448,13 @@ jobs:
           ./gradlew --no-daemon connectedDebugAndroidTest --stacktrace > uji.log 2>&1
           code=$?
           tail -n 60 uji.log
-          "$ADB" pull /sdcard/Android/data/com.tanwir.majelisdisplay/files/tangkapan ./tangkapan \
+          # Android/media bisa dibaca `adb pull`; Android/data tidak (penyimpanan terbatas).
+          "$ADB" pull /sdcard/Android/media/com.tanwir.majelisdisplay/tangkapan ./tangkapan \
             > /dev/null 2>&1
+          if [ ! -d tangkapan ]; then
+            "$ADB" pull /sdcard/Android/data/com.tanwir.majelisdisplay/files/tangkapan ./tangkapan \
+              > /dev/null 2>&1
+          fi
           "$ADB" logcat -d -v time > logcat-emulator.txt 2>/dev/null
 
           if [ "$code" -ne 0 ]; then

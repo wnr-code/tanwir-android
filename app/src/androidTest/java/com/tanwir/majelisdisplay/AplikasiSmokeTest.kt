@@ -34,6 +34,7 @@ class AplikasiSmokeTest {
         const val TUNGGU = 20_000L
     }
 
+    private val TERSIMPAN = java.util.Collections.synchronizedList(mutableListOf<String>())
     private lateinit var device: UiDevice
     private lateinit var konteks: Context
 
@@ -154,9 +155,23 @@ class AplikasiSmokeTest {
         if (bitmap == null) {
             throw AssertionError("tangkapan layar \"$nama\" gagal diambil")
         }
-        val folder = File(konteks.getExternalFilesDir(null), "tangkapan").apply { mkdirs() }
-        File(folder, "$nama.png").outputStream().use { keluaran ->
-            bitmap.compress(Bitmap.CompressFormat.PNG, 100, keluaran)
+        // Android/media/<paket> bisa dibaca `adb pull` (Android/data tidak, sejak
+        // penyimpanan terbatas). Folder cadangan dipakai bila media gagal dibuat.
+        val kandidat = listOf(
+            File("/sdcard/Android/media/$PAKET/tangkapan"),
+            File(konteks.getExternalFilesDir(null), "tangkapan")
+        )
+        var tersimpan = false
+        for (folder in kandidat) {
+            val jadi = runCatching {
+                folder.mkdirs()
+                File(folder, "$nama.png").outputStream().use { keluaran ->
+                    bitmap.compress(Bitmap.CompressFormat.PNG, 100, keluaran)
+                }
+            }.isSuccess
+            if (jadi) TERSIMPAN.add(File(folder, "$nama.png").absolutePath)
+            tersimpan = tersimpan || jadi
         }
+        if (!tersimpan) throw AssertionError("tangkapan layar \"$nama\" gagal disimpan")
     }
 }
