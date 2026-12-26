@@ -457,13 +457,19 @@ jobs:
               | sort -u | head -30 | while IFS= read -r line; do
               echo "::error title=Uji instrumentasi::${line:0:3500}"
             done
-            # Ringkasan tiap tes yang gagal, langsung dari laporan XML.
-            for x in $(find app/build/outputs/androidTest-results -name "*.xml" 2>/dev/null | head -5); do
-              grep -oE "<testcase name=\"[^\"]+\"[^>]*>|<failure[^>]*message=\"[^\"]{0,200}" "$x" \
-                | head -20 | tr '\n' '|' | cut -c1-3000 | while IFS= read -r l; do
-                echo "::error title=Hasil tes ($(basename "$x"))::$l"
-              done
-            done
+            # Ringkasan tiap tes yang gagal sebagai anotasi (log/artefak tidak terbaca).
+            python3 tools/lapor_uji.py || true
+            # Isi layar saat gagal: sangat membantu untuk tes antarmuka.
+            "$ADB" shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
+            "$ADB" pull /sdcard/ui.xml ./ui.xml > /dev/null 2>&1 || true
+            python3 - <<'PYLAPOR' || true
+import re, pathlib
+p = pathlib.Path("ui.xml")
+if p.exists():
+    teks = re.findall(r'text="([^"]+)"', p.read_text(errors="ignore"))
+    teks = [t for t in teks if t.strip()][:40]
+    print("::error title=Isi layar saat uji gagal::" + " | ".join(teks)[:3000])
+PYLAPOR
             grep -E "FATAL EXCEPTION|com.tanwir.majelisdisplay" logcat-emulator.txt | tail -n 20 \
               | tr '\n' '|' | cut -c1-3500 | while IFS= read -r l; do
               echo "::error title=Logcat::$l"

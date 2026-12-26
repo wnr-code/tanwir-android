@@ -70,9 +70,17 @@ class AplikasiSmokeTest {
             "Atur" to "05-atur",
             "Acara" to "06-acara"
         )
+        val tidakKetemu = mutableListOf<String>()
         for ((label, nama) in tab) {
-            val tombol = device.wait(Until.findObject(By.text(label)), 10_000)
-            assertNotNull("tab \"$label\" tidak ditemukan di layar", tombol)
+            // Label tab bisa dibaca UiAutomator sebagai teks persis atau sebagai
+            // keterangan (contentDescription) — coba keduanya sebelum menyerah.
+            val tombol = device.wait(Until.findObject(By.text(label)), 5_000)
+                ?: device.wait(Until.findObject(By.desc(label)), 5_000)
+                ?: device.wait(Until.findObject(By.textContains(label)), 5_000)
+            if (tombol == null) {
+                tidakKetemu.add(label)
+                continue
+            }
             tombol!!.click()
             device.waitForIdle()
             SystemClock.sleep(1200)
@@ -84,6 +92,7 @@ class AplikasiSmokeTest {
             assertTrue("layar $label kosong", device.findObjects(By.pkg(PAKET)).isNotEmpty())
             simpan(nama)
         }
+        assertTrue("tab tidak ditemukan: $tidakKetemu", tidakKetemu.isEmpty())
     }
 
     @Test
