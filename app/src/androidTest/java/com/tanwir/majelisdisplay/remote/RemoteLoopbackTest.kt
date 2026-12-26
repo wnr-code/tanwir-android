@@ -80,6 +80,7 @@ class RemoteLoopbackTest {
         onError = { jejak.add("galat=$it") }
         onAuth = { jejak.add("izin=$it"); izin(it) }
         onState = { jejak.add("data=index ${it.index}"); data(it) }
+        onEvent = { jejak.add("hp: $it") }
     }
 
     @Test
@@ -90,13 +91,21 @@ class RemoteLoopbackTest {
         val perintah = CopyOnWriteArrayList<RemoteCommand>()
 
         val port = portBebas()
+        val siap = CountDownLatch(1)
         val layar = RemoteServer(port = port, pairCode = KODE).apply {
             stateProvider = { RemoteState(index = 2, total = 5, title = "Uji Loopback") }
             onCommand = { perintah.add(it) }
-            onEvent = { jejak.add("layar: $it") }
+            onEvent = { peristiwa ->
+                jejak.add("layar: $peristiwa")
+                if (peristiwa.startsWith("dengar")) siap.countDown()
+            }
         }
         server = layar
         layar.start()
+        // Jangan menyambung sebelum soket layar benar-benar mendengarkan: kalau
+        // tidak, percobaan pertama ditolak dan yang diuji jadi jalur percobaan
+        // ulang (bukan alur normal).
+        assertTrue("layar tidak mulai mendengarkan; jejak=$jejak", siap.await(TUNGGU, TimeUnit.SECONDS))
 
         val hp = operator(data = { kondisi.set(it); sampai.countDown() })
         hp.onStatus = { status ->

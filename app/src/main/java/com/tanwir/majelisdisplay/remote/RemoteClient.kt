@@ -37,6 +37,9 @@ class RemoteClient {
     /** Alasan gagal sambungan terakhir (bahasa awam, untuk ditampilkan di HP). */
     var onError: ((String) -> Unit)? = null
 
+    /** Jejak peristiwa sambungan untuk diagnosa (uji perangkat & penelusuran). */
+    var onEvent: ((String) -> Unit)? = null
+
     fun connect(host: String, port: Int, code: String, operator: String = "") {
         stop()
         running = true
@@ -81,6 +84,7 @@ class RemoteClient {
                         // Soket ditutup (aplikasi berhenti/menyambung ulang) = normal.
                         break
                     } ?: break
+                    onEvent?.invoke("terima: ${line.take(80)}")
                     if (line.isBlank()) continue
                     runCatching { RemoteJson.decodeFromString<RemoteState>(line) }
                         .onSuccess { state ->
@@ -126,7 +130,11 @@ class RemoteClient {
                 w.write(RemoteJson.encodeToString(command))
                 w.write("\n")
                 w.flush()
-            }.onFailure { runCatching { socket?.close() } }
+                onEvent?.invoke("kirim ${command.cmd}")
+            }.onFailure { gagal ->
+                onEvent?.invoke("gagal kirim ${command.cmd}: ${gagal.message}")
+                runCatching { socket?.close() }
+            }
         }
     }
 

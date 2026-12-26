@@ -131,10 +131,14 @@ class RemoteServer(
             val reader = BufferedReader(InputStreamReader(client.socket.getInputStream()))
             while (running && client.alive) {
                 val line = reader.readLine() ?: break
+                onEvent?.invoke("baris: ${line.take(80)}")
                 if (line.isBlank()) continue
                 val command = runCatching {
                     RemoteJson.decodeFromString<RemoteCommand>(line)
-                }.getOrNull() ?: continue
+                }.getOrNull() ?: run {
+                    onEvent?.invoke("baris tak dikenali")
+                    continue
+                }
 
                 onEvent?.invoke("terima ${command.cmd}")
                 if (command.cmd == RemoteCommands.PAIR) {
@@ -167,5 +171,6 @@ class RemoteServer(
         }
         client.close()
         clients.remove(client)
+        onEvent?.invoke("lepas")
     }
 }
