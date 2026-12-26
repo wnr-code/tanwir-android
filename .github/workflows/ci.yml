@@ -289,14 +289,64 @@ jobs:
         if: env.KEYSTORE_BASE64 == ''
         run: echo "KEYSTORE_BASE64 belum diisi — job ini dilewati tanpa gagal."
 
+  # Kompilasi tes instrumentasi TANPA emulator: kesalahan kompilasi tes jauh lebih
+  # cepat ketahuan di sini (beberapa menit) daripada menunggu emulator menyala.
+  # Kegagalan dilaporkan sebagai anotasi karena log mentah tidak terbaca agen.
+  androidtest-compile:
+    name: Kompilasi uji instrumentasi (androidTest)
+    runs-on: ubuntu-latest
+    needs: static-check
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 25 (LTS)
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - name: Setup Gradle (cache dependensi)
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Pastikan gradlew dapat dieksekusi
+        run: chmod +x gradlew
+
+      - name: Kompilasi APK debug & APK uji instrumentasi
+        run: |
+          set +e
+          ./gradlew --no-daemon assembleDebug assembleDebugAndroidTest --stacktrace > androidtest.log 2>&1
+          code=$?
+          tail -n 40 androidtest.log
+          if [ "$code" -ne 0 ]; then
+            grep -E "^e: |^error:|Unresolved reference|Execution failed|What went wrong|Caused by|Could not resolve|Could not find|is not abstract|not enough memory" androidtest.log \
+              | sort -u | head -40 | while IFS= read -r line; do
+              echo "::error title=Kompilasi androidTest::${line:0:3500}"
+            done
+            echo "::error title=Kompilasi androidTest gagal::$(tail -n 25 androidtest.log | tr '\n' '|' | cut -c1-3500)"
+          fi
+          exit "$code"
+
+      - name: Unggah log kompilasi
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: androidtest-log
+          path: androidtest.log
+          if-no-files-found: ignore
+          retention-days: 7
+
   # Uji di perangkat sungguhan (emulator Android). Job statis & build hanya
   # membuktikan kode TERKOMPILASI; job ini membuktikan aplikasi BERJALAN:
   # remote dihubungkan lewat TCP 127.0.0.1 (layar + operator), lalu kelima tab
   # dibuka dan tangkapan layarnya diunggah sebagai artefak.
+  #
+  # Emulator dijalankan langsung (bukan lewat action pihak ketiga) supaya setiap
+  # kegagalan bisa dilaporkan sebagai anotasi + artefak yang terbaca.
   emulator:
     name: Uji jalan di emulator Android
     runs-on: ubuntu-latest
-    needs: static-check
+    needs: androidtest-compile
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -322,6 +372,7 @@ jobs:
             | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+          test -e /dev/kvm
           ls -l /dev/kvm
 
       - name: Siapkan keystore debug stabil
@@ -332,25 +383,81 @@ jobs:
           chmod 600 "$HOME/.android/debug.keystore"
 
       - name: Nyalakan emulator & jalankan uji instrumentasi
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 33
-          target: google_apis
-          arch: x86_64
-          profile: pixel_5
-          cores: 2
-          disable-animations: true
-          emulator-boot-timeout: 900
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none -camera-front none
-          script: |
-            set -e
-            ./gradlew connectedDebugAndroidTest --stacktrace || {
-              adb logcat -d -v time > logcat-emulator.txt || true
-              adb shell dumpsys activity processes > dumpsys.txt || true
-              exit 1
-            }
-            adb pull /sdcard/Android/data/com.tanwir.majelisdisplay/files/tangkapan ./tangkapan || true
-            ls -l tangkapan || true
+        run: |
+          SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          ADB="$SDK/platform-tools/adb"
+          echo "$SDK" > sdk_path.txt
+
+          lapor() {  # $1 judul, $2 berkas
+            echo "::error title=$1::$(tr '\n' '|' < "$2" | cut -c1-3500)"
+          }
+
+          # 1. Citra sistem + emulator
+          if ! echo "y" | "$SDK/cmdline-tools/latest/bin/sdkmanager" --install \
+                "platform-tools" "emulator" "system-images;android-33;google_apis;x86_64" \
+                > sdkmanager.log 2>&1; then
+            lapor "sdkmanager gagal" sdkmanager.log
+            exit 1
+          fi
+
+          # 2. Perangkat virtual
+          if ! echo "no" | "$SDK/cmdline-tools/latest/bin/avdmanager" create avd \
+                -n uji -k "system-images;android-33;google_apis;x86_64" -d pixel_5 --force \
+                > avd.log 2>&1; then
+            lapor "avdmanager gagal" avd.log
+            exit 1
+          fi
+
+          # 3. Emulator (tanpa jendela, GPU perangkat lunak) + tunggu boot
+          nohup "$SDK/emulator/emulator" -avd uji -no-window -no-audio -no-boot-anim \
+            -no-snapshot -gpu swiftshader_indirect -accel on -memory 2048 \
+            > emulator.log 2>&1 &
+          "$ADB" start-server > /dev/null 2>&1
+          siap=0
+          for i in $(seq 1 90); do
+            if [ "$("$ADB" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; then
+              siap=1
+              break
+            fi
+            sleep 5
+          done
+          if [ "$siap" != "1" ]; then
+            lapor "Emulator tidak selesai boot dalam 7,5 menit" emulator.log
+            tail -n 40 emulator.log | tr '\n' '|' | cut -c1-3500 | while IFS= read -r l; do
+              echo "::error title=Ekor log emulator::$l"
+            done
+            exit 1
+          fi
+          "$ADB" shell input keyevent 82 || true
+          echo "Emulator siap: $("$ADB" shell getprop ro.build.version.release)"
+
+          # 4. Uji instrumentasi
+          set +e
+          ./gradlew --no-daemon connectedDebugAndroidTest --stacktrace > uji.log 2>&1
+          code=$?
+          tail -n 60 uji.log
+          "$ADB" pull /sdcard/Android/data/com.tanwir.majelisdisplay/files/tangkapan ./tangkapan \
+            > /dev/null 2>&1
+          "$ADB" logcat -d -v time > logcat-emulator.txt 2>/dev/null
+
+          if [ "$code" -ne 0 ]; then
+            grep -E "^e: |Execution failed|What went wrong|Caused by|Tests on|FAILED|AssertionError|junit|Instrumentation|Process crashed|FATAL EXCEPTION" uji.log \
+              | sort -u | head -30 | while IFS= read -r line; do
+              echo "::error title=Uji instrumentasi::${line:0:3500}"
+            done
+            # Ringkasan tiap tes yang gagal, langsung dari laporan XML.
+            for x in $(find app/build/outputs/androidTest-results -name "*.xml" 2>/dev/null | head -5); do
+              grep -oE "<testcase name=\"[^\"]+\"[^>]*>|<failure[^>]*message=\"[^\"]{0,200}" "$x" \
+                | head -20 | tr '\n' '|' | cut -c1-3000 | while IFS= read -r l; do
+                echo "::error title=Hasil tes ($(basename "$x"))::$l"
+              done
+            done
+            grep -E "FATAL EXCEPTION|com.tanwir.majelisdisplay" logcat-emulator.txt | tail -n 20 \
+              | tr '\n' '|' | cut -c1-3500 | while IFS= read -r l; do
+              echo "::error title=Logcat::$l"
+            done
+          fi
+          exit "$code"
 
       - name: Unggah tangkapan layar aplikasi
         if: always()
@@ -361,14 +468,17 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
-      - name: Unggah hasil uji & log bila ada masalah
+      - name: Unggah hasil uji, log, dan laporan
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: hasil-uji-emulator
           path: |
             logcat-emulator.txt
-            dumpsys.txt
+            uji.log
+            emulator.log
+            avd.log
+            sdkmanager.log
             app/build/reports/androidTests
             app/build/outputs/androidTest-results
           if-no-files-found: ignore
