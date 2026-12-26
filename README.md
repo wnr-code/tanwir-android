@@ -187,6 +187,10 @@ hasilnya build gagal karena versi JDK bergeser sendiri tanpa ada perubahan kode.
 Karena itu versi JDK **dipatok** (`java-version: "21"`) dan dicetak ke log build
 (langkah "Catat versi JDK, Gradle & AGP") agar mudah diaudit.
 
+**Penjaga otomatis**: `tools/check_build_chain.py` membaca wrapper, `libs.versions.toml`, dan
+`java -version`, lalu menggagalkan build dengan pesan yang bisa ditindaklanjuti bila kombinasinya
+tidak aman — jadi kesalahan seperti "JDK 27 di atas Gradle 8.10" tidak lolos diam-diam.
+
 **Jalur peningkatan berikutnya** (satu iterasi khusus, tidak dicampur fitur):
 1. AGP 8.7.3 → AGP 9.x + Gradle 8.10.2 → 9.8 + Kotlin 2.0.21 → 2.2.x + KSP2.
 2. Sesuaikan `buildConfig`, `buildFeatures`, DSL `packaging`, dan aturan R8 yang berubah di AGP 9.
@@ -264,7 +268,11 @@ sumber dan lisensi masing-masing.
 4. **Dokumentasi "Rantai versi build"** ditambahkan ke README: tabel JDK ↔ Gradle ↔ AGP,
    alasan menolak `java-version: 'latest'`, dan jalur peningkatan bertahap ke AGP 9 +
    Gradle 9.8 + JDK 25.
-5. **Tidak diubah**: Gradle 8.10.2, AGP 8.7.3, Kotlin 2.0.21, `compileSdk` 35,
+5. **Penjaga versi baru `tools/check_build_chain.py`**: membaca versi Gradle dari wrapper,
+   AGP dari `libs.versions.toml`, dan JDK dari `java -version`, lalu **menggagalkan CI dengan
+   pesan jelas** bila kombinasinya tidak aman (mis. JDK 27 di atas Gradle 8.10, atau AGP 8.x di
+   atas Gradle 9.x). Dijalankan di ketiga job, sebelum kompilasi.
+6. **Tidak diubah**: Gradle 8.10.2, AGP 8.7.3, Kotlin 2.0.21, `compileSdk` 35,
    `minSdk` 26, dan seluruh kode aplikasi — iterasi ini murni infrastruktur build.
 
 ### Iterasi 41 — Logo Resmi & Nama Final "Tanwir Studio"
@@ -957,6 +965,8 @@ Penyebab nyata ditemukan dan diperbaiki semua:
   `storeFile=…`, `storePassword=…`, `keyAlias=…`, `keyPassword=…`, lalu
   `./gradlew assembleRelease` (R8 + shrink resources aktif).
 - Pemeriksaan statis (dipakai sebelum setiap commit): `python3 tools/check_kotlin.py`
+- Pemeriksaan rantai versi JDK/Gradle/AGP (dijalankan juga oleh CI):
+  `python3 tools/check_build_chain.py`
 
 **Struktur paket** (`app/src/main/java/com/tanwir/majelisdisplay/`):
 - `data/local` — Entities, Daos, AppDatabase (**v7**, migrasi berlapis v1→v7)
