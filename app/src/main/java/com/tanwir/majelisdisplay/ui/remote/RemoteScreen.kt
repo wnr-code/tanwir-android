@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import com.tanwir.majelisdisplay.ui.common.InfoHint
+import com.tanwir.majelisdisplay.ui.common.HiddenInfo
 import com.tanwir.majelisdisplay.ui.common.SoftCard
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -283,6 +284,16 @@ fun RemoteScreen(
             Spacer(Modifier.height(16.dp))
 
             ClusterLabel("Layar TV")
+            HiddenInfo(
+                title = "Info & contoh koneksi",
+                explanation = "Remote dan layar presentasi harus di Wi-Fi yang sama dan jaringan " +
+                    "tidak mengisolasi perangkat. Kode pairing tampil di layar presentasi.",
+                examples = listOf(
+                    "Masjid: HP layar & HP operator memakai Wi-Fi masjid yang sama.",
+                    "Tanpa Wi-Fi: nyalakan hotspot dari HP layar, sambungkan HP operator ke situ.",
+                    "QR tidak terbaca: ketik kode pairing yang tampil di layar TV."
+                )
+            )
             SectionCard("Pratinjau tampilan TV") {
                 val current = state
                 if (current == null) {

@@ -58,6 +58,7 @@ import com.tanwir.majelisdisplay.data.local.entity.MediaItemEntity
 import com.tanwir.majelisdisplay.ui.common.EmptyState
 import com.tanwir.majelisdisplay.util.Format
 import com.tanwir.majelisdisplay.util.MediaStorage
+import com.tanwir.majelisdisplay.ui.common.HiddenInfo
 import com.tanwir.majelisdisplay.util.StoragePolicy
 import java.io.File
 
@@ -122,6 +123,16 @@ fun MediaLibraryScreen(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(vertical = 6.dp)
+            )
+            HiddenInfo(
+                title = "Info & contoh media",
+                explanation = "Semua berkas disalin ke dalam HP agar presentasi tetap jalan tanpa " +
+                    "internet. Batas ukuran mengikuti ruang kosong yang tersedia.",
+                examples = listOf(
+                    "Gambar latar slide: JPG/PNG, idealnya 1920×1080.",
+                    "Video pembuka 1–2 menit: MP4 (H.264) paling aman untuk semua TV.",
+                    "Audio murottal: MP3, pilih slide yang menautkan berkas audio."
+                )
             )
 
             // Indikator penyimpanan adaptif + peringatan hampir penuh.

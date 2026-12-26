@@ -124,6 +124,7 @@ import com.tanwir.majelisdisplay.ui.common.MarqueeBanner
 import com.tanwir.majelisdisplay.ui.common.SoftIconButton
 import com.tanwir.majelisdisplay.ui.common.SparklineBars
 import com.tanwir.majelisdisplay.ui.common.SlideCanvas
+import com.tanwir.majelisdisplay.ui.common.HiddenInfo
 import com.tanwir.majelisdisplay.ui.common.rememberNowMillis
 import com.tanwir.majelisdisplay.util.Format
 import com.tanwir.majelisdisplay.util.HijriDateFormatter
@@ -1014,12 +1015,16 @@ fun PlayerScreen(
                         style = androidx.compose.material3.MaterialTheme.typography.bodySmall
                     )
                     Spacer(Modifier.height(6.dp))
-                    Text(
-                        "Contoh: \"Mohon tenang, acara dimulai 10 menit lagi\", \"Ada barang " +
-                            "tertinggal di ruang wudhu\", \"Sholat berjamaah segera dimulai\", " +
-                            "\"Mohon pindah ke tenda karena hujan\".",
-                        style = androidx.compose.material3.MaterialTheme.typography.labelSmall,
-                        color = Color.Gray
+                    HiddenInfo(
+                        title = "Info & contoh pesan darurat",
+                        explanation = "Tulis 2–3 baris saja: pesan ditampilkan sangat besar dan dibaca " +
+                            "dari jauh. Hindari singkatan yang tidak umum.",
+                        examples = listOf(
+                            "\"Mohon tenang, acara dimulai 10 menit lagi\"",
+                            "\"Sholat berjamaah segera dimulai\"",
+                            "\"Ada barang tertinggal di ruang wudhu\"",
+                            "\"Mohon pindah ke tenda karena hujan\""
+                        )
                     )
                     Spacer(Modifier.height(6.dp))
                     Text(

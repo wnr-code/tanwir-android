@@ -60,6 +60,7 @@ import com.tanwir.majelisdisplay.data.local.entity.EventTemplateEntity
 import com.tanwir.majelisdisplay.di.LocalAppContainer
 import com.tanwir.majelisdisplay.domain.TemplatePreview
 import com.tanwir.majelisdisplay.domain.toColor
+import com.tanwir.majelisdisplay.ui.common.HiddenInfo
 import com.tanwir.majelisdisplay.ui.common.InfoHint
 import com.tanwir.majelisdisplay.ui.common.PrimaryButton
 import com.tanwir.majelisdisplay.ui.common.SlidePreviewBox
@@ -187,6 +188,18 @@ fun StudioScreen(
                 }
             }
             Spacer(Modifier.height(10.dp))
+
+            HiddenInfo(
+                title = "Info & contoh template",
+                explanation = "Template mengisi acara baru dengan susunan slide siap pakai. " +
+                    "Setelah dibuat, semua slide masih bisa disunting bebas.",
+                examples = listOf(
+                    "Kajian rutin: template 'Live Kajian' dengan jadwal & ayat.",
+                    "Lomba: template 'Game & Quiz' dengan papan skor.",
+                    "Acara besar: gabungkan beberapa template dalam satu acara."
+                ),
+                modifier = Modifier.padding(horizontal = 16.dp)
+            )
 
             // Kategori
             LazyRow(

@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.tanwir.majelisdisplay.ui.common.HiddenInfo
 
 /**
  * Panduan penggunaan offline: ringkasan cara memakai Majelis Display dari
@@ -55,56 +56,24 @@ fun GuideScreen(onBack: () -> Unit) {
             Section("Alur kerja 5 langkah") {
                 Bullet("1. Buat acara — tombol + Acara Baru di dasbor (nama, penyelenggara, tanggal).")
                 Bullet("2. Susun isi — tab Agenda (urutan & petugas) dan tab Slide (tampilan).")
-                Bullet("3. Sambungkan layar — HDMI, layar eksternal, atau Cast/Miracast (lihat gambar di bawah).")
-                Bullet("4. Jalankan — buka Layar Presentasi; ketuk layar untuk memunculkan/menyembunyikan kontrol.")
-                Bullet("5. Kendalikan — HP kedua membuka Remote Control, pindai QR di layar presentasi.")
+                Bullet("3. Siapkan media — gambar/video/audio dari menu Media bila diperlukan.")
+                Bullet("4. Sambungkan layar — HDMI, layar eksternal, atau Cast/Miracast (lihat gambar di bawah).")
+                Bullet("5. Jalankan — buka Layar Presentasi; ketuk layar untuk memunculkan/menyembunyikan kontrol.")
+                HiddenInfo(
+                    explanation = "Operator baru sebaiknya mengikuti urutan ini sekali dari awal; " +
+                        "setelah itu semua langkah bisa dikerjakan dari navigasi melayang di bawah.",
+                    examples = listOf(
+                        "Kajian rutin mingguan: buat acara → agenda 4 sesi → 6 slide → tayangkan.",
+                        "Acara besar: siapkan slide undian & papan skor agar panitia tidak mencatat manual.",
+                        "Gladi bersih: aktifkan Mode Latihan sebelum acara dimulai."
+                    )
+                )
             }
-            Section("Mulai cepat") {
-                Bullet("Buat acara dari tombol + Acara Baru di dasbor (nama, penyelenggara, tanggal).")
-                Bullet("Tab Agenda: susun urutan acara, petugas, durasi, dan tautkan slide bila perlu.")
-                Bullet("Tab Slide: pakai template bawaan Tanwir Live Studio (lebih dari 30 gaya) atau Pustaka Islami.")
-                Bullet("Untuk kebebasan penuh, gunakan Studio Objek: teks & gambar bebas, grup, dan animasi keyframe.")
-                Bullet("Buka Layar Presentasi untuk mulai tayang.")
-            }
-            Section("Permainan di panggung: undian, voting, papan skor") {
-                Bullet("Slide Roda undian: isi daftar peserta (satu per baris) di editor, lalu Putar dari layar atau remote.")
-                Bullet("Pemenang roda muncul besar di TV dan tersimpan di slide — aman walau aplikasi ditutup.")
-                Bullet("Slide Voting: isi pilihan (A, B, C…) satu per baris; tambah suara lewat tombol di panel operator atau remote.")
-                Bullet("Hasil voting tampil sebagai bilah persen + jumlah suara; tombol Reset memulai sesi baru.")
-                Bullet("Slide Papan skor: tombol −/+ di panel operator (bawah layar) atau di remote operator.")
-                Bullet("Semua panel permainan hanya muncul pada slide yang sesuai, jadi tampilan TV tetap bersih.")
-                Bullet("Tombol Ulangi mengosongkan pemenang lama lalu memutar roda lagi dalam satu ketukan.")
-                Bullet("Rekap hasil: buka acara → menu ⋮ → Rekap hasil permainan, lalu Ekspor CSV untuk laporan panitia.")
-                Bullet("Pemenang undian, suara tiap pilihan, dan skor akhir semuanya ikut masuk rekap — tanpa internet.")
-                Bullet("Ikon grafik di bar kontrol presentasi membuka Ringkasan acara: durasi tayang, jumlah slide, dan hasil permainan; CSV bisa langsung diekspor dari sana.")
-                Bullet("Di ringkasan ada tombol Bagikan ringkasan (teks) dan tombol keluar juga lewat ringkasan — tidak ada keluar tidak sengaja.")
-                Bullet("Rekap CSV mencatat siapa melakukan apa: kolom Waktu & Operator/Pelaku berisi jejak putaran roda, suara, reset, dan perubahan skor.")
-                Bullet("Dialog rekap punya penyaring: Semua, Hasil, Jejak aksi, Undian, Voting, Papan skor (CSV tetap memuat semua baris).")
-                Bullet("Jejak aksi ikut tersimpan di cadangan JSON/ZIP, jadi riwayat tidak hilang saat data dipulihkan.")
-                Bullet("Mode latihan (ikon topi di bar kontrol) membuat semua hasil hanya di memori: lencana oranye 'MODE LATIHAN' tampil, data asli tidak berubah, remote menandai 'Latihan'.")
-                Bullet("Ketuk lencana MODE LATIHAN untuk 'Selesai latihan': nilai latihan dibuang, layar kembali ke slide 1, penyimpanan normal aktif lagi.")
-                Bullet("Statistik ringkas (suara web vs panggung vs remote, jumlah putaran roda, ubah skor, menit aktivitas) muncul di dialog ringkasan/rekap.")
-                Bullet("Dialog rekap punya penyaring waktu: Semua waktu / 10 / 30 / 60 menit terakhir untuk jejak aksi.")
-                Bullet("Grafik batang kecil 'Suara per menit (30 menit terakhir)' memperlihatkan irama partisipasi penonton.")
-                Bullet("CSV memuat blok RINGKASAN di bawah tabel (total suara, porsi web, putaran, reset, skor, menit aktivitas).")
-                Bullet("Bila rekap belum diekspor, dialog keluar memperingatkan dan tombolnya berubah menjadi 'Keluar tanpa ekspor'.")
-                Bullet("Navigasi melayang di bawah: Acara · Studio · Media · Remote · Atur. Kapsul membulat ini hanya muncul di layar utama, jadi presentasi tetap bersih.")
-                Bullet("Grafik partisipasi bisa diganti rentangnya: 15, 30, atau 60 menit terakhir.")
-                Bullet("Bila aplikasi berhenti mendadak, dashboard menampilkan kartu pemulihan dan laporan kerusakan tersimpan offline (Pengaturan → Laporan Kerusakan).")
-                Bullet("Berkas media yang sudah terhapus/dipindah tidak lagi membuat pemutar crash — slide hanya menampilkan latar tanpa video/audio.")
-                Bullet("Pengaturan → Relay laporan bug: tempel App ID & App Key relay, lalu 'Kirim laporan kerusakan sekarang'. Ada juga 'Laporkan bug / fitur tidak berfungsi' untuk laporan manual.")
-                Bullet("Laporan hanya berisi teks kerusakan + versi aplikasi + model perangkat; data acara, nama jamaah, dan media tidak dikirim. Tanpa internet, pengiriman hanya gagal dengan pesan.")
-                Bullet("Laporan yang gagal karena jaringan disimpan di antrean (maks 20) dan dikirim ulang otomatis saat aplikasi dibuka; ada juga tombol 'Kirim ulang' di Pengaturan.")
-                Bullet("Setiap laporan dicoba 3 kali (jeda 1,2 s & 2,4 s) dengan idempotency-key yang sama, jadi relay tidak mencatat laporan ganda.")
-                Bullet("Bila APK dibangun lewat CI dengan secret LAPORAN_APP_ID & LAPORAN_APP_KEY, kredensial relay otomatis terisi; tombol 'Tes kredensial' memastikan pasangan kunci benar.")
-                Bullet("Galat kredensial (401/403) tidak diantrekan — perbaiki App ID/App Key lalu uji lagi.")
-                Bullet("Pesan darurat (tombol peringatan di bilah kendali) menutup slide sejenak dengan satu pesan besar di layar TV — untuk pengumuman mendesak; video/audio jeda, timer tetap jalan, tekan lagi untuk kembali.")
-                Bullet("Bagian laporan di Pengaturan dipisah: 'Laporan kerusakan (offline)' berisi catatan crash di perangkat, 'Laporan bug ke relay (internet)' berisi pengiriman ke server laporan.")
-                Bullet("Beranda menampilkan kartu 'Panduan memulai' dengan progres nyata (acara, agenda, slide, brand, media, tayang, remote, permainan, rekap) dan tombol 'Buka langkah ini'.")
-                Bullet("Panduan memulai 9 langkah (buat acara → agenda → slide → tema → media → tayang → remote → permainan → rekap) tampil otomatis pada pemasangan pertama; bisa diputar ulang di Pengaturan → Tentang.")
-                Bullet("Pemasangan APK: hapus versi lama dulu bila muncul 'aplikasi tidak terpasang' — APK debug dari CI berbeda tanda tangan setiap build, kecuali secret DEBUG_KEYSTORE_BASE64 diisi.")
-                Bullet("Pemasangan bisa 1–2 menit untuk APK debug ±20 MB. Jangan matikan layar, sediakan ruang ≥ 300 MB, dan ekstrak dulu berkas .zip artifact sebelum memasang .apk.")
-                Bullet("Bila Play Protect menolak, pilih 'Instal saja/Tetap instal'. Untuk distribusi jangka panjang pakai APK rilis bertanda tangan (job release-apk).")
+            Section("Mengenal layar utama") {
+                Bullet("Navigasi melayang di bawah: Acara · Studio · Media · Remote · Atur.")
+                Bullet("Beranda menampilkan kartu 'Panduan memulai' berisi progres 9 langkah; tombolnya langsung membuka layar yang relevan.")
+                Bullet("Kapsul navigasi hanya muncul di layar utama — saat presentasi, layar tetap bersih.")
+                Bullet("Tombol [+] mengambang untuk membuat acara baru ada di Beranda; tombol Impor Media ada di menu Media.")
             }
             Section("Panduan bergambar — semua cara koneksi") {
                 Text(
@@ -122,42 +91,132 @@ fun GuideScreen(onBack: () -> Unit) {
                     ConnectionGuideCard(ConnectionKind.OBS_OVERLAY)
                     ConnectionGuideCard(ConnectionKind.ANDROID_TV_DPAD)
                 }
+                HiddenInfo(
+                    explanation = "Semua koneksi di atas memakai Wi-Fi/kabel lokal. Aplikasi tidak " +
+                        "mengirim siaran sendiri; ia menyiapkan tampilan yang ditangkap TV, proyektor, " +
+                        "atau OBS.",
+                    examples = listOf(
+                        "Masjid dengan TV HDMI: cukup satu kabel, tanpa internet.",
+                        "Aula dengan proyektor + laptop OBS: pilih tampilan overlay siaran.",
+                        "HP operator di belakang: sambungkan lewat Remote (QR) di Wi-Fi yang sama."
+                    )
+                )
             }
-            Section("Catatan penting soal siaran langsung") {
-                Bullet("Tanwir membuat tampilan/overlay siaran yang ditangkap OBS atau ditampilkan ke TV lewat layar eksternal.")
-                Bullet("Pengiriman video ke YouTube/Facebook/Zoom dilakukan OBS atau aplikasi platform tersebut.")
-                Bullet("Tanwir belum mengirim siaran langsung sendiri (RTMP) — jangan mengklaim sebaliknya.")
+            Section("Saat acara berjalan") {
+                Bullet("Ketuk layar untuk memunculkan bilah kendali: slide berikutnya/sebelumnya, timer, layar hitam, pesan darurat.")
+                Bullet("Mode Ikuti agenda: slide otomatis mengikuti agenda yang sedang aktif.")
+                Bullet("Teks berjalan multi-pesan dapat diatur per acara (arah, kecepatan, warna, jadwal).")
+                Bullet("Remote operator (HP kedua) bisa memindah slide, memutar undian, menambah suara, dan mengubah skor.")
             }
-            Section("Voting publik dari HP penonton (Wi-Fi lokal)") {
-                Bullet("Buka slide Voting → panel operator di bawah layar → tombol QR penonton.")
-                Bullet("Penonton memindai QR (atau mengetik alamat http://ip-hp-presentasi:8081 di browser).")
-                Bullet("Tidak perlu aplikasi tambahan dan tidak memakai internet — semua lewat Wi-Fi yang sama.")
-                Bullet("Satu perangkat satu suara; tombol Reset suara mengosongkan hitungan sekaligus izin memilih lagi.")
-                Bullet("Bila halaman tidak terbuka: pastikan Wi-Fi sama, jaringan tidak mengisolasi antar-perangkat (AP isolation), dan port tidak dipakai aplikasi lain.")
-                Bullet("Halaman voting bisa dimatikan atau portnya diganti di Pengaturan → Jaringan & voting.")
+            Section("Pesan darurat — untuk pengumuman mendesak") {
+                Bullet("Tombol peringatan di bilah kendali menutup slide sejenak dan menampilkan satu pesan besar di layar TV.")
+                Bullet("Video/audio slide dijeda selama pesan tampil; timer tetap berjalan.")
+                Bullet("Tekan tombol darurat lagi (atau 'Tutup') untuk kembali ke slide semula.")
+                HiddenInfo(
+                    title = "Info & contoh pesan darurat",
+                    explanation = "Gunakan hanya untuk hal yang harus dilihat jamaah saat itu juga. " +
+                        "Tulis singkat (2–3 baris) karena ditampilkan dalam huruf besar dan dibaca dari jauh.",
+                    examples = listOf(
+                        "\"Mohon tenang, acara dimulai 10 menit lagi\"",
+                        "\"Sholat berjamaah segera dimulai\"",
+                        "\"Ada barang tertinggal di ruang wudhu\"",
+                        "\"Mohon pindah ke tenda karena hujan\"",
+                        "\"Kendaraan yang menghalangi jalan mohon dipindahkan\""
+                    )
+                )
             }
-            Section("Tampilan & tema (Soft Tactile 3D)") {
-                Bullet("Tanwir memakai tema default Soft Tactile 3D: tombol timbul, sudut membulat, warna ivory–emerald–emas.")
-                Bullet("Tombol terlihat turun saat ditekan dan memberi getaran halus — tanda aksi benar-benar diterima.")
-                Bullet("Ganti tema di Pengaturan → Tampilan; atur radius sudut & kedalaman (depth) tombol di Theme Studio.")
-                Bullet("Mode terang/gelap bisa mengikuti sistem atau dipaksa; warna ikon bilah status ikut menyesuaikan.")
+            Section("Undian, voting & papan skor") {
+                Bullet("Slide Undian: isi daftar peserta (satu per baris), lalu Putar; pemenang tampil besar dan tersimpan.")
+                Bullet("Slide Voting: isi pilihan (A, B, C…); tambah suara dari panel operator atau remote; tombol Reset memulai sesi baru.")
+                Bullet("Slide Papan Skor: tombol −/+ untuk mengubah skor tiap tim.")
+                Bullet("Tombol Ulangi memutar roda lagi untuk pemenang baru.")
+                HiddenInfo(
+                    explanation = "Semua hasil permainan dicatat otomatis bersama pelakunya, sehingga " +
+                        "rekap bisa dipertanggungjawabkan tanpa catatan manual.",
+                    examples = listOf(
+                        "Undian doorprize: peserta 20 nama, putar 3 kali, tiap pemenang tersimpan.",
+                        "Voting tema kajian: penonton memindai QR di slide, hasil langsung berupa persen.",
+                        "Cerdas cermat: dua tim, skor diubah dari HP operator di belakang."
+                    )
+                )
             }
-            Section("Media & batas penyimpanan adaptif") {
-                Bullet("Impor gambar, video, audio, dan font Arab dari Media Library; berkas disimpan internal agar tetap offline.")
-                Bullet("Batas impor mengikuti ruang HP (bukan angka tetap): cadangan sistem selalu dijaga agar HP tidak penuh.")
-                Bullet("Mode Otomatis/Manual, indikator penyimpanan, dan pengaturan batas ada di Pengaturan → Penyimpanan & Batas Media Adaptif.")
-                Bullet("Gunakan Hapus Media Tidak Terpakai untuk membebaskan ruang — berkas yang masih dipakai slide dilindungi.")
+            Section("Voting penonton dari HP (Wi-Fi lokal)") {
+                Bullet("Buka slide Voting → panel operator → tombol QR penonton.")
+                Bullet("Penonton memindai QR atau mengetik alamat yang tampil di browser (mis. http://192.168.1.5:8081).")
+                Bullet("Tidak perlu aplikasi tambahan dan tidak memakai internet — cukup Wi-Fi yang sama.")
+                Bullet("Satu perangkat satu suara; Reset suara mengosongkan hitungan sekaligus izin memilih lagi.")
+                Bullet("Bila halaman tidak terbuka: pastikan Wi-Fi sama, jaringan tidak mengisolasi antar-perangkat, dan port tidak bentrok (bisa diganti di Pengaturan → Jaringan & voting).")
+            }
+            Section("Ringkasan & rekap acara") {
+                Bullet("Ikon grafik di bilah kendali membuka Ringkasan acara: durasi tayang, jumlah slide, statistik partisipasi.")
+                Bullet("Tombol Ekspor CSV menyimpan rekap untuk panitia; Bagikan ringkasan mengirim teks ringkas ke WhatsApp dan sejenisnya.")
+                Bullet("Bila rekap belum diekspor, tombol keluar berubah menjadi 'Keluar tanpa ekspor' sebagai pengingat.")
+                Bullet("Mode Latihan (ikon topi) membuat hasil hanya di memori — untuk gladi bersih; ketuk lencana untuk menyelesaikan latihan.")
+                HiddenInfo(
+                    explanation = "Rekap mencatat hasil akhir sekaligus jejak aksi (siapa memutar roda, " +
+                        "menambah suara, atau mengubah skor) beserta waktunya.",
+                    examples = listOf(
+                        "Laporan panitia: buka di Excel/Sheets, kolom Waktu & Operator menjawab pertanyaan 'siapa yang memutar?'.",
+                        "Evaluasi acara: lihat porsi suara dari HP penonton untuk mengukur partisipasi.",
+                        "Arsip: simpan CSV bersama cadangan acara."
+                    )
+                )
+            }
+            Section("Tampilan & tema") {
+                Bullet("Tema bawaan Soft Tactile 3D: tombol timbul, sudut membulat, warna ivory–emerald–emas.")
+                Bullet("Ganti tema & warna di Pengaturan → Tampilan; atur sudut dan kedalaman tombol di Studio Tema.")
+                Bullet("Mode terang/gelap mengikuti sistem atau bisa dipaksa — berguna saat ruangan redup.")
+                HiddenInfo(
+                    title = "Info & contoh tema",
+                    explanation = "Tema memengaruhi seluruh tampilan aplikasi, sedangkan setiap slide " +
+                        "punya warna sendiri. Untuk acara malam, mode gelap lebih nyaman dilihat.",
+                    examples = listOf(
+                        "Kajian pagi: mode terang, aksen emerald.",
+                        "Acara malam/tarawih: mode gelap agar layar tidak menyilaukan.",
+                        "Identitas organisasi: atur warna aksen brand agar seragam dengan spanduk."
+                    )
+                )
+            }
+            Section("Media & penyimpanan") {
+                Bullet("Impor gambar, video, audio, dan font Arab dari menu Media; berkas disimpan di dalam HP sehingga tetap offline.")
+                Bullet("Batas impor mengikuti ruang kosong HP (bukan angka tetap) — ruang cadangan sistem selalu dijaga.")
+                Bullet("Gunakan Hapus Media Tidak Terpakai untuk membebaskan ruang; berkas yang masih dipakai slide dilindungi.")
+                Bullet("Bila berkas media hilang/dipindah di luar aplikasi, slide tetap tampil dengan latar saja — tidak error.")
             }
             Section("Cadangan & pemulihan") {
                 Bullet("Ekspor cadangan JSON (ringan, tanpa media) atau ZIP (JSON + seluruh media) di Pengaturan.")
-                Bullet("Aktifkan Cadangan Otomatis Harian agar salinan terbaru selalu tersedia di penyimpanan internal.")
+                Bullet("Aktifkan Cadangan Otomatis Harian agar salinan terbaru selalu tersedia.")
                 Bullet("Pemulihan bersifat atomik: gagal di tengah proses tidak merusak data yang ada.")
+                HiddenInfo(
+                    explanation = "Cadangan berguna saat berganti HP atau sebelum mengubah banyak slide. " +
+                        "Berkas cadangan bisa disimpan di kartu SD, Google Drive, atau dikirim ke diri sendiri.",
+                    examples = listOf(
+                        "Ganti HP operator: ekspor ZIP di HP lama, impor di HP baru.",
+                        "Sebelum eksperimen tema baru: buat cadangan JSON dulu.",
+                        "Acara tahunan: simpan ZIP per tahun sebagai arsip."
+                    )
+                )
             }
-            Section("Saat acara berjalan") {
-                Bullet("Geser/kanan-kiri untuk pindah slide; transisi per slide diatur di editor slide.")
-                Bullet("Ketuk ikon jam untuk timer pemateri; ikon layar untuk mode hitam; ikon darurat untuk teks mendesak.")
-                Bullet("Mode Ikuti agenda: slide otomatis mengikuti acara yang sedang berjalan (tautkan slide pada agenda).")
-                Bullet("Teks berjalan multi-pesan dapat diatur per acara (arah, kecepatan, warna, jadwal).")
+            Section("Pemasangan & pembaruan aplikasi") {
+                Bullet("Pasang berkas .apk dari penyimpanan/WhatsApp; bila diminta, izinkan 'Instal dari sumber tidak dikenal'.")
+                Bullet("Bila muncul 'aplikasi tidak terpasang', hapus versi lama lebih dulu lalu pasang lagi.")
+                Bullet("Bila Play Protect bertanya, pilih 'Instal saja/Tetap instal'.")
+                Bullet("Sediakan ruang kosong ±300 MB dan jangan matikan layar saat pemasangan berlangsung.")
+                Bullet("Versi terpasang bisa dilihat di Pengaturan → Tentang (versi, kode, jenis build).")
+            }
+            Section("Bila ada masalah") {
+                Bullet("Aplikasi berhenti mendadak: buka lagi — Beranda menampilkan kartu pemulihan dan catatan kerusakan tersimpan offline.")
+                Bullet("Kirim laporan: Pengaturan → bagian 'Laporan bug', lalu 'Laporkan bug / fitur tidak berfungsi' (butuh internet).")
+                Bullet("Laporan hanya berisi teks masalah + versi aplikasi + model perangkat; data acara, nama jamaah, dan media tidak dikirim.")
+                HiddenInfo(
+                    explanation = "Sebelum mengirim laporan, catat layar dan langkah yang Anda lakukan. " +
+                        "Semakin jelas langkahnya, semakin cepat masalahnya diperbaiki.",
+                    examples = listOf(
+                        "\"Buka acara → Tayangkan → tekan Undian → aplikasi menutup\".",
+                        "\"Remote tidak menemukan layar walau Wi-Fi sama\".",
+                        "\"Media video tidak bersuara setelah pindah slide\"."
+                    )
+                )
             }
             Spacer(Modifier.height(24.dp))
             Text(

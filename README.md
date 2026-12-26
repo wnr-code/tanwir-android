@@ -195,6 +195,26 @@ Pustaka bawaan hanya memuat teks yang sangat umum (Al-Qur'an, hadis sahih, doa h
 shalawat) beserta sumbernya dan disimpan lokal. Saat menambah materi baru, perhatikan
 sumber dan lisensi masing-masing.
 
+### Iterasi 39 — Panduan Ramah Pengguna & "Info Tersembunyi" di Setiap Bagian
+1. **Panduan bebas konten developer**: seluruh butir teknis (CI, keystore, secret, header relay,
+   idempotency-key, kode galat HTTP, job rilis) **dihapus dari Panduan di aplikasi** dan hanya
+   tinggal di README ini. Panduan kini berisi 13 bagian berbahasa pengguna: alur kerja, mengenal
+   layar utama, cara koneksi bergambar, saat acara berjalan, **pesan darurat**, undian/voting,
+   ringkasan & rekap, tampilan & tema, media, cadangan, pemasangan & pembaruan, serta "bila ada
+   masalah".
+2. **Komponen baru `HiddenInfo`**: satu baris "ℹ Info & contoh" yang dibuka-tutup, berisi
+   penjelasan singkat + daftar contoh nyata. Ringkas saat tidak dibuka, lengkap saat dibutuhkan —
+   tanpa internet dan tanpa mengganggu layar.
+3. **Diterapkan di bagian-bagian utama**:
+   - **Pesan darurat** (dialog layar presentasi) — penjelasan + 4 contoh pesan siap pakai;
+   - **Media** — batas penyimpanan + contoh format berkas;
+   - **Remote** — syarat Wi-Fi + solusi QR tidak terbaca;
+   - **Studio** — cara memakai template + contoh kategori;
+   - **Pengaturan**: laporan kerusakan, laporan bug, batas media, voting;
+   - **Panduan**: alur kerja, koneksi, darurat, permainan, rekap, tema, cadangan, pelaporan.
+4. **Prinsip ke depan**: setiap bagian baru wajib menyertakan `HiddenInfo` (apa gunanya + contoh),
+   dan konten developer tetap di README — bukan di layar pengguna.
+
 ### Iterasi 38 — Perbaikan Crash Relay, Pemisahan Pelaporan, FAB Media & Penjelasan Darurat
 1. **CRASH NYATA DIPERBAIKI** (issue relay #2 & #3): `NullPointerException` di
    `PlayerViewModel.getWheelSpinning()` saat layar presentasi dibuka — blok `init` berada

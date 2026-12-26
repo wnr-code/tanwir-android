@@ -61,6 +61,7 @@ import com.tanwir.majelisdisplay.data.report.BugReportRelay
 import com.tanwir.majelisdisplay.di.LocalAppContainer
 import com.tanwir.majelisdisplay.domain.toColor
 import com.tanwir.majelisdisplay.ui.common.PrimaryButton
+import com.tanwir.majelisdisplay.ui.common.HiddenInfo
 import com.tanwir.majelisdisplay.ui.common.SecondaryButton
 import com.tanwir.majelisdisplay.ui.common.SectionCard
 import com.tanwir.majelisdisplay.util.MediaStorage
@@ -395,6 +396,16 @@ fun SettingsScreen(
             Spacer(Modifier.height(16.dp))
 
             SettingsGroup("Laporan kerusakan (offline)")
+            HiddenInfo(
+                title = "Info & contoh laporan kerusakan",
+                explanation = "Setiap kali aplikasi berhenti mendadak, catatan teknis disimpan di " +
+                    "HP ini tanpa internet. Catatan ini membantu memperbaiki masalah.",
+                examples = listOf(
+                    "Aplikasi menutup saat membuka Layar Presentasi.",
+                    "Layar hitam lalu keluar sendiri ketika memutar video.",
+                    "Remote tiba-tiba memutus sambungan."
+                )
+            )
             // Laporan crash tersimpan lokal — terpisah dari relay bug di bawah.
             SectionCard("Laporan Kerusakan") {
                 val report = vm.lastCrash
@@ -429,6 +440,16 @@ fun SettingsScreen(
 
             SettingsGroup("Laporan bug ke relay (internet)")
             SectionCard("Relay laporan bug (butuh internet)") {
+                HiddenInfo(
+                    title = "Info & contoh laporan bug",
+                    explanation = "Laporan dikirim ke server laporan organisasi untuk ditindaklanjuti. " +
+                        "Isinya teks masalah + versi aplikasi + model HP; data acara tidak dikirim.",
+                    examples = listOf(
+                        "Fitur tidak berfungsi: \"Tombol impor media tidak membuka galeri\".",
+                        "Tampilan salah: \"Teks Arab terpotong di slide ayat\".",
+                        "Usulan: \"Mohon tambah ukuran huruf teks berjalan\"."
+                    )
+                )
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.weight(1f)) {
                         Text("Kirim laporan ke relay", style = MaterialTheme.typography.titleSmall)
@@ -577,6 +598,16 @@ fun SettingsScreen(
 
             SettingsGroup("Data & penyimpanan")
             SectionCard("Penyimpanan & Batas Media Adaptif") {
+                HiddenInfo(
+                    title = "Info & contoh batas media",
+                    explanation = "Batas dihitung dari ruang kosong HP dan selalu menyisakan ruang " +
+                        "cadangan. Mode Manual dipakai bila ingin angka tetap.",
+                    examples = listOf(
+                        "HP 64 GB dengan 20 GB kosong: berkas besar ditolak lebih awal.",
+                        "Banyak video: pilih mode Manual dan tetapkan batas per berkas.",
+                        "Ruang menipis: hapus media tidak terpakai dari menu Media."
+                    )
+                )
                 // Indikator penggunaan penyimpanan.
                 androidx.compose.material3.LinearProgressIndicator(
                     progress = {
@@ -687,6 +718,16 @@ fun SettingsScreen(
 
             SettingsGroup("Jaringan & voting")
             SectionCard("Voting penonton (Wi-Fi lokal)") {
+                HiddenInfo(
+                    title = "Info & contoh voting",
+                    explanation = "Penonton memilih lewat halaman web di Wi-Fi yang sama — tanpa " +
+                        "aplikasi tambahan dan tanpa internet. Bukan pemungutan suara resmi.",
+                    examples = listOf(
+                        "Memilih tema kajian berikutnya.",
+                        "Menilai penampilan peserta lomba.",
+                        "Kuis interaktif: penonton memilih jawaban A/B/C."
+                    )
+                )
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.weight(1f)) {
                         Text("Halaman voting untuk penonton", style = MaterialTheme.typography.titleSmall)

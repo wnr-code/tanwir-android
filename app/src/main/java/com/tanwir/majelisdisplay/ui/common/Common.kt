@@ -1631,3 +1631,57 @@ fun SparklineBars(
         }
     }
 }
+
+/**
+ * Info tersembunyi yang bisa dibuka-tutup: penjelasan singkat + contoh nyata.
+ * Dipakai di setiap bagian aplikasi agar layar tetap ringkas, tetapi pengguna
+ * baru selalu bisa menemukan "apa gunanya" dan "contohnya" tanpa internet.
+ */
+@Composable
+fun HiddenInfo(
+    explanation: String,
+    examples: List<String> = emptyList(),
+    title: String = "Info & contoh",
+    modifier: Modifier = Modifier
+) {
+    var open by remember { mutableStateOf(false) }
+    Column(modifier.fillMaxWidth()) {
+        TextButton(
+            onClick = { open = !open },
+            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp)
+        ) {
+            Text(
+                if (open) "▲ Sembunyikan $title" else "ℹ $title",
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
+        if (open) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
+                    .padding(horizontal = 12.dp, vertical = 10.dp)
+            ) {
+                Text(explanation, style = MaterialTheme.typography.bodySmall)
+                if (examples.isNotEmpty()) {
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        "Contoh:",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    examples.forEach { example ->
+                        Text(
+                            "•  $example",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
