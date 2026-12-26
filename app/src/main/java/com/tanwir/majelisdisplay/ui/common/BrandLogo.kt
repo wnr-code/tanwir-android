@@ -1,6 +1,6 @@
 package com.tanwir.majelisdisplay.ui.common
 
-import androidx.compose.foundation.Image
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -20,8 +20,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -30,8 +35,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.tanwir.majelisdisplay.R
 import com.tanwir.majelisdisplay.domain.Brand
+import kotlin.math.abs
+import kotlin.math.min
 
 /**
  * Warna brand yang dipakai di seluruh aplikasi.
@@ -52,23 +58,82 @@ object BrandColors {
 }
 
 /**
- * Lambang resmi Tanwir Studio (emblem "T" + play + orbit) tanpa latar.
+ * Lambang resmi Tanwir Studio — **digambar sebagai vektor**, bukan gambar tempelan.
  *
- * Berkas sumber beresolusi 1024 px (dibangkitkan `tools/build_brand_assets.py`),
- * jadi tetap tajam sampai ukuran splash layar besar. Nama brand TIDAK ikut di
- * gambar ini — ditulis dengan tipografi di [TanwirWordmark] agar tidak pecah.
+ * Bentuknya: bingkai bidik (viewfinder) berwarna emas dengan monogram **T** di
+ * tengah, dan satu titik biru yang mengisi sudut dalam huruf T (penanda rekam).
+ * Empat siku bingkai melambangkan empat peran studio — layar, remote, kamera,
+ * dan rekap — sedangkan huruf T adalah huruf awal Tanwir.
+ *
+ * Karena seluruhnya `Canvas`, ukurannya bisa berapa pun (ikon 48 dp sampai
+ * splash layar besar) tanpa pecah. Penulisannya sama dengan
+ * `tools/gambar_logo.py` yang membuat ikon aplikasi, jadi ikon dan lambang di
+ * dalam aplikasi selalu identik.
  */
 @Composable
 fun BrandMark(
     modifier: Modifier = Modifier,
     size: Dp = 32.dp,
-    contentDescription: String? = Brand.NAME
+    contentDescription: String? = Brand.NAME,
+    tampilTitik: Boolean = true
 ) {
-    Image(
-        painter = painterResource(R.drawable.logo_mark),
-        contentDescription = contentDescription,
-        modifier = modifier.size(size)
-    )
+    Canvas(
+        modifier
+            .size(size)
+            .semantics {
+                if (contentDescription != null) this.contentDescription = contentDescription
+            }
+    ) {
+        val s = this.size.minDimension
+        val u = s / 1024f
+
+        val emas = Brush.linearGradient(
+            colors = listOf(Color(0xFFFFF2C4), Color(0xFFFFC24B), Color(0xFFCE7C12)),
+            start = Offset(s * 0.22f, 0f),
+            end = Offset(s * 0.82f, s)
+        )
+        val tebal = 46f * u
+        val arm = 168f * u
+
+        fun batang(x0: Float, y0: Float, x1: Float, y1: Float) {
+            drawRoundRect(
+                brush = emas,
+                topLeft = Offset(min(x0, x1), min(y0, y1)),
+                size = Size(abs(x1 - x0), abs(y1 - y0)),
+                cornerRadius = CornerRadius(tebal / 2f)
+            )
+        }
+
+        // Empat siku bingkai bidik.
+        listOf(
+            listOf(150f, 150f, 1f, 1f),
+            listOf(874f, 150f, -1f, 1f),
+            listOf(150f, 874f, 1f, -1f),
+            listOf(874f, 874f, -1f, -1f)
+        ).forEach { (cx, cy, dx, dy) ->
+            batang(cx * u, (cy - 23f) * u, (cx + dx * arm) * u, (cy + 23f) * u)
+            batang((cx - 23f) * u, cy * u, (cx + 23f) * u, (cy + dy * arm) * u)
+            // Isi pertemuan dua batang agar sikunya mulus (tidak berlubang).
+            drawCircle(brush = emas, radius = tebal / 2f, center = Offset(cx * u, cy * u))
+        }
+
+        // Monogram T: palang atas dan kaki.
+        batang(318f * u, 318f * u, 706f * u, 404f * u)
+        batang(472f * u, 404f * u, 552f * u, 704f * u)
+
+        // Titik biru: penanda rekam yang mengisi sudut dalam huruf T.
+        if (tampilTitik) {
+            drawCircle(
+                brush = Brush.linearGradient(
+                    colors = listOf(Color(0xFF7AF0FF), Color(0xFF1E6EF0)),
+                    start = Offset(s * 0.58f, s * 0.46f),
+                    end = Offset(s * 0.68f, s * 0.56f)
+                ),
+                radius = 46f * u,
+                center = Offset(640f * u, 520f * u)
+            )
+        }
+    }
 }
 
 /**

@@ -41,11 +41,21 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.IconButton
+import com.tanwir.majelisdisplay.ui.common.DialogLembar
 import com.tanwir.majelisdisplay.data.local.entity.MediaItemEntity
 import com.tanwir.majelisdisplay.util.MediaStorage
 import java.io.File
 
-/** Dialog memilih gambar dari Media Library (dengan pencarian nama berkas). */
+/**
+ * Dialog memilih gambar dari Media Library (dengan pencarian nama berkas).
+ *
+ * Iterasi 58: memakai [DialogLembar] — daftar memakai `weight` sehingga tetap
+ * bisa digulir saat HP diputar mendatar (dulu daftar dipaksa 420 dp lalu
+ * terpotong di bagian atas). Ketuk = pilih; ketuk-lama = pratinjau.
+ */
 @Composable
 fun MediaPickerDialog(
     files: List<MediaItemEntity>,
@@ -54,62 +64,76 @@ fun MediaPickerDialog(
 ) {
     val imageFiles = files.filter { !MediaStorage.isVideo(it.path) && !MediaStorage.isAudio(it.path) }
     var query by remember { mutableStateOf("") }
+    var pratinjau by remember { mutableStateOf<MediaItemEntity?>(null) }
     val filtered = if (query.isBlank()) imageFiles else imageFiles.filter {
         it.name.contains(query, ignoreCase = true)
     }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Pilih dari Media Library") },
-        text = {
-            Column {
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    placeholder = { Text("Cari…") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Spacer(Modifier.height(10.dp))
-                if (filtered.isEmpty()) {
-                    Text(
-                        "Belum ada gambar. Impor terlebih dahulu lewat menu Media Library di dashboard.",
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                } else {
-                    LazyVerticalGrid(
-                        columns = GridCells.Fixed(3),
-                        modifier = Modifier.heightIn(max = 420.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+    DialogLembar("Pilih dari Media Library", onDismiss) {
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            placeholder = { Text("Cari…") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(Modifier.height(10.dp))
+        if (filtered.isEmpty()) {
+            Text(
+                "Belum ada gambar. Impor terlebih dahulu lewat menu Media Library di dashboard.",
+                style = MaterialTheme.typography.bodySmall
+            )
+        } else {
+            LazyVerticalGrid(
+                columns = GridCells.Adaptive(104.dp),
+                modifier = Modifier.fillMaxWidth().weight(1f),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                items(filtered, key = { it.id }) { item ->
+                    Box(
+                        Modifier
+                            .aspectRatio(1f)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                            .combinedClickable(
+                                onClick = { onPick(item.path) },
+                                onLongClick = { pratinjau = item }
+                            )
                     ) {
-                        items(filtered, key = { it.id }) { item ->
-                            Box(
-                                Modifier
-                                    .aspectRatio(1f)
-                                    .clip(MaterialTheme.shapes.small)
-                                    .background(MaterialTheme.colorScheme.surfaceVariant)
-                                    .clickable { onPick(item.path) }
-                            ) {
-                                AsyncImage(
-                                    model = File(item.path),
-                                    contentDescription = item.name,
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier.fillMaxSize()
-                                )
-                            }
-                        }
+                        AsyncImage(
+                            model = File(item.path),
+                            contentDescription = item.name,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
                     }
                 }
             }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) { Text("Tutup") }
+            Spacer(Modifier.height(6.dp))
+            Text(
+                "Ketuk untuk memilih · ketuk-lama untuk pratinjau",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
-    )
+    }
+
+    pratinjau?.let { item ->
+        PratinjauMedia(
+            item = item,
+            onTutup = { pratinjau = null },
+            onPakai = { onPick(item.path); pratinjau = null }
+        )
+    }
 }
 
-/** Dialog memilih berkas video atau audio dari Media Library. */
+/**
+ * Dialog memilih berkas video atau audio dari Media Library.
+ *
+ * Ketuk = pilih untuk slide; ikon putar = **dengarkan/tonton dulu** di dalam
+ * aplikasi (pratinjau langsung dari berkas di HP, tanpa internet).
+ */
 @Composable
 fun MediaFilePickerDialog(
     files: List<MediaItemEntity>,
@@ -121,67 +145,80 @@ fun MediaFilePickerDialog(
         if (kind == "video") MediaStorage.isVideo(it.path) else MediaStorage.isAudio(it.path)
     }
     var query by remember { mutableStateOf("") }
+    var pratinjau by remember { mutableStateOf<MediaItemEntity?>(null) }
     val filtered = if (query.isBlank()) matched else matched.filter {
         it.name.contains(query, ignoreCase = true)
     }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(if (kind == "video") "Pilih Video" else "Pilih Audio") },
-        text = {
-            Column {
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    placeholder = { Text("Cari…") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Spacer(Modifier.height(8.dp))
-                if (filtered.isEmpty()) {
-                    Text(
-                        "Belum ada berkas ${if (kind == "video") "video" else "audio"}. " +
-                            "Impor lewat Media Library (Impor Media → Video & audio).",
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                } else {
-                    LazyColumn(Modifier.heightIn(max = 380.dp)) {
-                        items(filtered, key = { it.id }) { item ->
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable { onPick(item.path) }
-                                    .padding(vertical = 8.dp)
-                            ) {
-                                Icon(
-                                    if (kind == "video") Icons.Filled.PlayCircle else Icons.Filled.GraphicEq,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
-                                Spacer(Modifier.width(10.dp))
-                                Column {
-                                    Text(
-                                        item.name,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        fontWeight = FontWeight.SemiBold,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    Text(
-                                        "${item.sizeBytes / (1024 * 1024)} MB",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            }
+    DialogLembar(if (kind == "video") "Pilih Video" else "Pilih Audio", onDismiss) {
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            placeholder = { Text("Cari…") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(Modifier.height(8.dp))
+        if (filtered.isEmpty()) {
+            Text(
+                "Belum ada berkas ${if (kind == "video") "video" else "audio"}. " +
+                    "Impor lewat Media Library (Impor Media → Video & audio).",
+                style = MaterialTheme.typography.bodySmall
+            )
+        } else {
+            LazyColumn(Modifier.fillMaxWidth().weight(1f)) {
+                items(filtered, key = { it.id }) { item ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onPick(item.path) }
+                            .padding(vertical = 8.dp)
+                    ) {
+                        Icon(
+                            if (kind == "video") Icons.Filled.PlayCircle else Icons.Filled.GraphicEq,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        Spacer(Modifier.width(10.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                item.name,
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                "${item.sizeBytes / (1024 * 1024)} MB",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        IconButton(onClick = { pratinjau = item }) {
+                            Icon(
+                                Icons.Filled.PlayCircle,
+                                contentDescription = "Pratinjau",
+                                tint = MaterialTheme.colorScheme.secondary
+                            )
                         }
                     }
                 }
             }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) { Text("Tutup") }
+            Text(
+                "Ikon putar = tes tonton/dengar dulu sebelum dipakai",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
-    )
+    }
+
+    pratinjau?.let { item ->
+        PratinjauMedia(
+            item = item,
+            onTutup = { pratinjau = null },
+            onPakai = { onPick(item.path); pratinjau = null }
+        )
+    }
 }
+

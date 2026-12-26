@@ -49,6 +49,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Surface
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -98,6 +103,8 @@ fun MediaLibraryScreen(
     ) { uris ->
         if (uris.isNotEmpty()) vm.precheck(uris, importCategory, autoKategori = true)
     }
+
+    val isLebar = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600
 
     Scaffold(
         topBar = {
@@ -310,7 +317,8 @@ fun MediaLibraryScreen(
                 }
             } else {
                 LazyVerticalGrid(
-                    columns = GridCells.Adaptive(110.dp),
+                    // Adaptif: HP kecil 2 kolom, HP besar/tablet/lanskap lebih banyak.
+                    columns = GridCells.Adaptive(if (isLebar) 150.dp else 116.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 96.dp),
@@ -322,8 +330,15 @@ fun MediaLibraryScreen(
                                 Modifier
                                     .fillMaxWidth()
                                     .aspectRatio(1f)
-                                    .clip(MaterialTheme.shapes.small)
-                                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(
+                                        Brush.verticalGradient(
+                                            listOf(
+                                                MaterialTheme.colorScheme.surfaceVariant,
+                                                MaterialTheme.colorScheme.surface
+                                            )
+                                        )
+                                    ),
                                 contentAlignment = Alignment.Center
                             ) {
                                 if (MediaStorage.isVideo(item.path)) {
@@ -331,14 +346,14 @@ fun MediaLibraryScreen(
                                         Icons.Filled.PlayCircle,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.height(42.dp)
+                                        modifier = Modifier.height(44.dp)
                                     )
                                 } else if (MediaStorage.isAudio(item.path)) {
                                     Icon(
                                         Icons.Filled.GraphicEq,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.height(42.dp)
+                                        modifier = Modifier.height(44.dp)
                                     )
                                 } else {
                                     AsyncImage(
@@ -346,6 +361,22 @@ fun MediaLibraryScreen(
                                         contentDescription = item.name,
                                         contentScale = ContentScale.Crop,
                                         modifier = Modifier.fillMaxSize()
+                                    )
+                                }
+                                // Lencana jenis berkas: jelas mana yang bisa diputar.
+                                Surface(
+                                    color = Color.Black.copy(alpha = 0.55f),
+                                    shape = RoundedCornerShape(50),
+                                    modifier = Modifier
+                                        .align(Alignment.TopStart)
+                                        .padding(6.dp)
+                                ) {
+                                    Text(
+                                        jenisMedia(item).uppercase(),
+                                        color = Color.White,
+                                        fontSize = 8.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                                     )
                                 }
                             }
@@ -371,71 +402,32 @@ fun MediaLibraryScreen(
     }
 
     previewItem?.let { item ->
-        AlertDialog(
-            onDismissRequest = { previewItem = null },
-            title = {
-                Text(
-                    item.name,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+        PratinjauMedia(
+            item = item,
+            onTutup = { previewItem = null },
+            kelola = {
+                // Manajemen media (Tahap 3): ganti nama, duplikat, hapus.
+                var renameValue by remember(item.id) { mutableStateOf(item.name) }
+                OutlinedTextField(
+                    value = renameValue,
+                    onValueChange = { renameValue = it },
+                    label = { Text("Nama berkas") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
                 )
-            },
-            text = {
-                Column {
-                    AsyncImage(
-                        model = File(item.path),
-                        contentDescription = null,
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier.fillMaxWidth().height(240.dp)
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Row {
-                        Text(
-                            categoryLabel(item.category),
-                            style = MaterialTheme.typography.labelSmall
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            "${item.sizeBytes / 1024} KB • ${Format.dateShort(item.addedAt)}",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    Spacer(Modifier.height(10.dp))
-                    // Manajemen media (Tahap 3): ganti nama & duplikat.
-                    var renameValue by remember(item.id) { mutableStateOf(item.name) }
-                    OutlinedTextField(
-                        value = renameValue,
-                        onValueChange = { renameValue = it },
-                        label = { Text("Nama berkas") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        TextButton(onClick = {
-                            vm.rename(item, renameValue)
-                            previewItem = null
-                        }) { Text("Ganti Nama") }
-                        TextButton(onClick = {
-                            vm.duplicate(item)
-                            previewItem = null
-                        }) { Text("Duplikat") }
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { previewItem = null }) { Text("Tutup") }
-            },
-            dismissButton = {
-                IconButton(onClick = { vm.delete(item) {}; previewItem = null }) {
-                    Icon(
-                        Icons.Filled.Delete,
-                        contentDescription = "Hapus",
-                        tint = MaterialTheme.colorScheme.error
-                    )
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    TextButton(onClick = {
+                        vm.rename(item, renameValue)
+                        previewItem = null
+                    }) { Text("Ganti Nama") }
+                    TextButton(onClick = {
+                        vm.duplicate(item)
+                        previewItem = null
+                    }) { Text("Duplikat") }
+                    TextButton(onClick = {
+                        vm.delete(item) {}
+                        previewItem = null
+                    }) { Text("Hapus", color = MaterialTheme.colorScheme.error) }
                 }
             }
         )

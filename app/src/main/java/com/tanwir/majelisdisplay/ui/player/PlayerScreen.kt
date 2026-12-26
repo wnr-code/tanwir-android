@@ -898,7 +898,15 @@ fun PlayerScreen(
             onDismissRequest = { showSummary = false },
             title = { Text("Ringkasan acara") },
             text = {
-                Column(Modifier.heightIn(max = 380.dp).verticalScroll(rememberScrollState())) {
+                // Tinggi mengikuti layar: saat HP diputar mendatar ruang menyusut,
+                // jadi batas 380 dp tetap membuat isi terpotong. Sekarang 55 % tinggi.
+                val batasTinggi =
+                    (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.55f).dp
+                Column(
+                    Modifier
+                        .heightIn(max = batasTinggi)
+                        .verticalScroll(rememberScrollState())
+                ) {
                     Text(
                         "Durasi tayang: " + formatSessionDuration(vm.sessionDurationMillis()),
                         style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,

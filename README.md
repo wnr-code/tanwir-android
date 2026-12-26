@@ -274,9 +274,10 @@ Aset brand:
 ```
 brand/logo_framed.png     logo lengkap berbingkai (dokumentasi asli)
 brand/logo_black_bg.png   logo lengkap latar hitam (bahan transparansi)
-tools/build_brand_assets.py  -> drawable-nodpi/logo_mark.webp (1024 px, emblem),
+tools/gambar_logo.py         -> lambang baru digambar dari geometri (tanpa raster):
+                                drawable-nodpi/logo_mark.webp (1024 px),
                                 mipmap-*/ic_launcher[_round|_foreground|_monochrome].png,
-                                brand/ikon-aplikasi-512.png
+                                brand/logo_baru_1024.png, brand/ikon-aplikasi-512.png
 ```
 
 ## Catatan Konten Islami
@@ -1514,3 +1515,35 @@ batas media dihitung dari ruang HP (cadangan sistem dijaga, lihat `StoragePolicy
     batas waktu) serta satu uji loopback perangkat yang memastikan layar menjawab
     perintah dengan nomor urut yang sama.
 11. Versi naik ke **0.2.8 (versionCode 10)**.
+
+### Iterasi 58 — Lambang baru, galeri yang bisa memutar, dan pemilih yang aman saat rotasi
+1. **Lambang baru digambar dari nol** (`tools/gambar_logo.py`): bingkai bidik (viewfinder)
+   emas dengan monogram **T** di tengah dan satu titik biru yang mengisi sudut dalam huruf
+   T. Empat siku bingkai = empat peran studio (layar, remote, kamera, rekap); huruf T =
+   Tanwir. Logo lama dari berkas unggahan **tidak dipakai lagi** — termasuk berkas
+   `logo_black_bg.png`/`logo_framed.png` (hanya tersimpan sebagai arsip, tidak dirujuk kode).
+2. **Satu geometri, dua wujud.** `BrandLogo.kt` menggambar lambang yang sama sebagai
+   **vektor Compose** (bisa sebesar apa pun tanpa pecah), sedangkan skrip Python membuat
+   berkas untuk ikon peluncur & splash Android 12+. Karena keduanya memakai koordinat yang
+   sama, ikon di launcher dan lambang di dalam aplikasi selalu identik.
+3. **Semua tempat ikut berubah**: ikon peluncur (mdpi–xxxhdpi, bulat, adaptif, monokrom),
+   splash Compose (`SplashScreen.kt`), splash sistem (`values-v31/themes.xml`), kartu brand
+   di Beranda/Panduan/Pengaturan/Tentang, dan panduan awal.
+4. **Pratinjau media benar-benar memutar** (`ui/media/MediaPreview.kt`): video dengan
+   ExoPlayer (putar/jeda, geser waktu, ulangi), audio dengan panggung khusus + gelombang
+   bergerak, gambar tampil penuh. Berlaku di **galeri** dan di **semua pemilih media**
+   (dialog pilih gambar, pilih video/audio) — jadi hasil impor bisa dites sebelum dipakai.
+5. **Media Library dirapikan & responsif**: kartu bersudut membulat bergradasi, lencana
+   jenis berkas (GAMBAR/VIDEO/AUDIO), jumlah kolom mengikuti lebar layar (2 kolom di HP
+   kecil, lebih banyak di tablet/lanskap). Manajemen (ganti nama, duplikat, hapus) pindah ke
+   dalam jendela pratinjau.
+6. **Dialog pilihan aman saat HP diputar** (`ui/common/DialogLembar.kt`): `AlertDialog`
+   menyusutkan isinya di mode mendatar sehingga daftar terpotong di bagian atas dan tidak
+   bisa digulir. Dialog baru menghitung tinggi dari ruang tersedia, daftarnya memakai
+   `weight` (selalu bisa digulir), lebar dibatasi 640 dp untuk tablet. Dipakai oleh pemilih
+   media; dialog Ringkasan acara & pemilih jam juga dibuat adaptif terhadap tinggi layar.
+7. **Gaya cepat running text** (`GayaRunningText`): lima padanan siap pakai — Emas–Hitam,
+   Kajian (biru), Darurat (merah), Info (hijau), Bersih (putih) — satu ketukan menyetel
+   warna, opasitas, kecepatan, dan ukuran huruf.
+8. **Ikon Beranda memakai set Rounded** (16 ikon) agar konsisten dengan navigasi bawah.
+9. Versi naik ke **0.2.9 (versionCode 11)**.

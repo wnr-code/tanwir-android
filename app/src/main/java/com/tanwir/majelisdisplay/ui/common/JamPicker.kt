@@ -151,6 +151,9 @@ fun JamPickerDialog(
         if (menit % 5 == 0) dasar else (dasar + menit).sorted()
     }
 
+    // Di lanskap ruang hanya ±360 dp: batas tetap 400 dp membuat isi terpotong
+    // dan tidak bisa digulir (keluhan rotasi Iterasi 58).
+    val batasJam = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.55f).dp
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Pilih jam", fontWeight = FontWeight.Bold) },
@@ -158,7 +161,7 @@ fun JamPickerDialog(
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .heightIn(max = 400.dp)
+                    .heightIn(max = batasJam)
                     .verticalScroll(rememberScrollState())
             ) {
                 // Pratinjau besar: operator melihat hasil sebelum menyimpan.

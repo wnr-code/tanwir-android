@@ -21,6 +21,23 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Upload
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.Archive
+import androidx.compose.material.icons.rounded.Restore
+import androidx.compose.material.icons.rounded.Event
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Place
+import androidx.compose.material.icons.rounded.Done
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
+
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Archive
@@ -130,21 +147,21 @@ fun DashboardScreen(
                     // Hanya pintasan yang belum ada di navigasi bawah, agar tidak
                     // ada tombol ganda yang membingungkan.
                     IconButton(onClick = onOpenGuide) {
-                        Icon(Icons.AutoMirrored.Filled.MenuBook, contentDescription = "Panduan")
+                        Icon(Icons.AutoMirrored.Rounded.MenuBook, contentDescription = "Panduan")
                     }
                     Box {
                         IconButton(onClick = { menuOpen = true }) {
-                            Icon(Icons.Filled.MoreVert, contentDescription = "Menu lain")
+                            Icon(Icons.Rounded.MoreVert, contentDescription = "Menu lain")
                         }
                         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                             DropdownMenuItem(
                                 text = { Text("Theme Studio") },
-                                leadingIcon = { Icon(Icons.Filled.Palette, contentDescription = null) },
+                                leadingIcon = { Icon(Icons.Rounded.Palette, contentDescription = null) },
                                 onClick = { menuOpen = false; onOpenTheme() }
                             )
                             DropdownMenuItem(
                                 text = { Text("Impor acara (.json)") },
-                                leadingIcon = { Icon(Icons.Filled.Upload, contentDescription = null) },
+                                leadingIcon = { Icon(Icons.Rounded.Upload, contentDescription = null) },
                                 onClick = {
                                     menuOpen = false
                                     importLauncher.launch(arrayOf("application/json"))
@@ -160,7 +177,7 @@ fun DashboardScreen(
             // jadi FAB tidak perlu diangkat lagi (sebelumnya dobel & terlalu tinggi).
             ExtendedFloatingActionButton(
                 onClick = onNewEvent,
-                icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+                icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
                 text = { Text("Acara Baru") }
             )
         }
@@ -322,7 +339,7 @@ fun DashboardScreen(
                             )
                         }
                         Icon(
-                            Icons.AutoMirrored.Filled.ArrowForward,
+                            Icons.AutoMirrored.Rounded.ArrowForward,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary
                         )
@@ -362,7 +379,7 @@ fun DashboardScreen(
                         style = MaterialTheme.typography.bodyMedium
                     )
                 },
-                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
                 singleLine = true,
                 textStyle = MaterialTheme.typography.bodyMedium,
                 shape = MaterialTheme.shapes.large,
@@ -400,7 +417,7 @@ fun DashboardScreen(
             // Daftar acara
             if (uiState.events.isEmpty()) {
                 EmptyState(
-                    icon = Icons.Filled.Event,
+                    icon = Icons.Rounded.Event,
                     title = when {
                         searchQuery.isNotBlank() -> "Tidak ada hasil"
                         uiState.filter == EventFilter.ARSIP -> "Belum ada acara diarsipkan"
@@ -497,7 +514,7 @@ private fun EventCard(
                     )
                 } else {
                     Icon(
-                        Icons.Filled.Event,
+                        Icons.Rounded.Event,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -515,7 +532,7 @@ private fun EventCard(
                 Spacer(Modifier.height(2.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
-                        Icons.Filled.CalendarMonth,
+                        Icons.Rounded.CalendarMonth,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(14.dp)
@@ -531,7 +548,7 @@ private fun EventCard(
                     Spacer(Modifier.height(2.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
-                            Icons.Filled.Place,
+                            Icons.Rounded.Place,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(14.dp)
@@ -567,34 +584,34 @@ private fun EventCard(
             }
             Box {
                 IconButton(onClick = { menuOpen = true }) {
-                    Icon(Icons.Filled.MoreVert, contentDescription = "Menu")
+                    Icon(Icons.Rounded.MoreVert, contentDescription = "Menu")
                 }
                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                     DropdownMenuItem(
                         text = { Text("Edit") },
-                        leadingIcon = { Icon(Icons.Filled.Edit, contentDescription = null) },
+                        leadingIcon = { Icon(Icons.Rounded.Edit, contentDescription = null) },
                         onClick = { menuOpen = false; onEdit() }
                     )
                     DropdownMenuItem(
                         text = { Text("Duplikat") },
-                        leadingIcon = { Icon(Icons.Filled.ContentCopy, contentDescription = null) },
+                        leadingIcon = { Icon(Icons.Rounded.ContentCopy, contentDescription = null) },
                         onClick = { menuOpen = false; onDuplicate() }
                     )
                     if (!event.archived) {
                         DropdownMenuItem(
                             text = { Text("Arsipkan") },
-                            leadingIcon = { Icon(Icons.Filled.Archive, contentDescription = null) },
+                            leadingIcon = { Icon(Icons.Rounded.Archive, contentDescription = null) },
                             onClick = { menuOpen = false; onArchive() }
                         )
                         DropdownMenuItem(
                             text = { Text("Tandai selesai") },
-                            leadingIcon = { Icon(Icons.Filled.Done, contentDescription = null) },
+                            leadingIcon = { Icon(Icons.Rounded.Done, contentDescription = null) },
                             onClick = { menuOpen = false; onMarkDone() }
                         )
                     } else {
                         DropdownMenuItem(
                             text = { Text("Pulihkan") },
-                            leadingIcon = { Icon(Icons.Filled.Restore, contentDescription = null) },
+                            leadingIcon = { Icon(Icons.Rounded.Restore, contentDescription = null) },
                             onClick = { menuOpen = false; onRestore() }
                         )
                     }
@@ -602,7 +619,7 @@ private fun EventCard(
                         text = { Text("Hapus", color = MaterialTheme.colorScheme.error) },
                         leadingIcon = {
                             Icon(
-                                Icons.Filled.Delete,
+                                Icons.Rounded.Delete,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.error
                             )

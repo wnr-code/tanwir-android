@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -105,6 +106,34 @@ fun RunningTextTab(
                         checked = config.visible,
                         onCheckedChange = { value -> draft = config.copy(visible = value) }
                     )
+                }
+                Spacer(Modifier.height(12.dp))
+                Text("Gaya cepat", style = MaterialTheme.typography.titleSmall)
+                InfoHint(
+                    "Satu ketukan langsung menyetel padanan warna, kecepatan, dan ukuran huruf " +
+                        "yang sudah dicoba enak dibaca di proyektor maupun HP. Sesudah itu semua " +
+                        "pengaturan masih bisa disesuaikan sendiri."
+                )
+                Spacer(Modifier.height(6.dp))
+                androidx.compose.foundation.lazy.LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    items(GayaRunningText.daftar) { gaya ->
+                        FilterChip(
+                            selected = config.bgColor.equals(gaya.latar, ignoreCase = true) &&
+                                config.textColor.equals(gaya.teks, ignoreCase = true),
+                            onClick = {
+                                draft = config.copy(
+                                    bgColor = gaya.latar,
+                                    textColor = gaya.teks,
+                                    opacityPercent = gaya.opasitas,
+                                    speedLevel = gaya.kecepatan,
+                                    textSizeSp = gaya.ukuran
+                                )
+                            },
+                            label = { Text(gaya.nama, style = MaterialTheme.typography.labelMedium) }
+                        )
+                    }
                 }
                 Spacer(Modifier.height(12.dp))
                 Text("Posisi", style = MaterialTheme.typography.titleSmall)
@@ -433,5 +462,29 @@ private fun MessageDialog(
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("Batal") }
         }
+    )
+}
+
+/**
+ * Padanan gaya running text siap pakai (Iterasi 58 — kandidat "preset tema").
+ * Semua nilai dipilih agar tetap terbaca di proyektor redup maupun HP terang.
+ */
+object GayaRunningText {
+
+    data class Gaya(
+        val nama: String,
+        val latar: String,
+        val teks: String,
+        val opasitas: Int,
+        val kecepatan: Int,
+        val ukuran: Int
+    )
+
+    val daftar = listOf(
+        Gaya("Emas–Hitam", "#000000", "#FFC24B", 92, 2, 22),
+        Gaya("Kajian (biru)", "#0B1D3A", "#FFFFFF", 86, 3, 20),
+        Gaya("Darurat (merah)", "#7A1010", "#FFFFFF", 96, 4, 24),
+        Gaya("Info (hijau)", "#0E3B2E", "#E9FFF5", 86, 3, 20),
+        Gaya("Bersih (putih)", "#FFFFFF", "#101820", 100, 3, 20)
     )
 }
