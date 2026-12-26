@@ -23,7 +23,9 @@ class GameMathTest {
     @Test
     fun vote_membaca_isian_kotor_dengan_aman() {
         assertEquals(emptyList<Int>(), VoteCodec.parse(""))
-        assertEquals(listOf(2, 0), VoteCodec.parse("2, x"))
+        // Isian tidak sah dibuang, bukan dianggap nol.
+        assertEquals(listOf(2), VoteCodec.parse("2, x"))
+        assertEquals(listOf(2, 0), VoteCodec.parse("2,-5"))
         assertEquals(2, VoteCodec.total("2,x,-5"))
         assertEquals(2, VoteCodec.totalFor("2,0,9", 2))
         // Daftar kosong disandikan sebagai teks kosong (bukan "[]").
