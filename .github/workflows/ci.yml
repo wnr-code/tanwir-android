@@ -386,6 +386,12 @@ jobs:
         run: |
           SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
           ADB="$SDK/platform-tools/adb"
+          # avdmanager menulis AVD ke $ANDROID_AVD_HOME / $ANDROID_SDK_HOME, sedangkan
+          # emulator membacanya dari $HOME/.android/avd. Tanpa baris ini AVD "tidak
+          # dikenal" (ERROR Unknown AVD name) meski pembuatannya berhasil.
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          export ANDROID_SDK_HOME="$HOME"
+          mkdir -p "$ANDROID_AVD_HOME"
           echo "$SDK" > sdk_path.txt
 
           lapor() {  # $1 judul, $2 berkas
@@ -409,6 +415,12 @@ jobs:
           fi
 
           # 3. Emulator (tanpa jendela, GPU perangkat lunak) + tunggu boot
+          "$SDK/emulator/emulator" -list-avds > daftar-avd.txt 2>&1 || true
+          if ! grep -qx "uji" daftar-avd.txt; then
+            lapor "AVD \"uji\" tidak terbentuk" daftar-avd.txt
+            lapor "avdmanager" avd.log
+            exit 1
+          fi
           nohup "$SDK/emulator/emulator" -avd uji -no-window -no-audio -no-boot-anim \
             -no-snapshot -gpu swiftshader_indirect -accel on -memory 2048 \
             > emulator.log 2>&1 &
