@@ -1,13 +1,16 @@
 [versions]
-agp = "8.7.3"
-kotlin = "2.0.21"
-ksp = "2.0.21-1.0.28"
+agp = "9.5.3"
+# AGP 9.5.x membawa KGP 2.2.10 bawaan (built-in Kotlin). Plugin Compose &
+# serialization WAJIB memakai versi KGP yang sama.
+kotlin = "2.2.10"
+# AGP 9.5.x menyelaraskan KSP ke versi yang cocok dengan KGP 2.2.10.
+ksp = "2.2.10-2.0.2"
 coreKtx = "1.15.0"
 lifecycle = "2.8.7"
 activityCompose = "1.9.3"
 composeBom = "2024.12.01"
 navigationCompose = "2.8.5"
-room = "2.6.1"
+room = "2.7.1"
 coil = "2.7.0"
 kotlinxSerialization = "1.7.3"
 junit = "4.13.2"
@@ -43,7 +46,6 @@ junit = { group = "junit", name = "junit", version.ref = "junit" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
-kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }

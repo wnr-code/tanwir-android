@@ -2,7 +2,6 @@ import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
@@ -10,7 +9,7 @@ plugins {
 
 android {
     namespace = "com.tanwir.majelisdisplay"
-    compileSdk = 35
+    compileSdk = 36
 
     // Kunci relay laporan (opsional). Dibaca dari Gradle property atau environment
     // CI (GitHub Actions secrets LAPORAN_APP_ID / LAPORAN_APP_KEY). Bila kosong,
@@ -27,7 +26,7 @@ android {
     defaultConfig {
         applicationId = "com.tanwir.majelisdisplay"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = 1
         versionName = "0.1.0"
         // Ditulis sebagai BuildConfig; hanya dipakai bila pengguna belum mengisi kredensial.
@@ -76,15 +75,11 @@ android {
     }
     lint {
         abortOnError = false
-        checkReleaseBuilds = false
     }
 }
 
-kotlin {
-    compilerOptions {
-        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
-    }
-}
+// Built-in Kotlin (AGP 9): jvmTarget otomatis mengikuti compileOptions.targetCompatibility.
+// Bila butuh opsi lain, gunakan blok `kotlin { compilerOptions { ... } }` di sini.
 
 dependencies {
     implementation(libs.androidx.core.ktx)

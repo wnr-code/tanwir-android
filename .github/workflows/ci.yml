@@ -33,17 +33,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # JDK 21 (LTS) = versi terbaru yang didukung penuh rantai build proyek ini.
-      # Gradle 8.10.2 mendukung JDK 17-23 (JDK 24+ butuh Gradle 9.x), sedangkan
-      # AGP 8.7.3 hanya berjalan di Gradle 8.9-8.x. JANGAN memakai
-      # `java-version: 'latest'`: alias itu kini menunjuk JDK 27 yang menuntut
-      # Gradle 9.8 + AGP 9, sehingga build langsung gagal. Rinciannya di README
-      # bagian "Rantai versi build".
-      - name: Set up JDK 21 (LTS)
+      # JDK 25 (LTS) = LTS terbaru yang didukung Gradle 9.6.0 (JDK 17-25) dan
+      # AGP 9.5.3 (minimum JDK 17). Tetap DIPATOK, bukan `latest`: alias itu
+      # menunjuk JDK 27 yang menuntut Gradle 9.8. Rincian: README "Rantai versi build".
+      - name: Set up JDK 25 (LTS)
         uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: "21"
+          java-version: "25"
 
       - name: Validasi Gradle Wrapper
         uses: gradle/actions/wrapper-validation@v4
@@ -92,10 +89,11 @@ jobs:
       - name: Laporkan error kompilasi sebagai anotasi
         if: failure()
         run: |
-          grep -E "^e: |^error: |FAILURE: Build|What went wrong|Execution failed|Caused by" \
-            gradle_output.txt | sort -u | head -40 | while IFS= read -r line; do
+          grep -E "^e: |^error: |^w: .*deprecated|FAILURE: Build|What went wrong|Execution failed|Caused by|Could not resolve|Could not find|Plugin \[id|was not found|is no longer|requires Java|requires Gradle|incompatible|Unresolved reference" \
+            gradle_output.txt | sort -u | head -60 | while IFS= read -r line; do
             echo "::error title=Gradle::${line:0:3500}"
           done
+          echo "::error title=Konteks akhir build::$(tail -n 25 gradle_output.txt | tr '\n' '|' | cut -c1-3500)"
           exit 0
 
       - name: Unggah artefak APK
@@ -120,17 +118,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # JDK 21 (LTS) = versi terbaru yang didukung penuh rantai build proyek ini.
-      # Gradle 8.10.2 mendukung JDK 17-23 (JDK 24+ butuh Gradle 9.x), sedangkan
-      # AGP 8.7.3 hanya berjalan di Gradle 8.9-8.x. JANGAN memakai
-      # `java-version: 'latest'`: alias itu kini menunjuk JDK 27 yang menuntut
-      # Gradle 9.8 + AGP 9, sehingga build langsung gagal. Rinciannya di README
-      # bagian "Rantai versi build".
-      - name: Set up JDK 21 (LTS)
+      # JDK 25 (LTS) = LTS terbaru yang didukung Gradle 9.6.0 (JDK 17-25) dan
+      # AGP 9.5.3 (minimum JDK 17). Tetap DIPATOK, bukan `latest`: alias itu
+      # menunjuk JDK 27 yang menuntut Gradle 9.8. Rincian: README "Rantai versi build".
+      - name: Set up JDK 25 (LTS)
         uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: "21"
+          java-version: "25"
 
       - name: Setup Gradle (cache dependensi)
         uses: gradle/actions/setup-gradle@v4

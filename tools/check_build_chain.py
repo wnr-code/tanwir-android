@@ -66,6 +66,26 @@ def jdk_feature_version() -> int | None:
     return int(m.group(2)) if major == 1 and m.group(2) else major
 
 
+# Gradle minimum per rilis AGP (dari catatan rilis AGP; diperbarui Des 2026).
+AGP_MIN_GRADLE = {
+    (8, 9): (8, 11, 1),
+    (8, 10): (8, 11, 1),
+    (8, 11): (8, 13),
+    (8, 12): (8, 13),
+    (8, 13): (8, 13),
+    (9, 0): (9, 1, 0),
+    (9, 1): (9, 3, 1),
+    (9, 2): (9, 4, 1),
+    (9, 3): (9, 5, 0),
+    (9, 4): (9, 6, 0),
+    (9, 5): (9, 6, 0),
+}
+
+
+def agp_min_gradle(agp: tuple[int, ...]) -> tuple[int, ...] | None:
+    return AGP_MIN_GRADLE.get((agp[0], agp[1]))
+
+
 def max_jdk_for_gradle(gradle: tuple[int, ...]) -> int:
     """JDK tertinggi yang didukung untuk MENJALANKAN Gradle (bukan toolchain)."""
     major = gradle[0]
@@ -114,19 +134,20 @@ def main(argv: list[str]) -> int:
         print("PERINGATAN: tidak bisa membaca versi Gradle/AGP — pemeriksaan dilewati.")
         return 0
 
-    # 1) AGP 8.x wajib Gradle 8.9+ dan TIDAK berjalan di Gradle 9.x.
-    if agp[0] == 8:
-        if gradle < (8, 9):
-            problems.append(
-                f"AGP {'.'.join(map(str, agp))} butuh Gradle 8.9 atau lebih baru "
-                f"(sekarang {'.'.join(map(str, gradle))})."
-            )
-        if gradle[0] >= 9:
-            problems.append(
-                f"AGP {'.'.join(map(str, agp))} tidak berjalan di Gradle "
-                f"{'.'.join(map(str, gradle))}. Naikkan AGP ke 9.x lebih dulu."
-            )
-    elif agp[0] >= 9 and gradle[0] < 9:
+    # 1) AGP ↔ Gradle: tabel minimum per rilis + larangan AGP 8.x di Gradle 9.x.
+    if agp[0] == 8 and gradle[0] >= 9:
+        problems.append(
+            f"AGP {'.'.join(map(str, agp))} tidak berjalan di Gradle "
+            f"{'.'.join(map(str, gradle))}. Naikkan AGP ke 9.x lebih dulu."
+        )
+    minimum = agp_min_gradle(agp)
+    if minimum and gradle < minimum:
+        problems.append(
+            f"AGP {'.'.join(map(str, agp))} butuh Gradle "
+            f"{'.'.join(map(str, minimum))} atau lebih baru "
+            f"(sekarang {'.'.join(map(str, gradle))})."
+        )
+    if agp[0] >= 9 and gradle[0] < 9:
         problems.append(
             f"AGP {'.'.join(map(str, agp))} butuh Gradle 9.x "
             f"(sekarang {'.'.join(map(str, gradle))})."
