@@ -46,6 +46,18 @@ class RemoteClient {
         pairCode = code
         operatorName = operator
         thread(isDaemon = true, name = "remote-client") { loop(host, port) }
+        // Denyut: minta keadaan terkini tiap 8 detik. Fungsinya bukan cuma
+        // menyegarkan data — kalau layar berhenti menjawab, sambungan mati sendiri
+        // (lihat batasDiam di loop) alih-alih menggantung "tersambung" selamanya.
+        thread(isDaemon = true, name = "remote-denyut") {
+            while (running) {
+                runCatching { Thread.sleep(8_000) }
+                if (!running) break
+                if (writer != null) {
+                    sendInternal(RemoteCommand(cmd = RemoteCommands.GET_STATE))
+                }
+            }
+        }
     }
 
     /**
@@ -62,7 +74,10 @@ class RemoteClient {
                 sock = Socket().apply {
                     connect(InetSocketAddress(host, port), 3000)
                     tcpNoDelay = true
-                    soTimeout = 0
+                    // Jangan menunggu selamanya: soket yang "nyangkut" (mis. layar
+                    // berhenti sebelum sambungan diterima) dulu membuat HP operator
+                    // bertahan di status "tersambung" tanpa data selamanya.
+                    soTimeout = 5_000
                 }
                 socket = sock
                 val w = BufferedWriter(OutputStreamWriter(sock.getOutputStream()))
@@ -78,13 +93,29 @@ class RemoteClient {
                 )
                 onStatus?.invoke("connected")
                 val reader = BufferedReader(InputStreamReader(sock.getInputStream()))
+                // Layar mengirim denyut (keadaan tayangan) tiap beberapa detik. Bila
+                // tidak ada kabar sama sekali selama ini, sambungan dianggap putus.
+                val batasDiam = 15_000L
+                var terakhirTerima = System.currentTimeMillis()
                 while (running) {
                     val line = try {
                         reader.readLine()
+                    } catch (diam: java.net.SocketTimeoutException) {
+                        // Bukan putus: hanya belum ada data. Diputuskan di bawah.
+                        null
                     } catch (terputus: Throwable) {
                         // Soket ditutup (aplikasi berhenti/menyambung ulang) = normal.
                         break
-                    } ?: break
+                    }
+                    if (line == null) {
+                        val diamMs = System.currentTimeMillis() - terakhirTerima
+                        if (diamMs >= batasDiam) {
+                            onEvent?.invoke("layar diam ${diamMs / 1000} dtk — sambung ulang")
+                            break
+                        }
+                        continue
+                    }
+                    terakhirTerima = System.currentTimeMillis()
                     onEvent?.invoke("terima: ${line.take(80)}")
                     if (line.isBlank()) continue
                     runCatching { RemoteJson.decodeFromString<RemoteState>(line) }
