@@ -284,6 +284,24 @@ Pustaka bawaan hanya memuat teks yang sangat umum (Al-Qur'an, hadis sahih, doa h
 shalawat) beserta sumbernya dan disimpan lokal. Saat menambah materi baru, perhatikan
 sumber dan lisensi masing-masing.
 
+### Iterasi 53 — Isu Duplikat Dihentikan & Verifikasi Isu yang Sudah Masuk
+1. **Isu GitHub #4–#9 ternyata satu bug yang sama.** Semuanya memuat jejak
+   `SocketException: Socket closed` dari thread `remote-client` (dikirim berulang dari
+   dua kejadian nyata). Penyebabnya sudah dibereskan di 0.2.1; seluruh isu ganda ditutup
+   dengan penjelasan.
+2. **Isu #2 & #3 (versi 0.1.0) adalah kerusakan sungguhan**: `NullPointerException` pada
+   `PlayerViewModel.getWheelSpinning` karena blok `init` berjalan sebelum properti roda
+   undian dideklarasikan. Perbaikannya (memindahkan `init` ke akhir kelas) sudah ada di
+   kode dan masuk sejak 0.2.0 — tercatat juga di komentar kelas `PlayerViewModel`.
+3. **Catatan kerusakan diarsipkan setelah terkirim.** Dulu `crash_log.txt` menumpuk dan
+   setiap laporan baru membawa **seluruh riwayat lama**, sehingga satu kejadian menjadi
+   banyak isu. Sekarang setelah kiriman sukses isinya dipindahkan ke `crash_sent.txt`
+   dan berkas aktif dikosongkan — isu baru hanya berisi kerusakan baru.
+4. **Pengaturan menampilkan arsip**: "Catatan terakhir sudah dikirim" + tombol
+   "Salin catatan terkirim", jadi riwayat tetap bisa dibaca pengguna tanpa dikirim ulang.
+5. **Versi naik ke `0.2.2` (versionCode 4).** Nomor versi ikut terkirim pada setiap laporan
+   ("Versi: …"), sehingga isu baru bisa dipastikan berasal dari build terbaru.
+
 ### Iterasi 52 — Remote Hidup Lagi, Kerusakan Palsu Dihentikan & Panduan Pemasangan
 1. **Penyebab utama "remote tidak berfungsi sama sekali" ditemukan.** Laporan isu #4 & #5
    di repo ini memuat jejak `SocketException: Socket closed` dari thread `remote-client`.

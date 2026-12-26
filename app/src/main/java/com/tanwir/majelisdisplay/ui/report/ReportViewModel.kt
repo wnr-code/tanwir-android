@@ -128,7 +128,7 @@ class ReportViewModel(private val container: AppContainer) : ViewModel() {
                 metadata = mapOf("source" to "saved-crash")
             )
             busy = false
-            if (hasil.terkirim) CrashLogger.markSent(container.appContext)
+            if (hasil.terkirim) CrashLogger.arsipSetelahKirim(container.appContext)
             pendingCount = PendingReports.count(container.appContext)
             status = if (hasil.terkirim) "Catatan kerusakan terkirim." else hasil.pesan
             lastStatus = hasil.status

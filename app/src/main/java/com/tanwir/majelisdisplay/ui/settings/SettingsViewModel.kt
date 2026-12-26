@@ -63,6 +63,7 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
             ?.filter { it.isFile }
         val settings = container.settingsRepo.getSnapshot()
         lastCrash = CrashLogger.lastReport(container.appContext)
+        lastCrashSent = CrashLogger.laporanTerkirim(container.appContext)
         val policy = StoragePolicy.fromSettings(
             settings?.mediaMode ?: StoragePolicy.MODE_AUTO,
             settings?.mediaReserveMb ?: StoragePolicy.DEFAULT_RESERVE_MB,
@@ -291,6 +292,9 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     // ------------------------------------------------ laporan kerusakan
 
     var lastCrash by mutableStateOf<String?>(null)
+
+    /** Catatan kerusakan terakhir yang sudah terkirim (arsip lokal). */
+    var lastCrashSent by mutableStateOf<String?>(null)
         private set
 
     fun clearCrashReport() {

@@ -443,11 +443,26 @@ fun SettingsScreen(
                     }
                 } else {
                     Text(
-                        "Tidak ada kerusakan tercatat. Bila aplikasi berhenti mendadak, " +
+                        "Tidak ada kerusakan baru. Bila aplikasi berhenti mendadak, " +
                             "laporannya tersimpan di sini (offline) untuk dilaporkan/diperbaiki.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    // Catatan yang sudah terkirim disimpan terpisah supaya tidak
+                    // terkirim ulang dan tidak memenuhi daftar isu.
+                    if (vm.lastCrashSent != null) {
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            "Catatan terakhir sudah dikirim ke kanal laporan. Salin bila " +
+                                "ingin menyimpan sendiri.",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        TextButton(onClick = {
+                            clipboard.setText(AnnotatedString(vm.lastCrashSent.orEmpty()))
+                            Toast.makeText(context, "Catatan terkirim disalin", Toast.LENGTH_SHORT).show()
+                        }) { Text("Salin catatan terkirim") }
+                    }
                 }
             }
 

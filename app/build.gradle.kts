@@ -36,8 +36,8 @@ android {
         applicationId = "com.tanwir.majelisdisplay"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
-        versionName = "0.2.1"
+        versionCode = 4
+        versionName = "0.2.2"
         // Ditulis sebagai BuildConfig; hanya dipakai bila pengguna belum mengisi kredensial.
         buildConfigField("String", "REPORT_APP_ID", "\"$reportAppId\"")
         buildConfigField("String", "REPORT_APP_KEY", "\"$reportAppKey\"")

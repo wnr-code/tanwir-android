@@ -403,7 +403,7 @@ object BugReportRelay {
             metadata = mapOf("source" to "auto-crash")
         )
         return result.isSuccess.also { ok ->
-            if (ok) CrashLogger.markSent(context)
+            if (ok) CrashLogger.arsipSetelahKirim(context)
         }
     }
 }

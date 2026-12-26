@@ -20,6 +20,9 @@ object CrashLogger {
     /** Catatan kegagalan jaringan yang wajar — bukan kerusakan aplikasi. */
     private const val FILE_NAME_JARINGAN = "network_log.txt"
 
+    /** Arsip catatan kerusakan yang sudah terkirim (tidak dikirim ulang). */
+    private const val FILE_NAME_TERKIRIM = "crash_sent.txt"
+
     /** Simpan maksimal ~200 KB agar tidak memakan penyimpanan. */
     private const val MAX_BYTES = 200_000
 
@@ -116,6 +119,35 @@ object CrashLogger {
         val stamp = if (file.exists()) file.lastModified() else System.currentTimeMillis()
         prefs(context).edit().putLong("sent_millis", stamp).apply()
     }
+
+    /**
+     * Dipanggil setelah laporan benar-benar terkirim: isi catatan dipindahkan ke
+     * `crash_sent.txt` lalu `crash_log.txt` dikosongkan.
+     *
+     * Tanpa ini, setiap kerusakan baru membawa ulang **seluruh riwayat lama**,
+     * sehingga satu kejadian menjadi banyak isu (isu #4–#9 berisi dua jejak yang
+     * sama berulang kali) dan daftar isu jadi sulit dibaca.
+     */
+    fun arsipSetelahKirim(context: Context) {
+        val file = File(context.filesDir, FILE_NAME)
+        val isi = runCatching { if (file.exists()) file.readText() else "" }.getOrDefault("")
+        if (isi.isNotBlank()) {
+            runCatching {
+                File(context.filesDir, FILE_NAME_TERKIRIM).writeText(isi.takeLast(MAX_BYTES))
+            }
+        }
+        runCatching { file.delete() }
+        acknowledge(context)
+        prefs(context).edit().putLong("sent_millis", System.currentTimeMillis()).apply()
+    }
+
+    /** Isi catatan kerusakan terakhir yang sudah terkirim (untuk rujukan pengguna). */
+    fun laporanTerkirim(context: Context): String? =
+        File(context.filesDir, FILE_NAME_TERKIRIM)
+            .takeIf { it.exists() && it.length() > 0 }
+            ?.readText()
+            ?.trim()
+            ?.takeIf { it.isNotBlank() }
 
     /** Menandai laporan sudah dilihat agar tawaran pemulihan tidak muncul terus. */
     fun acknowledge(context: Context) {
