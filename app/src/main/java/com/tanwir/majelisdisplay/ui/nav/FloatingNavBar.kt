@@ -2,6 +2,9 @@ package com.tanwir.majelisdisplay.ui.nav
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
@@ -10,61 +13,79 @@ import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Event
-import androidx.compose.material.icons.filled.PhotoLibrary
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.SettingsRemote
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Event
+import androidx.compose.material.icons.outlined.PhotoLibrary
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.SettingsRemote
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Event
+import androidx.compose.material.icons.rounded.PhotoLibrary
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.SettingsRemote
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 /**
- * Satu tujuan pada navigasi melayang.
+ * Satu tujuan pada navigasi melayang: punya ikon **garis** (belum dipilih) dan
+ * ikon **isi** (sedang dipilih) supaya keadaannya terbaca tanpa membaca label.
  */
 data class NavDestination(
     val route: String,
     val label: String,
-    val icon: ImageVector
+    val icon: ImageVector,
+    val iconAktif: ImageVector = icon
 )
 
 /**
- * Tujuan tingkat atas yang muncul pada navigasi melayang. Urutannya mengikuti
- * alur kerja operator: siapkan acara → pilih tampilan → ambil media → kendalikan
- * dari HP → atur.
+ * Tujuan tingkat atas. Urutannya mengikuti alur kerja operator: siapkan acara →
+ * pilih tampilan → ambil media → kendalikan dari HP → atur.
  */
 val topLevelDestinations: List<NavDestination> = listOf(
-    NavDestination(Routes.DASHBOARD, "Acara", Icons.Filled.Event),
-    NavDestination(Routes.STUDIO, "Studio", Icons.Filled.AutoAwesome),
-    NavDestination(Routes.MEDIA, "Media", Icons.Filled.PhotoLibrary),
-    NavDestination(Routes.REMOTE, "Remote", Icons.Filled.SettingsRemote),
-    NavDestination(Routes.SETTINGS, "Atur", Icons.Filled.Settings)
+    NavDestination(Routes.DASHBOARD, "Acara", Icons.Outlined.Event, Icons.Rounded.Event),
+    NavDestination(Routes.STUDIO, "Studio", Icons.Outlined.AutoAwesome, Icons.Rounded.AutoAwesome),
+    NavDestination(Routes.MEDIA, "Media", Icons.Outlined.PhotoLibrary, Icons.Rounded.PhotoLibrary),
+    NavDestination(
+        Routes.REMOTE,
+        "Remote",
+        Icons.Outlined.SettingsRemote,
+        Icons.Rounded.SettingsRemote
+    ),
+    NavDestination(Routes.SETTINGS, "Atur", Icons.Outlined.Settings, Icons.Rounded.Settings)
 )
 
 /**
- * Navigasi bawah bergaya "floating": kapsul melayang dengan sudut membulat,
- * bayangan lembut, dan pil penanda tujuan aktif yang melebar halus.
+ * Navigasi bawah melayang (gaya 2026): kapsul gelap dengan garis tepi tipis,
+ * pil aktif bergradasi emas→biru muda, ikon berganti isi saat dipilih, label
+ * melebar halus, dan getar ringan saat berpindah.
  */
 @Composable
 fun FloatingNavBar(
@@ -72,32 +93,46 @@ fun FloatingNavBar(
     onSelect: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val haptik = LocalHapticFeedback.current
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp)
+            .padding(horizontal = 14.dp)
             .navigationBarsPadding()
             .padding(bottom = 14.dp),
-        shape = RoundedCornerShape(30.dp),
-        color = MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(28.dp),
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.97f),
         contentColor = MaterialTheme.colorScheme.onSurface,
-        tonalElevation = 3.dp,
-        shadowElevation = 16.dp,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+        tonalElevation = 0.dp,
+        shadowElevation = 18.dp,
+        border = BorderStroke(
+            1.dp,
+            Brush.verticalGradient(
+                listOf(
+                    MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
+                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.28f)
+                )
+            )
+        )
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 6.dp, vertical = 8.dp),
+                .padding(horizontal = 6.dp, vertical = 7.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
         ) {
             topLevelDestinations.forEach { destination ->
                 val selected = currentRoute == destination.route
-                NavPill(
+                NavItem(
                     destination = destination,
                     selected = selected,
-                    onClick = { if (!selected) onSelect(destination.route) }
+                    onClick = {
+                        if (!selected) {
+                            haptik.performHapticFeedback(HapticFeedbackType.LongPress)
+                            onSelect(destination.route)
+                        }
+                    }
                 )
             }
         }
@@ -105,46 +140,85 @@ fun FloatingNavBar(
 }
 
 @Composable
-private fun NavPill(
+private fun NavItem(
     destination: NavDestination,
     selected: Boolean,
     onClick: () -> Unit
 ) {
-    val tint = if (selected) MaterialTheme.colorScheme.primary
-    else MaterialTheme.colorScheme.onSurfaceVariant
-    val pillColor by animateColorAsState(
-        targetValue = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.13f)
-        else Color.Transparent,
-        animationSpec = tween(220),
-        label = "pillColor"
+    val tint by animateColorAsState(
+        targetValue = if (selected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+        animationSpec = tween(200),
+        label = "navTint"
     )
-    Row(
+    val skala by animateFloatAsState(
+        targetValue = if (selected) 1f else 0.92f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
+        label = "navSkala"
+    )
+    val pilAlpha by animateFloatAsState(
+        targetValue = if (selected) 1f else 0f,
+        animationSpec = tween(220),
+        label = "navPil"
+    )
+
+    Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(24.dp))
-            .background(pillColor)
-            .clickable(onClick = onClick)
-            .padding(horizontal = if (selected) 12.dp else 10.dp, vertical = 9.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .clip(RoundedCornerShape(22.dp))
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onClick
+            )
+            .padding(1.dp)
     ) {
-        Icon(
-            imageVector = destination.icon,
-            contentDescription = destination.label,
-            tint = tint,
-            modifier = Modifier.size(22.dp)
-        )
-        AnimatedVisibility(
-            visible = selected,
-            enter = fadeIn(tween(180)) + expandHorizontally(tween(200)),
-            exit = fadeOut(tween(90)) + shrinkHorizontally(tween(140))
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text = destination.label,
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = tint
+        // Latar pil aktif (gradasi emas → biru muda), memudar saat tidak dipilih.
+        Box(
+            Modifier
+                .matchParentSize()
+                .graphicsLayer { alpha = pilAlpha }
+                .clip(RoundedCornerShape(22.dp))
+                .background(
+                    Brush.linearGradient(
+                        listOf(
+                            MaterialTheme.colorScheme.primary,
+                            MaterialTheme.colorScheme.tertiary
+                        )
+                    )
                 )
+        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(
+                horizontal = if (selected) 14.dp else 11.dp,
+                vertical = 9.dp
+            )
+        ) {
+            Icon(
+                imageVector = if (selected) destination.iconAktif else destination.icon,
+                contentDescription = destination.label,
+                tint = tint,
+                modifier = Modifier
+                    .size(23.dp)
+                    .graphicsLayer {
+                        scaleX = skala
+                        scaleY = skala
+                    }
+            )
+            AnimatedVisibility(
+                visible = selected,
+                enter = fadeIn(tween(160)) + expandHorizontally(tween(220)),
+                exit = fadeOut(tween(80)) + shrinkHorizontally(tween(120))
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Spacer(Modifier.width(7.dp))
+                    Text(
+                        text = destination.label,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White,
+                        maxLines = 1
+                    )
+                }
             }
         }
     }

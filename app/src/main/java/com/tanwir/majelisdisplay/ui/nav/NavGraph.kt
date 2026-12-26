@@ -1,5 +1,7 @@
 package com.tanwir.majelisdisplay.ui.nav
 
+import androidx.compose.animation.AnimatedVisibility
+import android.content.res.Configuration
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -17,7 +19,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -88,7 +92,19 @@ fun AppRoot() {
     val settings by container.settingsRepo.observe().collectAsStateWithLifecycle(initialValue = null)
     MajelisTheme(settings = settings) {
         val navController: NavHostController = rememberNavController()
-        MajelisNavHost(navController = navController)
+        // Splash animasi hanya sekali per proses (bukan setiap putar layar).
+        var tampilkanSplash by rememberSaveable { mutableStateOf(true) }
+        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+            MajelisNavHost(navController = navController)
+            AnimatedVisibility(
+                visible = tampilkanSplash,
+                exit = fadeOut(tween(360))
+            ) {
+                com.tanwir.majelisdisplay.ui.common.SplashScreen(
+                    onFinish = { tampilkanSplash = false }
+                )
+            }
+        }
     }
 }
 
@@ -103,9 +119,13 @@ fun MajelisNavHost(navController: NavHostController) {
     val currentRoute = backStackEntry?.destination?.route
     // Navigasi melayang hanya di layar tingkat atas; presentasi & editor tetap fokus.
     val showNavBar = topLevelDestinations.any { it.route == currentRoute }
-    // Ruang bawah = tinggi kapsul (76 dp) + inset navigasi sistem, agar FAB/konten
-    // tidak tertutup di perangkat dengan tombol navigasi 3 tombol.
+    // Ruang bawah = tinggi kapsul + inset navigasi sistem, agar FAB/konten tidak
+    // tertutup. Di LANSKAP tinggi layar hanya ±360 dp, jadi kapsul dibuat lebih
+    // ringkas (58 dp) supaya area gulir tetap lega — dulu sisa ruangnya terlalu
+    // sempit sehingga halaman terasa "tidak bisa digulir".
+    val lanskap = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     val navBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val tinggiNavBar = if (lanskap) 58.dp else 76.dp
 
     Box(
         Modifier
@@ -118,7 +138,7 @@ fun MajelisNavHost(navController: NavHostController) {
         // Ruang untuk kapsul navigasi melayang agar konten tidak tertutup.
         modifier = Modifier
             .fillMaxSize()
-            .padding(bottom = if (showNavBar) navBarInset + 76.dp else 0.dp),
+            .padding(bottom = if (showNavBar) navBarInset + tinggiNavBar else 0.dp),
         // Perpindahan layar halus: masuk dari kanan sedikit, keluar memudar.
         enterTransition = {
             fadeIn(tween(220)) + slideInHorizontally(tween(220)) { it / 18 }

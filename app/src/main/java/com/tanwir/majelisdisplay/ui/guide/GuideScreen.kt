@@ -71,7 +71,7 @@ fun GuideScreen(onBack: () -> Unit) {
                 Spacer(Modifier.height(6.dp))
                 Bullet("${Brand.NAME} adalah studio presentasi offline: menyusun slide, menampilkan ke TV/proyektor, mengendalikan dari HP, dan menyimpan rekap acara — tanpa internet.")
             }
-            Section("Alur kerja 5 langkah") {
+            Section("Alur kerja 5 langkah", JenisIlustrasi.SLIDE) {
                 Bullet("1. Buat acara — tombol + Acara Baru di dasbor (nama, penyelenggara, tanggal).")
                 Bullet("2. Susun isi — tab Agenda (urutan & petugas) dan tab Slide (tampilan).")
                 Bullet("3. Siapkan media — gambar/video/audio dari menu Media bila diperlukan.")
@@ -87,13 +87,27 @@ fun GuideScreen(onBack: () -> Unit) {
                     )
                 )
             }
-            Section("Mengenal layar utama") {
+            Section("Mengenal layar utama", JenisIlustrasi.ACARA) {
                 Bullet("Navigasi melayang di bawah: Acara · Studio · Media · Remote · Atur.")
                 Bullet("Beranda menampilkan kartu 'Panduan memulai' berisi progres 9 langkah; tombolnya langsung membuka layar yang relevan.")
                 Bullet("Kapsul navigasi hanya muncul di layar utama — saat presentasi, layar tetap bersih.")
                 Bullet("Tombol [+] mengambang untuk membuat acara baru ada di Beranda; tombol Impor Media ada di menu Media.")
             }
-            Section("Panduan bergambar — semua cara koneksi") {
+            Section("Tampil tanpa proyektor — cukup 3 HP", JenisIlustrasi.KAMERA) {
+                Bullet("HP 1 sebagai LAYAR: buka acara → Tayangkan. Putar HP ke mendatar (lanskap) dan naikkan kecerahan. Seluruh slide tampil di HP itu.")
+                Bullet("HP 2 sebagai REMOTE: Remote → pindai QR di HP 1 (atau tekan Cari otomatis). Semua tombol slide, timer, dan efek dikendalikan dari sini.")
+                Bullet("HP 3 sebagai KAMERA: dari remote, ketuk ikon kamera → kirim gambar ke layar HP 1 (jendela penceramah).")
+                Bullet("Semua HP cukup satu Wi-Fi yang sama — tanpa internet, tanpa TV.")
+                HiddenInfo(
+                    explanation = "Cara ini juga dipakai untuk gladi bersih: semua yang akan tampil di proyektor dapat diperiksa dulu di layar HP.",
+                    examples = listOf(
+                        "Kajian kecil: HP 1 ditopang di meja, HP 2 di tangan penceramah.",
+                        "Uji sebelum acara: matikan data seluler, pastikan remote tetap tersambung.",
+                        "Jika ingin melihat slide di HP operator juga: remote menampilkan pratinjau mini slide aktif."
+                    )
+                )
+            }
+            Section("Panduan bergambar — semua cara koneksi", JenisIlustrasi.REMOTE) {
                 Text(
                     "Pilih jalur yang tersedia di lokasi acara. Setiap gambar menunjukkan " +
                         "perangkat, penghubung, dan langkahnya.",
@@ -361,13 +375,21 @@ fun GuideScreen(onBack: () -> Unit) {
 }
 
 @Composable
-private fun Section(title: String, content: @Composable () -> Unit) {
+private fun Section(
+    title: String,
+    ilustrasi: JenisIlustrasi? = null,
+    content: @Composable () -> Unit
+) {
     Column(
         Modifier
             .fillMaxWidth()
             .padding(vertical = 8.dp)
     ) {
         Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        if (ilustrasi != null) {
+            Spacer(Modifier.height(8.dp))
+            IlustrasiPanduan(jenis = ilustrasi, tinggi = 140.dp)
+        }
         Spacer(Modifier.height(6.dp))
         content()
     }

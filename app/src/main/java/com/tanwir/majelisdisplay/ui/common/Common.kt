@@ -31,6 +31,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -409,6 +410,16 @@ fun <T> ReorderableList(
 private fun speedSeconds(level: Int): Int =
     listOf(30, 20, 14, 9, 6)[(level - 1).coerceIn(0, 4)]
 
+/**
+ * Teks berjalan (running text) untuk layar tayang.
+ *
+ * Desain Iterasi 56 — bar bermerek, bukan kotak polos:
+ *  - kapsul bersudut membulat dengan gradasi warna latar pilihan pengguna,
+ *  - garis tepi tipis berwarna aksen agar terbaca di atas slide apa pun,
+ *  - chip "INFO" berlogo di kiri sebagai jangkar mata,
+ *  - tepi kiri/kanan dibuat memudar supaya teks tidak "terpotong" kasar,
+ *  - gerak linier halus + jeda antar pesan, tanpa lompatan.
+ */
 @Composable
 fun MarqueeBanner(
     messages: List<String>,
@@ -435,7 +446,10 @@ fun MarqueeBanner(
             anim.snapTo(1f)
             anim.animateTo(
                 targetValue = 0f,
-                animationSpec = tween(durationMillis = speedSeconds(speedLevel) * 1000, easing = LinearEasing)
+                animationSpec = tween(
+                    durationMillis = speedSeconds(speedLevel) * 1000,
+                    easing = LinearEasing
+                )
             )
             delay(gapSeconds.coerceAtLeast(0) * 1000L)
             messageIndex = (messageIndex + 1) % messages.size
@@ -444,24 +458,90 @@ fun MarqueeBanner(
 
     val textColor = textColorHex.toColor()
     val baseBg = bgColorHex.toColor()
-    val bg = baseBg.copy(alpha = baseBg.alpha * (opacityPercent.coerceIn(10, 100) / 100f))
+    val kuat = opacityPercent.coerceIn(10, 100) / 100f
+    val bg = baseBg.copy(alpha = baseBg.alpha.coerceAtLeast(0.35f) * kuat)
+    val aksen = if (baseBg.luminance() < 0.5f) Color(0xFFFFC24B) else Color(0xFF0B1D3A)
 
-    BoxWithConstraints(modifier = modifier.background(bg)) {
-        val containerWidth = maxWidth
-        Text(
-            text = text,
-            color = textColor,
-            fontSize = textSizeSp.sp,
-            fontWeight = FontWeight.Medium,
-            maxLines = 1,
-            softWrap = false,
-            overflow = TextOverflow.Clip,
-            onTextLayout = { textWidthPx = it.size.width },
-            modifier = Modifier.graphicsLayer {
-                val w = containerWidth.toPx()
-                translationX = w - (w + textWidthPx) * anim.value
-            }
-        )
+    Row(
+        modifier = modifier
+            .padding(horizontal = 8.dp, vertical = 4.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(
+                Brush.horizontalGradient(
+                    listOf(bg, bg.copy(alpha = (bg.alpha * 1.12f).coerceAtMost(1f)), bg)
+                )
+            )
+            .border(1.dp, aksen.copy(alpha = 0.40f), RoundedCornerShape(16.dp))
+            .padding(vertical = 5.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        // Chip penanda: memberi kesan "papan informasi" resmi.
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .padding(start = 8.dp)
+                .clip(RoundedCornerShape(50))
+                .background(aksen.copy(alpha = 0.18f))
+                .padding(horizontal = 8.dp, vertical = 3.dp)
+        ) {
+            Box(
+                Modifier
+                    .size(6.dp)
+                    .background(aksen, androidx.compose.foundation.shape.CircleShape)
+            )
+            Spacer(Modifier.width(5.dp))
+            Text(
+                "INFO",
+                color = aksen,
+                fontSize = (textSizeSp * 0.40f).coerceAtLeast(8f).sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.sp,
+                maxLines = 1
+            )
+        }
+        BoxWithConstraints(Modifier.weight(1f)) {
+            val containerWidth = maxWidth
+            Text(
+                text = text,
+                color = textColor,
+                fontSize = textSizeSp.sp,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 0.3.sp,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Clip,
+                onTextLayout = { textWidthPx = it.size.width },
+                modifier = Modifier
+                    .padding(horizontal = 10.dp)
+                    .graphicsLayer {
+                        val w = containerWidth.toPx()
+                        translationX = w - (w + textWidthPx) * anim.value
+                    }
+            )
+            // Tepi memudar: teks masuk/keluar seperti papan digital, bukan dipotong.
+            Box(
+                Modifier
+                    .align(Alignment.CenterStart)
+                    .width(18.dp)
+                    .height((textSizeSp * 1.9f).dp)
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(bg, bg.copy(alpha = 0f))
+                        )
+                    )
+            )
+            Box(
+                Modifier
+                    .align(Alignment.CenterEnd)
+                    .width(18.dp)
+                    .height((textSizeSp * 1.9f).dp)
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(bg.copy(alpha = 0f), bg)
+                        )
+                    )
+            )
+        }
     }
 }
 

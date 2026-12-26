@@ -22,9 +22,20 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.MajelisDisplay">
 
+        <!--
+          configChanges: saat HP diputar (auto-rotate), activity TIDAK dibuat ulang.
+          Dulu pembuatan ulang ini me-reset posisi gulir dan, pada layar yang isinya
+          lebih tinggi dari jendela lanskap, membuat halaman terasa "tidak bisa
+          digulir". Dengan menangani perubahan konfigurasi sendiri, posisi gulir dan
+          keadaan layar dipertahankan.
+          windowSoftInputMode=adjustResize: papan ketik tidak menutupi isian; area
+          yang bisa digulir ikut mengecil dengan benar.
+        -->
         <activity
             android:name=".MainActivity"
-            android:exported="true">
+            android:exported="true"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|navigation|uiMode|density|fontScale"
+            android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

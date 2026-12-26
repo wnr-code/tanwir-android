@@ -274,8 +274,9 @@ Aset brand:
 ```
 brand/logo_framed.png     logo lengkap berbingkai (dokumentasi asli)
 brand/logo_black_bg.png   logo lengkap latar hitam (bahan transparansi)
-tools/build_brand_assets.py  -> drawable-nodpi/logo_mark.webp, logo_lockup.webp,
-                                mipmap-*/ic_launcher[_round|_foreground].png
+tools/build_brand_assets.py  -> drawable-nodpi/logo_mark.webp (1024 px, emblem),
+                                mipmap-*/ic_launcher[_round|_foreground|_monochrome].png,
+                                brand/ikon-aplikasi-512.png
 ```
 
 ## Catatan Konten Islami
@@ -1443,3 +1444,34 @@ batas media dihitung dari ruang HP (cadangan sistem dijaga, lihat `StoragePolicy
    mode cermin, dan peningkatan kualitas saat Wi-Fi lega.
 6. **Unit test JVM pertama** — uji migrasi Room, `StoragePolicy`, `HijriDateFormatter`,
    dan codec slide agar CI punya job test nyata.
+
+### Iterasi 56 — Wajah baru: logo tajam, ikon modern, splash premium, panduan berilustrasi
+1. **Logo digambar ulang, tidak lagi "ditempel" sebagai raster besar.** Ikon aplikasi
+   kembali ke **emblem saja** (emblem + play) di latar hitam — pada 48 dp tulisan
+   "TANWIR STUDIO" memang tidak terbaca, jadi nama brand kini **tipografi** di dalam
+   aplikasi (`TanwirWordmark`): TANWIR tebal + garis aksen + STUDIO + Arab تنوير +
+   tagline, bukan gambar. `logo_lockup.webp` dihapus supaya tidak ada aset buram sisa.
+2. **Ikon aplikasi semua ukuran** (mdpi–xxxhdpi, bulat, adaptif, monokrom) dibangkitkan
+   ulang dari `image/logo.png` dengan margin aman 10–20 % sehingga tidak terpotong
+   masker peluncur maupun ikon bertema.
+3. **Splash screen premium** (`ui/common/SplashScreen.kt`): pendar emas+biru, dua busur
+   orbit berputar, lambang masuk dengan pegas, kilau melintas, wordmark bertingkat,
+   titik memuat; selesai sendiri 1,9 detik atau diketuk. Seluruhnya Canvas + teks
+   (tanpa animasi GIF/video), jadi ringan dan tajam di semua kerapatan layar.
+4. **Navigasi bawah modern** (`FloatingNavBar.kt`): pil aktif bergradasi, ikon `Outlined`
+   → `Rounded` saat aktif, ikon membesar dengan pegas, label melebar, haptik. Tinggi
+   bar menyesuaikan orientasi (58 dp lanskap / 76 dp tegak) agar layar mendatar tidak
+   kehabisan ruang.
+5. **Bug gulir saat auto-rotasi diperbaiki**: `MainActivity` memakai `configChanges`
+   (orientasi, ukuran layar, uiMode, fontScale, keyboard) + `adjustResize`, sehingga
+   rotasi tidak lagi membuat ulang seluruh layar dan posisi gulir tidak "terkunci".
+6. **Panduan berilustrasi vektor** (`ui/guide/IlustrasiPanduan.kt`): 12 animasi Canvas
+   (acara, agenda, slide, media, remote, timer, undian, skor, laporan, kamera, running
+   text, cadangan) dipasang di halaman Panduan **dan** di 9 langkah panduan awal,
+   sehingga tiap langkah memperlihatkan hasilnya di layar, bukan hanya teks.
+7. **Bagian baru "Tampil tanpa proyektor — cukup 3 HP"**: susunan HP 1 layar, HP 2
+   remote, HP 3 kamera, semuanya lewat Wi-Fi lokal tanpa internet.
+8. **Running text didesain ulang** (`MarqueeBanner`): kapsul bersudut membulat dengan
+   gradasi latar pilihan pengguna, garis tepi aksen, chip "INFO", tepi kiri/kanan
+   memudar, teks SemiBold berjarak huruf halus, dan jeda antar pesan tetap dihormati.
+9. Versi naik ke **0.2.7 (versionCode 9)**.

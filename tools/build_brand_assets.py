@@ -6,11 +6,10 @@ Berkas sumber (dilampirkan pemilik proyek, jangan diubah):
   brand/logo_black_bg.png -> logo lengkap dengan latar hitam (bahan transparansi)
 
 Keluaran:
-  app/src/main/res/drawable-nodpi/logo_mark.webp    emblem "T" transparan
-  app/src/main/res/drawable-nodpi/logo_lockup.webp  logo lengkap transparan
-  app/src/main/res/mipmap-*/ic_launcher.png         ikon aplikasi (logo LENGKAP, persegi membulat)
-  app/src/main/res/mipmap-*/ic_launcher_round.png   ikon bulat (logo lengkap)
-  app/src/main/res/mipmap-*/ic_launcher_foreground.png  lapisan ikon adaptif (logo lengkap)
+  app/src/main/res/drawable-nodpi/logo_mark.webp    emblem "T" transparan (1024 px, tajam)
+  app/src/main/res/mipmap-*/ic_launcher.png         ikon aplikasi (emblem di atas hitam)
+  app/src/main/res/mipmap-*/ic_launcher_round.png   ikon bulat (emblem)
+  app/src/main/res/mipmap-*/ic_launcher_foreground.png  lapisan ikon adaptif (emblem)
   app/src/main/res/mipmap-*/ic_launcher_monochrome.png  ikon tema (siluet emblem, Android 13+)
   brand/ikon-aplikasi-512.png                       ikon siap unggah ke toko aplikasi
 
@@ -30,14 +29,13 @@ RES = ROOT / "app" / "src" / "main" / "res"
 SOURCE = ROOT / "brand" / "logo_black_bg.png"
 
 # Latar ikon = HITAM, sama dengan latar logo resmi (harus sama dengan colors.xml).
-# Iterasi 55: seluruh ikon aplikasi memakai logo LENGKAP (emblem + TANWIR STUDIO +
-# tulisan Arab + tagline + pita) di atas hitam, bukan lagi emblem saja di atas navy.
+# Iterasi 56: ikon aplikasi memakai EMBLEM saja (tajam di ukuran 48 dp), sedangkan
+# nama brand ditulis sebagai TEKS di dalam aplikasi (tidak pernah pecah karena
+# bukan gambar) — lihat ui/common/TanwirLogo.kt.
 HITAM = (0, 0, 0, 255)
-# Ruang kosong pada ikon (rasio sisi). Logo lengkap sudah punya margin sendiri,
-# jadi cukup kecil agar tulisan tetap terbaca.
-MARGIN_IKON = 0.06
-MARGIN_BULAT = 0.12
-MARGIN_ADAPTIF = 0.14
+MARGIN_IKON = 0.10
+MARGIN_BULAT = 0.16
+MARGIN_ADAPTIF = 0.20
 # Crop emblem: hanya lambang "T" + titik-titik, tanpa teks di bawahnya
 EMBLEM_CROP = (150, 0, 1240, 700)
 
@@ -146,14 +144,14 @@ def main() -> None:
     emblem = drop_specks(trim(alpha_from_black(src.crop(EMBLEM_CROP))))
     lockup = drop_specks(trim(alpha_from_black(src)), min_px=80)
 
-    print("Logo transparan:")
-    save(on_square(emblem, 512, 0.04), RES / "drawable-nodpi" / "logo_mark.webp")
-    save(on_square(lockup, 700, 0.02), RES / "drawable-nodpi" / "logo_lockup.webp")
+    print("Logo transparan (emblem 1024 px agar tajam di layar mana pun):")
+    # 1024 px: lebih dari cukup untuk ikon 432 px DAN untuk splash/layar besar.
+    save(on_square(emblem, 1024, 0.04), RES / "drawable-nodpi" / "logo_mark.webp")
 
-    print("Ikon adaptif (kanvas 108dp, logo lengkap di area aman):")
+    print("Ikon adaptif (kanvas 108dp, emblem di area aman):")
     adaptive = {"mdpi": 108, "hdpi": 162, "xhdpi": 216, "xxhdpi": 324, "xxxhdpi": 432}
     for density, size in adaptive.items():
-        save(on_square(lockup, size, MARGIN_ADAPTIF),
+        save(on_square(emblem, size, MARGIN_ADAPTIF),
              RES / f"mipmap-{density}" / "ic_launcher_foreground.png")
 
     print("Ikon tema (siluet emblem untuk Android 13+, satu warna):")
@@ -163,24 +161,24 @@ def main() -> None:
         save(on_square(siluet, size, 0.20),
              RES / f"mipmap-{density}" / "ic_launcher_monochrome.png")
 
-    print("Ikon aplikasi (logo lengkap, persegi membulat & bulat):")
+    print("Ikon aplikasi (emblem di atas hitam, persegi membulat & bulat):")
     legacy = {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}
     for density, size in legacy.items():
         base = Image.new("RGBA", (size, size), HITAM)
-        base.alpha_composite(on_square(lockup, size, MARGIN_IKON))
+        base.alpha_composite(on_square(emblem, size, MARGIN_IKON))
         square = Image.new("RGBA", (size, size), (0, 0, 0, 0))
         square.paste(base, (0, 0), round_mask(size, 0.22))
         save(square, RES / f"mipmap-{density}" / "ic_launcher.png")
 
         circle = Image.new("RGBA", (size, size), HITAM)
-        circle.alpha_composite(on_square(lockup, size, MARGIN_BULAT))
+        circle.alpha_composite(on_square(emblem, size, MARGIN_BULAT))
         round_out = Image.new("RGBA", (size, size), (0, 0, 0, 0))
         round_out.paste(circle, (0, 0), circle_mask(size))
         save(round_out, RES / f"mipmap-{density}" / "ic_launcher_round.png")
 
     print("Ikon siap toko (512x512, latar hitam penuh):")
     toko = Image.new("RGBA", (512, 512), HITAM)
-    toko.alpha_composite(on_square(lockup, 512, 0.08))
+    toko.alpha_composite(on_square(emblem, 512, 0.12))
     save(toko, ROOT / "brand" / "ikon-aplikasi-512.png")
 
     print("Selesai.")

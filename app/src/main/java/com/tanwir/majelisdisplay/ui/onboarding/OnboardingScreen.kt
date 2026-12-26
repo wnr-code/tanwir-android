@@ -49,6 +49,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.tanwir.majelisdisplay.domain.Brand
 import com.tanwir.majelisdisplay.ui.common.BrandMark
+import com.tanwir.majelisdisplay.ui.guide.IlustrasiPanduan
+import com.tanwir.majelisdisplay.ui.guide.JenisIlustrasi
 import com.tanwir.majelisdisplay.ui.common.PrimaryButton
 
 /**
@@ -60,7 +62,9 @@ data class OnboardingStep(
     val summary: String,
     val actions: List<String>,
     val menu: String,
-    val icon: ImageVector
+    val icon: ImageVector,
+    /** Ilustrasi vektor bergerak yang menjelaskan langkah ini. */
+    val ilustrasi: JenisIlustrasi
 )
 
 /** Sembilan langkah dari "belum punya apa-apa" sampai acara selesai & rekap. */
@@ -74,7 +78,8 @@ val onboardingSteps: List<OnboardingStep> = listOf(
             "Simpan — acara tersimpan sebagai Draf dan bisa disunting kapan saja."
         ),
         menu = "Beranda → Acara Baru",
-        icon = Icons.Filled.CalendarMonth
+        icon = Icons.Filled.CalendarMonth,
+        ilustrasi = JenisIlustrasi.ACARA,
     ),
     OnboardingStep(
         title = "2. Susun agenda & timer",
@@ -85,7 +90,8 @@ val onboardingSteps: List<OnboardingStep> = listOf(
             "Tandai satu item sebagai Aktif agar slide mengikuti otomatis saat sesi berjalan."
         ),
         menu = "Acara → Agenda",
-        icon = Icons.Filled.Timer
+        icon = Icons.Filled.Timer,
+        ilustrasi = JenisIlustrasi.AGENDA,
     ),
     OnboardingStep(
         title = "3. Pilih & susun slide",
@@ -96,7 +102,8 @@ val onboardingSteps: List<OnboardingStep> = listOf(
             "Urutkan slide dengan menyeret, dan isi teks Arab bila perlu (font bisa diunduh dari Pengaturan)."
         ),
         menu = "Navigasi bawah → Studio · Acara → Slide",
-        icon = Icons.Filled.LiveTv
+        icon = Icons.Filled.LiveTv,
+        ilustrasi = JenisIlustrasi.SLIDE,
     ),
     OnboardingStep(
         title = "4. Rapikan tampilan & brand",
@@ -107,7 +114,8 @@ val onboardingSteps: List<OnboardingStep> = listOf(
             "Gunakan mode gelap bila ruangan redup agar tidak menyilaukan jamaah."
         ),
         menu = "Pengaturan → Brand Kit / Tema",
-        icon = Icons.Filled.Palette
+        icon = Icons.Filled.Palette,
+        ilustrasi = JenisIlustrasi.SLIDE,
     ),
     OnboardingStep(
         title = "5. Siapkan media",
@@ -118,7 +126,8 @@ val onboardingSteps: List<OnboardingStep> = listOf(
             "Pilih media saat menyunting slide (latar, gambar, video, atau audio)."
         ),
         menu = "Navigasi bawah → Media",
-        icon = Icons.Filled.PhotoLibrary
+        icon = Icons.Filled.PhotoLibrary,
+        ilustrasi = JenisIlustrasi.MEDIA,
     ),
     OnboardingStep(
         title = "6. Tayangkan di layar",
@@ -129,7 +138,8 @@ val onboardingSteps: List<OnboardingStep> = listOf(
             "Aktifkan teks berjalan & timer dari tab Teks Berjalan / panel kendali."
         ),
         menu = "Acara → Tayangkan",
-        icon = Icons.Filled.PlayArrow
+        icon = Icons.Filled.PlayArrow,
+        ilustrasi = JenisIlustrasi.RUNNING
     ),
     OnboardingStep(
         title = "7. Kendalikan dari HP lain",
@@ -140,7 +150,8 @@ val onboardingSteps: List<OnboardingStep> = listOf(
             "Gunakan tombol pindah slide, permainan, dan kendali siaran dari HP."
         ),
         menu = "Navigasi bawah → Remote",
-        icon = Icons.Filled.SettingsRemote
+        icon = Icons.Filled.SettingsRemote,
+        ilustrasi = JenisIlustrasi.REMOTE,
     ),
     OnboardingStep(
         title = "8. Undian, voting & skor",
@@ -151,7 +162,8 @@ val onboardingSteps: List<OnboardingStep> = listOf(
             "Untuk gladi bersih, aktifkan Mode Latihan (ikon topi) — hasil tidak disimpan."
         ),
         menu = "Layar presentasi → bilah kendali bawah",
-        icon = Icons.Filled.Casino
+        icon = Icons.Filled.Casino,
+        ilustrasi = JenisIlustrasi.UNDIAN,
     ),
     OnboardingStep(
         title = "9. Tutup acara & simpan rekap",
@@ -162,7 +174,8 @@ val onboardingSteps: List<OnboardingStep> = listOf(
             "Aktifkan cadangan otomatis harian di Pengaturan agar data aman."
         ),
         menu = "Layar presentasi → Ringkasan · Pengaturan → Cadangan",
-        icon = Icons.Filled.Insights
+        icon = Icons.Filled.Insights,
+        ilustrasi = JenisIlustrasi.LAPORAN,
     )
 )
 
@@ -239,6 +252,12 @@ fun OnboardingScreen(onFinish: () -> Unit) {
                     .weight(1f)
                     .verticalScroll(rememberScrollState())
             ) {
+                // Ilustrasi vektor bergerak: menjelaskan langkah ini sebelum teks.
+                IlustrasiPanduan(
+                    jenis = step.ilustrasi,
+                    tinggi = 150.dp,
+                    modifier = Modifier.padding(bottom = 12.dp)
+                )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         Modifier
