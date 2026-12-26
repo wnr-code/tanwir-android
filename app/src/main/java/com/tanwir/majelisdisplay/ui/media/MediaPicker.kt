@@ -56,6 +56,7 @@ import java.io.File
  * bisa digulir saat HP diputar mendatar (dulu daftar dipaksa 420 dp lalu
  * terpotong di bagian atas). Ketuk = pilih; ketuk-lama = pratinjau.
  */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun MediaPickerDialog(
     files: List<MediaItemEntity>,
