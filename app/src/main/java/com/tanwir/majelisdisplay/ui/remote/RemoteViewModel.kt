@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.tanwir.majelisdisplay.di.AppContainer
 import com.tanwir.majelisdisplay.remote.DEFAULT_REMOTE_PORT
 import com.tanwir.majelisdisplay.remote.DiscoveryInfo
@@ -16,6 +17,7 @@ import com.tanwir.majelisdisplay.remote.RemoteCameraStreamer
 import com.tanwir.majelisdisplay.remote.RemoteClient
 import com.tanwir.majelisdisplay.remote.RemoteCommand
 import com.tanwir.majelisdisplay.remote.RemoteCommands
+import com.tanwir.majelisdisplay.remote.RemoteJson
 import com.tanwir.majelisdisplay.remote.RemoteState
 import com.tanwir.majelisdisplay.ui.onboarding.StepFlags
 import com.tanwir.majelisdisplay.util.NetworkUtils

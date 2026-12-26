@@ -87,7 +87,7 @@ fun QrCodeImage(payload: String, size: Dp, modifier: Modifier = Modifier) {
         runCatching { QrPairing.generate(payload, px) }.getOrNull()
     }
     Box(
-        modifier = modifier.size(size).background(Color.White, RoundedCornerShape(12.dp)),
+        modifier = modifier.size(size).background(androidx.compose.ui.graphics.Color.White, RoundedCornerShape(12.dp)),
         contentAlignment = Alignment.Center
     ) {
         if (bitmap != null) {
