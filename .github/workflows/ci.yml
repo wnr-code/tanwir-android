@@ -81,10 +81,24 @@ jobs:
           LAPORAN_APP_KEY: ${{ secrets.LAPORAN_APP_KEY }}
         run: |
           set +e
-          ./gradlew --no-daemon assembleDebug > gradle_output.txt 2>&1
+          ./gradlew --no-daemon assembleDebug --stacktrace > gradle_output.txt 2>&1
           code=$?
           tail -n 60 gradle_output.txt
-          exit $code
+          # Keystore debug yang dipulihkan dari secret bisa dibuat oleh JDK lama
+          # (algoritma/kunci lemah) dan ditolak JDK baru. Bila kegagalan berbau
+          # keystore, coba sekali lagi dengan keystore debug baru.
+          if [ "$code" -ne 0 ] && grep -qiE "keystore|signing|signature|alias|apksigner" gradle_output.txt; then
+            echo "::warning::Build gagal saat menandatangani dengan keystore debug lama; mencoba keystore baru"
+            rm -f "$HOME/.android/debug.keystore"
+            ./gradlew --no-daemon assembleDebug > gradle_retry.txt 2>&1
+            code2=$?
+            tail -n 30 gradle_retry.txt
+            if [ "$code2" -eq 0 ]; then
+              echo "::warning::Berhasil dengan keystore debug BARU — tanda tangan APK debug berubah, APK lama perlu dicopot dulu."
+              code=0
+            fi
+          fi
+          exit "$code"
 
       - name: Laporkan error kompilasi sebagai anotasi
         if: failure()
@@ -93,7 +107,17 @@ jobs:
             gradle_output.txt | sort -u | head -60 | while IFS= read -r line; do
             echo "::error title=Gradle::${line:0:3500}"
           done
-          echo "::error title=Konteks akhir build::$(tail -n 25 gradle_output.txt | tr '\n' '|' | cut -c1-3500)"
+          # Ekor build dipotong per 3200 karakter agar muat sebagai anotasi.
+          tail -n 80 gradle_output.txt | tr '\n' '|' > /tmp/tail.txt
+          n=1
+          while [ -s /tmp/tail.txt ]; do
+            chunk=$(cut -c1-3200 /tmp/tail.txt)
+            echo "::error title=Konteks build bagian $n::${chunk}"
+            tail -c +3201 /tmp/tail.txt > /tmp/tail_next.txt
+            mv /tmp/tail_next.txt /tmp/tail.txt
+            n=$((n + 1))
+            [ "$n" -gt 4 ] && break
+          done
           exit 0
 
       - name: Unggah artefak APK
