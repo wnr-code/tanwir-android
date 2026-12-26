@@ -110,6 +110,15 @@ class PlayerViewModel(
         private set
 
     private var overlayHideJob: Job? = null
+
+    // --------------------------------------------------- jendela kamera (PiP)
+    /** True bila jendela kamera penceramah ditampilkan di atas slide. */
+    var cameraVisible by mutableStateOf(false)
+        private set
+
+    /** Pilih kamera depan (selfie) alih-alih belakang. */
+    var cameraFront by mutableStateOf(false)
+        private set
     var controlsVisible by mutableStateOf(true)
         private set
     var filmstripVisible by mutableStateOf(true)
@@ -270,6 +279,18 @@ class PlayerViewModel(
             }
         }
         notifyState()
+    }
+
+    /** Nyalakan/matikan jendela kamera penceramah (tayangan tetap berjalan). */
+    fun setCameraPiP(on: Boolean) {
+        cameraVisible = on
+        notifyState()
+    }
+
+    fun toggleCameraPiP() = setCameraPiP(!cameraVisible)
+
+    fun switchCamera() {
+        cameraFront = !cameraFront
     }
 
     fun hideLiveOverlay() {
@@ -675,6 +696,7 @@ class PlayerViewModel(
             voteUrl = if (voteServerReady) publicVoteUrl else "",
             voteTotal = current?.let { VoteCodec.total(voteOverrides[it.id] ?: it.voteCounts) } ?: 0,
             overlay = overlayText,
+            camera = cameraVisible,
             slides = list.mapIndexed { i, s ->
                 RemoteSlide(
                     id = s.id,
@@ -730,6 +752,10 @@ class PlayerViewModel(
                 if (isi.isBlank()) hideLiveOverlay() else showLiveOverlay(judul, isi, posisi)
             }
             RemoteCommands.OVERLAY_HIDE -> hideLiveOverlay()
+            RemoteCommands.CAMERA -> {
+                val target = command.valueSafe(1) > 0
+                if (cameraVisible != target) setCameraPiP(target)
+            }
             RemoteCommands.EXIT -> requestExit()
             RemoteCommands.VOLUME_UP -> audio?.adjustStreamVolume(
                 AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, 0

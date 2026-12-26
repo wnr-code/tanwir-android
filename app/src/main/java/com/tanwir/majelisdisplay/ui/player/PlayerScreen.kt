@@ -109,6 +109,8 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.material.icons.filled.Videocam
+import androidx.core.content.ContextCompat
 import com.tanwir.majelisdisplay.data.local.entity.AgendaStatus
 import com.tanwir.majelisdisplay.data.local.entity.RunningTextPosition
 import com.tanwir.majelisdisplay.data.local.entity.SlideEntity
@@ -165,6 +167,14 @@ fun PlayerScreen(
     var showEmergencyDialog by remember { mutableStateOf(false) }
     var showQrDialog by remember { mutableStateOf(false) }
     var showOverlayDialog by remember { mutableStateOf(false) }
+    // Izin kamera diminta sekali saja; bila ditolak, tayangan tetap normal.
+    val context = LocalContext.current
+    val cameraPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) vm.setCameraPiP(true)
+        else Toast.makeText(context, "Izin kamera ditolak — jendela penceramah tidak aktif", Toast.LENGTH_SHORT).show()
+    }
     val brand by vm.brandSettings.collectAsStateWithLifecycle()
 
     val localTime = Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault()).toLocalTime()
@@ -581,6 +591,26 @@ fun PlayerScreen(
                         active = vm.blackScreen,
                         onClick = { vm.toggleBlack() }
                     )
+                    IconButton(onClick = {
+                        if (vm.cameraVisible) {
+                            vm.setCameraPiP(false)
+                        } else if (ContextCompat.checkSelfPermission(
+                                context,
+                                android.Manifest.permission.CAMERA
+                            ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+                        ) {
+                            vm.setCameraPiP(true)
+                        } else {
+                            cameraPermission.launch(android.Manifest.permission.CAMERA)
+                        }
+                    }) {
+                        Icon(
+                            Icons.Filled.Videocam,
+                            contentDescription = "Jendela kamera penceramah",
+                            tint = if (vm.cameraVisible) Color(0xFFFFC24B)
+                            else Color.White.copy(alpha = 0.8f)
+                        )
+                    }
                     IconButton(onClick = { showOverlayDialog = true }) {
                         Icon(
                             Icons.Filled.Campaign,

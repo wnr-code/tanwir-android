@@ -68,7 +68,9 @@ data class RemoteState(
     /** Jumlah suara yang sudah masuk pada slide voting yang sedang tampil. */
     val voteTotal: Int = 0,
     /** Isi kartu info/iklan yang sedang tampil (kosong = tidak ada). */
-    val overlay: String = ""
+    val overlay: String = "",
+    /** True bila jendela kamera penceramah sedang tampil. */
+    val camera: Boolean = false
 )
 
 val RemoteJson: Json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
@@ -119,4 +121,6 @@ object RemoteCommands {
     const val OVERLAY = "overlay"
     /** Menyembunyikan kartu info/iklan. */
     const val OVERLAY_HIDE = "overlay_hide"
+    /** Menyalakan (value=1) / mematikan (value=0) jendela kamera penceramah. */
+    const val CAMERA = "camera"
 }

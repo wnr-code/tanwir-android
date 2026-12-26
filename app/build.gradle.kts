@@ -109,6 +109,11 @@ dependencies {
     implementation(libs.zxing.core)
     implementation(libs.zxing.embedded)
 
+    // Jendela kamera penceramah di atas slide (picture-in-picture).
+    implementation(libs.androidx.camera.camera2)
+    implementation(libs.androidx.camera.lifecycle)
+    implementation(libs.androidx.camera.view)
+
     // Pemutar video & audio (materi presentasi).
     implementation(libs.media3.exoplayer)
     implementation(libs.media3.ui)

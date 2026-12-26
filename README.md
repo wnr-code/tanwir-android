@@ -293,9 +293,13 @@ sumber dan lisensi masing-masing.
    `GlobalScope`, tidak ada `catch` kosong pada alur utama; peringatan deprecation
    (AutoMirrored, `Locale`, Room fallback) sudah bersih sejak Iterasi 43. Sisa pekerjaan
    kualitas ada di daftar *Rencana Iterasi Berikutnya* (unit test, uji perangkat).
-8. **Batas jujur**: menampilkan **gambar penceramah (kamera) sebagai jendela kecil di atas
-   slide** belum ada — itu butuh integrasi CameraX + izin kamera + pengujian perangkat.
-   Kartu info/iklan (teks) sudah bisa; lihat rencana di bawah.
+8. **Jendela kamera penceramah (PiP)** — `ui/player/CameraPip.kt` memakai **CameraX 1.4.2**
+   (`camera-camera2`, `camera-lifecycle`, `camera-view`) untuk menampilkan gambar kamera
+   HP layar sebagai jendela kecil di atas slide, berdampingan dengan kartu info/iklan.
+   Izin `CAMERA` sudah ada di manifest (dipakai pemindai QR); permintaan izin dilakukan
+   saat tombol kamera ditekan. Semua langkah kamera dibungkus `runCatching` — kamera
+   tidak tersedia/ditolak tidak akan menghentikan tayangan. Bisa juga dinyalakan dari HP 2
+   (perintah remote `camera`).
 
 ### Iterasi 43 — Migrasi Toolchain: AGP 9.5.3, Gradle 9.6, JDK 25 & Built-in Kotlin
 Dikerjakan **sebelum** menambah fitur (belum ada pengguna, jadi aman melakukan perubahan besar).
@@ -1080,7 +1084,7 @@ batas media dihitung dari ruang HP (cadangan sistem dijaga, lihat `StoragePolicy
    waktu, keyframe grup, dan transisi antar-scene khusus.
 4. **Tahap 6 — media lanjutan** — kategori kustom, pencarian konten Islami, dan mode
    gelap penuh untuk TV.
-5. **Jendela kamera penceramah (PiP) di atas slide** — integrasi CameraX + izin kamera +
-   pilihan kamera depan/belakang, dipadukan dengan kartu info/iklan yang sudah ada.
+5. **Penyempurnaan kamera PiP** — pilihan kamera depan/belakang dari HP 2, ukuran/posisi
+   jendela yang bisa diatur, dan cermin (mirror) untuk kamera depan.
 6. **Unit test JVM pertama** — uji migrasi Room, `StoragePolicy`, `HijriDateFormatter`,
    dan codec slide agar CI punya job test nyata.

@@ -117,6 +117,9 @@ class RemoteViewModel(private val container: AppContainer) : ViewModel() {
 
     fun hideOverlay() = send(RemoteCommand(cmd = RemoteCommands.OVERLAY_HIDE))
 
+    /** Nyalakan/matikan jendela kamera penceramah di perangkat layar. */
+    fun setCamera(on: Boolean) = send(RemoteCommand(cmd = RemoteCommands.CAMERA, value = if (on) 1 else 0))
+
     override fun onCleared() {
         client.stop()
         discovery.stop()
