@@ -3,8 +3,9 @@ agp = "9.5.3"
 # AGP 9.5.x membawa KGP 2.2.10 bawaan (built-in Kotlin). Plugin Compose &
 # serialization WAJIB memakai versi KGP yang sama.
 kotlin = "2.2.10"
-# AGP 9.5.x menyelaraskan KSP ke versi yang cocok dengan KGP 2.2.10.
-ksp = "2.2.10-2.0.2"
+# KSP 2.3.x sudah lepas dari versi Kotlin dan mendukung built-in Kotlin AGP 9
+# (KSP 2.2.x masih memakai kotlin.sourceSets yang ditolak AGP 9).
+ksp = "2.3.4"
 coreKtx = "1.15.0"
 lifecycle = "2.8.7"
 activityCompose = "1.9.3"
