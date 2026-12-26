@@ -1004,18 +1004,36 @@ fun PlayerScreen(
         var emergencyInput by remember { mutableStateOf(vm.emergencyText ?: "") }
         AlertDialog(
             onDismissRequest = { showEmergencyDialog = false },
-            title = { Text("Mode Darurat") },
+            title = { Text("Pesan darurat") },
             text = {
                 Column {
                     Text(
-                        "Menampilkan pesan khusus di seluruh layar (mis. instruksi atau pengumuman penting).",
+                        "Gunanya: menghentikan slide sejenak dan menampilkan satu pesan besar di " +
+                            "seluruh layar TV — untuk pengumuman mendesak yang harus dilihat jamaah " +
+                            "saat itu juga.",
                         style = androidx.compose.material3.MaterialTheme.typography.bodySmall
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        "Contoh: \"Mohon tenang, acara dimulai 10 menit lagi\", \"Ada barang " +
+                            "tertinggal di ruang wudhu\", \"Sholat berjamaah segera dimulai\", " +
+                            "\"Mohon pindah ke tenda karena hujan\".",
+                        style = androidx.compose.material3.MaterialTheme.typography.labelSmall,
+                        color = Color.Gray
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        "Selama pesan tampil, video/suara slide dihentikan sementara dan timer tetap " +
+                            "berjalan. Tekan tombol darurat lagi (atau \"Tutup\") untuk kembali ke slide.",
+                        style = androidx.compose.material3.MaterialTheme.typography.labelSmall,
+                        color = Color.Gray
                     )
                     Spacer(Modifier.height(10.dp))
                     OutlinedTextField(
                         value = emergencyInput,
                         onValueChange = { emergencyInput = it },
                         label = { Text("Pesan darurat") },
+                        placeholder = { Text("Tulis pesan singkat, maksimal 2–3 baris") },
                         minLines = 2,
                         modifier = Modifier.fillMaxWidth()
                     )

@@ -7,6 +7,9 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -97,6 +100,9 @@ fun MajelisNavHost(navController: NavHostController) {
     val currentRoute = backStackEntry?.destination?.route
     // Navigasi melayang hanya di layar tingkat atas; presentasi & editor tetap fokus.
     val showNavBar = topLevelDestinations.any { it.route == currentRoute }
+    // Ruang bawah = tinggi kapsul (76 dp) + inset navigasi sistem, agar FAB/konten
+    // tidak tertutup di perangkat dengan tombol navigasi 3 tombol.
+    val navBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     Box(
         Modifier
@@ -109,7 +115,7 @@ fun MajelisNavHost(navController: NavHostController) {
         // Ruang untuk kapsul navigasi melayang agar konten tidak tertutup.
         modifier = Modifier
             .fillMaxSize()
-            .padding(bottom = if (showNavBar) 86.dp else 0.dp),
+            .padding(bottom = if (showNavBar) navBarInset + 76.dp else 0.dp),
         // Perpindahan layar halus: masuk dari kanan sedikit, keluar memudar.
         enterTransition = {
             fadeIn(tween(220)) + slideInHorizontally(tween(220)) { it / 18 }

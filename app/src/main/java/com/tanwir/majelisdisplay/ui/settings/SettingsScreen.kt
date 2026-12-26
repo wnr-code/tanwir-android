@@ -391,6 +391,11 @@ fun SettingsScreen(
             }
             Spacer(Modifier.height(16.dp))
 
+            
+            Spacer(Modifier.height(16.dp))
+
+            SettingsGroup("Laporan kerusakan (offline)")
+            // Laporan crash tersimpan lokal — terpisah dari relay bug di bawah.
             SectionCard("Laporan Kerusakan") {
                 val report = vm.lastCrash
                 if (report != null) {
@@ -419,9 +424,10 @@ fun SettingsScreen(
                     )
                 }
             }
+
             Spacer(Modifier.height(16.dp))
 
-            SettingsGroup("Bantuan & diagnostik")
+            SettingsGroup("Laporan bug ke relay (internet)")
             SectionCard("Relay laporan bug (butuh internet)") {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.weight(1f)) {

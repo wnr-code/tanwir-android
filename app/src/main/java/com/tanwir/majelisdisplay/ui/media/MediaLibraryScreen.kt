@@ -101,35 +101,14 @@ fun MediaLibraryScreen(
             )
         },
         floatingActionButton = {
-            // Naik sedikit agar tidak tertutup navigasi melayang.
-            Box(Modifier.padding(bottom = 78.dp)) {
-                ExtendedFloatingActionButton(
-                    onClick = { fabMenuOpen = true },
-                    icon = { Icon(Icons.Filled.Add, contentDescription = null) },
-                    text = { Text("Impor Media") }
-                )
-                androidx.compose.material3.DropdownMenu(
-                    expanded = fabMenuOpen,
-                    onDismissRequest = { fabMenuOpen = false }
-                ) {
-                    androidx.compose.material3.DropdownMenuItem(
-                        text = { Text("Gambar / foto") },
-                        onClick = {
-                            fabMenuOpen = false
-                            pickMedia.launch(
-                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                            )
-                        }
-                    )
-                    androidx.compose.material3.DropdownMenuItem(
-                        text = { Text("Video & audio") },
-                        onClick = {
-                            fabMenuOpen = false
-                            pickVideoAudio.launch(arrayOf("video/*", "audio/*"))
-                        }
-                    )
-                }
-            }
+            // Tanpa pengangkatan tambahan: NavHost sudah menyisakan ruang untuk
+            // kapsul navigasi. Menu dropdown diganti dialog agar tidak terpotong
+            // atau muncul di luar layar pada layar kecil.
+            ExtendedFloatingActionButton(
+                onClick = { fabMenuOpen = true },
+                icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+                text = { Text("Impor Media") }
+            )
         }
     ) { padding ->
         Column(
@@ -407,6 +386,45 @@ fun MediaLibraryScreen(
                         tint = MaterialTheme.colorScheme.error
                     )
                 }
+            }
+        )
+    }
+
+    // Dialog pilihan jenis berkas (pengganti dropdown FAB agar tidak terpotong).
+    if (fabMenuOpen) {
+        AlertDialog(
+            onDismissRequest = { fabMenuOpen = false },
+            title = { Text("Impor media") },
+            text = {
+                Column {
+                    Text(
+                        "Pilih jenis berkas yang akan diimpor ke perangkat.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    androidx.compose.material3.ListItem(
+                        headlineContent = { Text("Gambar / foto") },
+                        supportingContent = { Text("PNG, JPG, WEBP") },
+                        modifier = Modifier.clickable {
+                            fabMenuOpen = false
+                            pickMedia.launch(
+                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                            )
+                        }
+                    )
+                    androidx.compose.material3.ListItem(
+                        headlineContent = { Text("Video & audio") },
+                        supportingContent = { Text("MP4, MKV, MP3, dan lainnya") },
+                        modifier = Modifier.clickable {
+                            fabMenuOpen = false
+                            pickVideoAudio.launch(arrayOf("video/*", "audio/*"))
+                        }
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { fabMenuOpen = false }) { Text("Batal") }
             }
         )
     }

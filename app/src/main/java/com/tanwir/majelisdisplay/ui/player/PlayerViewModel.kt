@@ -141,63 +141,6 @@ class PlayerViewModel(
 
     private var resumeIndex = -1
 
-    init {
-        viewModelScope.launch {
-            runningVisible = container.runningTextRepo.getConfigOrDefault(eventId).visible
-        }
-        server.onCommand = { command -> handleCommand(command) }
-        server.onPair = { operator ->
-            if (operator.isNotBlank() && operator !in operators) {
-                operators = operators + operator
-            } else if (operator.isBlank()) {
-                operators = if ("Operator" in operators) operators else operators + "Operator"
-            }
-        }
-        // Progres panduan memulai: layar presentasi pernah dibuka.
-        StepFlags.mark(container.appContext, StepFlags.PLAYER)
-        server.stateProvider = { currentState() }
-        if (remoteEnabled) {
-            server.start()
-            broadcaster.start(NetworkUtils.localIpv4())
-        }
-        // Pemulihan sesi: kembali ke slide terakhir saat aplikasi tertutup.
-        resumeIndex = sessionPrefs.getInt("resume_$eventId", -1)
-        viewModelScope.launch {
-            slides.collect { list ->
-                if (resumeIndex in 1..list.lastIndex && index == 0) {
-                    index = resumeIndex
-                }
-                // Slide bisa dihapus dari layar lain saat presentasi berjalan;
-                // indeks dijepit agar tidak menunjuk slide yang sudah tidak ada.
-                val lastIndex = list.lastIndex.coerceAtLeast(0)
-                if (index > lastIndex) index = lastIndex
-                // Slide mana pun yang aktif, posisi roda selalu diselaraskan
-                // dengan pemenang tersimpan (mis. setelah aplikasi dibuka ulang).
-                syncWheelAngle()
-                resumeIndex = -1
-                notifyState()
-            }
-        }
-        // Scene Scheduler: mengikuti agenda aktif.
-        viewModelScope.launch {
-            agenda.collect { list ->
-                val active = list.firstOrNull { it.status == AgendaStatus.ACTIVE }
-                val target = active?.slideLinkIndex ?: -1
-                if (autoFollowAgenda && target in slides.value.indices && target != index) {
-                    index = target
-                    persistIndex()
-                    notifyState()
-                }
-            }
-        }
-        // Menjaga jam timer di perangkat operator tetap segar.
-        viewModelScope.launch {
-            while (true) {
-                delay(1000)
-                if (timerRunning) notifyState()
-            }
-        }
-    }
 
     private fun persistIndex() {
         sessionPrefs.edit().putInt("resume_$eventId", index).apply()
@@ -793,6 +736,69 @@ class PlayerViewModel(
         voteServer?.stop()
         server.stop()
         broadcaster.stop()
+    }
+    // --- Inisialisasi dipindah ke akhir kelas (perbaikan crash) ---
+    // Alasan: coroutine di blok init langsung mengumpulkan `slides` dan memanggil
+    // syncWheelAngle() yang membaca state (`wheelSpinning`). Bila blok init berada
+    // SEBELUM deklarasi state tersebut, field delegasi masih null dan aplikasi
+    // melempar NullPointerException (laporan relay: PlayerViewModel.kt:865).
+    // Dengan init di akhir, seluruh properti pasti sudah terinisialisasi.
+    init {
+        viewModelScope.launch {
+            runningVisible = container.runningTextRepo.getConfigOrDefault(eventId).visible
+        }
+        server.onCommand = { command -> handleCommand(command) }
+        server.onPair = { operator ->
+            if (operator.isNotBlank() && operator !in operators) {
+                operators = operators + operator
+            } else if (operator.isBlank()) {
+                operators = if ("Operator" in operators) operators else operators + "Operator"
+            }
+        }
+        // Progres panduan memulai: layar presentasi pernah dibuka.
+        StepFlags.mark(container.appContext, StepFlags.PLAYER)
+        server.stateProvider = { currentState() }
+        if (remoteEnabled) {
+            server.start()
+            broadcaster.start(NetworkUtils.localIpv4())
+        }
+        // Pemulihan sesi: kembali ke slide terakhir saat aplikasi tertutup.
+        resumeIndex = sessionPrefs.getInt("resume_$eventId", -1)
+        viewModelScope.launch {
+            slides.collect { list ->
+                if (resumeIndex in 1..list.lastIndex && index == 0) {
+                    index = resumeIndex
+                }
+                // Slide bisa dihapus dari layar lain saat presentasi berjalan;
+                // indeks dijepit agar tidak menunjuk slide yang sudah tidak ada.
+                val lastIndex = list.lastIndex.coerceAtLeast(0)
+                if (index > lastIndex) index = lastIndex
+                // Slide mana pun yang aktif, posisi roda selalu diselaraskan
+                // dengan pemenang tersimpan (mis. setelah aplikasi dibuka ulang).
+                syncWheelAngle()
+                resumeIndex = -1
+                notifyState()
+            }
+        }
+        // Scene Scheduler: mengikuti agenda aktif.
+        viewModelScope.launch {
+            agenda.collect { list ->
+                val active = list.firstOrNull { it.status == AgendaStatus.ACTIVE }
+                val target = active?.slideLinkIndex ?: -1
+                if (autoFollowAgenda && target in slides.value.indices && target != index) {
+                    index = target
+                    persistIndex()
+                    notifyState()
+                }
+            }
+        }
+        // Menjaga jam timer di perangkat operator tetap segar.
+        viewModelScope.launch {
+            while (true) {
+                delay(1000)
+                if (timerRunning) notifyState()
+            }
+        }
     }
 }
 

@@ -195,6 +195,26 @@ Pustaka bawaan hanya memuat teks yang sangat umum (Al-Qur'an, hadis sahih, doa h
 shalawat) beserta sumbernya dan disimpan lokal. Saat menambah materi baru, perhatikan
 sumber dan lisensi masing-masing.
 
+### Iterasi 38 — Perbaikan Crash Relay, Pemisahan Pelaporan, FAB Media & Penjelasan Darurat
+1. **CRASH NYATA DIPERBAIKI** (issue relay #2 & #3): `NullPointerException` di
+   `PlayerViewModel.getWheelSpinning()` saat layar presentasi dibuka — blok `init` berada
+   **sebelum** deklarasi state Compose (`wheelSpinning`), sehingga coroutine `slides.collect`
+   membaca field delegasi yang masih `null`. Blok `init` dipindahkan ke **akhir kelas** agar
+   seluruh properti terinisialisasi lebih dulu. Efeknya: **layar presentasi tidak lagi menutup
+   aplikasi**.
+2. **Pelaporan dipisah** di Pengaturan: grup **"Laporan kerusakan (offline)"** (catatan crash
+   lokal, salin/hapus) dan grup **"Laporan bug ke relay (internet)"** (App ID/Key, kirim manual,
+   tes kredensial, antrean). Tidak lagi tercampur dengan pengaturan tampilan.
+3. **FAB impor media diperbaiki**: menu dropdown yang bisa terpotong/keluar layar diganti
+   **dialog pilihan** ("Gambar / foto", "Video & audio"), dan **jarak FAB terlalu tinggi**
+   diperbaiki — pengangkatan 78 dp dihapus karena NavHost sudah menyisakan ruang.
+4. **Ruang navigasi adaptif**: padding bawah NavHost kini = **76 dp + inset navigasi sistem**
+   (`WindowInsets.navigationBars`), sehingga FAB tidak tertutup kapsul di perangkat dengan
+   tombol navigasi 3 tombol.
+5. **Pesan darurat dijelaskan**: dialog kini menerangkan gunanya (pengumuman mendesak menutupi
+   slide), contoh pemakaian, dan perilaku (video/audio jeda, timer tetap jalan, tekan lagi untuk
+   kembali ke slide).
+
 ### Iterasi 37 — Kartu Progres "Panduan Memulai" Berbasis Data Nyata
 1. **Progres otomatis** (`ui/onboarding/SetupProgress.kt`): sembilan langkah dihitung dari data
    sebenarnya — jumlah acara, agenda, slide, media, dan nama brand di Brand Kit — ditambah empat

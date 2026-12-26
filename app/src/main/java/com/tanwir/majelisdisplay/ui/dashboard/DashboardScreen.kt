@@ -152,14 +152,13 @@ fun DashboardScreen(
             )
         },
         floatingActionButton = {
-            // Duduk di atas kapsul navigasi melayang agar tidak bertumpuk.
-            androidx.compose.foundation.layout.Box(Modifier.padding(bottom = 78.dp)) {
-                ExtendedFloatingActionButton(
-                    onClick = onNewEvent,
-                    icon = { Icon(Icons.Filled.Add, contentDescription = null) },
-                    text = { Text("Acara Baru") }
-                )
-            }
+            // Ruang untuk kapsul navigasi sudah disediakan NavHost (76 dp + inset),
+            // jadi FAB tidak perlu diangkat lagi (sebelumnya dobel & terlalu tinggi).
+            ExtendedFloatingActionButton(
+                onClick = onNewEvent,
+                icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+                text = { Text("Acara Baru") }
+            )
         }
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
