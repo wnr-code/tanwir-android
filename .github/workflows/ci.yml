@@ -451,17 +451,29 @@ jobs:
           # Android/media bisa dibaca `adb pull`; Android/data tidak (penyimpanan terbatas).
           # Tangkapan layar hasil uji ada di penyimpanan internal aplikasi; diambil
           # lewat `run-as` (adb pull tidak bisa membaca Android/data pada Android 11+).
-          rm -f tangkapan.tar
-          "$ADB" exec-out run-as com.tanwir.majelisdisplay tar -cf - files/tangkapan > tangkapan.tar 2>/dev/null || true
           mkdir -p tangkapan
-          if [ -s tangkapan.tar ]; then
-            tar -xf tangkapan.tar -C tangkapan --strip-components=2 || true
+          "$ADB" shell run-as com.tanwir.majelisdisplay ls -l files/tangkapan \
+            | tr '\n' '|' | cut -c1-3000 | while IFS= read -r baris; do
+            echo "::notice title=Isi folder tangkapan::$baris"
+          done
+          # Ambil satu per satu: `adb exec-out ... cat` tidak merusak berkas biner.
+          for nama in 01-beranda 02-studio 03-media 04-remote 05-atur 06-acara 07-remote-tambah-layar; do
+            "$ADB" exec-out run-as com.tanwir.majelisdisplay cat "files/tangkapan/$nama.png" \
+              > "tangkapan/$nama.png" 2>/dev/null || true
+            if [ ! -s "tangkapan/$nama.png" ]; then rm -f "tangkapan/$nama.png"; fi
+          done
+          # Cadangan: pasang APK lagi lalu potret layar aplikasi yang berjalan.
+          if [ ! -f tangkapan/01-beranda.png ]; then
+            "$ADB" install -r app/build/outputs/apk/debug/*.apk > /dev/null 2>&1 || true
+            "$ADB" shell am start -n com.tanwir.majelisdisplay/.MainActivity > /dev/null 2>&1 || true
+            sleep 10
+            "$ADB" exec-out screencap -p > tangkapan/01-layar-hidup.png 2>/dev/null || true
           fi
           ls -l tangkapan || true
           # Kirim dua layar sebagai anotasi (gambar kecil base64) supaya bisa
           # diperiksa tanpa mengunduh artefak.
           python3 -m pip install --quiet --break-system-packages pillow > /dev/null 2>&1 || true
-          for g in tangkapan/01-beranda.png tangkapan/04-remote.png; do
+          for g in tangkapan/01-beranda.png tangkapan/04-remote.png tangkapan/01-layar-hidup.png; do
             [ -f "$g" ] && python3 tools/kecilkan_gambar.py "$g" 360 40 || true
           done
           "$ADB" logcat -d -v time > logcat-emulator.txt 2>/dev/null
