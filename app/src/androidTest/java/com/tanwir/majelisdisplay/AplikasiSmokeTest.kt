@@ -1,0 +1,130 @@
+package com.tanwir.majelisdisplay
+
+import android.content.Context
+import android.content.Intent
+import android.graphics.Bitmap
+import android.os.SystemClock
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.Until
+import java.io.File
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * Menjalankan aplikasi sungguhan di emulator: buka aplikasi, lewati lima tab
+ * utama, dan simpan tangkapan layar setiap tab.
+ *
+ * Kalau ada kerusakan (activity mati, layar putih, exception saat membuka tab),
+ * tes ini gagal — dan tangkapan layar ikut diunggah sebagai artefak CI supaya
+ * hasilnya bisa dilihat langsung, bukan hanya dibaca dari log.
+ */
+@RunWith(AndroidJUnit4::class)
+class AplikasiSmokeTest {
+
+    private companion object {
+        const val PAKET = "com.tanwir.majelisdisplay"
+        const val TUNGGU = 20_000L
+    }
+
+    private lateinit var device: UiDevice
+    private lateinit var konteks: Context
+
+    @Before
+    fun bukaAplikasi() {
+        val instrumentasi = InstrumentationRegistry.getInstrumentation()
+        device = UiDevice.getInstance(instrumentasi)
+        konteks = instrumentasi.targetContext
+        device.pressHome()
+        SystemClock.sleep(500)
+
+        val niat = konteks.packageManager.getLaunchIntentForPackage(PAKET)
+        assertNotNull("aplikasi tidak punya activity pembuka", niat)
+        niat!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        konteks.startActivity(niat)
+
+        assertTrue(
+            "aplikasi tidak tampil dalam ${TUNGGU / 1000} detik",
+            device.wait(Until.hasObject(By.pkg(PAKET).depth(0)), TUNGGU)
+        )
+        device.waitForIdle()
+        SystemClock.sleep(1500)
+        lewatiIzin()
+        simpan("01-beranda")
+    }
+
+    @Test
+    fun kelimaTabTerbukaTanpaKerusakan() {
+        assertEquals("aplikasi tidak di depan", PAKET, device.currentPackageName)
+
+        val tab = listOf(
+            "Studio" to "02-studio",
+            "Media" to "03-media",
+            "Remote" to "04-remote",
+            "Atur" to "05-atur",
+            "Acara" to "06-acara"
+        )
+        for ((label, nama) in tab) {
+            val tombol = device.wait(Until.findObject(By.text(label)), 10_000)
+            assertNotNull("tab \"$label\" tidak ditemukan di layar", tombol)
+            tombol!!.click()
+            device.waitForIdle()
+            SystemClock.sleep(1200)
+            assertEquals(
+                "aplikasi tidak di depan setelah membuka tab $label",
+                PAKET,
+                device.currentPackageName
+            )
+            assertTrue("layar $label kosong", device.findObjects(By.pkg(PAKET)).isNotEmpty())
+            simpan(nama)
+        }
+    }
+
+    @Test
+    fun tombolTambahLayarRemoteTerbuka() {
+        val remote = device.wait(Until.findObject(By.text("Remote")), 10_000)
+        assertNotNull("tab Remote tidak ditemukan", remote)
+        remote!!.click()
+        device.waitForIdle()
+        SystemClock.sleep(1200)
+
+        // Lembar "Tambah layar" berisi tombol uji sambungan dari Iterasi 52.
+        val tambah = device.wait(Until.findObject(By.textContains("Tambah")), 10_000)
+        if (tambah != null) {
+            tambah.click()
+            device.waitForIdle()
+            SystemClock.sleep(1200)
+            simpan("07-remote-tambah-layar")
+            assertEquals(PAKET, device.currentPackageName)
+        }
+    }
+
+    /** Menutup dialog izin sistem (bahasa Indonesia & Inggris) bila muncul. */
+    private fun lewatiIzin() {
+        for (label in listOf("Allow", "Izinkan", "While using the app", "Hanya saat aplikasi digunakan")) {
+            val tombol = device.findObject(By.text(label))
+            if (tombol != null) {
+                tombol.click()
+                device.waitForIdle()
+                SystemClock.sleep(500)
+            }
+        }
+    }
+
+    private fun simpan(nama: String) {
+        val bitmap = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
+        if (bitmap == null) {
+            throw AssertionError("tangkapan layar \"$nama\" gagal diambil")
+        }
+        val folder = File(konteks.getExternalFilesDir(null), "tangkapan").apply { mkdirs() }
+        File(folder, "$nama.png").outputStream().use { keluaran ->
+            bitmap.compress(Bitmap.CompressFormat.PNG, 100, keluaran)
+        }
+    }
+}

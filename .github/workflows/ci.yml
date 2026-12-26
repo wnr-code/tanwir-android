@@ -288,3 +288,88 @@ jobs:
       - name: Lewati (kunci rilis belum diisi)
         if: env.KEYSTORE_BASE64 == ''
         run: echo "KEYSTORE_BASE64 belum diisi — job ini dilewati tanpa gagal."
+
+  # Uji di perangkat sungguhan (emulator Android). Job statis & build hanya
+  # membuktikan kode TERKOMPILASI; job ini membuktikan aplikasi BERJALAN:
+  # remote dihubungkan lewat TCP 127.0.0.1 (layar + operator), lalu kelima tab
+  # dibuka dan tangkapan layarnya diunggah sebagai artefak.
+  emulator:
+    name: Uji jalan di emulator Android
+    runs-on: ubuntu-latest
+    needs: static-check
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 25 (LTS)
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - name: Setup Gradle (cache dependensi)
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Pastikan gradlew dapat dieksekusi
+        run: chmod +x gradlew
+
+      # KVM mempercepat emulator dari belasan menit menjadi beberapa menit;
+      # runner ubuntu-latest menyediakan /dev/kvm tetapi perlu diizinkan.
+      - name: Aktifkan KVM untuk emulator
+        run: |
+          set -e
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+
+      - name: Siapkan keystore debug stabil
+        run: |
+          set -e
+          mkdir -p "$HOME/.android"
+          cp debug-keystore.p12 "$HOME/.android/debug.keystore"
+          chmod 600 "$HOME/.android/debug.keystore"
+
+      - name: Nyalakan emulator & jalankan uji instrumentasi
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          cores: 2
+          disable-animations: true
+          emulator-boot-timeout: 900
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none -camera-front none
+          script: |
+            set -e
+            ./gradlew connectedDebugAndroidTest --stacktrace || {
+              adb logcat -d -v time > logcat-emulator.txt || true
+              adb shell dumpsys activity processes > dumpsys.txt || true
+              exit 1
+            }
+            adb pull /sdcard/Android/data/com.tanwir.majelisdisplay/files/tangkapan ./tangkapan || true
+            ls -l tangkapan || true
+
+      - name: Unggah tangkapan layar aplikasi
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tangkapan-emulator
+          path: tangkapan
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Unggah hasil uji & log bila ada masalah
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hasil-uji-emulator
+          path: |
+            logcat-emulator.txt
+            dumpsys.txt
+            app/build/reports/androidTests
+            app/build/outputs/androidTest-results
+          if-no-files-found: ignore
+          retention-days: 14

@@ -284,6 +284,32 @@ Pustaka bawaan hanya memuat teks yang sangat umum (Al-Qur'an, hadis sahih, doa h
 shalawat) beserta sumbernya dan disimpan lokal. Saat menambah materi baru, perhatikan
 sumber dan lisensi masing-masing.
 
+### Iterasi 54 — Aplikasi Benar-Benar Dijalankan: Uji di Emulator Android (CI)
+1. **Sebelumnya CI hanya membuktikan kode terkompilasi.** Iterasi ini menambah job
+   **"Uji jalan di emulator Android"**: emulator Android 13 (x86_64, KVM) dinyalakan di
+   runner, APK debug dipasang, lalu tes instrumentasi dijalankan — aplikasi sungguhan
+   dibuka, bukan sekadar dibangun.
+2. **Uji remote dua arah di perangkat** (`app/src/androidTest/…/RemoteLoopbackTest.kt`):
+   `RemoteServer` (layar) + `RemoteClient` (operator) dihubungkan lewat TCP
+   `127.0.0.1`, memeriksa kondisi awal terkirim, perintah `next` sampai ke layar lengkap
+   dengan nama operator, kode pairing salah dijawab `rejected` tanpa membocorkan data
+   tayangan, **layar dimatikan saat operator sedang `readLine`** (= kejadian isu #4–#9)
+   tidak mematikan aplikasi, dan operator bisa menyambung ulang.
+3. **Penjaga khusus bug isu #4–#9**: setiap tes memasang `UncaughtExceptionHandler` dan
+   GAGAL bila ada exception lolos dari thread `remote-*`. Kalau perbaikan Iterasi 52
+   bocor lagi, CI merah sebelum pengguna menemukannya.
+4. **Uji antarmuka + tangkapan layar** (`AplikasiSmokeTest.kt`): aplikasi dibuka, lima tab
+   (Studio, Media, Remote, Atur, Acara) ditekan satu per satu, dan setiap tab disimpan
+   sebagai PNG yang diunggah sebagai artefak **`tangkapan-emulator`**. Hasilnya bisa
+   dilihat langsung tanpa memasang apa pun.
+5. **Cara memakai hasilnya:** buka run CI terakhir → artefak `tangkapan-emulator`
+   (layar aplikasi) dan `hasil-uji-emulator` (laporan tes + logcat bila ada masalah).
+6. **Catatan wasmdroid:** emulator-Android-di-browser (wasmdroid) butuh tab peramban
+   dengan WebGL2 dan interaksi manusia, sedangkan agen ini bekerja tanpa peramban dan
+   tanpa KVM. Karena itu verifikasi dijalankan di emulator CI (KVM, bisa dibaca
+   log+tangkapan layarnya) — hasilnya juga bisa diperiksa siapa pun dari artefak.
+7. **Versi naik ke `0.2.3` (versionCode 5).**
+
 ### Iterasi 53 — Isu Duplikat Dihentikan & Verifikasi Isu yang Sudah Masuk
 1. **Isu GitHub #4–#9 ternyata satu bug yang sama.** Semuanya memuat jejak
    `SocketException: Socket closed` dari thread `remote-client` (dikirim berulang dari

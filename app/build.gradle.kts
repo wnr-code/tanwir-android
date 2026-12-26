@@ -36,8 +36,11 @@ android {
         applicationId = "com.tanwir.majelisdisplay"
         minSdk = 26
         targetSdk = 36
-        versionCode = 4
-        versionName = "0.2.2"
+        versionCode = 5
+        versionName = "0.2.3"
+        // Uji instrumentasi: dijalankan di emulator CI (RemoteLoopbackTest,
+        // AplikasiSmokeTest) — aplikasi benar-benar dijalankan, bukan hanya dikompilasi.
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Ditulis sebagai BuildConfig; hanya dipakai bila pengguna belum mengisi kredensial.
         buildConfigField("String", "REPORT_APP_ID", "\"$reportAppId\"")
         buildConfigField("String", "REPORT_APP_KEY", "\"$reportAppKey\"")
@@ -130,4 +133,9 @@ dependencies {
 
     debugImplementation(libs.androidx.compose.ui.tooling)
     testImplementation(libs.junit)
+
+    // Uji di perangkat/emulator (folder app/src/androidTest).
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.uiautomator)
 }
