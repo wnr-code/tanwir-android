@@ -292,13 +292,17 @@ sumber dan lisensi masing-masing.
    (`ui/settings/SettingsViewModel.kt`): fungsi dan pesan berisi *App ID / App Key /
    kredensial relay / endpoint* dihapus seluruhnya — pelaporan hanya lewat halaman
    **Laporkan** yang berbahasa awam.
-3. **Unit test JVM pertama** (`app/src/test/java/...`): `TimeTest` (baca jam `HH:mm`,
+3. **Unit test JVM pertama — 18 tes** (`app/src/test/java/...`): `TimeTest` (baca jam `HH:mm`,
    `uraiHhMm`, jadwal teks berjalan termasuk yang melewati tengah malam, hitung mundur),
    `GameMathTest` (voting, persentase, roda undian), dan `RemoteProtocolTest` (JSON keadaan
    layar, perintah `camera_layout`, kompatibilitas data versi lama, penolakan kode pairing,
    QR pairing). CI sekarang menjalankan **`./gradlew testDebugUnitTest`** sebelum build APK,
    jadi kesalahan logika inti tertangkap lebih awal.
-4. **Perapian kecil hasil audit**: helper jam dipindah ke `util/Time.kt` (`uraiHhMm`) supaya
+4. **Bug jam ditemukan oleh tes baru dan langsung diperbaiki**: `parseHhMm` memakai SMART
+   resolver sehingga **"24:00" diterima dan diam-diam menjadi 00:00** (juga "07:30:00").
+   Sekarang format diperiksa ketat (`^([01]?\d|2[0-3]):([0-5]\d)$`) sebelum diurai, sehingga
+   nilai aneh tidak pernah masuk ke jadwal agenda/teks berjalan.
+5. **Perapian kecil hasil audit**: helper jam dipindah ke `util/Time.kt` (`uraiHhMm`) supaya
    testable & dipakai bersama; kode mati di ViewModel pengaturan dibuang.
 
 ### Iterasi 47 — Audit Remote, Pemilih Jam Tanpa Mengetik & Panduan Vektor Tambahan
