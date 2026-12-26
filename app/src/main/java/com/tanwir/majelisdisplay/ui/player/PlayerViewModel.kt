@@ -24,6 +24,7 @@ import com.tanwir.majelisdisplay.domain.GameStats
 import com.tanwir.majelisdisplay.domain.RecapRow
 import com.tanwir.majelisdisplay.domain.VoteCodec
 import com.tanwir.majelisdisplay.domain.WheelMath
+import com.tanwir.majelisdisplay.ui.onboarding.StepFlags
 import com.tanwir.majelisdisplay.di.AppContainer
 import com.tanwir.majelisdisplay.remote.DEFAULT_REMOTE_PORT
 import com.tanwir.majelisdisplay.remote.DiscoveryBroadcaster
@@ -152,6 +153,8 @@ class PlayerViewModel(
                 operators = if ("Operator" in operators) operators else operators + "Operator"
             }
         }
+        // Progres panduan memulai: layar presentasi pernah dibuka.
+        StepFlags.mark(container.appContext, StepFlags.PLAYER)
         server.stateProvider = { currentState() }
         if (remoteEnabled) {
             server.start()
@@ -487,6 +490,8 @@ class PlayerViewModel(
     /** Mencatat aksi permainan (pelaku + waktu) untuk rekap dan CSV. */
     private fun logAction(action: String, detail: String, actor: String) {
         if (practiceMode) return
+        // Progres panduan: undian/voting/skor benar-benar dipakai.
+        StepFlags.mark(container.appContext, StepFlags.GAME)
         val slideNo = index + 1
         viewModelScope.launch {
             runCatching {
@@ -777,7 +782,10 @@ class PlayerViewModel(
                 ?: error("gagal membuka berkas keluaran")
             true
         }.getOrDefault(false)
-        if (ok) recapExported = true
+        if (ok) {
+            recapExported = true
+            StepFlags.mark(container.appContext, StepFlags.RECAP)
+        }
         onResult(ok)
     }
 

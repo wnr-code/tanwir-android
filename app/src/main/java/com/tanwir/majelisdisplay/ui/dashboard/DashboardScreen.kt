@@ -54,6 +54,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -73,6 +74,7 @@ import com.tanwir.majelisdisplay.ui.common.ConfirmDialog
 import com.tanwir.majelisdisplay.ui.common.SoftCard
 import com.tanwir.majelisdisplay.ui.common.CountdownText
 import com.tanwir.majelisdisplay.ui.common.EmptyState
+import com.tanwir.majelisdisplay.ui.onboarding.SetupProgress
 import com.tanwir.majelisdisplay.util.CrashLogger
 import com.tanwir.majelisdisplay.util.Format
 import java.io.File
@@ -96,6 +98,7 @@ fun DashboardScreen(
     val searchQuery by vm.searchQuery.collectAsStateWithLifecycle()
     var deleteCandidate by remember { mutableStateOf<EventEntity?>(null) }
     val appContext = LocalContext.current.applicationContext
+    LaunchedEffect(Unit) { vm.refreshSetup() }
     // Tawaran pemulihan hanya bila sesi sebelumnya benar-benar berhenti mendadak.
     var showRecovery by remember { mutableStateOf(CrashLogger.crashedLastRun(appContext)) }
     var menuOpen by remember { mutableStateOf(false) }
@@ -193,6 +196,97 @@ fun DashboardScreen(
                                 CrashLogger.acknowledge(appContext)
                                 showRecovery = false
                             }) { Text("Tutup") }
+                        }
+                    }
+                }
+            }
+
+            // ---- Panduan memulai: progres nyata dari data ----
+            if (!vm.setupDismissed && vm.setupSteps.any { !it.done }) {
+                val total = vm.setupSteps.size
+                val done = vm.setupSteps.count { it.done }
+                val next = SetupProgress.nextStep(vm.setupSteps)
+                androidx.compose.material3.Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    colors = androidx.compose.material3.CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+                    )
+                ) {
+                    Column(Modifier.padding(14.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                "Panduan memulai",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.weight(1f)
+                            )
+                            TextButton(onClick = { vm.dismissSetup() }) { Text("Sembunyikan") }
+                        }
+                        Text(
+                            "$done dari $total langkah selesai",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        androidx.compose.material3.LinearProgressIndicator(
+                            progress = { done.toFloat() / total.coerceAtLeast(1) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 6.dp)
+                        )
+                        if (next != null) {
+                            Spacer(Modifier.height(8.dp))
+                            Text(
+                                "Langkah berikutnya: ${next.number}. ${next.title}",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                next.hint,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                TextButton(onClick = {
+                                    when (next.number) {
+                                        4 -> onOpenSettings()
+                                        5 -> onOpenMedia()
+                                        7 -> onOpenRemote()
+                                        else -> {
+                                            val target = uiState.lastEvent
+                                            if (target != null) onOpenEvent(target.id) else onNewEvent()
+                                        }
+                                    }
+                                }) { Text("Buka langkah ini") }
+                                TextButton(onClick = { vm.toggleSetupExpanded() }) {
+                                    Text(if (vm.setupExpanded) "Ringkas" else "Lihat semua")
+                                }
+                            }
+                        }
+                        if (vm.setupExpanded) {
+                            vm.setupSteps.forEach { step ->
+                                Row(
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 2.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        if (step.done) "✓" else "○",
+                                        color = if (step.done) MaterialTheme.colorScheme.primary
+                                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.width(20.dp)
+                                    )
+                                    Text(
+                                        "${step.number}. ${step.title}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = if (step.done) MaterialTheme.colorScheme.onSurfaceVariant
+                                        else MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
+                            }
                         }
                     }
                 }

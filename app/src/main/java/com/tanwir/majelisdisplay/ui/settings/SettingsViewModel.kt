@@ -304,6 +304,8 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     /** Putar ulang panduan memulai saat aplikasi dibuka lagi. */
     fun replayOnboarding() {
         com.tanwir.majelisdisplay.ui.onboarding.FirstRunGuide.reset(container.appContext)
+        // Kartu progres di Beranda ditampilkan lagi juga.
+        com.tanwir.majelisdisplay.ui.onboarding.SetupProgress.resetDismissed(container.appContext)
     }
 
     // ------------------------------------------------ relay laporan bug

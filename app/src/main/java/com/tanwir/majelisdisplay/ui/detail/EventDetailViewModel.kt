@@ -12,6 +12,7 @@ import com.tanwir.majelisdisplay.data.local.entity.RunningTextConfigEntity
 import com.tanwir.majelisdisplay.data.local.entity.RunningTextMessageEntity
 import com.tanwir.majelisdisplay.data.local.entity.SlideEntity
 import com.tanwir.majelisdisplay.data.local.entity.SlideLayout
+import com.tanwir.majelisdisplay.ui.onboarding.StepFlags
 import com.tanwir.majelisdisplay.di.AppContainer
 import com.tanwir.majelisdisplay.domain.PaletteSpec
 import com.tanwir.majelisdisplay.domain.TemplateAgendaItem
@@ -304,6 +305,7 @@ class EventDetailViewModel(
                 ?: error("gagal membuka berkas keluaran")
             true
         }.getOrDefault(false)
+        if (ok) StepFlags.mark(container.appContext, StepFlags.RECAP)
         onResult(ok)
     }
 

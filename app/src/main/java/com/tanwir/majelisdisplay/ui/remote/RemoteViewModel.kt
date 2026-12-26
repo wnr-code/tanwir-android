@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
+import com.tanwir.majelisdisplay.ui.onboarding.StepFlags
 import com.tanwir.majelisdisplay.di.AppContainer
 import com.tanwir.majelisdisplay.remote.DEFAULT_REMOTE_PORT
 import com.tanwir.majelisdisplay.remote.DiscoveryListener
@@ -15,6 +16,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
 class RemoteViewModel(private val container: AppContainer) : ViewModel() {
+    init {
+        // Progres panduan memulai: layar remote pernah dibuka.
+        StepFlags.mark(container.appContext, StepFlags.REMOTE)
+    }
+
 
     companion object {
         const val REMOTE_PORT = DEFAULT_REMOTE_PORT

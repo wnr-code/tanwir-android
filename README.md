@@ -195,6 +195,20 @@ Pustaka bawaan hanya memuat teks yang sangat umum (Al-Qur'an, hadis sahih, doa h
 shalawat) beserta sumbernya dan disimpan lokal. Saat menambah materi baru, perhatikan
 sumber dan lisensi masing-masing.
 
+### Iterasi 37 — Kartu Progres "Panduan Memulai" Berbasis Data Nyata
+1. **Progres otomatis** (`ui/onboarding/SetupProgress.kt`): sembilan langkah dihitung dari data
+   sebenarnya — jumlah acara, agenda, slide, media, dan nama brand di Brand Kit — ditambah empat
+   penanda lokal (pernah menayangkan, pernah membuka remote, pernah memakai undian/voting/skor,
+   pernah mengekspor rekap). **Tidak ada centang manual** yang bisa "bohong".
+2. **Kartu di Beranda**: "Panduan memulai · n dari 9 langkah selesai", bilah progres, langkah
+   berikutnya beserta petunjuknya, tombol **Buka langkah ini** (langsung ke layar yang relevan:
+   Acara/Media/Remote/Pengaturan) dan **Lihat semua** untuk daftar lengkap ✓/○.
+3. **Sembunyikan** kapan saja (tersimpan lokal) dan otomatis hilang saat 9/9 selesai;
+   **Putar ulang panduan** di Pengaturan juga memunculkan kembali kartunya.
+4. **Penanda diperbarui otomatis** saat pengguna benar-benar memakai fitur: membuka layar
+   presentasi, membuka remote, mencatat aksi permainan (di luar mode latihan), dan mengekspor CSV.
+5. Panduan (GuideScreen) dan README diperbarui.
+
 ### Iterasi 36 — Panduan Memulai 9 Langkah Saat Pertama Dibuka
 1. **Wizard penyambutan** (`ui/onboarding/OnboardingScreen.kt`) tampil **otomatis sekali** pada
    pemasangan pertama, menutup seluruh layar termasuk navigasi melayang:

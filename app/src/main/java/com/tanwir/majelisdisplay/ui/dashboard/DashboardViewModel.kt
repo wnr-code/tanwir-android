@@ -1,12 +1,17 @@
 package com.tanwir.majelisdisplay.ui.dashboard
 
 import android.net.Uri
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.tanwir.majelisdisplay.data.local.entity.EventEntity
 import com.tanwir.majelisdisplay.data.local.entity.EventStatus
 import com.tanwir.majelisdisplay.data.local.entity.SettingsEntity
 import com.tanwir.majelisdisplay.data.repository.EventBackup
+import com.tanwir.majelisdisplay.ui.onboarding.SetupProgress
+import com.tanwir.majelisdisplay.ui.onboarding.SetupStep
 import com.tanwir.majelisdisplay.di.AppContainer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -38,6 +43,32 @@ class DashboardViewModel(private val container: AppContainer) : ViewModel() {
     private val query = MutableStateFlow("")
 
     val searchQuery: StateFlow<String> = query
+
+    // ---- progres panduan memulai (dihitung dari data nyata) ----
+    var setupSteps by mutableStateOf<List<SetupStep>>(emptyList())
+        private set
+    var setupExpanded by mutableStateOf(false)
+        private set
+    var setupDismissed by mutableStateOf(SetupProgress.isDismissed(container.appContext))
+        private set
+
+    init {
+        refreshSetup()
+    }
+
+    fun refreshSetup() = viewModelScope.launch(Dispatchers.IO) {
+        setupSteps = SetupProgress.compute(container)
+        setupDismissed = SetupProgress.isDismissed(container.appContext)
+    }
+
+    fun toggleSetupExpanded() {
+        setupExpanded = !setupExpanded
+    }
+
+    fun dismissSetup() {
+        SetupProgress.markDismissed(container.appContext)
+        setupDismissed = true
+    }
 
     val settings: StateFlow<SettingsEntity?> = container.settingsRepo.observe()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)

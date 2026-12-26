@@ -98,6 +98,7 @@ fun GuideScreen(onBack: () -> Unit) {
                 Bullet("Setiap laporan dicoba 3 kali (jeda 1,2 s & 2,4 s) dengan idempotency-key yang sama, jadi relay tidak mencatat laporan ganda.")
                 Bullet("Bila APK dibangun lewat CI dengan secret LAPORAN_APP_ID & LAPORAN_APP_KEY, kredensial relay otomatis terisi; tombol 'Tes kredensial' memastikan pasangan kunci benar.")
                 Bullet("Galat kredensial (401/403) tidak diantrekan — perbaiki App ID/App Key lalu uji lagi.")
+                Bullet("Beranda menampilkan kartu 'Panduan memulai' dengan progres nyata (acara, agenda, slide, brand, media, tayang, remote, permainan, rekap) dan tombol 'Buka langkah ini'.")
                 Bullet("Panduan memulai 9 langkah (buat acara → agenda → slide → tema → media → tayang → remote → permainan → rekap) tampil otomatis pada pemasangan pertama; bisa diputar ulang di Pengaturan → Tentang.")
                 Bullet("Pemasangan APK: hapus versi lama dulu bila muncul 'aplikasi tidak terpasang' — APK debug dari CI berbeda tanda tangan setiap build, kecuali secret DEBUG_KEYSTORE_BASE64 diisi.")
                 Bullet("Pemasangan bisa 1–2 menit untuk APK debug ±20 MB. Jangan matikan layar, sediakan ruang ≥ 300 MB, dan ekstrak dulu berkas .zip artifact sebelum memasang .apk.")
