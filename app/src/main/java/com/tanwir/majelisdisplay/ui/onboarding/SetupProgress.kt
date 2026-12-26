@@ -84,7 +84,7 @@ object SetupProgress {
             SetupStep(
                 4, "Rapikan tampilan & brand",
                 "Pengaturan → Brand Kit: ganti nama majelis & pasang logo.",
-                // Nilai bawaan ("Studio Tanwir") bukan tanda sudah disesuaikan:
+                // Nilai bawaan ("Tanwir Studio") bukan tanda sudah disesuaikan:
                 // dihitung selesai bila logo dipasang atau identitas diubah.
                 done = !settings?.brandLogoPath.isNullOrBlank() ||
                     (!settings?.brandName.isNullOrBlank() &&

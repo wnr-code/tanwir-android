@@ -12,7 +12,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 /**
- * Studio Tanwir (تنوير) — Presentation & Multimedia Studio.
+ * Tanwir Studio (تنوير) — Presentation & Multimedia Studio.
  * Tagline: Satu Studio, Semua Tampilan.
  * Seluruh data tersimpan lokal (Room); tidak ada kebutuhan internet untuk fitur inti.
  */

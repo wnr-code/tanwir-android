@@ -77,6 +77,7 @@ import com.tanwir.majelisdisplay.ui.common.EmptyState
 import com.tanwir.majelisdisplay.ui.onboarding.SetupProgress
 import com.tanwir.majelisdisplay.util.CrashLogger
 import com.tanwir.majelisdisplay.domain.Brand
+import com.tanwir.majelisdisplay.ui.common.BrandHeaderRow
 import com.tanwir.majelisdisplay.util.Format
 import java.io.File
 import android.widget.Toast
@@ -122,16 +123,7 @@ fun DashboardScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = {
-                    androidx.compose.foundation.layout.Column {
-                        Text(Brand.NAME, fontWeight = FontWeight.Bold)
-                        Text(
-                            Brand.TAGLINE,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                },
+                title = { BrandHeaderRow(markSize = 30.dp) },
                 actions = {
                     // Hanya pintasan yang belum ada di navigasi bawah, agar tidak
                     // ada tombol ganda yang membingungkan.

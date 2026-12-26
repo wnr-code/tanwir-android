@@ -129,11 +129,24 @@ private class Migrasi10Ke11 : Migration(10, 11) {
 private class Migrasi13Ke14 : Migration(13, 14) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL(
-            "UPDATE app_settings SET brandName = 'Studio Tanwir' WHERE brandName = ''"
+            "UPDATE app_settings SET brandName = 'Tanwir Studio' WHERE brandName = ''"
         )
         db.execSQL(
             "UPDATE app_settings SET brandTagline = 'Satu Studio, Semua Tampilan.' " +
                 "WHERE brandTagline = ''"
+        )
+    }
+}
+
+/**
+ * v14 → v15: urutan kata brand dibakukan menjadi **Tanwir Studio**.
+ * Hanya mengganti nilai bawaan lama; nama brand yang sudah disesuaikan
+ * pengguna sendiri tidak pernah ditimpa.
+ */
+private class Migrasi14Ke15 : Migration(14, 15) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "UPDATE app_settings SET brandName = 'Tanwir Studio' WHERE brandName = 'Studio Tanwir'"
         )
     }
 }
@@ -184,7 +197,7 @@ private class Migrasi11Ke12 : Migration(11, 12) {
         MediaItemEntity::class,
         GameActionEntity::class
     ],
-    version = 14,
+    version = 15,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -205,7 +218,8 @@ abstract class AppDatabase : RoomDatabase() {
             Migrasi10Ke11(),
             Migrasi11Ke12(),
             Migrasi12Ke13(),
-            Migrasi13Ke14()
+            Migrasi13Ke14(),
+            Migrasi14Ke15()
         )
     }
 }

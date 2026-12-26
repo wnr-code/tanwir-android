@@ -1,10 +1,10 @@
-# Studio Tanwir — تنوير
+# Tanwir Studio — تنوير
 
 > **Satu Studio, Semua Tampilan.**
 
 | | |
 |---|---|
-| **Nama brand** | Studio Tanwir |
+| **Nama brand** | Tanwir Studio |
 | **Arab** | تنوير |
 | **Arti** | Pencerahan atau penerangan |
 | **Kategori** | Presentation & Multimedia Studio |
@@ -17,7 +17,7 @@ Maulid Nabi, haul, pernikahan, seminar, dan kegiatan pesantren. Konsep utamanya:
 dengan pengoperasian sepenuhnya offline.**
 
 Repositori ini adalah implementasi Android (Kotlin + Jetpack Compose) dari rancangan
-produk "Studio Tanwir", dibangun bertahap sesuai prioritas pembangunan.
+produk **Tanwir Studio**, dibangun bertahap sesuai prioritas pembangunan.
 
 ---
 
@@ -190,7 +190,8 @@ app/src/main/java/com/tanwir/majelisdisplay/
 └── ui/
     ├── nav/          (Rute & NavHost)
     ├── theme/        (Theme Studio)
-    ├── common/       (ReorderableList, Marquee, SlideCanvas + ObjectsLayer, dialog warna)
+    ├── common/       (ReorderableList, Marquee, SlideCanvas + ObjectsLayer, dialog warna,
+    │                  BrandLogo: lambang & logo lengkap resmi)
     ├── dashboard/    (dashboard acara + pencarian + impor)
     ├── editor/       (editor acara, editor slide, Studio Objek Bebas, Media picker)
     ├── detail/       (detail acara: Agenda / Slide / Teks Berjalan + ekspor)
@@ -200,14 +201,50 @@ app/src/main/java/com/tanwir/majelisdisplay/
     └── settings/     (Pengaturan: backup penuh, statistik, reset)
 ```
 
+Aset brand:
+
+```
+brand/logo_framed.png     logo lengkap berbingkai (dokumentasi asli)
+brand/logo_black_bg.png   logo lengkap latar hitam (bahan transparansi)
+tools/build_brand_assets.py  -> drawable-nodpi/logo_mark.png, logo_lockup.png,
+                                mipmap-*/ic_launcher[_round|_foreground].png
+```
+
 ## Catatan Konten Islami
 
 Pustaka bawaan hanya memuat teks yang sangat umum (Al-Qur'an, hadis sahih, doa harian,
 shalawat) beserta sumbernya dan disimpan lokal. Saat menambah materi baru, perhatikan
 sumber dan lisensi masing-masing.
 
-### Iterasi 40 — Identitas Brand "Studio Tanwir"
-1. **Satu sumber kebenaran** (`domain/Brand.kt`): nama **Studio Tanwir**, tulisan Arab
+### Iterasi 41 — Logo Resmi & Nama Final "Tanwir Studio"
+1. **Logo resmi dipakai di dalam aplikasi**: berkas lampiran pemilik proyek diolah menjadi
+   **dua aset transparan** — `drawable-nodpi/logo_mark.png` (lambang "T" saja) dan
+   `drawable-nodpi/logo_lockup.png` (lambang + nama + tulisan Arab + tagline). Latar hitam
+   dijadikan transparan lewat perhitungan kecerahan + pembersihan bintik kompresi.
+2. **Ikon APK baru (adaptive icon)**: lapisan depan `ic_launcher_foreground` di semua kerapatan
+   berisi lambang di dalam area aman, latar `ic_launcher_background` = navy `#0B1D3A` (senada
+   logo). Ikon lama untuk perangkat sebelum Android 8 juga dibuat ulang: `ic_launcher.png`
+   (persegi sudut membulat) dan `ic_launcher_round.png` (bulat).
+3. **Komponen logo** (`ui/common/BrandLogo.kt`): `BrandMark` (lambang), `BrandHeaderRow`
+   (lambang + nama + tagline), `BrandLockupCard` (logo lengkap di atas kartu navy — dipakai bila
+   tema terang agar logo tetap terbaca), `BrandMarkBadge` (lambang berbingkai). Logo tidak pernah
+   ditempel langsung di atas latar terang karena aset resmi dibuat untuk latar gelap.
+4. **Diterapkan**: Beranda (kepala layar), panduan memulai (langkah awal), **Pengaturan → Tentang**
+   (kartu logo lengkap), dan **Panduan** (bagian "Tentang Tanwir Studio" + kalimat pembuka).
+5. **Nama final "Tanwir Studio"**: `domain/Brand.kt` (`NAME`), `strings.xml`
+   (`app_name` = *Tanwir Studio*), seluruh layar, panduan, README; **migrasi DB v15** mengganti
+   nilai bawaan lama `Studio Tanwir` → `Tanwir Studio` tanpa menimpa nama yang sudah diubah
+   pengguna. Nama paket `com.tanwir.majelisdisplay` tetap.
+6. **Aset dapat dibangun ulang**: berkas sumber disimpan di `brand/` (`logo_framed.png`,
+   `logo_black_bg.png`) dan `python3 tools/build_brand_assets.py` menghasilkan seluruh ukuran
+   ikon (48/72/96/144/192 px) + lapisan adaptif (108/162/216/324/432 px).
+7. **Batas jujur**: logo diolah dari gambar raster (belum ada berkas vektor/SVG), sehingga
+   tepi lambang masih menyisakan tipis pendar warna dari citra asli pada pembesaran besar, dan
+   belum ada lapisan `monochrome` (ikon tema Material You) karena butuh bentuk vektor bersih.
+
+### Iterasi 40 — Identitas Brand (versi awal)
+1. **Satu sumber kebenaran** (`domain/Brand.kt`): nama brand (versi awal *Studio Tanwir*,
+   dibakukan menjadi **Tanwir Studio** pada iterasi 41), tulisan Arab
    **تنوير**, arti *Pencerahan atau penerangan*, kategori *Presentation & Multimedia Studio*,
    tagline **Satu Studio, Semua Tampilan.** — dipakai seragam di seluruh aplikasi.
 2. **Diterapkan di**: label aplikasi (`app_name` = Studio Tanwir), judul Beranda + tagline,

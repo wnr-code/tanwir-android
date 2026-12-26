@@ -6,8 +6,8 @@ package com.tanwir.majelisdisplay.domain
  */
 object Brand {
 
-    /** Nama brand yang tampil di aplikasi. */
-    const val NAME = "Studio Tanwir"
+    /** Nama brand yang tampil di aplikasi (urutan kata resmi). */
+    const val NAME = "Tanwir Studio"
 
     /** Tulisan Arab brand. */
     const val NAME_ARABIC = "تنوير"
@@ -23,6 +23,11 @@ object Brand {
 
     /** Baris penutup pada ringkasan acara yang dibagikan. */
     const val SHARE_SIGNATURE = "Dibuat dengan $NAME (offline)."
+
+    // Logo resmi ada di res/drawable-nodpi/logo_mark.png (lambang transparan) dan
+    // res/drawable-nodpi/logo_lockup.png (logo lengkap transparan), dipakai lewat
+    // ui/common/BrandLogo.kt. Aset dibangkitkan ulang oleh tools/build_brand_assets.py
+    // dari berkas sumber di folder brand/.
 
     /** Baris lengkap untuk bagian Tentang. */
     const val ABOUT_LINE = "$NAME ($NAME_ARABIC) — $MEANING"

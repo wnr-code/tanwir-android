@@ -26,6 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.tanwir.majelisdisplay.ui.common.HiddenInfo
 import com.tanwir.majelisdisplay.domain.Brand
+import com.tanwir.majelisdisplay.ui.common.BrandLockupCard
 
 /**
  * Panduan penggunaan offline: ringkasan cara memakai Majelis Display dari
@@ -55,6 +56,8 @@ fun GuideScreen(onBack: () -> Unit) {
                 .padding(16.dp)
         ) {
             Section("Tentang ${Brand.NAME}") {
+                BrandLockupCard(logoHeight = 150.dp)
+                Spacer(Modifier.height(8.dp))
                 Text(
                     "${Brand.NAME_ARABIC} — ${Brand.MEANING}",
                     style = MaterialTheme.typography.titleSmall,
@@ -66,7 +69,7 @@ fun GuideScreen(onBack: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(6.dp))
-                Bullet("Studio Tanwir adalah studio presentasi offline: menyusun slide, menampilkan ke TV/proyektor, mengendalikan dari HP, dan menyimpan rekap acara — tanpa internet.")
+                Bullet("${Brand.NAME} adalah studio presentasi offline: menyusun slide, menampilkan ke TV/proyektor, mengendalikan dari HP, dan menyimpan rekap acara — tanpa internet.")
             }
             Section("Alur kerja 5 langkah") {
                 Bullet("1. Buat acara — tombol + Acara Baru di dasbor (nama, penyelenggara, tanggal).")

@@ -48,6 +48,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.tanwir.majelisdisplay.domain.Brand
+import com.tanwir.majelisdisplay.ui.common.BrandMark
 import com.tanwir.majelisdisplay.ui.common.PrimaryButton
 
 /**
@@ -203,12 +204,8 @@ fun OnboardingScreen(onFinish: () -> Unit) {
                 .padding(horizontal = 20.dp, vertical = 14.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    Icons.Filled.MenuBook,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary
-                )
-                Spacer(Modifier.width(8.dp))
+                BrandMark(size = 38.dp)
+                Spacer(Modifier.width(10.dp))
                 Column {
                     Text(
                         "${Brand.NAME} · ${Brand.NAME_ARABIC}",

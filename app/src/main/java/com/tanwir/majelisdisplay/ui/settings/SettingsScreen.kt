@@ -61,6 +61,7 @@ import com.tanwir.majelisdisplay.data.report.BugReportRelay
 import com.tanwir.majelisdisplay.di.LocalAppContainer
 import com.tanwir.majelisdisplay.domain.toColor
 import com.tanwir.majelisdisplay.domain.Brand
+import com.tanwir.majelisdisplay.ui.common.BrandLockupCard
 import com.tanwir.majelisdisplay.ui.common.PrimaryButton
 import com.tanwir.majelisdisplay.ui.common.HiddenInfo
 import com.tanwir.majelisdisplay.ui.common.SecondaryButton
@@ -794,6 +795,8 @@ fun SettingsScreen(
 
             SettingsGroup("Tentang aplikasi")
             SectionCard("Tentang") {
+                BrandLockupCard()
+                Spacer(Modifier.height(10.dp))
                 Text(Brand.ABOUT_LINE, fontWeight = FontWeight.SemiBold)
                 Text(
                     Brand.CATEGORY,
