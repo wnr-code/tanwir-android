@@ -71,7 +71,7 @@ import com.tanwir.majelisdisplay.di.LocalAppContainer
 import android.widget.Toast
 import java.io.File
 import com.tanwir.majelisdisplay.ui.common.JamPickerDialog
-import com.tanwir.majelisdisplay.ui.common.uraiJam
+import com.tanwir.majelisdisplay.util.uraiHhMm
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
@@ -352,7 +352,7 @@ fun EventEditorScreen(
             bolehKosong = false,
             onDismiss = { showTimePicker = false },
             onPilih = { teks ->
-                val (jam, menit) = uraiJam(teks) ?: (waktuAwal.hour to waktuAwal.minute)
+                val (jam, menit) = uraiHhMm(teks) ?: (waktuAwal.hour to waktuAwal.minute)
                 val newMillis = Instant.ofEpochMilli(acuanMillis)
                     .atZone(ZoneOffset.UTC)
                     .toLocalDate()

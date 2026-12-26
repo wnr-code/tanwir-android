@@ -120,14 +120,20 @@ class PlayerViewModel(
     var cameraFront by mutableStateOf(false)
         private set
 
-    // ------------------------------- kamera HP 2 yang dikirim ke layar (PiP)
-    /** True bila HP operator (HP 2) sedang mengirim gambar kamera ke layar ini. */
-    var remoteCameraActive by mutableStateOf(false)
-        private set
+    // ------------------------------- kamera HP operator yang dikirim ke layar (PiP)
+    /**
+     * Gambar terakhir dari tiap kamera HP operator, dipisah per **slot jendela**
+     * (1 dan 2). Dengan begitu dua HP operator dapat mengirim kamera masing-masing
+     * dan keduanya tampil bersamaan di layar.
+     */
+    val remoteCameraFrames =
+        androidx.compose.runtime.mutableStateMapOf<Int, android.graphics.Bitmap>()
 
-    /** Gambar terakhir dari kamera HP 2 (null = belum ada). */
-    var remoteCameraFrame by mutableStateOf<android.graphics.Bitmap?>(null)
-        private set
+    /** True bila ada kamera HP operator yang sedang mengirim gambar. */
+    val remoteCameraActive: Boolean get() = remoteCameraFrames.isNotEmpty()
+
+    /** Penjaga tiap slot: jendela ditutup sendiri bila gambar berhenti 6 detik. */
+    private val watchdogKamera = mutableMapOf<Int, Job>()
 
     /** Sudut jendela kamera HP operator: 0 kanan atas, 1 kiri atas, 2 kiri bawah, 3 kanan bawah. */
     var remoteCameraCorner by mutableStateOf(2)
@@ -149,7 +155,6 @@ class PlayerViewModel(
     var audioMuted by mutableStateOf(false)
         private set
 
-    private var remoteCameraWatchdog: Job? = null
     var controlsVisible by mutableStateOf(true)
         private set
     var filmstripVisible by mutableStateOf(true)
@@ -793,32 +798,21 @@ class PlayerViewModel(
             }
             RemoteCommands.OVERLAY_HIDE -> hideLiveOverlay()
             RemoteCommands.CAMERA_FEED -> {
-                val aktif = command.valueSafe(1) > 0
-                remoteCameraActive = aktif
-                if (!aktif) {
-                    remoteCameraFrame = null
-                    remoteCameraWatchdog?.cancel()
+                // value = slot jendela (1/2); nilai 0 atau text "off" = matikan.
+                val slot = slotKamera(command.value)
+                val mati = command.value <= 0 || command.text.trim() == "off"
+                if (mati) {
+                    remoteCameraFrames.remove(slot)
+                    watchdogKamera.remove(slot)?.cancel()
                 } else {
-                    // Jaga-jaga: bila gambar berhenti datang (mis. HP 2 putus),
-                    // jendela kamera ditutup sendiri setelah 6 detik.
-                    remoteCameraWatchdog?.cancel()
-                    remoteCameraWatchdog = viewModelScope.launch {
-                        delay(6000)
-                        remoteCameraFrame = null
-                        remoteCameraActive = false
-                    }
+                    jagaJendelaKamera(slot)
                 }
                 notifyState()
             }
             RemoteCommands.CAMERA_FRAME -> {
                 // Frame dikirim ±5x/detik; jadwal tutup diperpanjang tiap frame.
-                if (!remoteCameraActive) remoteCameraActive = true
-                remoteCameraWatchdog?.cancel()
-                remoteCameraWatchdog = viewModelScope.launch {
-                    delay(6000)
-                    remoteCameraFrame = null
-                    remoteCameraActive = false
-                }
+                val slot = slotKamera(command.value)
+                jagaJendelaKamera(slot)
                 viewModelScope.launch(kotlinx.coroutines.Dispatchers.Default) {
                     val bytes = runCatching {
                         android.util.Base64.decode(command.text, android.util.Base64.NO_WRAP)
@@ -826,7 +820,7 @@ class PlayerViewModel(
                     val bitmap = bytes?.let {
                         android.graphics.BitmapFactory.decodeByteArray(it, 0, it.size)
                     }
-                    if (bitmap != null) remoteCameraFrame = bitmap
+                    if (bitmap != null) remoteCameraFrames[slot] = bitmap
                 }
             }
             RemoteCommands.CAMERA -> {
@@ -896,6 +890,20 @@ class PlayerViewModel(
             RemoteCommands.GET_STATE -> notifyState()
         }
         notifyState()
+    }
+
+    /** Nomor slot jendela kamera (1 atau 2); nilai 0/tak dikenal dianggap slot 1. */
+    private fun slotKamera(nilai: Int): Int = if (nilai in 1..2) nilai else 1
+
+    /** Perpanjang umur jendela kamera slot tertentu; tutup sendiri bila gambar berhenti. */
+    private fun jagaJendelaKamera(slot: Int) {
+        watchdogKamera[slot]?.cancel()
+        watchdogKamera[slot] = viewModelScope.launch {
+            delay(6000)
+            remoteCameraFrames.remove(slot)
+            watchdogKamera.remove(slot)
+            notifyState()
+        }
     }
 
     /** Volume tayangan saat ini dalam persen (0..100, -1 bila tidak terbaca). */

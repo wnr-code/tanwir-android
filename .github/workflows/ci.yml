@@ -94,6 +94,22 @@ jobs:
           keytool -list -keystore "$target" -storepass android -alias androiddebugkey | tail -n 2
           echo "Tanda tangan APK debug konsisten antar-build -> pembaruan tetap bisa dipasang."
 
+      # Unit test JVM murni (tanpa emulator): logika jam/jadwal, voting, roda
+      # undian, dan protokol remote. Gagal di sini = hentikan build lebih awal.
+      - name: Unit test JVM (logika inti)
+        run: |
+          set +e
+          ./gradlew --no-daemon testDebugUnitTest --stacktrace > test_output.txt 2>&1
+          code=$?
+          tail -n 40 test_output.txt
+          if [ "$code" -ne 0 ]; then
+            grep -E "FAILED|^e: |error:|There were failing tests" test_output.txt \
+              | sort -u | head -20 | while IFS= read -r line; do
+              echo "::error title=Unit test::${line:0:1200}"
+            done
+          fi
+          exit "$code"
+
       - name: Build debug APK
         env:
           # Kredensial relay laporan (opsional). Bila secret belum diisi, nilainya

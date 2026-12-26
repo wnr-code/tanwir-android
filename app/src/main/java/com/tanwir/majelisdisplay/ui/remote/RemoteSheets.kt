@@ -295,7 +295,8 @@ fun LembarKamera(
                 "Kamera depan untuk pengumuman panitia di depan panggung.",
                 "Jendela kecil di kiri bawah bila kanan bawah sudah dipakai kamera layar.",
                 "Wi-Fi sesak: pilih Hemat Wi-Fi. Gambar lebih kecil tetapi tetap jelas di TV.",
-                "Mode selfie/cermin dipakai saat operator tampil sendiri di layar."
+                "Mode selfie/cermin dipakai saat operator tampil sendiri di layar.",
+                "Dua operator, dua kamera: HP pertama pilih Jendela 1, HP kedua Jendela 2."
             )
         )
         if (vm.cameraStreaming) {
@@ -392,6 +393,29 @@ fun LembarKamera(
                 )
             }
         }
+        Text("Jendela kamera di layar", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Neo.Text)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            NeoPill(
+                text = "Jendela 1",
+                modifier = Modifier.weight(1f),
+                accent = Neo.Cyan,
+                active = vm.slotKamera == 1,
+                onClick = { vm.aturSlotKamera(1) }
+            )
+            NeoPill(
+                text = "Jendela 2",
+                modifier = Modifier.weight(1f),
+                accent = Neo.Green,
+                active = vm.slotKamera == 2,
+                onClick = { vm.aturSlotKamera(2) }
+            )
+        }
+        Text(
+            "Dua HP operator dapat mengirim kamera ke jendela berbeda — keduanya tampil " +
+                "bersamaan di layar (kiri-bawah & kanan-atas).",
+            fontSize = 9.sp,
+            color = Neo.Dim
+        )
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf("HEMAT" to "Hemat Wi-Fi", "NORMAL" to "Normal", "TAJAM" to "Tajam").forEach {
                 (kode, label) ->

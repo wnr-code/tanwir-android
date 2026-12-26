@@ -104,6 +104,7 @@ class RemoteViewModel(private val container: AppContainer) : ViewModel() {
         private const val KEY_PILIHAN = "layar_pilihan"
         private const val KEY_KUALITAS = "kualitas_kamera"
         private const val KEY_CERMIN = "cermin_kamera"
+        private const val KEY_SLOT = "slot_kamera"
         private const val SEP = "\u001F"
         private val NAMA_LAYAR = listOf(
             "Layar 1", "Layar 2", "Layar 3", "Layar 4", "Layar 5", "Layar 6"
@@ -172,7 +173,17 @@ class RemoteViewModel(private val container: AppContainer) : ViewModel() {
     var cerminKamera by mutableStateOf(prefs.getBoolean(KEY_CERMIN, false))
         private set
 
+    /**
+     * Slot jendela kamera di layar (1 atau 2). Dua HP operator dapat memakai slot
+     * berbeda sehingga dua gambar kamera tampil bersamaan di layar yang sama.
+     */
+    var slotKamera by mutableStateOf(prefs.getInt(KEY_SLOT, 1).coerceIn(1, 2))
+        private set
+
     private var cameraStreamer: RemoteCameraStreamer? = null
+
+    /** Slot yang benar-benar dipakai siaran berjalan (bisa beda bila operator ganti slot). */
+    private var slotAktif = 1
     private val stempelFrame = ArrayDeque<Long>()
 
     init {
@@ -445,19 +456,28 @@ class RemoteViewModel(private val container: AppContainer) : ViewModel() {
             cameraStreaming = false
             kameraAktifId = null
             cameraFps = 0
-            sendSemua(RemoteCommand(cmd = RemoteCommands.CAMERA_FEED, value = 0))
+            sendSemua(
+                RemoteCommand(cmd = RemoteCommands.CAMERA_FEED, value = slotAktif, text = "off")
+            )
         }
         streamer.onFrame = { bytes ->
             val encoded = Base64.encodeToString(bytes, Base64.NO_WRAP)
             catatFrame()
-            sendSemua(RemoteCommand(cmd = RemoteCommands.CAMERA_FRAME, text = encoded))
+            sendSemua(
+                RemoteCommand(
+                    cmd = RemoteCommands.CAMERA_FRAME,
+                    value = slotKamera,
+                    text = encoded
+                )
+            )
         }
         cameraStreamer = streamer
         kameraAktifId = slot.id
+        slotAktif = slotKamera
         cameraStreaming = true
         cameraFps = 0
         prefs.edit().putString(KEY_KAMERA_AKTIF, slot.id).apply()
-        sendSemua(RemoteCommand(cmd = RemoteCommands.CAMERA_FEED, value = 1))
+        sendSemua(RemoteCommand(cmd = RemoteCommands.CAMERA_FEED, value = slotAktif))
         sendSemua(
             RemoteCommand(
                 cmd = RemoteCommands.CAMERA_MIRROR,
@@ -481,7 +501,9 @@ class RemoteViewModel(private val container: AppContainer) : ViewModel() {
         cameraFps = 0
         if (cameraStreaming) {
             cameraStreaming = false
-            sendSemua(RemoteCommand(cmd = RemoteCommands.CAMERA_FEED, value = 0))
+            sendSemua(
+                RemoteCommand(cmd = RemoteCommands.CAMERA_FEED, value = slotAktif, text = "off")
+            )
         }
     }
 
@@ -497,6 +519,12 @@ class RemoteViewModel(private val container: AppContainer) : ViewModel() {
                 text = cameraSize
             )
         )
+    }
+
+    /** Pilih jendela kamera di layar: 1 atau 2 (untuk dua HP operator sekaligus). */
+    fun aturSlotKamera(nomor: Int) {
+        slotKamera = nomor.coerceIn(1, 2)
+        prefs.edit().putInt(KEY_SLOT, slotKamera).apply()
     }
 
     /** Atur mutu gambar kamera (berlaku saat kamera berikutnya dikirim). */

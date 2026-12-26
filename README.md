@@ -226,6 +226,12 @@ Aturan mudahnya: *yang menempel ke layar = HP 1, yang dipegang panitia = HP 2.*
 8. **Multi-kamera** (Iterasi 46): ikon kamera di kepala remote → **Tambah kamera**, pilih
    kamera mana yang dikirim, lalu atur **letak jendela** (4 sudut) dan **ukuran** (S/M/L).
 
+## Unit Test
+```bash
+./gradlew testDebugUnitTest     # logika jam/jadwal, voting, roda undian, protokol remote
+```
+Tes berjalan murni di JVM (tanpa emulator) dan otomatis dijalankan CI sebelum APK dibangun.
+
 ## Arsitektur
 
 - **UI**: Jetpack Compose (Material 3), satu `MainActivity`, navigasi compose.
@@ -274,6 +280,26 @@ tools/build_brand_assets.py  -> drawable-nodpi/logo_mark.webp, logo_lockup.webp,
 Pustaka bawaan hanya memuat teks yang sangat umum (Al-Qur'an, hadis sahih, doa harian,
 shalawat) beserta sumbernya dan disimpan lokal. Saat menambah materi baru, perhatikan
 sumber dan lisensi masing-masing.
+
+### Iterasi 48 — Dua Kamera Bersamaan, Sisa Istilah Teknis Dibersihkan & Unit Test Pertama
+1. **Dua kamera operator tampil bersamaan di layar.** Gambar kamera kini dipisah per
+   **slot jendela** (`1`/`2`): di lembar kamera operator memilih *Jendela 1* atau *Jendela 2*.
+   Dua HP operator (atau satu HP + kamera layar) dapat mengisi jendela berbeda dan keduanya
+   tampil sekaligus — slot 1 di sudut pilihan operator, slot 2 otomatis di sudut seberang
+   (`ui/player/CameraPip.kt`). Penjaga 6 detik berlaku per slot; perintah lama tetap jalan
+   (`camera_feed` value 1/0).
+2. **Sisa istilah teknis relay dibersihkan dari kode Pengaturan**
+   (`ui/settings/SettingsViewModel.kt`): fungsi dan pesan berisi *App ID / App Key /
+   kredensial relay / endpoint* dihapus seluruhnya — pelaporan hanya lewat halaman
+   **Laporkan** yang berbahasa awam.
+3. **Unit test JVM pertama** (`app/src/test/java/...`): `TimeTest` (baca jam `HH:mm`,
+   `uraiHhMm`, jadwal teks berjalan termasuk yang melewati tengah malam, hitung mundur),
+   `GameMathTest` (voting, persentase, roda undian), dan `RemoteProtocolTest` (JSON keadaan
+   layar, perintah `camera_layout`, kompatibilitas data versi lama, penolakan kode pairing,
+   QR pairing). CI sekarang menjalankan **`./gradlew testDebugUnitTest`** sebelum build APK,
+   jadi kesalahan logika inti tertangkap lebih awal.
+4. **Perapian kecil hasil audit**: helper jam dipindah ke `util/Time.kt` (`uraiHhMm`) supaya
+   testable & dipakai bersama; kode mati di ViewModel pengaturan dibuang.
 
 ### Iterasi 47 — Audit Remote, Pemilih Jam Tanpa Mengetik & Panduan Vektor Tambahan
 1. **Audit fungsi remote & konektor (temuan diperbaiki):**

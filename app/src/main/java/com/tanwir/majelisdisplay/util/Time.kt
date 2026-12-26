@@ -65,6 +65,13 @@ fun parseHhMm(value: String): LocalTime? = runCatching {
 }.getOrNull()
 
 /**
+ * Membaca "HH:mm" menjadi pasangan (jam, menit). Dipakai pemilih jam Tanwir
+ * supaya isian jam tidak mungkin salah format.
+ */
+fun uraiHhMm(value: String): Pair<Int, Int>? =
+    parseHhMm(value)?.let { waktu -> waktu.hour to waktu.minute }
+
+/**
  * Pesan teks berjalan bersifat terjadwal bila jam mulai & jam selesai diisi.
  * Bila salah satu/duanya kosong, pesan selalu aktif.
  */

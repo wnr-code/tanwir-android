@@ -9,8 +9,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.tanwir.majelisdisplay.data.local.entity.SettingsEntity
 import com.tanwir.majelisdisplay.data.repository.FullBackup
-import com.tanwir.majelisdisplay.data.report.BugReportRelay
-import com.tanwir.majelisdisplay.data.report.PendingReports
 import com.tanwir.majelisdisplay.di.AppContainer
 import com.tanwir.majelisdisplay.util.ArchiveBackup
 import com.tanwir.majelisdisplay.util.CrashLogger
@@ -65,7 +63,6 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
             ?.filter { it.isFile }
         val settings = container.settingsRepo.getSnapshot()
         lastCrash = CrashLogger.lastReport(container.appContext)
-        pendingReports = PendingReports.count(container.appContext)
         val policy = StoragePolicy.fromSettings(
             settings?.mediaMode ?: StoragePolicy.MODE_AUTO,
             settings?.mediaReserveMb ?: StoragePolicy.DEFAULT_RESERVE_MB,
@@ -306,124 +303,5 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         com.tanwir.majelisdisplay.ui.onboarding.FirstRunGuide.reset(container.appContext)
         // Kartu progres di Beranda ditampilkan lagi juga.
         com.tanwir.majelisdisplay.ui.onboarding.SetupProgress.resetDismissed(container.appContext)
-    }
-
-    // ------------------------------------------------ relay laporan bug
-
-    var reportStatus by mutableStateOf<String?>(null)
-        private set
-
-    /** Jumlah laporan yang menunggu dikirim ulang. */
-    var pendingReports by mutableStateOf(0)
-        private set
-
-    var reportBusy by mutableStateOf(false)
-        private set
-
-    fun setReportEnabled(enabled: Boolean) = viewModelScope.launch {
-        container.settingsRepo.setReportEnabled(enabled)
-        reportStatus = null
-    }
-
-    fun setReportAutoSend(enabled: Boolean) = viewModelScope.launch {
-        container.settingsRepo.setReportAutoSend(enabled)
-    }
-
-    fun setReportEndpoint(url: String) = viewModelScope.launch {
-        container.settingsRepo.setReportEndpoint(url)
-    }
-
-    fun setReportCredentials(appId: String, appKey: String) = viewModelScope.launch {
-        container.settingsRepo.setReportCredentials(appId, appKey)
-        reportStatus = if (appId.isBlank() || appKey.isBlank()) {
-            "App ID dan App Key harus diisi agar laporan bisa dikirim."
-        } else {
-            "Kredensial relay tersimpan di perangkat ini."
-        }
-    }
-
-    /** Kirim laporan kerusakan terakhir ke relay (butuh internet). */
-    fun sendCrashReportNow() {
-        if (reportBusy) return
-        viewModelScope.launch {
-            val report = CrashLogger.lastReport(container.appContext)
-            if (report == null) {
-                reportStatus = "Belum ada laporan kerusakan untuk dikirim."
-                return@launch
-            }
-            reportBusy = true
-            reportStatus = "Mengirim…"
-            val (ok, message) = BugReportRelay.sendOrQueue(
-                context = container.appContext,
-                settings = container.settingsRepo.getSnapshot(),
-                title = "Laporan kerusakan aplikasi",
-                description = report,
-                metadata = mapOf("source" to "manual-crash")
-            )
-            reportBusy = false
-            if (ok) CrashLogger.markSent(container.appContext)
-            reportStatus = message
-            pendingReports = PendingReports.count(container.appContext)
-        }
-    }
-
-    /**
-     * Mengirim satu laporan uji kecil untuk memastikan App ID/App Key benar.
-     * Catatan: relay akan membuat satu entri laporan uji.
-     */
-    fun testRelayCredentials() {
-        if (reportBusy) return
-        viewModelScope.launch {
-            reportBusy = true
-            reportStatus = "Menguji kredensial relay…"
-            val (ok, message) = BugReportRelay.sendOrQueue(
-                context = container.appContext,
-                settings = container.settingsRepo.getSnapshot(),
-                title = "Uji kredensial relay",
-                description = "Pesan uji dari aplikasi " +
-                    com.tanwir.majelisdisplay.domain.Brand.NAME + ". Boleh diabaikan/ditutup.",
-                metadata = mapOf("source" to "credential-test")
-            )
-            reportBusy = false
-            pendingReports = PendingReports.count(container.appContext)
-            reportStatus = if (ok) "Kredensial benar — $message"
-            else "Kredensial gagal: $message"
-        }
-    }
-
-    /** Kirim ulang semua laporan yang tertunda (butuh internet). */
-    fun flushPendingReports() {
-        if (reportBusy) return
-        viewModelScope.launch {
-            reportBusy = true
-            reportStatus = "Mengirim ulang laporan tertunda…"
-            val sent = BugReportRelay.flushPending(
-                container.appContext,
-                container.settingsRepo.getSnapshot()
-            )
-            reportBusy = false
-            pendingReports = PendingReports.count(container.appContext)
-            reportStatus = if (sent > 0) "$sent laporan tertunda terkirim."
-            else "Belum ada laporan yang berhasil dikirim ulang."
-        }
-    }
-
-    /** Kirim laporan bug manual (tanpa lampiran crash). */
-    fun sendManualReport(title: String, description: String) {
-        if (reportBusy) return
-        viewModelScope.launch {
-            reportBusy = true
-            reportStatus = "Mengirim…"
-            val (ok, message) = BugReportRelay.sendOrQueue(
-                context = container.appContext,
-                settings = container.settingsRepo.getSnapshot(),
-                title = title.ifBlank { "Laporan bug" },
-                description = description,
-                metadata = mapOf("source" to "manual-bug")
-            )
-            reportBusy = false
-            reportStatus = message
-            pendingReports = PendingReports.count(container.appContext)
-        }
     }
 }

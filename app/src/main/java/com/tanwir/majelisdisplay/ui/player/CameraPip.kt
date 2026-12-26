@@ -99,11 +99,11 @@ fun CameraPipOverlay(vm: PlayerViewModel) {
  */
 @Composable
 fun RemoteCameraPipOverlay(vm: PlayerViewModel) {
-    val frame = vm.remoteCameraFrame ?: return
+    val frames = vm.remoteCameraFrames
+    if (frames.isEmpty()) return
     if (vm.blackScreen || vm.emergencyText != null) return
 
-    // Letak & ukuran jendela diatur operator dari HP remote (sudut + S/M/L),
-    // sehingga beberapa sumber gambar dapat ditata tanpa saling menutup.
+    // Letak & ukuran jendela diatur operator dari HP remote (sudut + S/M/L).
     val lebar = when (vm.remoteCameraSize.uppercase()) {
         "S" -> 170.dp
         "L" -> 400.dp
@@ -114,12 +114,6 @@ fun RemoteCameraPipOverlay(vm: PlayerViewModel) {
         "L" -> 250.dp
         else -> 163.dp
     }
-    val sudut = when (vm.remoteCameraCorner) {
-        0 -> Alignment.TopEnd
-        1 -> Alignment.TopStart
-        3 -> Alignment.BottomEnd
-        else -> Alignment.BottomStart
-    }
 
     val pad = if (vm.overlayPosition == OverlayPosition.BAWAH) 250.dp else 20.dp
     Box(
@@ -127,25 +121,44 @@ fun RemoteCameraPipOverlay(vm: PlayerViewModel) {
             .fillMaxSize()
             .padding(horizontal = 18.dp, vertical = pad)
     ) {
-        Column(
-            modifier = Modifier
-                .align(sudut)
-                .width(lebar)
-                .height(tinggi)
-                .clip(RoundedCornerShape(18.dp))
-                .background(Color(0xF20B1D3A))
-                .border(2.dp, Color(0xFF2FE3F5), RoundedCornerShape(18.dp)),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Image(
-                bitmap = frame.asImageBitmap(),
-                contentDescription = "Kamera dari HP operator",
-                contentScale = ContentScale.Crop,
+        // Slot 1 memakai sudut pilihan operator, slot 2 otomatis di sudut seberang
+        // supaya dua jendela kamera tidak saling menutup.
+        listOf(1, 2).forEach { slot ->
+            val bingkai = frames[slot] ?: return@forEach
+            val sudut = when (if (slot == 1) vm.remoteCameraCorner else (vm.remoteCameraCorner + 2) % 4) {
+                0 -> Alignment.TopEnd
+                1 -> Alignment.TopStart
+                3 -> Alignment.BottomEnd
+                else -> Alignment.BottomStart
+            }
+            Column(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer(scaleX = if (vm.remoteCameraMirror) -1f else 1f)
-                    .clip(RoundedCornerShape(16.dp))
-            )
+                    .align(sudut)
+                    .width(lebar)
+                    .height(tinggi)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(Color(0xF20B1D3A))
+                    .border(
+                        2.dp,
+                        if (slot == 1) Color(0xFF2FE3F5) else Color(0xFF3FE08B),
+                        RoundedCornerShape(18.dp)
+                    ),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Image(
+                    bitmap = bingkai.asImageBitmap(),
+                    contentDescription = if (slot == 1) {
+                        "Kamera operator 1"
+                    } else {
+                        "Kamera operator 2"
+                    },
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer(scaleX = if (vm.remoteCameraMirror) -1f else 1f)
+                        .clip(RoundedCornerShape(16.dp))
+                )
+            }
         }
     }
 }

@@ -37,6 +37,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.tanwir.majelisdisplay.util.uraiHhMm
 import java.util.Calendar
 
 /**
@@ -141,7 +142,7 @@ fun JamPickerDialog(
     val jamSekarang = kalender.get(Calendar.HOUR_OF_DAY)
     val menitSekarang = kalender.get(Calendar.MINUTE)
 
-    val awal = uraiJam(nilai)
+    val awal = uraiHhMm(nilai)
     var jam by remember(nilai) { mutableStateOf(awal?.first ?: jamSekarang) }
     var menit by remember(nilai) { mutableStateOf(awal?.second ?: menitSekarang) }
 
@@ -351,14 +352,4 @@ fun DurasiCepat(
             }
         }
     }
-}
-
-/** Membaca "HH:mm" menjadi pasangan (jam, menit); null bila tidak sah. */
-fun uraiJam(teks: String): Pair<Int, Int>? {
-    val bersih = teks.trim()
-    if (bersih.isEmpty() || !bersih.contains(":")) return null
-    val jam = bersih.substringBefore(":").toIntOrNull() ?: return null
-    val menit = bersih.substringAfter(":").substringBefore(":").toIntOrNull() ?: return null
-    if (jam !in 0..23 || menit !in 0..59) return null
-    return jam to menit
 }
