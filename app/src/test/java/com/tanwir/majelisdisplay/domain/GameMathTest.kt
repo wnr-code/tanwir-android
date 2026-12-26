@@ -26,7 +26,8 @@ class GameMathTest {
         assertEquals(listOf(2, 0), VoteCodec.parse("2, x"))
         assertEquals(2, VoteCodec.total("2,x,-5"))
         assertEquals(2, VoteCodec.totalFor("2,0,9", 2))
-        assertEquals("[]", VoteCodec.encode(emptyList()))
+        // Daftar kosong disandikan sebagai teks kosong (bukan "[]").
+        assertEquals("", VoteCodec.encode(emptyList()))
     }
 
     @Test

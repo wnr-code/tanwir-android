@@ -18,8 +18,9 @@ class TimeTest {
         assertEquals(LocalTime.of(7, 30), parseHhMm("07:30"))
         assertEquals(LocalTime.of(0, 0), parseHhMm("00:00"))
         assertEquals(LocalTime.of(23, 59), parseHhMm("23:59"))
-        // Spasi di tepi dimaafkan.
+        // Spasi di tepi dimaafkan, jam satu digit tetap boleh.
         assertEquals(LocalTime.of(16, 5), parseHhMm(" 16:05 "))
+        assertEquals(LocalTime.of(7, 30), parseHhMm("7:30"))
     }
 
     @Test

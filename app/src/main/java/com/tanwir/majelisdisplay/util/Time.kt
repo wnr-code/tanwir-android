@@ -60,9 +60,23 @@ fun formatCountdown(diffMillis: Long): String {
     }
 }
 
-fun parseHhMm(value: String): LocalTime? = runCatching {
-    LocalTime.parse(value.trim(), DateTimeFormatter.ofPattern("HH:mm"))
-}.getOrNull()
+private val POLA_HH_MM = Regex("^([01]?[0-9]|2[0-3]):([0-5][0-9])$")
+
+/**
+ * Membaca jam "HH:mm" secara ketat.
+ *
+ * Catatan audit: `LocalTime.parse` dengan pola "HH:mm" memakai SMART resolver
+ * sehingga "24:00" diterima dan diam-diam berubah menjadi 00:00, sementara
+ * "07:30:00" juga bisa lolos. Sekarang format diperiksa lebih dulu agar nilai
+ * aneh tidak pernah masuk ke jadwal acara.
+ */
+fun parseHhMm(value: String): LocalTime? {
+    val teks = value.trim()
+    if (!POLA_HH_MM.matches(teks)) return null
+    val jam = teks.substringBefore(":").toInt()
+    val menit = teks.substringAfter(":").toInt()
+    return LocalTime.of(jam, menit)
+}
 
 /**
  * Membaca "HH:mm" menjadi pasangan (jam, menit). Dipakai pemilih jam Tanwir
