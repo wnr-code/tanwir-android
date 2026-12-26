@@ -120,6 +120,47 @@ fun GuideScreen(onBack: () -> Unit) {
                     )
                 )
             }
+            Section("HP 1 & HP 2 — siapa memegang apa") {
+                Bullet("HP 1 = perangkat LAYAR. Dipasang ke TV/proyektor (HDMI, cast, atau TV Android). " +
+                    "HP inilah yang membuka acara lalu menekan \"Tayangkan\"; aplikasinya menampilkan slide ke layar besar.")
+                Bullet("HP 2 = perangkat OPERATOR. Tidak perlu tersambung ke TV. Buka menu Remote, " +
+                    "pindai QR yang tampil di HP 1 (atau pilih nama perangkat di daftar), masukkan kode 6 digit.")
+                Bullet("Keduanya cukup di Wi-Fi/hotspot yang sama; tanpa internet. HP 2 bisa lebih dari satu " +
+                    "(mis. satu untuk slide, satu untuk undian).")
+                Bullet("Kalau TV hanya punya HDMI dan bukan Android: HP 1 tetap jadi sumber gambar lewat kabel/" +
+                    "cast; HP 2 mengendalikan HP 1 dari jauh.")
+                HiddenInfo(
+                    title = "Info & contoh pembagian tugas",
+                    explanation = "Aturan mudahnya: yang menempel ke layar = HP 1, yang dipegang panitia = HP 2. " +
+                        "Semua tombol di HP 2 hanya mengirim perintah ke HP 1; isi acara tetap tersimpan di HP 1.",
+                    examples = listOf(
+                        "Masjid: HP 1 (Android) dirakit ke TV lewat HDMI, operator duduk di belakang dengan HP 2.",
+                        "Aula: HP 1 tersambung ke proyektor + laptop OBS (mode overlay), HP 2 memindah slide.",
+                        "Acara besar: HP 1 di panggung, dua HP 2 — satu untuk slide, satu untuk undian/voting.",
+                        "Darurat: HP 2 menekan tombol darurat, layar TV langsung menampilkan pesan."
+                    )
+                )
+            }
+            Section("Info/iklan saat acara tetap berjalan") {
+                Bullet("Buka Info/iklan (ikon pengeras suara di bilah kendali HP 1, atau panel \"Info/iklan di layar\" " +
+                    "di HP 2).")
+                Bullet("Tulis pengumuman singkat → pilih posisi (bawah/atas/kiri atas/kanan atas) → Tampilkan. " +
+                    "Slide, video, timer, dan teks berjalan TETAP jalan.")
+                Bullet("Bisa hilang sendiri (10/30 detik) atau disembunyikan manual kapan saja.")
+                Bullet("Judul slide yang sedang tampil juga bisa disunting langsung dari dialog itu — " +
+                    "perubahan langsung terlihat di layar tanpa menghentikan acara.")
+                HiddenInfo(
+                    title = "Info & contoh pemakaian",
+                    explanation = "Kartu ini kecil dan tidak menutup seluruh layar, jadi jamaah tetap melihat " +
+                        "slide/penceramah sementara informasi penting muncul di atasnya.",
+                    examples = listOf(
+                        "\"INFAQ & DONASI — transfer ke rekening panitia\" selama ceramah.",
+                        "\"KAJIAN BERIKUTNYA — Sabtu 20.00, Masjid Al-Hikmah\" di akhir acara.",
+                        "\"Mohon matikan nada dering\" saat pembacaan ayat.",
+                        "\"Rekaman tersedia di YouTube Tanwir Studio\" setelah acara selesai."
+                    )
+                )
+            }
             Section("Saat acara berjalan") {
                 Bullet("Ketuk layar untuk memunculkan bilah kendali: slide berikutnya/sebelumnya, timer, layar hitam, pesan darurat.")
                 Bullet("Mode Ikuti agenda: slide otomatis mengikuti agenda yang sedang aktif.")

@@ -11,6 +11,7 @@ import com.tanwir.majelisdisplay.remote.DEFAULT_REMOTE_PORT
 import com.tanwir.majelisdisplay.remote.DiscoveryListener
 import com.tanwir.majelisdisplay.remote.RemoteClient
 import com.tanwir.majelisdisplay.remote.RemoteCommand
+import com.tanwir.majelisdisplay.remote.RemoteCommands
 import com.tanwir.majelisdisplay.remote.RemoteState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -107,6 +108,14 @@ class RemoteViewModel(private val container: AppContainer) : ViewModel() {
     fun send(command: RemoteCommand) {
         client.send(command)
     }
+
+    /** Tampilkan kartu info/iklan di layar TV (acara tetap berjalan). */
+    fun showOverlay(title: String, body: String, position: Int = 0) {
+        val payload = if (title.isBlank()) body else title + "\n" + body
+        send(RemoteCommand(cmd = RemoteCommands.OVERLAY, value = position, text = payload))
+    }
+
+    fun hideOverlay() = send(RemoteCommand(cmd = RemoteCommands.OVERLAY_HIDE))
 
     override fun onCleared() {
         client.stop()

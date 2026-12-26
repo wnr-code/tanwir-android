@@ -66,7 +66,9 @@ data class RemoteState(
     /** Alamat halaman voting penonton (kosong bila server voting tidak aktif). */
     val voteUrl: String = "",
     /** Jumlah suara yang sudah masuk pada slide voting yang sedang tampil. */
-    val voteTotal: Int = 0
+    val voteTotal: Int = 0,
+    /** Isi kartu info/iklan yang sedang tampil (kosong = tidak ada). */
+    val overlay: String = ""
 )
 
 val RemoteJson: Json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
@@ -109,4 +111,12 @@ object RemoteCommands {
     const val VOTE = "vote"
     /** Mengosongkan suara pada slide VOTE. */
     const val VOTE_RESET = "vote_reset"
+    /**
+     * Menampilkan kartu info/iklan di atas tayangan TANPA menghentikan acara.
+     * text = "judul\nisi" (judul opsional), value = posisi (0 bawah, 1 atas,
+     * 2 kiri atas, 3 kanan atas).
+     */
+    const val OVERLAY = "overlay"
+    /** Menyembunyikan kartu info/iklan. */
+    const val OVERLAY_HIDE = "overlay_hide"
 }

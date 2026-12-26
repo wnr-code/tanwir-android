@@ -38,6 +38,7 @@ import com.tanwir.majelisdisplay.remote.RemoteServer
 import com.tanwir.majelisdisplay.remote.RemoteSlide
 import com.tanwir.majelisdisplay.remote.RemoteState
 import com.tanwir.majelisdisplay.util.NetworkUtils
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -95,6 +96,20 @@ class PlayerViewModel(
         private set
     var emergencyText by mutableStateOf<String?>(null)
         private set
+
+    // -------------------------------------------------- lapisan info/iklan live
+    /** Judul kecil kartu info/iklan yang tampil di atas slide (boleh kosong). */
+    var overlayTitle by mutableStateOf("")
+        private set
+
+    /** Isi kartu info/iklan; kosong = tidak ada kartu. */
+    var overlayText by mutableStateOf("")
+        private set
+
+    var overlayPosition by mutableStateOf(OverlayPosition.BAWAH)
+        private set
+
+    private var overlayHideJob: Job? = null
     var controlsVisible by mutableStateOf(true)
         private set
     var filmstripVisible by mutableStateOf(true)
@@ -231,6 +246,56 @@ class PlayerViewModel(
     fun clearEmergency() {
         emergencyText = null
         notifyState()
+    }
+
+    /**
+     * Tampilkan kartu info/iklan di atas tayangan. [autoHideSeconds] > 0 membuat
+     * kartu hilang sendiri; tayangan tidak pernah berhenti karenanya.
+     */
+    fun showLiveOverlay(
+        title: String,
+        text: String,
+        position: OverlayPosition = overlayPosition,
+        autoHideSeconds: Int = 0
+    ) {
+        overlayTitle = title.trim()
+        overlayText = text.trim()
+        overlayPosition = position
+        overlayHideJob?.cancel()
+        if (autoHideSeconds > 0) {
+            overlayHideJob = viewModelScope.launch {
+                delay(autoHideSeconds * 1000L)
+                overlayText = ""
+                overlayTitle = ""
+            }
+        }
+        notifyState()
+    }
+
+    fun hideLiveOverlay() {
+        overlayHideJob?.cancel()
+        overlayTitle = ""
+        overlayText = ""
+        notifyState()
+    }
+
+    /**
+     * Sunting judul/subjudul slide yang SEDANG tampil tanpa menghentikan
+     * presentasi: data disimpan ke Room, lalu alur `slides` langsung
+     * menyegarkan layar (tidak ada perubahan urutan slide).
+     */
+    fun quickEditSlide(slideId: Long, newTitle: String, newSubtitle: String) {
+        viewModelScope.launch {
+            val current = slides.value.firstOrNull { it.id == slideId } ?: return@launch
+            if (current.title == newTitle && current.subtitle == newSubtitle) return@launch
+            container.slideRepo.save(
+                current.copy(
+                    title = newTitle,
+                    subtitle = newSubtitle,
+                    updatedAt = System.currentTimeMillis()
+                )
+            )
+        }
     }
 
     fun toggleRemote() {
@@ -609,6 +674,7 @@ class PlayerViewModel(
             practice = practiceMode,
             voteUrl = if (voteServerReady) publicVoteUrl else "",
             voteTotal = current?.let { VoteCodec.total(voteOverrides[it.id] ?: it.voteCounts) } ?: 0,
+            overlay = overlayText,
             slides = list.mapIndexed { i, s ->
                 RemoteSlide(
                     id = s.id,
@@ -655,6 +721,15 @@ class PlayerViewModel(
             RemoteCommands.EMERGENCY -> {
                 if (command.text.isBlank()) clearEmergency() else showEmergency(command.text)
             }
+            RemoteCommands.OVERLAY -> {
+                // Format: "judul\nisi" — judul boleh tidak ada.
+                val lines = command.text.trim().split("\n", limit = 2)
+                val judul = if (lines.size > 1) lines[0] else ""
+                val isi = if (lines.size > 1) lines[1] else lines[0]
+                val posisi = OverlayPosition.entries.getOrElse(command.value) { OverlayPosition.BAWAH }
+                if (isi.isBlank()) hideLiveOverlay() else showLiveOverlay(judul, isi, posisi)
+            }
+            RemoteCommands.OVERLAY_HIDE -> hideLiveOverlay()
             RemoteCommands.EXIT -> requestExit()
             RemoteCommands.VOLUME_UP -> audio?.adjustStreamVolume(
                 AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, 0

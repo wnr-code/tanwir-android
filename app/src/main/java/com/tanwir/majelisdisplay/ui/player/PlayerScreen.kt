@@ -48,6 +48,7 @@ import androidx.compose.material.icons.filled.BrandingWatermark
 import androidx.compose.material.icons.filled.Casino
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.Campaign
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Insights
 import androidx.compose.material.icons.filled.Image
@@ -163,6 +164,7 @@ fun PlayerScreen(
 
     var showEmergencyDialog by remember { mutableStateOf(false) }
     var showQrDialog by remember { mutableStateOf(false) }
+    var showOverlayDialog by remember { mutableStateOf(false) }
     val brand by vm.brandSettings.collectAsStateWithLifecycle()
 
     val localTime = Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault()).toLocalTime()
@@ -579,6 +581,14 @@ fun PlayerScreen(
                         active = vm.blackScreen,
                         onClick = { vm.toggleBlack() }
                     )
+                    IconButton(onClick = { showOverlayDialog = true }) {
+                        Icon(
+                            Icons.Filled.Campaign,
+                            contentDescription = "Info/iklan di atas tayangan",
+                            tint = if (vm.overlayText.isNotBlank()) Color(0xFFFFC24B)
+                            else Color.White.copy(alpha = 0.8f)
+                        )
+                    }
                     IconButton(onClick = { showSummary = true }) {
                         Icon(
                             Icons.Filled.Insights,
@@ -999,6 +1009,14 @@ fun PlayerScreen(
             confirmButton = {
                 TextButton(onClick = { showQrDialog = false }) { Text("Tutup") }
             }
+        )
+    }
+
+    if (showOverlayDialog) {
+        LiveOverlayDialog(
+            vm = vm,
+            currentSlide = slide,
+            onDismiss = { showOverlayDialog = false }
         )
     }
 

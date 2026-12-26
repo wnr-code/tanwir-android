@@ -201,6 +201,10 @@ meninjau ulang tabel di atas; `tools/check_build_chain.py` akan menolak kombinas
 
 ## Cara Pakai Remote Control (Dual Device)
 
+**HP 1 = perangkat LAYAR** (menempel ke TV/proyektor, membuka acara & menekan *Tayangkan*).
+**HP 2 = perangkat OPERATOR** (tidak perlu ke TV, cukup memegang kendali lewat Wi-Fi lokal).
+Aturan mudahnya: *yang menempel ke layar = HP 1, yang dipegang panitia = HP 2.*
+
 1. Di perangkat layar (HP disambung TV / Android TV / tablet): buka acara → **Mulai
    Presentasi**. Saat kontrol terlihat, ada baris `Remote: 192.168.x.x port 57823`
    (ikon remote di bar kedua untuk menyalakan/mematikan).
@@ -209,6 +213,10 @@ meninjau ulang tabel di atas; `tools/check_build_chain.py` akan menolak kombinas
 3. Di HP operator: Dashboard → ikon **Remote Control** → isi IP dari langkah 1 →
    **Sambungkan**. Status berubah "Terhubung" dan pratinjau slide muncul.
 4. HP kedua bisa menyambung ke IP yang sama secara bersamaan (operator tambahan).
+5. **Info/iklan saat live** (Iterasi 44): di HP 2 buka panel *Info/iklan di layar*, tulis
+   pengumuman, tekan **Tampilkan**. Kartu tampil di atas slide TV sementara acara tetap
+   berjalan; **Sembunyikan** untuk menghapusnya. Bisa juga dari HP 1 (ikon pengeras suara
+   di bilah kendali), plus sunting judul slide yang sedang tampil tanpa menghentikan acara.
 
 ## Arsitektur
 
@@ -258,6 +266,36 @@ tools/build_brand_assets.py  -> drawable-nodpi/logo_mark.webp, logo_lockup.webp,
 Pustaka bawaan hanya memuat teks yang sangat umum (Al-Qur'an, hadis sahih, doa harian,
 shalawat) beserta sumbernya dan disimpan lokal. Saat menambah materi baru, perhatikan
 sumber dan lisensi masing-masing.
+
+### Iterasi 44 — Pengaturan Ramah Pengguna, Kartu Info Saat Live & Audit Kode
+1. **Layar Pengaturan tidak lagi teknis.** Bagian relay laporan bug dirapikan menjadi
+   **"Melaporkan masalah"** dengan satu tombol besar *Laporkan masalah* + sakelar kirim
+   otomatis. Semua detail teknis (alamat server, App ID/App Key, tes kredensial, status
+   antrean) dipindah ke **⚙ Pengaturan relay (pengelola)** yang tertutup — istilah
+   `x-app-id`/`x-app-key` dan penjelasan header HTTP **dihapus dari tampilan pengguna**.
+2. **BUG NYATA DIPERBAIKI:** dialog *Laporkan bug* sebelumnya berada **di dalam**
+   `if (showAutoRestoreConfirm)`, sehingga tombol lapor bug tidak pernah membuka apa pun
+   kecuali dialog pemulihan cadangan kebetulan tampil. Dialog dipindah ke level layar.
+3. **Fitur baru — kartu info/iklan di atas tayangan saat live** (`ui/player/LiveOverlay.kt`):
+   - tampil di atas slide **tanpa menghentikan** presentasi (video/audio, timer, jam, teks
+     berjalan tetap jalan), di layar utama **dan** layar eksternal/TV;
+   - posisi: bawah, atas, kiri atas, kanan atas; hilang otomatis 10/30 detik atau manual;
+   - **empat contoh siap pakai** (infaq, kajian berikutnya, media sosial, kosong);
+   - otomatis disembunyikan saat layar hitam/pesan darurat supaya prioritas tetap jelas.
+4. **Sunting teks saat live**: dari dialog yang sama, judul & subjudul slide yang sedang
+   tampil bisa diubah dan langsung terlihat (data disimpan ke Room, alur `slides` menyegarkan
+   layar) — **tanpa** keluar dari presentasi.
+5. **Kendali dari HP 2**: perintah remote baru `overlay` dan `overlay_hide`; `RemoteState`
+   membawa `overlay` sehingga HP 2 menampilkan isi kartu yang sedang tayang.
+6. **Panduan aplikasi** menambah dua bagian: **"HP 1 & HP 2 — siapa memegang apa"** dan
+   **"Info/iklan saat acara tetap berjalan"**, masing-masing dengan `HiddenInfo` berisi contoh.
+7. **Hasil audit kode** (permintaan pengguna): tidak ada lagi `!!` berisiko, tidak ada
+   `GlobalScope`, tidak ada `catch` kosong pada alur utama; peringatan deprecation
+   (AutoMirrored, `Locale`, Room fallback) sudah bersih sejak Iterasi 43. Sisa pekerjaan
+   kualitas ada di daftar *Rencana Iterasi Berikutnya* (unit test, uji perangkat).
+8. **Batas jujur**: menampilkan **gambar penceramah (kamera) sebagai jendela kecil di atas
+   slide** belum ada — itu butuh integrasi CameraX + izin kamera + pengujian perangkat.
+   Kartu info/iklan (teks) sudah bisa; lihat rencana di bawah.
 
 ### Iterasi 43 — Migrasi Toolchain: AGP 9.5.3, Gradle 9.6, JDK 25 & Built-in Kotlin
 Dikerjakan **sebelum** menambah fitur (belum ada pengguna, jadi aman melakukan perubahan besar).
@@ -1042,3 +1080,7 @@ batas media dihitung dari ruang HP (cadangan sistem dijaga, lihat `StoragePolicy
    waktu, keyframe grup, dan transisi antar-scene khusus.
 4. **Tahap 6 — media lanjutan** — kategori kustom, pencarian konten Islami, dan mode
    gelap penuh untuk TV.
+5. **Jendela kamera penceramah (PiP) di atas slide** — integrasi CameraX + izin kamera +
+   pilihan kamera depan/belakang, dipadukan dengan kartu info/iklan yang sudah ada.
+6. **Unit test JVM pertama** — uji migrasi Room, `StoragePolicy`, `HijriDateFormatter`,
+   dan codec slide agar CI punya job test nyata.

@@ -195,6 +195,9 @@ fun ExternalDisplayContent(vm: PlayerViewModel) {
 
         val overlayBlocked = vm.blackScreen || vm.emergencyText != null
 
+        // Layar eksternal (TV/proyektor) juga menampilkan kartu info/iklan.
+        LiveOverlayLayer(vm)
+
         if (vm.clockVisible && !overlayBlocked) {
             Column(
                 Modifier

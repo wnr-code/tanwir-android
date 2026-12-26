@@ -816,6 +816,54 @@ fun RemoteScreen(
             }
             Spacer(Modifier.height(16.dp))
 
+            ClusterLabel("Info/iklan di layar")
+            SectionCard("Kartu info di atas tayangan") {
+                HiddenInfo(
+                    title = "Info & contoh",
+                    explanation = "Kartu kecil tampil di atas slide tanpa menghentikan acara — video, " +
+                        "timer, dan teks berjalan tetap jalan. Cocok untuk pengumuman mendadak.",
+                    examples = listOf(
+                        "Info donasi/infaq saat penceramah berbicara.",
+                        "Jadwal kajian berikutnya sebelum acara ditutup.",
+                        "Alamat media sosial atau nomor konfirmasi panitia."
+                    )
+                )
+                if ((state?.overlay ?: "").isNotBlank()) {
+                    Text(
+                        "Sedang tampil: ${state?.overlay}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Spacer(Modifier.height(6.dp))
+                }
+                var overlayInput by remember { mutableStateOf("") }
+                OutlinedTextField(
+                    value = overlayInput,
+                    onValueChange = { overlayInput = it.take(220) },
+                    label = { Text("Tulis info singkat") },
+                    minLines = 2,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PrimaryButton(
+                        text = "Tampilkan",
+                        enabled = overlayInput.isNotBlank(),
+                        onClick = { vm.showOverlay("", overlayInput) },
+                        modifier = Modifier.weight(1f)
+                    )
+                    SecondaryButton(
+                        text = "Sembunyikan",
+                        onClick = {
+                            overlayInput = ""
+                            vm.hideOverlay()
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+
             ClusterLabel("Bila perlu")
             SectionCard("Layar Darurat") {
                 Row(verticalAlignment = Alignment.CenterVertically) {
