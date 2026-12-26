@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Checker statis untuk Majelis Display (dipakai sebelum commit).
+Checker statis untuk Tanwir Studio (dipakai sebelum commit).
 Memeriksa seluruh berkas Kotlin di app/src/main/java:
 1. Keseimbangan kurung {, (, [ (string & komentar dilucuti).
 2. Import ganda.
@@ -13,7 +13,7 @@ Pemakaian: python3 tools/check_kotlin.py
 import os, re, sys
 
 ROOT = os.path.join(os.path.dirname(__file__), "..",
-                    "app", "src", "main", "java", "com", "tanwir", "majelisdisplay")
+                    "app", "src", "main", "java", "com", "tanwir", "studio")
 
 def strip_code(text):
     s = re.sub(r'""".*?"""', '""', text, flags=re.S)
@@ -205,8 +205,8 @@ def main():
             (r'(?<![\w\.])AnimatedContent\(', ["androidx.compose.animation.AnimatedContent"]),
             (r'(?<![\w\.])tween\(', ["androidx.compose.animation.core.tween"]),
             (r'(?<![\w\.])LocalAppContainer\.current',
-             ["com.tanwir.majelisdisplay.di.LocalAppContainer"]),
-            (r'(?<![\w\.])toColor\(', ["com.tanwir.majelisdisplay.domain.toColor"]),
+             ["com.tanwir.studio.di.LocalAppContainer"]),
+            (r'(?<![\w\.])toColor\(', ["com.tanwir.studio.domain.toColor"]),
             (r'\d\.dp\b', ["androidx.compose.ui.unit.dp"]),
             (r'\d\.sp\b', ["androidx.compose.ui.unit.sp"]),
             (r'\.roundToInt\(', ["kotlin.math.roundToInt"]),

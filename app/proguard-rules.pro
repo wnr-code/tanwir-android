@@ -1,4 +1,4 @@
-# Aturan R8 untuk Majelis Display (build release minify + shrink resources).
+# Aturan R8 untuk Tanwir Studio (build release minify + shrink resources).
 # Library (media3, coil, Room, Compose) membawa aturan konsumennya sendiri;
 # di bawah ini aturan untuk kode aplikasi + kotlinx.serialization + zxing.
 
@@ -6,11 +6,11 @@
 -keepattributes *Annotation*, InnerClasses
 -dontnote kotlinx.serialization.**
 
--keep,includedescriptorclasses class com.tanwir.majelisdisplay.**$$serializer { *; }
--keepclassmembers class com.tanwir.majelisdisplay.** {
+-keep,includedescriptorclasses class com.tanwir.studio.**$$serializer { *; }
+-keepclassmembers class com.tanwir.studio.** {
     *** Companion;
 }
--keepclasseswithmembers class com.tanwir.majelisdisplay.** {
+-keepclasseswithmembers class com.tanwir.studio.** {
     kotlinx.serialization.KSerializer serializer(...);
 }
 
@@ -19,7 +19,7 @@
 -dontwarn com.google.zxing.**
 
 # --- enum aman dari R8 ---
--keepclassmembers enum com.tanwir.majelisdisplay.** {
+-keepclassmembers enum com.tanwir.studio.** {
     public static **[] values();
     public static ** valueOf(java.lang.String);
 }

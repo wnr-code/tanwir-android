@@ -13,7 +13,7 @@
 | **Arti** | Pencerahan atau penerangan |
 | **Kategori** | Presentation & Multimedia Studio |
 | **Tagline** | Satu Studio, Semua Tampilan. |
-| **Paket Android** | `com.tanwir.majelisdisplay` (nama paket dipertahankan agar pembaruan tetap bisa dipasang) |
+| **Paket Android** | `com.tanwir.studio` (Iterasi 59 — sebelumnya `com.tanwir.majelisdisplay`) |
 
 Aplikasi presentasi digital untuk pengajian, majelis taklim, tabligh akbar, Isra Mikraj,
 Maulid Nabi, haul, pernikahan, seminar, dan kegiatan pesantren. Konsep utamanya:
@@ -245,8 +245,8 @@ alamat lokal 9, voting & roda undian 6, protokol remote 5).
 - **Renderer slide**: `SlideCanvas` dipakai bersama editor & layar presentasi.
 
 ```
-app/src/main/java/com/tanwir/majelisdisplay/
-├── MainActivity.kt / MajelisDisplayApp.kt
+app/src/main/java/com/tanwir/studio/
+├── MainActivity.kt / TanwirStudioApp.kt
 ├── di/AppContainer.kt
 ├── data/
 │   ├── local/        (Room: AppDatabase v2 + Migration, Entities, Daos)
@@ -420,8 +420,8 @@ sumber dan lisensi masing-masing.
 10. **Versi naik ke `0.2.1` (versionCode 3).**
 
 ### Memasang APK di HP (agar tidak "susah install")
-1. **Pakai artefak rilis** `majelis-display-release-apk` (≈4 MB) dari GitHub Actions, bukan
-   `majelis-display-debug-apk` (≈25 MB, berisi alat debug sehingga pemasangan jauh lebih lama).
+1. **Pakai artefak rilis** `tanwir-studio-release-apk` (≈4 MB) dari GitHub Actions, bukan
+   `tanwir-studio-debug-apk` (≈25 MB, berisi alat debug sehingga pemasangan jauh lebih lama).
 2. Bila muncul **"Aplikasi tidak terpasang"**: biasanya karena APK yang lama ditandatangani
    dengan kunci berbeda (mis. pernah memasang APK debug) atau versi terpasang lebih baru.
    Urutan aman: **Pengaturan → Cadangan** (ekspor) → copot aplikasi lama → pasang APK baru →
@@ -729,7 +729,7 @@ Dikerjakan **sebelum** menambah fitur (belum ada pengguna, jadi aman melakukan p
 5. **Nama final "Tanwir Studio"**: `domain/Brand.kt` (`NAME`), `strings.xml`
    (`app_name` = *Tanwir Studio*), seluruh layar, panduan, README; **migrasi DB v15** mengganti
    nilai bawaan lama `Studio Tanwir` → `Tanwir Studio` tanpa menimpa nama yang sudah diubah
-   pengguna. Nama paket `com.tanwir.majelisdisplay` tetap.
+   pengguna. Nama paket `com.tanwir.studio` tetap.
 6. **Aset dapat dibangun ulang**: berkas sumber disimpan di `brand/` (`logo_framed.png`,
    `logo_black_bg.png`) dan `python3 tools/build_brand_assets.py` menghasilkan seluruh ukuran
    ikon (48/72/96/144/192 px) + lapisan adaptif (108/162/216/324/432 px).
@@ -1258,7 +1258,7 @@ Penyebab nyata ditemukan dan diperbaiki semua:
      dependensi, lalu **`./gradlew assembleDebug`** dengan Android SDK di runner.
 2. **APK debug diunggah sebagai artefak** setiap build (retensi 14 hari) — bisa diunduh
    langsung dari tab Actions untuk dicoba di HP tanpa perlu build lokal.
-3. **Status: HIJAU** ✅ — kompilasi nyata berhasil (`majelis-display-debug-apk`,
+3. **Status: HIJAU** ✅ — kompilasi nyata berhasil (`tanwir-studio-debug-apk`,
    ±21,8 MB). Error Gradle otomatis dilaporkan sebagai anotasi check-run.
 4. **~18 bug laten ditangkap & diperbaiki** oleh kompilasi nyata (semua tersisa dari
    iterasi sebelumnya): paket `Lifecycle`/`SavedStateRegistry`/`Shapes` yang salah,
@@ -1407,12 +1407,12 @@ Penyebab nyata ditemukan dan diperbaiki semua:
   sandi `android` — sama seperti keystore debug bawaan Android Studio). Dibuat ulang dengan
   `python3 tools/make_debug_keystore.py`. Keystore **rilis** tetap tidak boleh masuk Git.
 
-**Struktur paket** (`app/src/main/java/com/tanwir/majelisdisplay/`):
+**Struktur paket** (`app/src/main/java/com/tanwir/studio/`):
 - `data/local` — Entities, Daos, AppDatabase (**v7**, migrasi berlapis v1→v7)
 - `data/repository` — 9 repositori + EventOps + BackupManager
 - `data/seed` — 12 template bawaan + 19 konten Islami
 - `domain` — SlideObjects (objek bebas + keyframe), palet/template, util warna
-- `remote` — QrPairing (payload `majelis-display://pair`), Discovery (UDP),
+- `remote` — QrPairing (payload `tanwir-studio://pair`), Discovery (UDP),
   RemoteProtocol (JSON TCP), RemoteServer/RemoteClient
 - `ui` — dashboard, detail (agenda/slide/teks berjalan), editor (slide & studio objek),
   player (presentasi + layar eksternal), remote, settings, media, theme, guide, nav, common
@@ -1424,7 +1424,7 @@ Penyebab nyata ditemukan dan diperbaiki semua:
 - **57823/TCP** — server remote di perangkat layar; perintah JSON
   (`{"cmd":"next","code":"123456","who":"Operator"}`), PAIR gate per klien.
 - **57824/UDP** — broadcast discovery tiap 2 detik (tanpa kode pairing).
-- QR pairing membawa `majelis-display://pair?ip=<ip>&port=<port>&code=<kode6digit>`.
+- QR pairing membawa `tanwir-studio://pair?ip=<ip>&port=<port>&code=<kode6digit>`.
 
 **Konvensi penting**: posisi/ukuran objek dinormalisasi 0..1 terhadap kanvas;
 auto-save = `LaunchedEffect` + `snapshotFlow` + debounce; undo/redo via tumpukan
@@ -1547,3 +1547,26 @@ batas media dihitung dari ruang HP (cadangan sistem dijaga, lihat `StoragePolicy
    warna, opasitas, kecepatan, dan ukuran huruf.
 8. **Ikon Beranda memakai set Rounded** (16 ikon) agar konsisten dengan navigasi bawah.
 9. Versi naik ke **0.2.9 (versionCode 11)**.
+
+### Iterasi 59 — Identitas paket baru: `com.tanwir.studio`
+1. **Nama paket Kotlin & applicationId diganti** dari `com.tanwir.majelisdisplay`
+   menjadi **`com.tanwir.studio`**. Semua sumber dipindah ke
+   `app/src/main/java/com/tanwir/studio/` (main, test, androidTest) dan seluruh
+   `import`, `namespace`, `applicationId`, aturan R8 (`proguard-rules.pro`), serta
+   pemeriksa statis (`tools/check_kotlin.py`) ikut disesuaikan.
+2. **Kelas aplikasi berganti nama**: `MajelisDisplayApp` → **`TanwirStudioApp`**
+   (termasuk rujukan di `AndroidManifest.xml`).
+3. **Identitas lain disamakan**: nama proyek Gradle `Tanwir Studio`, nama alur CI
+   `CI Tanwir Studio`, nama artefak `tanwir-studio-release-apk` /
+   `tanwir-studio-debug-apk`, dan skema QR pairing `tanwir-studio://pair`.
+   Skema lama `majelis-display://pair` **tetap diterima** di `QrPairing.parse()`
+   supaya QR dari APK sebelumnya tidak langsung ditolak.
+4. **Nama basis data** menjadi `tanwir_studio.db` (sebelumnya `majelis_display.db`).
+5. **Konsekuensi yang harus diketahui**: karena `applicationId` berubah, Android
+   menganggap ini **aplikasi baru**. Pemasangan tidak menimpa aplikasi lama dan
+   **data lama tidak terbawa otomatis** (acara, media, pengaturan). Aplikasi versi
+   lama tetap bisa dibuka untuk mengekspor rekap/CSV lalu diimpor ulang.
+   Setelah yakin, aplikasi lama boleh dihapus — keduanya bisa hidup berdampingan
+   karena identitasnya berbeda.
+6. Versi naik ke **0.3.0 (versionCode 12)** — nomor minor dinaikkan karena
+   identitas paket berubah (bukan sekadar perbaikan).

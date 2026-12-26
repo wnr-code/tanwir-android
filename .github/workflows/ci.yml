@@ -189,7 +189,7 @@ jobs:
       - name: Unggah artefak APK
         uses: actions/upload-artifact@v4
         with:
-          name: majelis-display-debug-apk
+          name: tanwir-studio-debug-apk
           path: app/build/outputs/apk/debug/*.apk
           retention-days: 14
 
@@ -281,7 +281,7 @@ jobs:
         if: env.KEYSTORE_BASE64 != ''
         uses: actions/upload-artifact@v4
         with:
-          name: majelis-display-release-apk
+          name: tanwir-studio-release-apk
           path: app/build/outputs/apk/release/*.apk
           retention-days: 14
 
@@ -452,20 +452,20 @@ jobs:
           # Tangkapan layar hasil uji ada di penyimpanan internal aplikasi; diambil
           # lewat `run-as` (adb pull tidak bisa membaca Android/data pada Android 11+).
           mkdir -p tangkapan
-          "$ADB" shell run-as com.tanwir.majelisdisplay ls -l files/tangkapan \
+          "$ADB" shell run-as com.tanwir.studio ls -l files/tangkapan \
             | tr '\n' '|' | cut -c1-3000 | while IFS= read -r baris; do
             echo "::notice title=Isi folder tangkapan::$baris"
           done
           # Ambil satu per satu: `adb exec-out ... cat` tidak merusak berkas biner.
           for nama in 01-beranda 02-studio 03-media 04-remote 05-atur 06-acara 07-remote-tambah-layar; do
-            "$ADB" exec-out run-as com.tanwir.majelisdisplay cat "files/tangkapan/$nama.png" \
+            "$ADB" exec-out run-as com.tanwir.studio cat "files/tangkapan/$nama.png" \
               > "tangkapan/$nama.png" 2>/dev/null || true
             if [ ! -s "tangkapan/$nama.png" ]; then rm -f "tangkapan/$nama.png"; fi
           done
           # Cadangan: pasang APK lagi lalu potret layar aplikasi yang berjalan.
           if [ ! -f tangkapan/01-beranda.png ]; then
             "$ADB" install -r app/build/outputs/apk/debug/*.apk > /dev/null 2>&1 || true
-            "$ADB" shell am start -n com.tanwir.majelisdisplay/.MainActivity > /dev/null 2>&1 || true
+            "$ADB" shell am start -n com.tanwir.studio/.MainActivity > /dev/null 2>&1 || true
             sleep 10
             "$ADB" exec-out screencap -p > tangkapan/01-layar-hidup.png 2>/dev/null || true
           fi
@@ -489,7 +489,7 @@ jobs:
             "$ADB" shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
             "$ADB" pull /sdcard/ui.xml ./ui.xml > /dev/null 2>&1 || true
             python3 tools/isi_layar.py || true
-            grep -E "FATAL EXCEPTION|com.tanwir.majelisdisplay" logcat-emulator.txt | tail -n 20 \
+            grep -E "FATAL EXCEPTION|com.tanwir.studio" logcat-emulator.txt | tail -n 20 \
               | tr '\n' '|' | cut -c1-3500 | while IFS= read -r l; do
               echo "::error title=Logcat::$l"
             done

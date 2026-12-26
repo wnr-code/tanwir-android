@@ -18,5 +18,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "Majelis Display"
+rootProject.name = "Tanwir Studio"
 include(":app")

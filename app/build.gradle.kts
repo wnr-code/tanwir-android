@@ -8,7 +8,7 @@ plugins {
 }
 
 android {
-    namespace = "com.tanwir.majelisdisplay"
+    namespace = "com.tanwir.studio"
     compileSdk = 36
 
     // Kunci kanal laporan. Dibaca dari Gradle property atau environment CI
@@ -33,11 +33,11 @@ android {
         ?: ""
 
     defaultConfig {
-        applicationId = "com.tanwir.majelisdisplay"
+        applicationId = "com.tanwir.studio"
         minSdk = 26
         targetSdk = 36
-        versionCode = 11
-        versionName = "0.2.9"
+        versionCode = 12
+        versionName = "0.3.0"
         // Uji instrumentasi: dijalankan di emulator CI (RemoteLoopbackTest,
         // AplikasiSmokeTest) — aplikasi benar-benar dijalankan, bukan hanya dikompilasi.
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
