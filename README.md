@@ -146,7 +146,9 @@ Legenda: ✅ selesai · 🚧 sebagian · ⏳ belum (menyusul sesuai tahap)
 
 ## Cara Build
 
-Persyaratan: **Android Studio Ladybug (atau lebih baru)** dengan **JDK 17** (bundled JBR).
+Persyaratan: **Android Studio Ladybug (atau lebih baru)** dengan **JDK 21 (LTS)** — atau JDK 17,
+yang masih didukung sebagai batas bawah. JDK 21 adalah versi terbaru yang didukung penuh oleh
+Gradle 8.10.2; lihat subbagian **Rantai versi build** di bawah ini.
 
 ```bash
 # Buka di Android Studio (File > Open), atau via terminal:
@@ -159,6 +161,36 @@ Hasil APK: `app/build/outputs/apk/debug/app-debug.apk`.
 - Wrapper Gradle 8.10.2 + AGP 8.7.3 + Kotlin 2.0.21 (KSP untuk Room).
 - Izin `INTERNET` hanya dipakai untuk **Remote Control via Wi-Fi lokal (socket LAN)**;
   tidak ada data aplikasi yang dikirim ke internet. Fitur inti tetap 100% offline.
+
+### Rantai versi build (JDK ↔ Gradle ↔ AGP)
+
+Naikkan JDK **dan** Gradle **dan** AGP bersamaan, atau tidak sama sekali — ketiganya
+saling mengunci:
+
+| JDK | Status rilis | Gradle minimal untuk menjalankan | Dipakai proyek ini? |
+|---|---|---|---|
+| 17 | LTS lama | 7.3 (AGP 8.7 mewajibkan 17) | masih kompatibel (batas bawah) |
+| **21** | **LTS** | **8.5** | **ya — dipakai di CI sekarang** |
+| 23 | non-LTS | 8.10 | bisa, tapi non-LTS |
+| 24 | non-LTS | 9.0 | belum (butuh Gradle 9.x + AGP 9) |
+| 25 | LTS | 9.1 | belum (butuh Gradle 9.x + AGP 9) |
+| 27 | non-LTS | 9.8 | belum (butuh Gradle 9.x + AGP 9) |
+
+Status proyek: **JDK 21 + Gradle 8.10.2 + AGP 8.7.3 + Kotlin 2.0.21**.
+Gradle 8.10.2 mendukung JDK 17–23, jadi JDK 21 adalah puncak LTS yang aman tanpa
+mengubah AGP.
+
+**Kenapa CI tidak memakai `java-version: 'latest'`?** Alias itu ada di
+`actions/setup-java@v6` dan akan menarik JDK stabil terbaru (kini JDK 27). JDK 27 hanya
+bisa menjalankan Gradle 9.8+, sedangkan AGP 8.7.3 tidak berjalan di Gradle 9.x —
+hasilnya build gagal karena versi JDK bergeser sendiri tanpa ada perubahan kode.
+Karena itu versi JDK **dipatok** (`java-version: "21"`) dan dicetak ke log build
+(langkah "Catat versi JDK, Gradle & AGP") agar mudah diaudit.
+
+**Jalur peningkatan berikutnya** (satu iterasi khusus, tidak dicampur fitur):
+1. AGP 8.7.3 → AGP 9.x + Gradle 8.10.2 → 9.8 + Kotlin 2.0.21 → 2.2.x + KSP2.
+2. Sesuaikan `buildConfig`, `buildFeatures`, DSL `packaging`, dan aturan R8 yang berubah di AGP 9.
+3. Setelah build hijau di Gradle 9.8, baru naikkan CI ke JDK 25 (LTS) — bukan `latest`.
 
 ## Cara Pakai Remote Control (Dual Device)
 
@@ -219,6 +251,21 @@ tools/build_brand_assets.py  -> drawable-nodpi/logo_mark.webp, logo_lockup.webp,
 Pustaka bawaan hanya memuat teks yang sangat umum (Al-Qur'an, hadis sahih, doa harian,
 shalawat) beserta sumbernya dan disimpan lokal. Saat menambah materi baru, perhatikan
 sumber dan lisensi masing-masing.
+
+### Iterasi 42 — Rantai Versi Build Diperbarui (JDK 21 LTS + GitHub Actions Modern)
+1. **JDK build naik ke 21 (LTS)** dari JDK 17 di kedua job CI: JDK 21 adalah versi LTS
+   terbaru yang masih didukung Gradle 8.10.2 (dukungan JDK 17–23) dan AGP 8.7.3, tanpa
+   perlu mengganti Gradle/AGP.
+2. **`actions/setup-java` v4 → v6** (v1–v4 resmi deprecated oleh GitHub). Versi JDK tetap
+   **dipatok** ke `"21"`, bukan `latest`, agar build tidak berubah sendiri saat JDK baru rilis.
+3. **Langkah diagnostik baru di CI**: "Catat versi JDK, Gradle & AGP" mencetak
+   `java -version`, `JAVA_HOME`, `./gradlew --version`, versi AGP/Kotlin, dan
+   `distributionUrl` wrapper ke log — sehingga kegagalan versi langsung terlihat.
+4. **Dokumentasi "Rantai versi build"** ditambahkan ke README: tabel JDK ↔ Gradle ↔ AGP,
+   alasan menolak `java-version: 'latest'`, dan jalur peningkatan bertahap ke AGP 9 +
+   Gradle 9.8 + JDK 25.
+5. **Tidak diubah**: Gradle 8.10.2, AGP 8.7.3, Kotlin 2.0.21, `compileSdk` 35,
+   `minSdk` 26, dan seluruh kode aplikasi — iterasi ini murni infrastruktur build.
 
 ### Iterasi 41 — Logo Resmi & Nama Final "Tanwir Studio"
 1. **Logo resmi dipakai di dalam aplikasi**: berkas lampiran pemilik proyek diolah menjadi
@@ -904,7 +951,7 @@ Penyebab nyata ditemukan dan diperbaiki semua:
 
 ## Untuk Pengembang
 
-**Build** — butuh Android Studio (AGP 8.7.3, Kotlin 2.0.21, JDK 17):
+**Build** — butuh Android Studio (AGP 8.7.3, Gradle 8.10.2, Kotlin 2.0.21, JDK 21 LTS):
 - Debug: `./gradlew assembleDebug`
 - Release: buat `keystore.properties` di akar repo (di luar Git):
   `storeFile=…`, `storePassword=…`, `keyAlias=…`, `keyPassword=…`, lalu
