@@ -309,7 +309,7 @@ fun LembarKamera(
         }
 
         vm.kameraList.forEach { slot ->
-            val aktif = vm.kameraStreaming && vm.kameraAktifId == slot.id
+            val aktif = vm.cameraStreaming && vm.kameraAktifId == slot.id
             Row(
                 Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
