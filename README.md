@@ -1637,6 +1637,28 @@ celah dokumentasi & tampilan.
    pratinjau konsisten) dan `RingkasanCadanganTest` (format ringkasan & ukuran).
 8. Versi naik ke **0.3.3 (versionCode 15)**.
 
+### Iterasi 77 — Media tidak pernah tertimpa, sebab gagal ekspor, pembersih media teruji
+1. **Bug: berkas media bisa tertimpa saat memulihkan ZIP.** `ArchiveBackup.restoreStaged()`
+   menyalin berkas ke folder media dengan `overwrite = true`, jadi nama yang kebetulan sama
+   (format `jenis_waktu_acak.ext`) dapat menghapus berkas pengguna tanpa jejak. Sekarang:
+   nama sama **dan** ukuran sama → dianggap duplikat dan berkas staging dibuang; nama sama
+   dengan ukuran berbeda → disimpan sebagai `…_1.ext`, `…_2.ext` sehingga tidak ada yang hilang.
+   Diuji dua kasus di `ArchiveBackupTest`.
+2. **Sebab kegagalan ekspor tidak lagi ditelan**: `galatEkspor` di `SettingsViewModel`
+   membuat Toast berbunyi `Gagal membuat cadangan: gagal membuka berkas keluaran`
+   (dulu selalu "Gagal membuat cadangan" tanpa penjelasan apa pun).
+3. **Pembersih media dipisah & diuji**: keputusan "berkas ini masih dipakai atau tidak"
+   pindah ke `domain/MediaUsage.kt` (fungsi murni) dan dipakai `MediaLibraryViewModel`.
+   `MediaUsageTest` (4 uji) menjaga tiga aturan berisiko: path yang dipakai acara/slide/brand
+   selalu dilindungi, path kosong tidak pernah menjadi kandidat, dan urutan hasil stabil.
+   Fitur ini menghapus berkas dari HP pengguna — kesalahan di sini berarti media slide hilang.
+4. **Nomor tangkapan layar dirapikan** (lubang 17–18 akibat uji yang dibatalkan pada Iterasi 74)
+   menjadi berurutan `…15-chip-panel-tutup`, `16-chip-panel-buka`, `17-chip-hasil-pulih`;
+   daftar cadangan pengambilan di CI ikut diperbarui.
+5. **Uji JVM bertambah 6** (2 `ArchiveBackupTest`, 4 `MediaUsageTest`) → total **114 unit test**;
+   instrumentasi **19**.
+6. Versi naik ke **0.9.2 (versionCode 29)**.
+
 ### Iterasi 76 — Penjaga rantai migrasi, impor ZIP yang lebih aman, I/O keluar dari komposisi
 1. **Penjaga baru `tools/check_migrasi.py`** (dijalankan di job pemeriksaan statis): membaca
    `AppDatabase.kt` dan memastikan rantai `MIGRATIONS` utuh 1→16 tanpa lompatan, duplikat, atau

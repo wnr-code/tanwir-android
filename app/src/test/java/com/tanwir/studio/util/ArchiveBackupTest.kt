@@ -125,4 +125,45 @@ class ArchiveBackupTest {
         assertEquals(1, jumlah)
         assertEquals(42, File(media, "foto.webp").length().toInt())
     }
+
+    /**
+     * Iterasi 77 (perbaikan): berkas media yang namanya sudah ada TIDAK boleh
+     * ditimpa. Bedakan dua kasus: isi sama (duplikat) vs nama sama-sama tetapi
+     * ukuran berbeda (berkas lain).
+     */
+    @Test
+    fun restore_tidak_menimpa_berkas_lain_yang_namanya_sama() {
+        val staging = folderBaru()
+        val media = folderBaru()
+
+        // Berkas lama milik pengguna: nama sama, isi lebih panjang.
+        val lama = File(media, "foto_1_123.jpg").apply { writeText("ISI-LAMA-PANJANG") }
+        // Berkas dari cadangan dengan nama sama tetapi isi lain (lebih pendek).
+        val dari = File(staging, "foto_1_123.jpg").apply { writeText("BARU") }
+
+        val jumlah = ArchiveBackup.restoreStaged(listOf(dari), media)
+
+        assertEquals(1, jumlah)
+        assertEquals("berkas lama tertimpa!", "ISI-LAMA-PANJANG", lama.readText())
+        val baru = File(media, "foto_1_123_1.jpg")
+        assertTrue("berkas hasil pemulihan tidak disimpan dengan akhiran", baru.exists())
+        assertEquals("BARU", baru.readText())
+        assertTrue("berkas staging tidak dibuang", !dari.exists())
+    }
+
+    @Test
+    fun restore_membuang_duplikat_yang_isinya_sama() {
+        val staging = folderBaru()
+        val media = folderBaru()
+
+        File(media, "audio_9_321.mp3").writeText("ISI-SAMA")
+        val dari = File(staging, "audio_9_321.mp3").apply { writeText("ISI-SAMA") }
+
+        val jumlah = ArchiveBackup.restoreStaged(listOf(dari), media)
+
+        assertEquals(1, jumlah)
+        assertEquals("duplikat seharusnya tidak membuat berkas baru", 1, media.listFiles()!!.size)
+        assertEquals("ISI-SAMA", File(media, "audio_9_321.mp3").readText())
+        assertTrue("berkas staging tidak dibuang", !dari.exists())
+    }
 }

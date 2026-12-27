@@ -9,6 +9,7 @@ import androidx.lifecycle.viewModelScope
 import com.tanwir.studio.data.local.entity.MediaCategory
 import com.tanwir.studio.data.local.entity.MediaItemEntity
 import com.tanwir.studio.di.AppContainer
+import com.tanwir.studio.domain.MediaUsage
 import com.tanwir.studio.domain.ObjectCodec
 import com.tanwir.studio.util.MediaDetector
 import com.tanwir.studio.util.MediaImport
@@ -440,7 +441,10 @@ class MediaLibraryViewModel(private val container: AppContainer) : ViewModel() {
             busy = true
             val used = usedPaths()
             val all = container.mediaRepo.observeAllSnapshot()
-            val list = all.filter { it.path !in used }
+            // Iterasi 77: keputusan "tidak terpakai" dipindah ke domain/MediaUsage
+            // agar bisa diuji unit tanpa basis data maupun coroutine.
+            val kandidat = MediaUsage.tidakTerpakai(used, all.map { it.path }).toSet()
+            val list = all.filter { it.path in kandidat }
             var bytes = 0L
             var gagal = 0
             list.forEach { item ->

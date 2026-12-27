@@ -160,14 +160,36 @@ object ArchiveBackup {
         return json?.let { ZipRestore(it, staged, bytes) }
     }
 
-    /** Memindahkan berkas hasil ekstraksi ke folder media; mengembalikan jumlah. */
+    /**
+     * Memindahkan berkas hasil ekstraksi ke folder media; mengembalikan jumlah.
+     *
+     * Iterasi 77 (perbaikan): dulu nama yang sudah ada langsung ditimpa
+     * (`overwrite = true`). Nama media berbentuk `jenis_waktu_acak.ext`, jadi
+     * tabrakan jarang — tetapi bila terjadi, berkas milik pengguna bisa hilang
+     * tanpa jejak. Sekarang:
+     * - nama sama **dan** ukuran sama → dianggap duplikat isi, berkas staging dibuang;
+     * - nama sama tetapi ukuran berbeda → berkas baru disimpan dengan akhiran
+     *   `_1`, `_2`, … sehingga tidak ada berkas yang tertimpa.
+     */
     fun restoreStaged(staged: List<File>, mediaDir: File): Int {
         var count = 0
         staged.forEach { file ->
-            val target = File(mediaDir, file.name)
+            var target = File(mediaDir, file.name)
+            if (target.exists() && target.length() == file.length()) {
+                file.delete()
+                count++
+                return@forEach
+            }
+            var urutan = 1
+            while (target.exists()) {
+                val dasar = file.nameWithoutExtension
+                val ext = file.extension.takeIf { it.isNotBlank() }?.let { ".$it" } ?: ""
+                target = File(mediaDir, "${dasar}_$urutan$ext")
+                urutan++
+            }
             val moved = file.renameTo(target)
             if (!moved) {
-                runCatching { file.copyTo(target, overwrite = true) }
+                runCatching { file.copyTo(target, overwrite = false) }
                 file.delete()
             }
             count++

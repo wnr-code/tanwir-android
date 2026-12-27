@@ -440,7 +440,7 @@ class AplikasiSmokeTest {
             "panel Beranda seharusnya tetap ✓; teks di layar: ${teksLayar()}",
             device.wait(Until.findObject(By.text("Beranda ✓")), 4_000)
         )
-        simpan("19-chip-hasil-pulih")
+        simpan("17-chip-hasil-pulih")
 
         // Kembalikan keadaan supaya uji lain tidak terpengaruh.
         com.tanwir.studio.ui.common.PanelPrefs.kembalikanBawaan(konteks)

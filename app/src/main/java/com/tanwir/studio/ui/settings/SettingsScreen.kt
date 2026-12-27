@@ -137,7 +137,8 @@ fun SettingsScreen(
             vm.exportAll(uri) { ok ->
                 Toast.makeText(
                     context,
-                    if (ok) "Cadangan lengkap tersimpan" else "Gagal membuat cadangan",
+                    if (ok) "Cadangan lengkap tersimpan"
+                    else "Gagal membuat cadangan: ${vm.galatEkspor ?: "penyimpanan tidak bisa ditulis"}",
                     Toast.LENGTH_SHORT
                 ).show()
             }
@@ -164,7 +165,7 @@ fun SettingsScreen(
                 Toast.makeText(
                     context,
                     if (count != null) "Cadangan ZIP tersimpan ($count berkas media)"
-                    else "Gagal membuat cadangan ZIP",
+                    else "Gagal membuat cadangan ZIP: ${vm.galatEkspor ?: "penyimpanan tidak bisa ditulis"}",
                     Toast.LENGTH_SHORT
                 ).show()
             }

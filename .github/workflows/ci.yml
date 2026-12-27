@@ -502,7 +502,8 @@ jobs:
           # Daftar tetap sebagai jaring kedua bila tar tidak tersedia di image.
           for nama in 01-beranda 02-studio 03-media 04-remote 05-atur 06-acara \
                      07-remote-tambah-layar 08-navigasi-tersembunyi 09-navigasi-terbuka \
-                     10-pegangan 11-digeser-terbuka 12-tampilan-bawaan; do
+                     10-pegangan 11-digeser-terbuka 12-tampilan-bawaan 13-dock-kiri \
+                     14-dock-kanan 15-chip-panel-tutup 16-chip-panel-buka 17-chip-hasil-pulih; do
             [ -f "tangkapan/$nama.png" ] && continue
             "$ADB" exec-out run-as com.tanwir.studio cat "files/tangkapan/$nama.png" \
               > "tangkapan/$nama.png" 2>/dev/null || true

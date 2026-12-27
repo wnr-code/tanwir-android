@@ -81,6 +81,15 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         private set
 
     /**
+     * Iterasi 77: sebab kegagalan **ekspor** terakhir (null = tidak ada).
+     * Dulu `exportAll`/`exportAllZip` hanya mengembalikan `false`/`null`, sehingga
+     * Toast selalu berbunyi "Gagal membuat cadangan" — padahal sebabnya bisa
+     * "gagal membuka berkas keluaran" (penyimpanan penuh/izin dicabut).
+     */
+    var galatEkspor by mutableStateOf<String?>(null)
+        private set
+
+    /**
      * Ringkasan isi berkas cadangan JSON (ditampilkan sebelum memulihkan).
      * Diletakkan sebelum blok `init` — state Compose wajib sudah terbentuk saat
      * `init` berjalan, kalau tidak aplikasi bisa tertutup (NPE delegasi null).
@@ -240,16 +249,18 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     /** Ekspor seluruh data aplikasi ke berkas JSON (SAF). */
     fun exportAll(uri: Uri, onResult: (Boolean) -> Unit) = viewModelScope.launch {
         busy = true
-        val ok = runCatching {
+        galatEkspor = null
+        val hasil = runCatching {
             val backup = container.backupManager.exportAll()
             container.appContext.contentResolver.openOutputStream(uri)
                 ?.bufferedWriter()?.use { writer ->
                     writer.write(container.json.encodeToString(backup))
                 } ?: error("gagal membuka berkas keluaran")
             true
-        }.getOrDefault(false)
+        }
+        galatEkspor = hasil.exceptionOrNull()?.message
         busy = false
-        onResult(ok)
+        onResult(hasil.getOrDefault(false))
     }
 
     /**
@@ -367,7 +378,8 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
      */
     fun exportAllZip(uri: Uri, onResult: (Int?) -> Unit) = viewModelScope.launch {
         busy = true
-        val count = runCatching {
+        galatEkspor = null
+        val hasil = runCatching {
             val backup = container.backupManager.exportAll()
             val json = container.json.encodeToString(backup)
             withContext(Dispatchers.IO) {
@@ -379,9 +391,10 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
                     )
                 } ?: error("gagal membuka berkas keluaran")
             }
-        }.getOrNull()
+        }
+        galatEkspor = hasil.exceptionOrNull()?.message
         busy = false
-        onResult(count)
+        onResult(hasil.getOrNull())
     }
 
     /**
