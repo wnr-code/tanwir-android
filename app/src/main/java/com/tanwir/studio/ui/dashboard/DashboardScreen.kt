@@ -80,6 +80,8 @@ import com.tanwir.studio.ui.common.ingatPanelTerbuka
 import com.tanwir.studio.ui.common.PrimaryButton
 import com.tanwir.studio.ui.common.SecondaryButton
 import com.tanwir.studio.ui.common.SoftCard
+import com.tanwir.studio.ui.common.StatusVisual
+import com.tanwir.studio.ui.common.warnaStatusAman
 import com.tanwir.studio.ui.common.StatusBadge
 import com.tanwir.studio.ui.common.TombolSembunyikanPanel
 import com.tanwir.studio.ui.common.duaPanelAktif
@@ -607,7 +609,7 @@ private fun RingkasanAcara(
     }
     val statusColor = when (event.status) {
         EventStatus.SIAP -> MaterialTheme.colorScheme.primary
-        EventStatus.SELESAI -> androidx.compose.ui.graphics.Color(0xFF3AA76D)
+        EventStatus.SELESAI -> warnaStatusAman(StatusVisual.SELESAI)
         else -> MaterialTheme.colorScheme.outline
     }
 
@@ -687,7 +689,7 @@ private fun EventCard(
     var menuOpen by remember { mutableStateOf(false) }
     val statusColor = when (event.status) {
         EventStatus.SIAP -> MaterialTheme.colorScheme.primary
-        EventStatus.SELESAI -> androidx.compose.ui.graphics.Color(0xFF3AA76D)
+        EventStatus.SELESAI -> warnaStatusAman(StatusVisual.SELESAI)
         else -> MaterialTheme.colorScheme.outline
     }
     val statusLabel = when (event.status) {

@@ -3,6 +3,7 @@ package com.tanwir.studio.ui.theme
 import android.app.Activity
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
@@ -23,6 +24,8 @@ import androidx.compose.ui.unit.dp
 import com.tanwir.studio.data.local.entity.DarkMode
 import com.tanwir.studio.data.local.entity.SettingsEntity
 import com.tanwir.studio.domain.PaletteSpec
+import com.tanwir.studio.domain.SkemaTema
+import com.tanwir.studio.domain.TemaKontras
 import com.tanwir.studio.domain.toColor
 import androidx.core.view.WindowCompat
 import androidx.compose.ui.graphics.lerp
@@ -68,41 +71,47 @@ object AppThemes {
 
 val LocalAppDepth = staticCompositionLocalOf { 4.dp }
 
-private fun lightScheme(p: PaletteSpec) = lightColorScheme(
-    primary = p.accent.toColor(),
-    onPrimary = p.onAccent.toColor(),
-    secondary = lerp(p.accent.toColor(), Color.Black, 0.25f),
-    onSecondary = p.onAccent.toColor(),
-    tertiary = lerp(p.accent.toColor(), Color.White, 0.3f),
-    background = Color(0xFFF6F8F7),
-    onBackground = Color(0xFF15201B),
-    surface = Color.White,
-    onSurface = Color(0xFF15201B),
-    surfaceVariant = Color(0xFFE9EFEA),
-    onSurfaceVariant = Color(0xFF3D4A44),
-    outline = Color(0xFFB9C6BF),
-    outlineVariant = Color(0xFFDDE6E0),
-    error = Color(0xFFB3261E),
-    onError = Color.White
-)
+private fun lightScheme(p: PaletteSpec): ColorScheme {
+    val s = SkemaTema.terang(p)
+    return lightColorScheme(
+        primary = s.accent.toColor(),
+        onPrimary = s.onAccent.toColor(),
+        secondary = TemaKontras.campur(s.accent, "#000000", 0.25f).toColor(),
+        onSecondary = s.onAccent.toColor(),
+        tertiary = TemaKontras.campur(s.accent, "#FFFFFF", 0.3f).toColor(),
+        background = s.background.toColor(),
+        onBackground = s.onBackground.toColor(),
+        surface = s.surface.toColor(),
+        onSurface = s.onSurface.toColor(),
+        surfaceVariant = s.surfaceVariant.toColor(),
+        onSurfaceVariant = s.onSurfaceVariant.toColor(),
+        outline = s.outline.toColor(),
+        outlineVariant = s.outlineVariant.toColor(),
+        error = Color(0xFFB3261E),
+        onError = Color.White
+    )
+}
 
-private fun darkScheme(p: PaletteSpec) = darkColorScheme(
-    primary = p.accent.toColor(),
-    onPrimary = p.onAccent.toColor(),
-    secondary = lerp(p.accent.toColor(), Color.White, 0.2f),
-    onSecondary = p.onAccent.toColor(),
-    tertiary = lerp(p.accent.toColor(), Color.White, 0.35f),
-    background = p.bg1.toColor(),
-    onBackground = p.onBg.toColor(),
-    surface = p.bg2.toColor(),
-    onSurface = p.onBg.toColor(),
-    surfaceVariant = lerp(p.bg1.toColor(), Color.White, 0.08f),
-    onSurfaceVariant = p.muted.toColor(),
-    outline = lerp(p.muted.toColor(), Color.Transparent, 0.35f),
-    outlineVariant = lerp(p.muted.toColor(), Color.Transparent, 0.55f),
-    error = Color(0xFFEF6C6C),
-    onError = Color(0xFF2B0B0B)
-)
+private fun darkScheme(p: PaletteSpec): ColorScheme {
+    val s = SkemaTema.gelap(p)
+    return darkColorScheme(
+        primary = s.accent.toColor(),
+        onPrimary = s.onAccent.toColor(),
+        secondary = TemaKontras.campur(s.accent, "#FFFFFF", 0.2f).toColor(),
+        onSecondary = s.onAccent.toColor(),
+        tertiary = TemaKontras.campur(s.accent, "#FFFFFF", 0.35f).toColor(),
+        background = s.background.toColor(),
+        onBackground = s.onBackground.toColor(),
+        surface = s.surface.toColor(),
+        onSurface = s.onSurface.toColor(),
+        surfaceVariant = s.surfaceVariant.toColor(),
+        onSurfaceVariant = s.onSurfaceVariant.toColor(),
+        outline = s.outline.toColor(),
+        outlineVariant = s.outlineVariant.toColor(),
+        error = Color(0xFFEF6C6C),
+        onError = Color(0xFF2B0B0B)
+    )
+}
 
 private fun buildTypography(font: String): Typography {
     val family = when (font) {

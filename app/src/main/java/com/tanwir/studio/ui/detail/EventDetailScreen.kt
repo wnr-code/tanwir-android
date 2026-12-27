@@ -87,6 +87,8 @@ import com.tanwir.studio.ui.common.TopBarRingkas
 import com.tanwir.studio.ui.common.lanskapSekarang
 import com.tanwir.studio.ui.common.StatusBadge
 import com.tanwir.studio.ui.common.SoftCard
+import com.tanwir.studio.ui.common.StatusVisual
+import com.tanwir.studio.ui.common.warnaStatusAman
 import com.tanwir.studio.util.Format
 import java.io.File
 import android.widget.Toast
@@ -535,7 +537,7 @@ private fun EventHeaderRingkas(
 ) {
     val statusColor = when (event.status) {
         EventStatus.SIAP -> MaterialTheme.colorScheme.primary
-        EventStatus.SELESAI -> Color(0xFF3AA76D)
+        EventStatus.SELESAI -> warnaStatusAman(StatusVisual.SELESAI)
         else -> MaterialTheme.colorScheme.outline
     }
     val statusLabel = when (event.status) {
@@ -623,7 +625,7 @@ private fun EventHeader(
 ) {
     val statusColor = when (event.status) {
         EventStatus.SIAP -> MaterialTheme.colorScheme.primary
-        EventStatus.SELESAI -> androidx.compose.ui.graphics.Color(0xFF3AA76D)
+        EventStatus.SELESAI -> warnaStatusAman(StatusVisual.SELESAI)
         else -> MaterialTheme.colorScheme.outline
     }
     val statusLabel = when (event.status) {

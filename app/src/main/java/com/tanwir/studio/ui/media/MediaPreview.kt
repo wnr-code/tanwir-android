@@ -89,6 +89,10 @@ fun PratinjauMedia(
     val video = MediaStorage.isVideo(item.path)
     val audio = MediaStorage.isAudio(item.path)
     val ada = File(item.path).exists()
+    // Iterasi 78: dialog pratinjau DULU selalu hitam pekat (Color.Black 94%) dengan
+    // teks putih, sehingga galeri tampak "mode gelap" walau pengguna memilih tema
+    // terang. Sekarang seluruh permukaan memakai token tema yang sedang aktif.
+    val tema = MaterialTheme.colorScheme
 
     Dialog(
         onDismissRequest = onTutup,
@@ -97,7 +101,7 @@ fun PratinjauMedia(
         BoxWithConstraints(
             Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.94f))
+                .background(tema.background.copy(alpha = 0.97f))
                 .padding(14.dp)
         ) {
             val lebar = maxWidth
@@ -111,7 +115,7 @@ fun PratinjauMedia(
                     Column(Modifier.weight(1f)) {
                         Text(
                             item.name,
-                            color = Color.White,
+                            color = tema.onBackground,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -120,12 +124,12 @@ fun PratinjauMedia(
                         Text(
                             "${jenisMedia(item)} • ${categoryLabel(item.category)} • " +
                                 "${(item.sizeBytes / 1024).coerceAtLeast(1)} KB",
-                            color = Color.White.copy(alpha = 0.62f),
+                            color = tema.onSurfaceVariant,
                             fontSize = 11.sp
                         )
                     }
                     IconButton(onClick = onTutup) {
-                        Icon(Icons.Rounded.Close, contentDescription = "Tutup", tint = Color.White)
+                        Icon(Icons.Rounded.Close, contentDescription = "Tutup", tint = tema.onBackground)
                     }
                 }
                 Spacer(Modifier.height(10.dp))
@@ -136,12 +140,12 @@ fun PratinjauMedia(
                             .fillMaxWidth()
                             .height(180.dp)
                             .clip(RoundedCornerShape(16.dp))
-                            .background(Color(0xFF22262E)),
+                            .background(tema.surfaceVariant),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
                             "Berkas tidak ditemukan di perangkat ini.\nImpor ulang dari galeri.",
-                            color = Color.White.copy(alpha = 0.7f),
+                            color = tema.onSurfaceVariant,
                             fontSize = 12.sp
                         )
                     }
@@ -160,7 +164,7 @@ fun PratinjauMedia(
                             .fillMaxWidth()
                             .heightIn(min = 200.dp, max = tinggi * 0.62f)
                             .clip(RoundedCornerShape(16.dp))
-                            .background(Color(0xFF11151C)),
+                            .background(tema.surfaceVariant),
                         contentAlignment = Alignment.Center
                     ) {
                         AsyncImage(
@@ -192,14 +196,14 @@ fun PratinjauMedia(
                         Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(14.dp))
-                            .background(Color.White.copy(alpha = 0.06f))
+                            .background(tema.surfaceVariant.copy(alpha = 0.55f))
                             .padding(10.dp)
                     ) { kelola() }
                 }
                 Text(
                     "Pratinjau berjalan langsung di perangkat — tidak butuh internet. " +
                         "Putar HP untuk mencoba mode mendatar; isi dialog ikut menyesuaikan.",
-                    color = Color.White.copy(alpha = 0.45f),
+                    color = tema.onSurfaceVariant.copy(alpha = 0.8f),
                     fontSize = 10.sp,
                     modifier = Modifier.padding(top = 8.dp)
                 )
@@ -227,6 +231,7 @@ fun jenisMedia(item: MediaItemEntity): String = when {
 @Composable
 private fun PemutarVideo(path: String, modifier: Modifier = Modifier) {
     val context = LocalContext.current
+    val tema = MaterialTheme.colorScheme
     var siap by remember { mutableStateOf(false) }
     var main by remember { mutableStateOf(false) }        // true = sedang diputar
     var durasi by remember { mutableLongStateOf(0L) }
@@ -278,6 +283,8 @@ private fun PemutarVideo(path: String, modifier: Modifier = Modifier) {
                 .fillMaxWidth()
                 .aspectRatio(16f / 9f)
                 .clip(RoundedCornerShape(16.dp))
+                // tema-abaikan: bingkai video memang hitam (letterbox) supaya gambar
+                // tidak tertutup warna tema; kontrol di luarnya tetap bertema.
                 .background(Color.Black)
         ) {
             AndroidView(
@@ -293,6 +300,7 @@ private fun PemutarVideo(path: String, modifier: Modifier = Modifier) {
             if (!siap) {
                 Text(
                     "Menyiapkan video…",
+                    // tema-abaikan: teks di atas bingkai video hitam (letterbox).
                     color = Color.White.copy(alpha = 0.7f),
                     fontSize = 12.sp,
                     modifier = Modifier.align(Alignment.Center)
@@ -308,12 +316,12 @@ private fun PemutarVideo(path: String, modifier: Modifier = Modifier) {
                 Icon(
                     if (main) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                     contentDescription = if (main) "Jeda" else "Putar",
-                    tint = Color.White
+                    tint = tema.onBackground
                 )
             }
             Text(
                 " ${waktu(posisi)} / ${waktu(durasi)} ",
-                color = Color.White.copy(alpha = 0.8f),
+                color = tema.onSurfaceVariant,
                 fontSize = 11.sp
             )
             Slider(
@@ -326,7 +334,7 @@ private fun PemutarVideo(path: String, modifier: Modifier = Modifier) {
                 modifier = Modifier.weight(1f)
             )
             IconButton(onClick = { player.seekTo(0); player.play() }) {
-                Icon(Icons.Rounded.Replay, contentDescription = "Ulangi", tint = Color.White)
+                Icon(Icons.Rounded.Replay, contentDescription = "Ulangi", tint = tema.onBackground)
             }
         }
     }
@@ -339,6 +347,7 @@ private fun PemutarVideo(path: String, modifier: Modifier = Modifier) {
 @Composable
 private fun PemutarAudio(item: MediaItemEntity, modifier: Modifier = Modifier) {
     val context = LocalContext.current
+    val tema = MaterialTheme.colorScheme
     var main by remember { mutableStateOf(false) }
     var durasi by remember { mutableLongStateOf(0L) }
     var posisi by remember { mutableLongStateOf(0L) }
@@ -381,7 +390,7 @@ private fun PemutarAudio(item: MediaItemEntity, modifier: Modifier = Modifier) {
         modifier
             .clip(RoundedCornerShape(18.dp))
             .background(
-                Brush.verticalGradient(listOf(Color(0xFF10202F), Color(0xFF0A121B)))
+                Brush.verticalGradient(listOf(tema.surface, tema.surfaceVariant))
             )
             .padding(14.dp)
     ) {
@@ -390,20 +399,20 @@ private fun PemutarAudio(item: MediaItemEntity, modifier: Modifier = Modifier) {
                 Modifier
                     .size(46.dp)
                     .clip(RoundedCornerShape(14.dp))
-                    .background(Color(0xFF1B3A57)),
+                    .background(tema.primary.copy(alpha = 0.18f)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     Icons.Rounded.GraphicEq,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.secondary
+                    tint = tema.primary
                 )
             }
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text(
                     item.name,
-                    color = Color.White,
+                    color = tema.onSurface,
                     fontWeight = FontWeight.Bold,
                     fontSize = 13.sp,
                     maxLines = 1,
@@ -411,7 +420,7 @@ private fun PemutarAudio(item: MediaItemEntity, modifier: Modifier = Modifier) {
                 )
                 Text(
                     if (main) "Sedang diputar" else "Siap diputar",
-                    color = Color.White.copy(alpha = 0.55f),
+                    color = tema.onSurfaceVariant,
                     fontSize = 10.sp
                 )
             }
@@ -424,7 +433,7 @@ private fun PemutarAudio(item: MediaItemEntity, modifier: Modifier = Modifier) {
                 Icon(
                     if (main) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                     contentDescription = if (main) "Jeda" else "Putar",
-                    tint = Color.White,
+                    tint = tema.onSurface,
                     modifier = Modifier.size(30.dp)
                 )
             }
@@ -440,9 +449,9 @@ private fun PemutarAudio(item: MediaItemEntity, modifier: Modifier = Modifier) {
             }
         )
         Row(Modifier.fillMaxWidth()) {
-            Text(waktu(posisi), color = Color.White.copy(alpha = 0.7f), fontSize = 10.sp)
+            Text(waktu(posisi), color = tema.onSurfaceVariant, fontSize = 10.sp)
             Spacer(Modifier.weight(1f))
-            Text(waktu(durasi), color = Color.White.copy(alpha = 0.7f), fontSize = 10.sp)
+            Text(waktu(durasi), color = tema.onSurfaceVariant, fontSize = 10.sp)
         }
     }
 }

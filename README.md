@@ -1407,6 +1407,8 @@ Penyebab nyata ditemukan dan diperbaiki semua:
   `python3 tools/check_build_chain.py`
 - Pemeriksaan rantai migrasi Room (dijalankan juga oleh CI):
   `python3 tools/check_migrasi.py`
+- Pemeriksaan warna tema — menolak warna literal di layar bertema (dijalankan juga oleh CI):
+  `python3 tools/check_warna_tema.py` (opsi `--daftar`, `--self-test`)
 - Keystore debug stabil ada di `debug-keystore.p12` (PKCS12, alias `androiddebugkey`,
   sandi `android` — sama seperti keystore debug bawaan Android Studio). Dibuat ulang dengan
   `python3 tools/make_debug_keystore.py`. Keystore **rilis** tetap tidak boleh masuk Git.
@@ -1636,6 +1638,42 @@ celah dokumentasi & tampilan.
 7. **Uji JVM baru**: `ArchiveBackupTest` (pratinjau ZIP, penolakan zip-slip, ekspor →
    pratinjau konsisten) dan `RingkasanCadanganTest` (format ringkasan & ukuran).
 8. Versi naik ke **0.3.3 (versionCode 15)**.
+
+### Iterasi 78 — Galeri tidak lagi hitam paksa, tema terang benar-benar bertema, warna diaudit
+**Keluhan yang diperbaiki:** "tema di galeri masih mode hitam, harusnya mengikuti tema pilihan pengguna".
+1. **Dialog pratinjau media (`ui/media/MediaPreview.kt`) tidak lagi memakai warna literal.** Dulu
+   latarnya `Color.Black` 94% dengan teks putih, skema pemutar audio `#10202F→#0A121B`, dan kotak
+   gambar `#11151C` — jadi galeri tampak gelap walau pengguna memilih tema terang. Sekarang seluruh
+   permukaan memakai token `MaterialTheme.colorScheme` (`background`, `onBackground`, `surface`,
+   `surfaceVariant`, `onSurfaceVariant`, `primary`). Hanya **bingkai video** yang tetap hitam
+   (letterbox: gambar tidak boleh tertutup warna tema) dan ditandai eksplisit.
+2. **Mode terang tidak lagi menyamakan semua tema.** `lightScheme()` dulu memaku latar `#F6F8F7`
+   untuk semua tema, sehingga "Modern Minimal", "Wedding", dan "Soft Tactile" tampil sama.
+   Sekarang skema disusun `domain/SkemaTema.kt` dari palet masing-masing (`bg1`, `bg2`, `onBg`,
+   `muted`) untuk terang **dan** gelap.
+3. **Kontras teks dijamin, bukan diandaikan.** `domain/TemaKontras.kt` menghitung luminans relatif
+   dan rasio WCAG murni Kotlin. Setiap warna teks diperiksa: bila palet menghasilkan kontras < 4,5:1,
+   warnanya diganti hitam/putih yang paling terbaca. `SkemaTemaTest` menyapu **13 preset × 2 mode**
+   = 26 skema dan gagal bila ada satu pasangan di bawah ambang.
+4. **Warna status tidak lagi tenggelam.** Hijau `#54D9A0` (agenda berlangsung) hanya punya kontras
+   ~1,9:1 di atas kartu putih. Kini lewat `warnaStatusAman()` → `TemaKontras.aman()`: warna tetap
+   hijau/oranye (maknanya tidak hilang) tetapi didekatkan ke gelap/terang sampai lolos ambang.
+   Dipakai di Dasbor, Detail Acara, dan tab Agenda.
+5. **Penjaga baru `tools/check_warna_tema.py`** (dijalankan di CI): menolak `Color.Black`,
+   `Color.White`, dan `Color(0xFF…)` di layar bertema, kecuali berkas yang terdaftar beserta
+   alasannya (panggung pemutar, kanvas editor, overlay di atas gambar, identitas merek, remote
+   bergaya neon). Ada `--self-test`; diuji dengan mencabut izin `MediaPreview.kt` → penjaga langsung
+   menunjuk baris 288 (`Color.Black`) dan 304 (`Color.White`).
+6. **Uji piksel di emulator** (`PratinjauTemaTest`): menyemai satu berkas media, membuka pratinjau,
+   lalu membaca piksel layar — tema terang wajib **luminans > 0,5**, mode gelap **< 0,35**. Bukti
+   visual: `18-pratinjau-tema-terang.png` dan `18b-pratinjau-tema-gelap.png`.
+7. Uji: **118 JVM** (+4 `SkemaTemaTest`) dan **22 instrumentasi** (+3 `PratinjauTemaTest`).
+   Versi naik ke **0.9.3 (versionCode 30)**.
+
+**Catatan audit yang sengaja belum diubah:** layar **Remote** memakai palet neon gelap sendiri
+(`ui/remote/NeoUi.kt`, 15 warna, dipakai 193 tempat). Ini bukan kelalaian melainkan panggung
+kontrol bergaya konsol; menyamakannya dengan tema butuh perancangan ulang token dan menjadi
+kandidat Iterasi 79. Galeri, Pengaturan, Dasbor, dan tab lain sudah mengikuti tema.
 
 ### Iterasi 77 — Media tidak pernah tertimpa, sebab gagal ekspor, pembersih media teruji
 1. **Bug: berkas media bisa tertimpa saat memulihkan ZIP.** `ArchiveBackup.restoreStaged()`

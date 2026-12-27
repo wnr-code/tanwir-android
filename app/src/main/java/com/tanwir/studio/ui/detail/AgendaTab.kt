@@ -33,6 +33,8 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import com.tanwir.studio.ui.common.StatusVisual
+import com.tanwir.studio.ui.common.warnaStatusAman
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -264,9 +266,11 @@ private fun PanelRincianAgenda(
             return@Card
         }
         val (statusColor, statusLabel) = when (item.status) {
-            AgendaStatus.ACTIVE -> Color(0xFF54D9A0) to "Sedang berlangsung"
-            AgendaStatus.DONE -> Color(0xFF3AA76D) to "Selesai"
-            AgendaStatus.SKIPPED -> Color(0xFFE08A3C) to "Dilewati"
+            // Iterasi 78: warna status dibaca ulang terhadap latar kartu tema aktif
+            // supaya hijau muda tidak tenggelam pada tema terang.
+            AgendaStatus.ACTIVE -> warnaStatusAman(StatusVisual.AKTIF) to "Sedang berlangsung"
+            AgendaStatus.DONE -> warnaStatusAman(StatusVisual.SELESAI) to "Selesai"
+            AgendaStatus.SKIPPED -> warnaStatusAman(StatusVisual.DILEWATI) to "Dilewati"
             else -> MaterialTheme.colorScheme.outline to "Belum dimulai"
         }
         Column(
@@ -366,9 +370,9 @@ private fun AgendaRow(
     terpilih: Boolean = false
 ) {
     val (statusColor, statusLabel) = when (item.status) {
-        AgendaStatus.ACTIVE -> Color(0xFF54D9A0) to "Sedang berlangsung"
-        AgendaStatus.DONE -> Color(0xFF3AA76D) to "Selesai"
-        AgendaStatus.SKIPPED -> Color(0xFFE08A3C) to "Dilewati"
+        AgendaStatus.ACTIVE -> warnaStatusAman(StatusVisual.AKTIF) to "Sedang berlangsung"
+        AgendaStatus.DONE -> warnaStatusAman(StatusVisual.SELESAI) to "Selesai"
+        AgendaStatus.SKIPPED -> warnaStatusAman(StatusVisual.DILEWATI) to "Dilewati"
         else -> MaterialTheme.colorScheme.outline to "Belum"
     }
 
