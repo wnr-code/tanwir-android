@@ -149,9 +149,10 @@ jobs:
         run: |
           f=app/build/laporan-beban.txt
           if [ -f "$f" ]; then
-            sed -n 1,2p "$f" | tr '\n' ' ' | cut -c1-900 | while IFS= read -r baris; do
-              echo "::notice title=Uji beban live::$baris"
-            done
+            # Seluruh angka dimasukkan ke satu anotasi supaya terbaca di halaman run
+            # tanpa perlu mengunduh log/artefak (batas anotasi 64 KB, isi kita < 1 KB).
+            ringkas=$(tr '\n' '|' < "$f" | cut -c1-3500)
+            echo "::notice title=Angka uji beban live (Iterasi 81)::$ringkas"
             cat "$f"
             {
               echo "### Angka uji beban live (Iterasi 81)"
