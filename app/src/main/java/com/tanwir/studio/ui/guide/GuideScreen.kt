@@ -100,6 +100,7 @@ fun GuideScreen(onBack: () -> Unit) {
                 Bullet("Dock navigasi bisa disembunyikan (tombol ✕) — yang tersisa hanya pegangan tipis di tepi; ketuk pegangan untuk membukanya lagi.")
                 Bullet("Tombol panah pada dock memindahkannya ke kiri atau ke kanan; pilihan itu diingat aplikasi, termasuk saat HP dimiringkan (rel samping ikut pindah).")
                 Bullet("Pengaturan → Navigasi → Posisi navigasi: pilih Kanan, Kiri, atau Bawah (kapsul ringkas). Di lanskap navigasi selalu di samping agar layar tidak termakan.")
+                Bullet("Kapsul bawah juga bisa disembunyikan (✕); yang tersisa pegangan kecil di tengah bawah — ketuk untuk membukanya lagi.")
                 Bullet("Saat HP dimiringkan, navigasi otomatis pindah menjadi rel di tepi kiri (lebar 78 dp) supaya tinggi layar sepenuhnya untuk isi.")
                 Bullet("Di lanskap, bar judul dipangkas menjadi satu baris 44 dp — tombol yang dulu di header (menu ⋮, Panduan, + Acara Baru) tetap ada di baris itu.")
                 Bullet("Tombol Impor Media juga pindah ke bar judul di lanskap, jadi tidak lagi menutupi kotak pencarian.")
@@ -116,6 +117,7 @@ fun GuideScreen(onBack: () -> Unit) {
                 Bullet("Sebelum memulihkan, aplikasi membaca berkasnya lebih dulu dan menampilkan \"Isi berkas: …\" — termasuk isi ZIP (jumlah acara + berkas media), tanpa mengekstrak apa pun.")
                 Bullet("Nama berkas cadangan otomatis berlabel tanggal & jam (mis. tanwir-cadangan-2026-12-25-1930.zip) supaya cadangan lama dan baru tidak tertukar.")
                 Bullet("Untuk arsip besar, pembacaan isi ZIP menampilkan kemajuan (mis. \"42 MB terbaca\") dan dapat dihentikan dengan tombol Batalkan — tidak ada berkas yang ditulis bila dibatalkan.")
+                Bullet("Sejak versi 0.7.0 cadangan ikut menyimpan pengaturan tampilan: posisi navigasi (Kanan/Kiri/Bawah), dock tersembunyi/terbuka, dan panel mana yang Anda sembunyikan — begitu dipulihkan, HP baru langsung terasa sama.")
             }
             Section("HP dimiringkan: daftar & kendali berdampingan", JenisIlustrasi.REMOTE) {
                 Bullet("Putar HP ke mendatar: tab Agenda menampilkan daftar susunan acara di kiri dan rincian agenda terpilih di kanan, lengkap dengan tombol Mulai / Selesai / Lewati.")

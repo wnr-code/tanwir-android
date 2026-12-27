@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -149,7 +150,11 @@ fun MajelisNavHost(navController: NavHostController) {
     } else {
         0.dp
     }
-    val ruangBawah = if (!lanskap && showNavBar && posisiNav == PosisiNav.BAWAH) 64.dp else 0.dp
+    val ruangBawah = if (!lanskap && showNavBar && posisiNav == PosisiNav.BAWAH && dockTerbuka) {
+        64.dp
+    } else {
+        0.dp
+    }
 
     // Iterasi 64: navigasi pindah posisi otomatis. Di lanskap rel samping (78 dp,
     // tinggi penuh) menggantikan kapsul bawah; tinggi layar jadi milik konten.
@@ -366,11 +371,22 @@ fun MajelisNavHost(navController: NavHostController) {
         // Tegak: dock tegak melayang di tepi, atau kapsul bawah bila dipilih.
         if (!lanskap && showNavBar) {
             if (posisiNav == PosisiNav.BAWAH) {
-                NavBawahBar(
-                    currentRoute = currentRoute,
-                    onSelect = pilihTujuan,
-                    modifier = Modifier.align(Alignment.BottomCenter)
-                )
+                if (dockTerbuka) {
+                    NavBawahBar(
+                        currentRoute = currentRoute,
+                        onSelect = pilihTujuan,
+                        modifier = Modifier.align(Alignment.BottomCenter),
+                        onSembunyi = { ubahDock(false) }
+                    )
+                } else {
+                    PeganganNavBawah(
+                        onClick = { ubahDock(true) },
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .navigationBarsPadding()
+                            .padding(bottom = 6.dp)
+                    )
+                }
             } else {
                 NavDockTegak(
                     currentRoute = currentRoute,

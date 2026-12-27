@@ -26,6 +26,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
+import com.tanwir.studio.ui.nav.NavDockPrefs
 
 data class StorageStats(
     val events: Int = 0,
@@ -200,11 +201,19 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
             val text = withContext(Dispatchers.IO) { file.readText() }
             container.backupManager.importAll(
                 container.json.decodeFromString<FullBackup>(text)
-            )
+            ).also { segarkanNavigasi() }
         }.getOrNull()
         busy = false
         refresh()
         onResult(count)
+    }
+
+    /**
+     * Iterasi 67: setelah cadangan dipulihkan, posisi navigasi & keadaan panel
+     * dibaca ulang agar langsung berlaku tanpa menutup aplikasi.
+     */
+    private fun segarkanNavigasi() {
+        runCatching { NavDockPrefs.muatUlang(container.appContext) }
     }
 
     fun resetTheme() = viewModelScope.launch {
@@ -318,7 +327,7 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
                     ?.bufferedReader()?.use { it.readText() }
             } ?: error("berkas kosong")
             val backup = container.json.decodeFromString<FullBackup>(text)
-            container.backupManager.importAll(backup)
+            container.backupManager.importAll(backup).also { segarkanNavigasi() }
         }.getOrNull()
         busy = false
         refresh()
@@ -388,7 +397,7 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
                     // Pulihkan basis data secara atomik, baru pindahkan media.
                     val events = container.backupManager.importAll(
                         container.json.decodeFromString<FullBackup>(restore.json)
-                    )
+                    ).also { segarkanNavigasi() }
                     ArchiveBackup.restoreStaged(
                         restore.stagedFiles,
                         MediaStorage.mediaDir(container.appContext)

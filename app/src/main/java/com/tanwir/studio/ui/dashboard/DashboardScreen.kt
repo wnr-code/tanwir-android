@@ -455,6 +455,7 @@ fun DashboardScreen(
                     androidx.compose.foundation.layout.Box(Modifier.animateItem()) {
                     EventCard(
                         event = event,
+                        tersorot = event.id == sorotId,
                         onOpen = {
                             sorotId = event.id
                             onOpenEvent(event.id)
@@ -673,6 +674,8 @@ private fun RingkasanAcara(
 @Composable
 private fun EventCard(
     event: EventEntity,
+    /** Kartu yang ringkasannya sedang tampil di panel kanan (lanskap). */
+    tersorot: Boolean = false,
     onOpen: () -> Unit,
     onEdit: () -> Unit,
     onDuplicate: () -> Unit,
@@ -699,7 +702,21 @@ private fun EventCard(
         modifier = Modifier.fillMaxWidth(),
         onClick = onOpen
     ) {
-        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.padding(horizontal = 12.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // Penanda kartu yang sedang diringkas di panel dua kolom.
+            if (tersorot) {
+                Box(
+                    Modifier
+                        .width(3.dp)
+                        .height(42.dp)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(MaterialTheme.colorScheme.primary)
+                )
+                Spacer(Modifier.width(9.dp))
+            }
             Box(
                 modifier = Modifier
                     .size(52.dp)

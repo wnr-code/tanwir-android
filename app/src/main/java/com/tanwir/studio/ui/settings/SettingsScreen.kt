@@ -420,6 +420,14 @@ fun SettingsScreen(
                     modifier = Modifier.fillMaxWidth()
                 )
                 Text(
+                    "Sejak versi 0.7.0, cadangan juga menyimpan pengaturan tampilan " +
+                        "(posisi navigasi Kanan/Kiri/Bawah dan panel yang disembunyikan), " +
+                        "jadi HP baru langsung terasa sama seperti sebelumnya.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 6.dp)
+                )
+                Text(
                     "Catatan: sebelum memulihkan, aplikasi membaca isi berkas lebih dulu " +
                         "(tanpa mengubah data). Memulihkan akan MENGGANTI seluruh data acara saat ini. " +
                         "Restore ZIP memeriksa ruang tersisa (batas adaptif) sebelum media dipindahkan.",

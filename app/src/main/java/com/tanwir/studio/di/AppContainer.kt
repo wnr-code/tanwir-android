@@ -6,6 +6,7 @@ import androidx.room.Room
 import com.tanwir.studio.data.local.AppDatabase
 import com.tanwir.studio.data.repository.AgendaRepository
 import com.tanwir.studio.data.repository.BackupManager
+import com.tanwir.studio.data.repository.NavPrefsStore
 import com.tanwir.studio.data.repository.ContentRepository
 import com.tanwir.studio.data.repository.EventOps
 import com.tanwir.studio.data.repository.EventRepository
@@ -45,10 +46,11 @@ class AppContainer(context: Context) {
     val settingsRepo = SettingsRepository(db.settingsDao())
     val gameActionRepo = GameActionRepository(db.gameActionDao())
     val eventOps = EventOps(eventRepo, agendaRepo, slideRepo, runningTextRepo, gameActionRepo)
+    val navPrefsStore = NavPrefsStore(appContext)
     val backupManager = BackupManager(
         db, eventRepo, agendaRepo, slideRepo, runningTextRepo,
         templateRepo, settingsRepo, eventOps,
-        mediaRepo, gameActionRepo
+        mediaRepo, gameActionRepo, navPrefsStore
     )
 
     suspend fun seedAll() {

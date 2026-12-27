@@ -48,6 +48,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.tanwir.studio.domain.KunciNav
 
 /**
  * Posisi navigasi yang bisa dipilih pengguna (Iterasi 65–66).
@@ -67,9 +68,9 @@ enum class PosisiNav { KANAN, KIRI, BAWAH }
  * `tanwir_nav_dock` (posisi + keadaan dock terbuka/sembunyi).
  */
 object NavDockPrefs {
-    private const val BERKAS = "tanwir_nav_dock"
-    private const val KUNCI_POSISI = "posisi"
-    private const val KUNCI_TERBUKA = "terbuka"
+    private val BERKAS = KunciNav.PREFS_NAV
+    private val KUNCI_POSISI = KunciNav.POSISI
+    private val KUNCI_TERBUKA = KunciNav.TERBUKA
 
     private var dimuat = false
 
@@ -85,6 +86,12 @@ object NavDockPrefs {
             .getOrDefault(PosisiNav.KANAN)
         dockTerbuka.value = p.getBoolean(KUNCI_TERBUKA, true)
         dimuat = true
+    }
+
+    /** Baca ulang dari penyimpanan — dipakai setelah memulihkan cadangan. */
+    fun muatUlang(context: Context) {
+        dimuat = false
+        muat(context)
     }
 
     fun setPosisi(context: Context, nilai: PosisiNav) {
@@ -132,6 +139,40 @@ fun PeganganNav(
             Icon(
                 Icons.Rounded.DragHandle,
                 contentDescription = deskripsi,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(14.dp)
+            )
+        }
+    }
+}
+
+/**
+ * Pegangan mendatar di tepi bawah — pasangan [PeganganNav] untuk pilihan
+ * navigasi [PosisiNav.BAWAH] yang disembunyikan (Iterasi 67).
+ */
+@Composable
+fun PeganganNavBawah(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val haptik = LocalHapticFeedback.current
+    Surface(
+        modifier = modifier
+            .height(16.dp)
+            .width(64.dp)
+            .clickable {
+                haptik.performHapticFeedback(HapticFeedbackType.LongPress)
+                onClick()
+            },
+        shape = RoundedCornerShape(10.dp),
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
+        shadowElevation = 10.dp,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.30f))
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                Icons.Rounded.DragHandle,
+                contentDescription = "Buka navigasi",
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(14.dp)
             )
@@ -280,7 +321,9 @@ fun NavDockTegak(
 fun NavBawahBar(
     currentRoute: String?,
     onSelect: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** Bila diisi, muncul tombol ✕ untuk menyembunyikan kapsul (Iterasi 67). */
+    onSembunyi: (() -> Unit)? = null
 ) {
     val haptik = LocalHapticFeedback.current
     Surface(
@@ -342,6 +385,26 @@ fun NavBawahBar(
                         else MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+            if (onSembunyi != null) {
+                Box(
+                    Modifier
+                        .width(34.dp)
+                        .height(38.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .clickable {
+                            haptik.performHapticFeedback(HapticFeedbackType.LongPress)
+                            onSembunyi()
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Rounded.Close,
+                        contentDescription = "Sembunyikan navigasi",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+                        modifier = Modifier.size(16.dp)
                     )
                 }
             }

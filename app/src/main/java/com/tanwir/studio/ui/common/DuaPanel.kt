@@ -28,6 +28,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.tanwir.studio.domain.KunciNav
 
 /**
  * Apakah layar ini pantas memakai **tata letak dua panel** (Iterasi 62).
@@ -135,4 +136,4 @@ fun ingatPanelTerbuka(kunci: String, bawaan: Boolean = true): MutableState<Boole
 }
 
 private fun prefsPanel(context: Context) =
-    context.getSharedPreferences("tanwir_panel", Context.MODE_PRIVATE)
+    context.getSharedPreferences(KunciNav.PREFS_PANEL, Context.MODE_PRIVATE)

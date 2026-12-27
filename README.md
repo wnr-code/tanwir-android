@@ -1632,6 +1632,26 @@ celah dokumentasi & tampilan.
    pratinjau konsisten) dan `RingkasanCadanganTest` (format ringkasan & ukuran).
 8. Versi naik ke **0.3.3 (versionCode 15)**.
 
+### Iterasi 67 — Pengaturan tampilan ikut tercadang & kapsul bawah bisa di-hide
+1. **Cadangan kini membawa pengaturan tampilan** (`domain/NavigasiBackup.kt`,
+   `data/repository/NavPrefsStore.kt`): posisi navigasi (Kanan/Kiri/Bawah), keadaan dock
+   terbuka/tersembunyi, dan panel mana saja yang disembunyikan (Beranda, Studio, Media,
+   Remote). Bagian `"navigasi"` pada `backup.json` bersifat **opsional** — berkas lama tanpa
+   bagian ini tetap bisa dipulihkan, dan aplikasi versi lama mengabaikan bagian ini
+   (`ignoreUnknownKeys`). Setelah dipulihkan, `NavDockPrefs.muatUlang()` membuat posisi baru
+   langsung berlaku tanpa menutup aplikasi.
+2. **Nilai asing dibersihkan** sebelum ditulis: `NavigasiBackup.posisiSah()` memetakan nilai
+   tak dikenal ke `KANAN`, `panelSah()` hanya meloloskan empat kunci panel yang dikenal —
+   berkas kiriman orang lain tidak bisa menyuntikkan kunci preferensi liar.
+3. **Kapsul bawah juga bisa di-hide** (pilihan navigasi "Bawah"): tombol ✕ menyisakan
+   pegangan kecil di tengah bawah; konten otomatis memakai tinggi penuh.
+4. **Beranda menandai kartu yang diringkas** — garis aksen di kiri kartu yang sedang
+   tampil di panel ringkasan, sehingga hubungan dua panel terlihat jelas di lanskap.
+5. **Uji JVM baru** `NavigasiBackupTest` (7 uji): berkas lama tanpa `navigasi` tetap
+   terbaca, posisi asing jatuh ke `KANAN`, kunci panel liar dibuang, ringkasan teks benar,
+   serialisasi bolak-balik, dan `FullBackup` lama/baru dapat dibaca.
+6. Versi naik ke **0.7.0 (versionCode 20)**.
+
 ### Iterasi 66 — Penyempurnaan navigasi & ingatan panel
 Tindak lanjut Iterasi 65: semua pilihan navigasi kini bisa diatur dari Pengaturan, rel lanskap
 juga bisa disembunyikan, dan keadaan panel diingat antar sesi.

@@ -1,0 +1,57 @@
+package com.tanwir.studio.domain
+
+import kotlinx.serialization.Serializable
+
+/**
+ * Kunci penyimpanan pengaturan tampilan (Iterasi 67).
+ *
+ * Dikumpulkan di satu tempat karena dipakai oleh tiga pihak: dock navigasi (UI),
+ * penyimpan preferensi untuk cadangan (data), dan pengujian. Sebelumnya kunci
+ * ini tersebar sebagai konstanta privat, sehingga mudah melenceng saat cadangan
+ * ikut menyimpan nilainya.
+ */
+object KunciNav {
+    const val PREFS_NAV = "tanwir_nav_dock"
+    const val PREFS_PANEL = "tanwir_panel"
+
+    const val POSISI = "posisi"
+    const val TERBUKA = "terbuka"
+
+    val POSISI_DIKENAL = listOf("KANAN", "KIRI", "BAWAH")
+
+    /** Panel pendamping yang keadaannya layak diingat & dicadangkan. */
+    val PANEL_DIKENAL = listOf("beranda_ringkas", "studio_daftar", "media_detail", "remote_kanan")
+}
+
+/**
+ * Bagian `navigasi` pada berkas cadangan (Iterasi 67).
+ *
+ * Berkas cadangan lama tidak punya bagian ini; karena semua properti punya nilai
+ * bawaan, pemulihan berkas lama tetap berjalan. Sebaliknya, versi aplikasi lama
+ * yang membaca berkas baru akan mengabaikan bagian ini (`ignoreUnknownKeys`).
+ */
+@Serializable
+data class NavigasiBackup(
+    val posisi: String = "KANAN",
+    val dockTerbuka: Boolean = true,
+    val panel: Map<String, Boolean> = emptyMap()
+) {
+    /** Nama posisi yang sah; nilai asing dari berkas rusak/asing jatuh ke KANAN. */
+    fun posisiSah(): String =
+        posisi.trim().uppercase().takeIf { it in KunciNav.POSISI_DIKENAL } ?: "KANAN"
+
+    /** Hanya kunci panel yang dikenal, agar berkas asing tidak menulis kunci liar. */
+    fun panelSah(): Map<String, Boolean> = panel.filterKeys { it in KunciNav.PANEL_DIKENAL }
+
+    /** Ringkasan satu baris untuk ditampilkan di Pengaturan setelah memulihkan. */
+    fun ringkas(): String {
+        val nama = when (posisiSah()) {
+            "KIRI" -> "kiri"
+            "BAWAH" -> "bawah"
+            else -> "kanan"
+        }
+        val terbuka = panelSah().count { it.value }
+        return "Navigasi $nama • dock ${if (dockTerbuka) "terbuka" else "tersembunyi"} • " +
+            "$terbuka/${KunciNav.PANEL_DIKENAL.size} panel terbuka"
+    }
+}

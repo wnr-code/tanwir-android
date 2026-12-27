@@ -10,6 +10,7 @@ import com.tanwir.studio.data.local.entity.RunningTextMessageEntity
 import com.tanwir.studio.data.local.entity.RunningTextPresetEntity
 import com.tanwir.studio.data.local.entity.SettingsEntity
 import com.tanwir.studio.data.local.entity.SlideEntity
+import com.tanwir.studio.domain.NavigasiBackup
 import androidx.room.withTransaction
 import kotlinx.serialization.Serializable
 
@@ -54,7 +55,12 @@ data class FullBackup(
      * versi lama tidak punya bagian ini — karena diberi nilai bawaan kosong,
      * pemulihan berkas lama tetap berjalan tanpa error.
      */
-    val runningPresets: List<RunningTextPresetEntity> = emptyList()
+    val runningPresets: List<RunningTextPresetEntity> = emptyList(),
+    /**
+     * Pengaturan tampilan navigasi & panel (Iterasi 67). Berkas lama tidak punya
+     * bagian ini; nilai bawaannya null sehingga pemulihan berkas lama tetap aman.
+     */
+    val navigasi: NavigasiBackup? = null
 )
 
 /**
@@ -72,7 +78,8 @@ class BackupManager(
     private val settingsRepo: SettingsRepository,
     private val eventOps: EventOps,
     private val mediaRepo: MediaRepository,
-    private val gameActionRepo: GameActionRepository
+    private val gameActionRepo: GameActionRepository,
+    private val navPrefs: NavPrefsStore? = null
 ) {
 
     /** Mengumpulkan seluruh data aplikasi menjadi satu objek cadangan. */
@@ -107,7 +114,8 @@ class BackupManager(
             settings = settingsRepo.getSnapshot(),
             media = mediaRepo.observeAllSnapshot(),
             gameActions = actionList,
-            runningPresets = presetList
+            runningPresets = presetList,
+            navigasi = navPrefs?.snapshot()
         )
     }
 
@@ -136,6 +144,9 @@ class BackupManager(
         backup.media.forEach { item ->
             if (item.path !in mediaRepo.allPaths()) mediaRepo.upsert(item)
         }
+        // Pengaturan tampilan (posisi navigasi + panel) tidak ada di Room, jadi
+        // ditulis setelah transaksi data utama selesai.
+        backup.navigasi?.let { navPrefs?.pulihkan(it) }
         backup.events.size
     }
 }
