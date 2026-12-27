@@ -36,8 +36,8 @@ android {
         applicationId = "com.tanwir.studio"
         minSdk = 26
         targetSdk = 36
-        versionCode = 17
-        versionName = "0.4.0"
+        versionCode = 18
+        versionName = "0.5.0"
         // Uji instrumentasi: dijalankan di emulator CI (RemoteLoopbackTest,
         // AplikasiSmokeTest) — aplikasi benar-benar dijalankan, bukan hanya dikompilasi.
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

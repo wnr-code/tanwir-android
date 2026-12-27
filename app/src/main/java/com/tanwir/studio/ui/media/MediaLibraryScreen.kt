@@ -49,6 +49,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -66,6 +67,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.tanwir.studio.data.local.entity.MediaCategory
 import com.tanwir.studio.data.local.entity.MediaItemEntity
+import com.tanwir.studio.ui.common.PilTampilkanPanel
+import com.tanwir.studio.ui.common.TombolSembunyikanPanel
 import com.tanwir.studio.ui.common.TopBarRingkas
 import com.tanwir.studio.ui.common.duaPanelAktif
 import com.tanwir.studio.ui.common.lanskapSekarang
@@ -99,6 +102,8 @@ fun MediaLibraryScreen(
     // kisi tetap punya ruang (tinggi layar lanskap hanya ±335 dp).
     val lanskap = lanskapSekarang()
     val duaPanel = duaPanelAktif()
+    // Panel detail berkas dapat disembunyikan (Iterasi 65).
+    var tampilDetail by rememberSaveable { mutableStateOf(true) }
     var dipilih by remember { mutableStateOf<MediaItemEntity?>(null) }
     val konteks = androidx.compose.ui.platform.LocalContext.current
 
@@ -357,23 +362,47 @@ fun MediaLibraryScreen(
             Spacer(Modifier.height(10.dp))
 
             if (duaPanel) {
-                Row(
-                    Modifier.fillMaxWidth().weight(1f),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    DaftarMedia(
-                        items = items,
-                        isLebar = false,
-                        terpilihId = dipilih?.id,
-                        onKlik = { dipilih = it },
-                        modifier = Modifier.weight(0.6f).fillMaxHeight()
-                    )
-                    PanelDetailMedia(
-                        item = dipilih ?: items.firstOrNull(),
-                        onPratinjau = { previewItem = it },
-                        onHapus = { hapusItem = it },
-                        modifier = Modifier.weight(0.4f).fillMaxHeight()
-                    )
+                Box(Modifier.fillMaxWidth().weight(1f)) {
+                    Row(
+                        Modifier.fillMaxSize(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        DaftarMedia(
+                            items = items,
+                            isLebar = false,
+                            terpilihId = dipilih?.id,
+                            onKlik = { dipilih = it },
+                            modifier = Modifier
+                                .weight(if (tampilDetail) 0.6f else 1f)
+                                .fillMaxHeight()
+                        )
+                        if (tampilDetail) {
+                            Box(Modifier.weight(0.4f).fillMaxHeight()) {
+                                PanelDetailMedia(
+                                    item = dipilih ?: items.firstOrNull(),
+                                    onPratinjau = { previewItem = it },
+                                    onHapus = { hapusItem = it },
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                                // Iterasi 65: panel detail bisa disembunyikan
+                                // agar kisi berkas memakai seluruh lebar.
+                                TombolSembunyikanPanel(
+                                    onClick = { tampilDetail = false },
+                                    deskripsi = "Sembunyikan detail berkas",
+                                    modifier = Modifier.align(Alignment.TopEnd).padding(4.dp)
+                                )
+                            }
+                        }
+                    }
+                    if (!tampilDetail) {
+                        PilTampilkanPanel(
+                            teks = "Detail berkas",
+                            onClick = { tampilDetail = true },
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .padding(12.dp)
+                        )
+                    }
                 }
             } else {
                 DaftarMedia(

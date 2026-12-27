@@ -55,6 +55,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -71,6 +72,8 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.tanwir.studio.data.local.entity.SlideLayout
 import com.tanwir.studio.ui.common.duaPanelAktif
+import com.tanwir.studio.ui.common.PilTampilkanPanel
+import com.tanwir.studio.ui.common.TombolSembunyikanPanel
 import com.tanwir.studio.ui.common.lanskapSekarang
 import com.tanwir.studio.remote.RemoteCommand
 import com.tanwir.studio.remote.RemoteCommands
@@ -100,6 +103,8 @@ fun RemoteScreen(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     var lembar by remember { mutableStateOf("") }
+    // Iterasi 65: panel kendali kanan dapat disembunyikan saat lanskap.
+    var tampilPanelKanan by rememberSaveable { mutableStateOf(true) }
     var mintaKamera by remember { mutableStateOf<String?>(null) }
 
     val izinKamera = ContextCompat.checkSelfPermission(
@@ -189,6 +194,8 @@ fun RemoteScreen(
                             HalamanLayar(
                                 vm = vm,
                                 layar = layar,
+                                tampilPanelKanan = tampilPanelKanan,
+                                onTogglePanelKanan = { tampilPanelKanan = !tampilPanelKanan },
                                 onKamera = { lembar = "kamera" },
                                 onInfo = { lembar = "info" },
                                 onDarurat = { lembar = "darurat" },
@@ -598,6 +605,8 @@ private fun KartuLayar(
 private fun HalamanLayar(
     vm: RemoteViewModel,
     layar: LayarSession,
+    tampilPanelKanan: Boolean,
+    onTogglePanelKanan: () -> Unit,
     onKamera: () -> Unit,
     onInfo: () -> Unit,
     onDarurat: () -> Unit,
@@ -617,26 +626,40 @@ private fun HalamanLayar(
             verticalArrangement = Arrangement.spacedBy(d.gap)
         ) {
             BarisStatusLayar(vm = vm, layar = layar, onPengaturan = onPengaturan)
+            Box(Modifier.fillMaxWidth().weight(1f)) {
             Row(
-                Modifier.fillMaxWidth().weight(1f),
+                Modifier.fillMaxSize(),
                 horizontalArrangement = Arrangement.spacedBy(d.gap)
             ) {
                 PanelNavigasi(
                     vm = vm,
                     layar = layar,
-                    modifier = Modifier.weight(0.42f).fillMaxHeight()
+                    modifier = Modifier
+                        .weight(if (tampilPanelKanan) 0.42f else 1f)
+                        .fillMaxHeight()
                 )
-                Column(
+                if (tampilPanelKanan) Column(
                     Modifier.weight(0.58f).fillMaxHeight(),
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    Text(
-                        "Kendali lain — geser ke samping →",
-                        fontSize = d.mikro,
-                        color = Neo.Dim,
-                        maxLines = 1,
-                        modifier = Modifier.padding(start = 2.dp)
-                    )
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            "Kendali lain — geser ke samping →",
+                            fontSize = d.mikro,
+                            color = Neo.Dim,
+                            maxLines = 1,
+                            modifier = Modifier.padding(start = 2.dp).weight(1f)
+                        )
+                        // Iterasi 65: sembunyikan panel kanan agar panel navigasi
+                        // memakai seluruh lebar (mis. saat acara berjalan).
+                        TombolSembunyikanPanel(
+                            onClick = onTogglePanelKanan,
+                            deskripsi = "Sembunyikan kendali lain"
+                        )
+                    }
                     Row(
                         Modifier
                             .fillMaxWidth()
@@ -669,6 +692,16 @@ private fun HalamanLayar(
                         )
                     }
                 }
+            }
+            if (!tampilPanelKanan) {
+                PilTampilkanPanel(
+                    teks = "Kendali lain",
+                    onClick = onTogglePanelKanan,
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(d.gap)
+                )
+            }
             }
         }
         return

@@ -1,7 +1,24 @@
 package com.tanwir.studio.ui.common
 
 import android.content.res.Configuration
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.List
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -24,4 +41,68 @@ fun duaPanelAktif(minWidth: Dp = 640.dp): Boolean {
     val cfg = LocalConfiguration.current
     return cfg.orientation == Configuration.ORIENTATION_LANDSCAPE &&
         cfg.screenWidthDp >= minWidth.value
+}
+
+/**
+ * Tombol kecil untuk **menyembunyikan panel sekunder** (Iterasi 65).
+ *
+ * Pengguna meminta dua panel yang bisa di-hide: saat mengerjakan satu hal
+ * (mis. menggeser slide di Studio atau menggulir galeri), panel pendamping bisa
+ * ditutup agar panel utama memakai seluruh lebar.
+ */
+@Composable
+fun TombolSembunyikanPanel(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    deskripsi: String = "Sembunyikan panel ini"
+) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier.size(32.dp),
+        shape = RoundedCornerShape(10.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+        contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                Icons.Rounded.Close,
+                contentDescription = deskripsi,
+                modifier = Modifier.size(16.dp)
+            )
+        }
+    }
+}
+
+/**
+ * Pil kecil untuk **memunculkan kembali** panel yang disembunyikan. Ditempatkan
+ * mengapung di pojok kanan-bawah panel utama agar tetap terjangkau ibu jari.
+ */
+@Composable
+fun PilTampilkanPanel(
+    teks: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier,
+        shape = RoundedCornerShape(50),
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
+        contentColor = MaterialTheme.colorScheme.primary,
+        shadowElevation = 8.dp,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f))
+    ) {
+        Row(
+            Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                Icons.AutoMirrored.Rounded.List,
+                contentDescription = null,
+                modifier = Modifier.size(15.dp)
+            )
+            Spacer(Modifier.width(6.dp))
+            Text(teks, style = MaterialTheme.typography.labelMedium, maxLines = 1)
+        }
+    }
 }

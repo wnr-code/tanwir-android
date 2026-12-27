@@ -49,6 +49,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -64,6 +65,8 @@ import com.tanwir.studio.domain.toColor
 import com.tanwir.studio.ui.common.HiddenInfo
 import com.tanwir.studio.ui.common.InfoHint
 import com.tanwir.studio.ui.common.PrimaryButton
+import com.tanwir.studio.ui.common.PilTampilkanPanel
+import com.tanwir.studio.ui.common.TombolSembunyikanPanel
 import com.tanwir.studio.ui.common.TopBarRingkas
 import com.tanwir.studio.ui.common.lanskapSekarang
 import com.tanwir.studio.ui.common.SlidePreviewBox
@@ -281,6 +284,9 @@ fun StudioScreen(
     }
 
     val lanskap = lanskapSekarang()
+    // Iterasi 65: panel daftar template bisa disembunyikan agar pratinjau
+    // memakai seluruh lebar (dua panel dengan fitur hide).
+    var tampilDaftar by rememberSaveable { mutableStateOf(true) }
 
     Scaffold(
         topBar = {
@@ -302,21 +308,46 @@ fun StudioScreen(
         }
     ) { padding ->
         if (lanskap) {
-            Row(
-                Modifier
-                    .fillMaxSize()
-                    .padding(padding)
-                    .padding(horizontal = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Column(Modifier.weight(0.52f).fillMaxHeight()) {
-                    pratinjauStudio(Modifier.fillMaxWidth())
-                    Spacer(Modifier.weight(1f))
-                    tombolBuat()
+            Box(Modifier.fillMaxSize().padding(padding)) {
+                Row(
+                    Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Column(
+                        Modifier
+                            .weight(if (tampilDaftar) 0.52f else 1f)
+                            .fillMaxHeight()
+                    ) {
+                        pratinjauStudio(Modifier.fillMaxWidth())
+                        Spacer(Modifier.weight(1f))
+                        tombolBuat()
+                    }
+                    if (tampilDaftar) {
+                        Column(Modifier.weight(0.48f).fillMaxHeight()) {
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.End
+                            ) {
+                                TombolSembunyikanPanel(
+                                    onClick = { tampilDaftar = false },
+                                    deskripsi = "Sembunyikan daftar template"
+                                )
+                            }
+                            pemilihKategori()
+                            daftarTemplate(Modifier.weight(1f))
+                        }
+                    }
                 }
-                Column(Modifier.weight(0.48f).fillMaxHeight()) {
-                    pemilihKategori()
-                    daftarTemplate(Modifier.weight(1f))
+                if (!tampilDaftar) {
+                    PilTampilkanPanel(
+                        teks = "Daftar template",
+                        onClick = { tampilDaftar = true },
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(12.dp)
+                    )
                 }
             }
         } else {

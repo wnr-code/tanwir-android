@@ -126,9 +126,25 @@ fun MajelisNavHost(navController: NavHostController) {
     // sempit sehingga halaman terasa "tidak bisa digulir".
     val lanskap = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     val navBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val tinggiNavBar = if (lanskap) 58.dp else 76.dp
 
-    // Iterasi 64: navigasi pindah posisi otomatis. Di lanskap rel kiri (78 dp,
+    // Iterasi 65: sisi navigasi bisa dipilih pengguna (kiri/kanan) dan diingat.
+    // Di lanskap bentuknya rel samping; di tegak dock melayang di tepi.
+    var sisiNav by remember { mutableStateOf(NavDockPrefs.sisi(context)) }
+    var dockTerbuka by remember { mutableStateOf(NavDockPrefs.terbuka(context)) }
+    val pindahSisi: () -> Unit = {
+        val baru = if (sisiNav == SisiNav.KANAN) SisiNav.KIRI else SisiNav.KANAN
+        NavDockPrefs.simpanSisi(context, baru)
+        sisiNav = baru
+    }
+    val ubahDock: (Boolean) -> Unit = { buka ->
+        NavDockPrefs.simpanTerbuka(context, buka)
+        dockTerbuka = buka
+    }
+    // Saat dock tegak terbuka, konten diberi ruang di sisi itu agar tidak
+    // tertutup (dock mengapung, bukan mendorong tata letak).
+    val ruangDock = if (!lanskap && showNavBar && dockTerbuka) 60.dp else 0.dp
+
+    // Iterasi 64: navigasi pindah posisi otomatis. Di lanskap rel samping (78 dp,
     // tinggi penuh) menggantikan kapsul bawah; tinggi layar jadi milik konten.
     val pilihTujuan: (String) -> Unit = { route ->
         navController.navigate(route) {
@@ -144,8 +160,8 @@ fun MajelisNavHost(navController: NavHostController) {
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
     ) {
-    if (lanskap && showNavBar) {
-        NavRailLanskap(
+    if (lanskap && showNavBar && sisiNav == SisiNav.KIRI) {
+        NavRailSamping(
             currentRoute = currentRoute,
             onSelect = pilihTujuan
         )
@@ -158,7 +174,11 @@ fun MajelisNavHost(navController: NavHostController) {
         modifier = Modifier
             .fillMaxSize()
             .padding(
-                bottom = if (showNavBar && !lanskap) navBarInset + tinggiNavBar else 0.dp
+                start = if (sisiNav == SisiNav.KIRI) ruangDock else 0.dp,
+                end = if (sisiNav == SisiNav.KANAN) ruangDock else 0.dp,
+                // Dock tegak mengapung di tepi, jadi konten hanya butuh ruang
+                // untuk bilah sistem — bukan 76 dp seperti kapsul bawah dulu.
+                bottom = navBarInset
             ),
         // Perpindahan layar halus: masuk dari kanan sedikit, keluar memudar.
         enterTransition = {
@@ -185,7 +205,8 @@ fun MajelisNavHost(navController: NavHostController) {
                 onOpenRemote = { navController.navigate(Routes.REMOTE) },
                 onOpenSettings = { navController.navigate(Routes.SETTINGS) },
                 onOpenGuide = { navController.navigate(Routes.GUIDE) },
-                onOpenStudio = { navController.navigate(Routes.STUDIO) }
+                onOpenStudio = { navController.navigate(Routes.STUDIO) },
+                onOpenPlayer = { id -> navController.navigate(Routes.player(id)) }
             )
         }
 
@@ -335,16 +356,21 @@ fun MajelisNavHost(navController: NavHostController) {
         }
     }
 
-        androidx.compose.animation.AnimatedVisibility(
-            visible = showNavBar && !lanskap,
-            modifier = Modifier.align(Alignment.BottomCenter),
-            enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(200)) +
-                androidx.compose.animation.slideInVertically(androidx.compose.animation.core.tween(240)) { it / 2 },
-            exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(140))
-        ) {
-            FloatingNavBar(
+        // Tegak: dock tegak melayang di tepi (kanan/kiri sesuai pilihan).
+        if (!lanskap && showNavBar) {
+            NavDockTegak(
                 currentRoute = currentRoute,
-                onSelect = pilihTujuan
+                sisi = sisiNav,
+                terbuka = dockTerbuka,
+                onTerbuka = ubahDock,
+                onSelect = pilihTujuan,
+                onPindahSisi = pindahSisi,
+                modifier = Modifier
+                    .align(
+                        if (sisiNav == SisiNav.KANAN) Alignment.CenterEnd
+                        else Alignment.CenterStart
+                    )
+                    .padding(horizontal = 2.dp)
             )
         }
 
@@ -357,6 +383,12 @@ fun MajelisNavHost(navController: NavHostController) {
                 }
             )
         }
+    }
+    if (lanskap && showNavBar && sisiNav == SisiNav.KANAN) {
+        NavRailSamping(
+            currentRoute = currentRoute,
+            onSelect = pilihTujuan
+        )
     }
     }
 }

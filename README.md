@@ -1632,6 +1632,34 @@ celah dokumentasi & tampilan.
    pratinjau konsisten) dan `RingkasanCadanganTest` (format ringkasan & ukuran).
 8. Versi naik ke **0.3.3 (versionCode 15)**.
 
+### Iterasi 65 — Navigasi dock samping & dua panel yang bisa di-hide
+Permintaan pengguna: semua HP harus bisa menyesuaikan diri; di lanskap dua panel dengan
+fitur **hide**; di tegak navigasi **melayang di tepi** seperti panel tepi Android terbaru,
+bisa disembunyikan dan dipindah ke kiri/kanan — untuk Beranda, Studio, Media, dan Remote.
+1. **Dock navigasi tegak** (`ui/nav/DockNav.kt`): kapsul tegak 54 dp di tepi kanan (bawaan)
+   berisi lima tujuan, dua tombol kecil — **pindah sisi** (kiri ⇄ kanan) dan **sembunyikan**.
+   Saat disembunyikan hanya tersisa pegangan 16×64 dp di tepi; sekali ketuk dock terbuka lagi.
+   Posisi (kiri/kanan) dan keadaan terbuka/sembunyi **diingat** lewat `SharedPreferences`
+   (`tanwir_nav_dock`), tanpa migrasi basis data.
+2. **Konten tidak tertutup**: selama dock terbuka, `NavHost` diberi ruang 60 dp di sisi itu;
+   saat dock ditutup, konten kembali selebar layar. Kapsul navigasi bawah 76 dp dihapus —
+   tinggi layar sepenuhnya untuk isi.
+3. **Rel lanskap mengikuti sisi pilihan**: `NavRailSamping` (`NavRailLanskap` lama) dipasang
+   di kiri **atau** kanan sesuai pilihan pengguna, jadi satu pengaturan berlaku di dua
+   orientasi.
+4. **Dua panel + hide di Beranda**: di lanskap lebar Beranda dibagi menjadi daftar acara
+   (60%) dan **ringkasan acara** (40%) berisi nama, waktu, lokasi, status, serta tombol
+   **Buka acara / Edit / Tayangkan**. Panel ringkasan bisa disembunyikan (tombol ✕) dan
+   dimunculkan lagi lewat pil "Ringkasan acara" di pojok.
+5. **Dua panel + hide di Studio**: panel daftar template bisa ditutup sehingga pratinjau
+   hidup memakai seluruh lebar; pil "Daftar template" mengembalikannya.
+6. **Dua panel + hide di Media Library**: panel detail berkas bisa ditutup sehingga kisi
+   berkas melebar penuh; pil "Detail berkas" membukanya kembali.
+7. **Dua panel + hide di Remote**: panel "Kendali lain" (daya, live & audio, fungsi cepat)
+   bisa ditutup sehingga panel navigasi memakai seluruh lebar — berguna saat acara
+   berlangsung dan operator hanya butuh tombol arah.
+8. Versi naik ke **0.5.0 (versionCode 18)**.
+
 ### Iterasi 64 — Lanskap HP benar-benar bisa dipakai
 Laporan pengguna (disertai tangkapan layar): saat HP dimiringkan, hampir semua layar tidak
 bisa dipakai — FAB menutupi kotak pencarian, kartu acara memakan seluruh tinggi, panel

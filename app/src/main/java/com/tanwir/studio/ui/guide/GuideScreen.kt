@@ -96,7 +96,9 @@ fun GuideScreen(onBack: () -> Unit) {
                 )
             }
             Section("Mengenal layar utama", JenisIlustrasi.ACARA) {
-                Bullet("Navigasi melayang di bawah: Acara · Studio · Media · Remote · Atur.")
+                Bullet("Navigasi melayang tegak di tepi kanan: Acara · Studio · Media · Remote · Atur.")
+                Bullet("Dock navigasi bisa disembunyikan (tombol ✕) — yang tersisa hanya pegangan tipis di tepi; ketuk pegangan untuk membukanya lagi.")
+                Bullet("Tombol panah pada dock memindahkannya ke kiri atau ke kanan; pilihan itu diingat aplikasi, termasuk saat HP dimiringkan (rel samping ikut pindah).")
                 Bullet("Saat HP dimiringkan, navigasi otomatis pindah menjadi rel di tepi kiri (lebar 78 dp) supaya tinggi layar sepenuhnya untuk isi.")
                 Bullet("Di lanskap, bar judul dipangkas menjadi satu baris 44 dp — tombol yang dulu di header (menu ⋮, Panduan, + Acara Baru) tetap ada di baris itu.")
                 Bullet("Tombol Impor Media juga pindah ke bar judul di lanskap, jadi tidak lagi menutupi kotak pencarian.")
@@ -121,6 +123,7 @@ fun GuideScreen(onBack: () -> Unit) {
                 Bullet("Media Library memakai dua panel: kisi berkas di kiri, keterangan + pratinjau besar + tombol hapus di kanan.")
                 Bullet("Daftar semua layar pada tab \"Semua Layar\" tersusun tiga kolom saat mendatar, sehingga semua TV terlihat tanpa menggulir.")
                 Bullet("Bila HP dipegang tegak atau layarnya sempit, tampilan kembali satu kolom — tidak ada tombol yang dipaksa mengecil.")
+                Bullet("Setiap panel pendamping punya tombol ✕ untuk disembunyikan: ringkasan acara di Beranda, daftar template di Studio, detail berkas di Media, dan kendali lain di Remote. Pil kecil di pojok memunculkannya kembali.")
             }
             Section("Gaya teks berjalan favorit per acara", JenisIlustrasi.RUNNING) {
                 Bullet("Atur teks berjalan sampai terasa pas (warna, ukuran, kecepatan, posisi), lalu tekan \"Simpan gaya\" dan beri nama, mis. \"Kajian Jumat\".")
