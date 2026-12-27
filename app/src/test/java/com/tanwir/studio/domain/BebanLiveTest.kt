@@ -25,32 +25,44 @@ import java.io.File
  */
 class BebanLiveTest {
 
-    private data class Hasil(val nama: String, val ulang: Int, val p50Us: Long, val p95Us: Long, val maxUs: Long) {
-        val opsPerDetik: Long = if (p95Us <= 0) 0 else (1_000_000.0 / p95Us).toLong()
+    private data class Hasil(
+        val nama: String,
+        val ulang: Int,
+        val totalNs: Long,
+        val p50Ns: Long,
+        val p95Ns: Long,
+        val maxNs: Long
+    ) {
+        /** Perkiraan operasi/detik dari waktu total (bukan dari satu sampel). */
+        val opsPerDetik: Long = if (totalNs <= 0) 0 else (ulang.toDouble() * 1_000_000_000.0 / totalNs).toLong()
+        private fun ns(nilai: Long): String = nilai.toString().padStart(7)
         fun baris(): String =
             nama.padEnd(30) + " ulang=${ulang.toString().padStart(6)}" +
-                " p50=${p50Us.toString().padStart(5)}us" +
-                " p95=${p95Us.toString().padStart(5)}us" +
-                " maks=${maxUs.toString().padStart(5)}us" +
-                " ≈${opsPerDetik.toString().padStart(7)} operasi/detik"
+                " p50=${ns(p50Ns)}ns" +
+                " p95=${ns(p95Ns)}ns" +
+                " maks=${ns(maxNs)}ns" +
+                " ≈${opsPerDetik.toString().padStart(9)} operasi/detik"
     }
 
     private fun ukur(nama: String, ulang: Int, blok: (Int) -> Unit): Hasil {
         // Pemanasan: JVM baru mencapai kecepatan penuh setelah beberapa ribu operasi.
         repeat(2000) { blok(it) }
         val sampel = LongArray(ulang)
+        val totalMulai = System.nanoTime()
         for (i in 0 until ulang) {
             val mulai = System.nanoTime()
             blok(i)
-            sampel[i] = (System.nanoTime() - mulai) / 1000
+            sampel[i] = System.nanoTime() - mulai
         }
+        val totalNs = System.nanoTime() - totalMulai
         sampel.sort()
         return Hasil(
             nama = nama,
             ulang = ulang,
-            p50Us = sampel[ulang / 2],
-            p95Us = sampel[(ulang * 95) / 100],
-            maxUs = sampel[ulang - 1]
+            totalNs = totalNs,
+            p50Ns = sampel[ulang / 2],
+            p95Ns = sampel[(ulang * 95) / 100],
+            maxNs = sampel[ulang - 1]
         )
     }
 
@@ -120,7 +132,7 @@ class BebanLiveTest {
         val laporanTeks = buildString {
             appendLine("ANGKA UJI BEBAN LIVE (Iterasi 81) — tanpa emulator, jalur data saat acara")
             semua.forEach { appendLine(it.baris()) }
-            appendLine("Ambang: p95 tiap jalur ≤ 2000us (2 ms) agar tidak terasa di TV.")
+            appendLine("Ambang: p95 tiap jalur ≤ 2.000.000 ns (2 ms) agar tidak terasa di TV.")
         }
         print(laporanTeks)
 
@@ -130,8 +142,8 @@ class BebanLiveTest {
 
         semua.forEach { hasil ->
             assertTrue(
-                "${hasil.nama}: p95 ${hasil.p95Us}us melebihi anggaran 2 ms",
-                hasil.p95Us <= 2000
+                "${hasil.nama}: p95 ${hasil.p95Ns}ns melebihi anggaran 2 ms",
+                hasil.p95Ns <= 2_000_000
             )
         }
         // 30 perintah/detik (tekanan tombol tercepat manusia) harus sisa banyak.
