@@ -132,6 +132,14 @@ class RemoteClient {
                     gen
                 )
                 onStatus?.invoke("connected")
+                // Kirim ulang perintah yang tadinya gagal (Iterasi 85). Hanya
+                // yang masih segar (< 20 detik) supaya operator tidak melihat
+                // aksi lama berjalan sendiri setelah sambungan pulih.
+                val ulang = tertunda.ambil(System.currentTimeMillis())
+                if (ulang.isNotEmpty()) {
+                    onEvent?.invoke("kirim ulang ${ulang.size} perintah tertunda")
+                    ulang.forEach { sendInternal(it, gen) }
+                }
                 val pembaca = PembacaBaris(sock.getInputStream())
                 val batasDiam = 15_000L
                 var terakhirTerima = System.currentTimeMillis()
@@ -206,16 +214,25 @@ class RemoteClient {
      * Mengirim satu perintah. Mengembalikan false bila sambungan sedang tidak
      * siap — pemanggil wajib memberi tahu operator (bukan diam saja).
      */
+    /**
+     * Perintah operator yang gagal terkirim karena sambungan putus (Iterasi 85).
+     * Dikirim ulang sekali setelah sambungan pulih, supaya tombol yang ditekan
+     * tepat saat Wi-Fi tersedot tidak hilang tanpa penjelasan.
+     */
+    private val tertunda = AntreanTertunda()
+
     fun send(command: RemoteCommand): Boolean = sendInternal(command, generasi.get())
 
     private fun sendInternal(command: RemoteCommand, gen: Int, denyut: Boolean = false): Boolean {
         synchronized(sendLock) {
             if (!running || gen != generasi.get()) {
                 onGagalKirim?.invoke(command.cmd, denyut, "sambungan sudah dihentikan")
+                tertunda.simpan(command, System.currentTimeMillis())
                 return false
             }
             val w = writer ?: run {
                 onGagalKirim?.invoke(command.cmd, denyut, "belum tersambung ke layar")
+                tertunda.simpan(command, System.currentTimeMillis())
                 return false
             }
             return runCatching {
@@ -226,6 +243,7 @@ class RemoteClient {
                 true
             }.getOrElse { gagal ->
                 onGagalKirim?.invoke(command.cmd, denyut, gagal.message ?: "sambungan menulis gagal")
+                tertunda.simpan(command, System.currentTimeMillis())
                 runCatching { socket?.close() }
                 false
             }
@@ -283,6 +301,10 @@ internal class PembacaBaris(private val input: InputStream) {
      * sebaliknya (membaca ulang seluruh buffer) membuat baris kedua hilang —
      * sudah ditangkap oleh `PembacaBarisTest`.
      */
+    /** True bila ada potongan baris yang belum selesai (mis. frame kamera besar). */
+    val adaPotongan: Boolean
+        get() = potongan.isNotEmpty()
+
     fun baris(): String {
         while (true) {
             if (mulai >= akhir) {

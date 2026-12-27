@@ -231,7 +231,7 @@ Aturan mudahnya: *yang menempel ke layar = HP 1, yang dipegang panitia = HP 2.*
 ./gradlew testDebugUnitTest     # jam/jadwal, voting, roda undian, protokol remote,
                                 # deteksi jenis berkas, jalur pengiriman laporan
 ```
-207 tes berjalan murni di JVM (tanpa emulator) dan otomatis dijalankan CI sebelum APK dibangun
+213 tes berjalan murni di JVM (tanpa emulator) dan otomatis dijalankan CI sebelum APK dibangun
 (jam/jadwal, deteksi jenis berkas, jalur pengiriman laporan, kegagalan jaringan & alamat lokal,
 voting & roda undian, protokol remote, jejak & diagnosa sambungan, ukuran jendela kamera,
 dan paritas kendali layar ↔ remote).
@@ -1689,9 +1689,17 @@ celah dokumentasi & tampilan.
    dikenal layar, ada baris tanpa perintah, atau label jejak masih berupa kode mentah.
    `PanduanLive` sendiri bertambah bab **Mode latihan** dan dua elemen (ikuti agenda, pemutar video
    slide) naik status menjadi *wajib bisa dari remote*.
-8. **Uji baru:** `KameraJendelaTest` (7) dan `ParitasKontrolTest` (7) → **207 uji JVM**.
-   Versi **0.11.0 (versionCode 37)**.
-9. **Jujur soal batasan.** Sandbox ini tidak punya HP fisik. Dua jendela kamera bergantung pada
+8. **Sambungan tidak lagi menelan perintah saat Wi-Fi tersedot (tindak lanjut laporan lapangan
+   0.10.2).** Tiga perbaikan di jalur soket: (a) layar kini membaca perintah dengan
+   `PembacaBaris` — `BufferedReader.readLine()` di atas soket ber-`soTimeout` membuang potongan
+   baris, sehingga frame kamera besar memotong JSON dan perintah di belakangnya hilang;
+   (b) layar tidak lagi melepas operator karena **satu** kegagalan tulis (baru setelah dua
+   berturut-turut); (c) remote menyimpan perintah yang gagal terkirim (`AntreanTertunda`, maks 10,
+   umur 20 detik) dan mengirimnya **sekali** setelah sambungan pulih — gambar kamera/denyut/pairing
+   tidak diulang.
+9. **Uji baru:** `KameraJendelaTest` (7), `ParitasKontrolTest` (7), `AntreanTertundaTest` (6)
+   → **213 uji JVM**. Versi **0.11.0 (versionCode 37)**.
+10. **Jujur soal batasan.** Sandbox ini tidak punya HP fisik. Dua jendela kamera bergantung pada
    dukungan *concurrent camera* perangkat: bila HP menolak, remote menampilkan kalimat
    *"HP ini tidak bisa memakai dua kamera sekaligus…"* (bukan "Kamera tidak bisa dibuka"), dan satu
    jendela tetap berjalan. Uji lapangan yang disarankan: nyalakan kamera 15 menit tanpa menyentuh HP

@@ -1,8 +1,6 @@
 package com.tanwir.studio.remote
 
-import java.io.BufferedReader
 import java.io.BufferedWriter
-import java.io.InputStreamReader
 import java.io.OutputStreamWriter
 import java.net.ServerSocket
 import java.net.Socket
@@ -57,15 +55,19 @@ class RemoteServer(
         @Volatile
         var operator = ""
 
+        /** Berapa kali penulisan berturut-turut gagal (Iterasi 85). */
+        val gagalTulis = java.util.concurrent.atomic.AtomicInteger(0)
+
         fun sendJson(line: String): Boolean = synchronized(writer) {
             if (!alive) return false
             runCatching {
                 writer.write(line)
                 writer.write("\n")
                 writer.flush()
+                gagalTulis.set(0)
                 true
             }.getOrElse {
-                alive = false
+                gagalTulis.incrementAndGet()
                 false
             }
         }
@@ -199,7 +201,10 @@ class RemoteServer(
         val line = RemoteJson.encodeToString(state)
         clients.forEach { client ->
             if (client.paired) {
-                if (!client.sendJson(line)) {
+                // Satu kegagalan tulis belum tentu sambungan mati (Wi-Fi bisa
+                // tersedot sesaat, mis. saat kamera mengirim gambar). Klien baru
+                // dilepas setelah dua kegagalan berturut-turut — Iterasi 85.
+                if (!client.sendJson(line) && client.gagalTulis.get() >= 2) {
                     client.close()
                     clients.remove(client)
                 }
@@ -244,16 +249,25 @@ class RemoteServer(
 
     private fun listen(client: Client) {
         runCatching {
-            val reader = BufferedReader(InputStreamReader(client.socket.getInputStream()))
+            // Iterasi 85: `BufferedReader.readLine()` di atas soket ber-`soTimeout`
+            // MEMBUANG potongan baris saat batas waktu habis. Gambar kamera
+            // (base64 besar) paling mudah terkena: barisnya terpotong, JSON-nya
+            // rusak, dan perintah di belakangnya ikut hilang. PembacaBaris
+            // menyimpan potongan sampai barisnya benar-benar selesai.
+            val reader = PembacaBaris(client.socket.getInputStream())
             while (running && client.alive) {
                 // 30 detik: operator mengirim denyut tiap 4 detik, jadi tidak ada
-                // data selama itu berarti sambungannya sudah mati.
+                // data selama itu berarti sambungannya sudah mati — kecuali ada
+                // potongan baris yang masih menunggu sisa kiriman.
                 val line = try {
-                    reader.readLine()
+                    reader.baris()
                 } catch (diam: java.net.SocketTimeoutException) {
+                    if (reader.adaPotongan) continue
                     onEvent?.invoke("operator diam 30 dtk — lepas")
                     break
-                } ?: break
+                } catch (habis: java.io.EOFException) {
+                    break
+                }
                 onEvent?.invoke("baris: ${line.take(80)}")
                 if (line.isBlank()) continue
                 val command = runCatching {

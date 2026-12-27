@@ -145,3 +145,55 @@ class AckTracker(private val jedaHilangMs: Long = 2_500L) {
         hilang = false
     }
 }
+
+/**
+ * Antrean perintah yang **gagal terkirim** karena sambungan putus (Iterasi 85).
+ *
+ * Dari laporan lapangan (`gagal kirim 67 · dijawab 0`): semua perintah operator
+ * hilang saat Wi-Fi tersedot atau layar tidur. Jejaknya memang menulis
+ * "tidak terkirim", tetapi tombol yang ditekan tepat pada saat itu tidak pernah
+ * dijalankan — operator harus menekannya lagi dan menebak apakah tadi sampai.
+ *
+ * Antrean ini menyimpan perintah terakhir (maksimal 10, umur 20 detik) dan
+ * mengirimnya **sekali** setelah sambungan tersambung lagi. Gambar kamera,
+ * denyut keadaan, dan pairing sengaja tidak diulang: ketiganya cepat basi dan
+ * hanya akan membanjiri sambungan baru.
+ *
+ * Kelas murni (tanpa Android) supaya bisa diuji di JVM.
+ */
+class AntreanTertunda(
+    private val maks: Int = 10,
+    private val batasUmurMs: Long = 20_000L
+) {
+
+    data class Item(val command: RemoteCommand, val waktu: Long)
+
+    private val isi = ArrayDeque<Item>()
+
+    /** Perintah yang layak diulang setelah sambungan pulih. */
+    fun bolehDiulang(cmd: String): Boolean = when (cmd) {
+        RemoteCommands.PAIR,
+        RemoteCommands.GET_STATE,
+        RemoteCommands.CAMERA_FRAME -> false
+        else -> true
+    }
+
+    /** Simpan perintah yang gagal terkirim. False = perintah ini tidak diantrekan. */
+    fun simpan(command: RemoteCommand, waktu: Long): Boolean {
+        if (!bolehDiulang(command.cmd)) return false
+        while (isi.size >= maks) isi.removeFirst()
+        isi.addLast(Item(command, waktu))
+        return true
+    }
+
+    fun jumlah(): Int = isi.size
+
+    /** Ambil semua perintah yang masih segar (urut seperti ditekan), lalu kosongkan. */
+    fun ambil(sekarang: Long): List<RemoteCommand> {
+        val segar = isi.filter { sekarang - it.waktu <= batasUmurMs }.map { it.command }
+        isi.clear()
+        return segar
+    }
+
+    fun bersihkan() = isi.clear()
+}
