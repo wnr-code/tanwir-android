@@ -1051,7 +1051,7 @@ class RemoteViewModel(private val container: AppContainer) : ViewModel() {
 
     /** Lepas pengirim satu jendela dan beri tahu layar bahwa jendela itu kosong. */
     private fun hentikanJendela(nomor: Int) {
-        val ada = cameraPerJendela.containsKey(nomor)
+        val ada = kameraPerJendela.containsKey(nomor)
         cameraStreamers.remove(nomor)?.stop()
         kameraPerJendela.remove(nomor)
         if (kameraPerJendela.isEmpty()) {
