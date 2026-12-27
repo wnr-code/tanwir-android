@@ -34,6 +34,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
@@ -798,7 +799,11 @@ fun SettingsScreen(
 
     if (showRestoreConfirm) {
         AlertDialog(
-            onDismissRequest = { showRestoreConfirm = false; pendingRestoreUri = null },
+            onDismissRequest = {
+                vm.batalkanPeriksaCadangan()
+                showRestoreConfirm = false
+                pendingRestoreUri = null
+            },
             title = { Text("Pulihkan cadangan?") },
             text = {
                 Column {
@@ -806,12 +811,28 @@ fun SettingsScreen(
                         "Seluruh acara, agenda, slide, teks berjalan, dan template pribadi " +
                             "yang ada saat ini akan DIGANTI dengan isi berkas cadangan. Lanjutkan?"
                     )
-                    if (vm.ringkasPulihkan.isNotBlank()) {
+                    if (vm.memeriksaCadangan) {
+                        Spacer(Modifier.height(10.dp))
+                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                        Spacer(Modifier.height(6.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                vm.ringkasPulihkan.ifBlank { "Membaca isi berkas…" },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.weight(1f)
+                            )
+                            TextButton(onClick = { vm.batalkanPeriksaCadangan() }) {
+                                Text("Batalkan")
+                            }
+                        }
+                    } else if (vm.ringkasPulihkan.isNotBlank()) {
                         Spacer(Modifier.height(8.dp))
                         Text(
                             "Isi berkas: ${vm.ringkasPulihkan}",
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.primary
+                            color = if (vm.ringkasSiapPulihkan) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.error
                         )
                     }
                     if (pendingRestoreIsZip) {
@@ -826,37 +847,46 @@ fun SettingsScreen(
                 }
             },
             confirmButton = {
-                TextButton(onClick = {
-                    showRestoreConfirm = false
-                    val uri = pendingRestoreUri
-                    val isZip = pendingRestoreIsZip
-                    pendingRestoreUri = null
-                    pendingRestoreIsZip = false
-                    if (uri != null) {
-                        if (isZip) {
-                            vm.importZip(uri) { count ->
-                                Toast.makeText(
-                                    context,
-                                    if (count != null) "$count acara dipulihkan + media" else "Berkas ZIP tidak valid / ruang tidak cukup",
-                                    Toast.LENGTH_LONG
-                                ).show()
-                            }
-                        } else {
-                            vm.importAll(uri) { count ->
-                                Toast.makeText(
-                                    context,
-                                    if (count != null) "$count acara dipulihkan" else "Berkas cadangan tidak valid",
-                                    Toast.LENGTH_SHORT
-                                ).show()
+                TextButton(
+                    enabled = !vm.memeriksaCadangan && vm.ringkasSiapPulihkan,
+                    onClick = {
+                        showRestoreConfirm = false
+                        val uri = pendingRestoreUri
+                        val isZip = pendingRestoreIsZip
+                        pendingRestoreUri = null
+                        pendingRestoreIsZip = false
+                        if (uri != null) {
+                            if (isZip) {
+                                vm.importZip(uri) { count ->
+                                    Toast.makeText(
+                                        context,
+                                        if (count != null) "$count acara dipulihkan + media"
+                                        else "Berkas ZIP tidak valid / ruang tidak cukup",
+                                        Toast.LENGTH_LONG
+                                    ).show()
+                                }
+                            } else {
+                                vm.importAll(uri) { count ->
+                                    Toast.makeText(
+                                        context,
+                                        if (count != null) "$count acara dipulihkan"
+                                        else "Berkas cadangan tidak valid",
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                }
                             }
                         }
                     }
-                }) {
+                ) {
                     Text("Pulihkan", color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showRestoreConfirm = false; pendingRestoreUri = null }) {
+                TextButton(onClick = {
+                    vm.batalkanPeriksaCadangan()
+                    showRestoreConfirm = false
+                    pendingRestoreUri = null
+                }) {
                     Text("Batal")
                 }
             }

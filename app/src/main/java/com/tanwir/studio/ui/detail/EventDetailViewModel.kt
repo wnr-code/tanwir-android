@@ -24,12 +24,18 @@ import com.tanwir.studio.domain.GameRecap
 import com.tanwir.studio.domain.GameStats
 import com.tanwir.studio.domain.RecapRow
 import com.tanwir.studio.domain.TemplateSlide
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
+import com.tanwir.studio.data.repository.BerkasGaya
+import com.tanwir.studio.domain.GayaFavoritMerger
 
 class EventDetailViewModel(
     private val container: AppContainer,
@@ -56,6 +62,26 @@ class EventDetailViewModel(
     val messages: StateFlow<List<RunningTextMessageEntity>> =
         container.runningTextRepo.observeMessages(eventId)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /**
+     * Gaya favorit milik acara LAIN (Iterasi 63) — bahan dialog "Salin dari
+     * acara lain". Dideklarasikan sebelum blok `init` bersama state lain.
+     */
+    val gayaAcaraLain: StateFlow<List<GayaAcaraLain>> =
+        combine(
+            container.eventRepo.observeAll(),
+            container.runningTextRepo.observeAllPresets()
+        ) { daftarAcara, semuaGaya ->
+            val namaAcara = daftarAcara.associate { it.id to it.name }
+            semuaGaya
+                .filter { it.eventId != eventId }
+                .mapNotNull { preset ->
+                    namaAcara[preset.eventId]?.let { nama ->
+                        GayaAcaraLain(namaAcara = nama, preset = preset)
+                    }
+                }
+                .sortedWith(compareBy({ it.namaAcara.lowercase() }, { it.preset.name.lowercase() }))
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /**
      * Gaya teks berjalan favorit acara ini (Iterasi 62). Dideklarasikan
@@ -287,6 +313,72 @@ class EventDetailViewModel(
         container.runningTextRepo.deletePreset(preset)
     }
 
+    /**
+     * Menyalin satu gaya dari acara lain ke acara ini (Iterasi 63).
+     * Mengembalikan jumlah gaya yang benar-benar tersimpan (0 = batas penuh /
+     * nama kosong). Aturan penggabungan ada di [GayaFavoritMerger] agar teruji.
+     */
+    fun salinGayaDariAcaraLain(
+        preset: RunningTextPresetEntity,
+        onResult: (Int) -> Unit = {}
+    ) = viewModelScope.launch {
+        val hasil = GayaFavoritMerger.gabung(
+            yangAda = presets.value,
+            masuk = listOf(preset),
+            eventId = eventId
+        )
+        hasil.tersimpan.forEach { container.runningTextRepo.upsertPreset(it) }
+        onResult(hasil.jumlahTersimpan)
+    }
+
+    /** Ekspor gaya acara ini ke berkas .json kecil; mengembalikan jumlah gaya. */
+    fun eksporGaya(uri: Uri, onResult: (Int?) -> Unit = {}) = viewModelScope.launch {
+        val daftar = presets.value
+        val hasil = runCatching {
+            val berkas = BerkasGaya(
+                acara = event.value?.name.orEmpty(),
+                gaya = daftar.map { GayaFavoritMerger.bersihkan(it, eventId = 0) }
+            )
+            val teks = container.json.encodeToString(berkas)
+            withContext(Dispatchers.IO) {
+                container.appContext.contentResolver.openOutputStream(uri)
+                    ?.bufferedWriter()?.use { it.write(teks) }
+                    ?: error("gagal membuka berkas keluaran")
+            }
+            daftar.size
+        }.getOrNull()
+        onResult(hasil)
+    }
+
+    /**
+     * Impor gaya dari berkas .json (kiriman panitia lain). Mengembalikan jumlah
+     * gaya yang tersimpan setelah digabung dengan gaya acara ini (null = gagal).
+     */
+    fun imporGaya(uri: Uri, onResult: (Int?) -> Unit = {}) = viewModelScope.launch {
+        val hasil = runCatching {
+            val teks = withContext(Dispatchers.IO) {
+                container.appContext.contentResolver.openInputStream(uri)
+                    ?.bufferedReader()?.use { it.readText() }
+            } ?: error("berkas kosong")
+            val berkas = container.json.decodeFromString<BerkasGaya>(teks)
+            val gabung = GayaFavoritMerger.gabung(
+                yangAda = presets.value,
+                masuk = berkas.gaya,
+                eventId = eventId
+            )
+            gabung.tersimpan.forEach { container.runningTextRepo.upsertPreset(it) }
+            gabung.jumlahTersimpan
+        }.getOrNull()
+        onResult(hasil)
+    }
+
+    /** Nama berkas usulan untuk berbagi gaya (berlabel tanggal & jam). */
+    fun namaBerkasGaya(): String =
+        "tanwir-gaya-" + java.text.SimpleDateFormat(
+            "yyyy-MM-dd-HHmm",
+            java.util.Locale.US
+        ).format(java.util.Date()) + ".json"
+
     // -------------------------------------------------------------- opsi acara
 
     fun setStatus(status: String) = viewModelScope.launch {
@@ -387,3 +479,12 @@ class EventDetailViewModel(
         onResult(ok)
     }
 }
+
+/**
+ * Satu gaya favorit beserta nama acara asalnya — bahan dialog
+ * "Salin gaya dari acara lain" (Iterasi 63).
+ */
+data class GayaAcaraLain(
+    val namaAcara: String,
+    val preset: RunningTextPresetEntity
+)

@@ -1,12 +1,16 @@
 package com.tanwir.studio.ui.detail
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -15,7 +19,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.PhotoLibrary
@@ -35,6 +41,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -48,21 +55,27 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tanwir.studio.data.local.entity.IslamicContentEntity
 import com.tanwir.studio.data.local.entity.SlideEntity
 import com.tanwir.studio.data.local.entity.SlideLayout
+import com.tanwir.studio.data.local.entity.SlideMedia
 import com.tanwir.studio.ui.common.ConfirmDialog
 import com.tanwir.studio.ui.common.EmptyState
 import com.tanwir.studio.ui.common.InfoHint
 import com.tanwir.studio.ui.common.PrimaryButton
 import com.tanwir.studio.ui.common.ReorderableList
 import com.tanwir.studio.ui.common.SecondaryButton
+import com.tanwir.studio.ui.common.StatusBadge
+import com.tanwir.studio.ui.common.duaPanelAktif
+import com.tanwir.studio.domain.toColor
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -76,6 +89,11 @@ fun SlidesTab(
     var showLayoutPicker by remember { mutableStateOf(false) }
     var showContentPicker by remember { mutableStateOf(false) }
     var deleteSlide by remember { mutableStateOf<SlideEntity?>(null) }
+    // Iterasi 63: di lanskap lebar, daftar slide di kiri & pratinjau di kanan.
+    val duaPanel = duaPanelAktif()
+    var dipilihId by remember { mutableStateOf<Long?>(null) }
+    val dipilih = slides.firstOrNull { it.id == dipilihId }
+    val indeksDipilih = slides.indexOfFirst { it.id == dipilihId }
 
     Column(modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
         Row(
@@ -95,48 +113,93 @@ fun SlidesTab(
             )
         }
 
-        if (slides.isEmpty()) {
-            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                EmptyState(
-                    icon = Icons.Rounded.PhotoLibrary,
-                    title = "Belum ada slide",
-                    subtitle = "Buat slide baru atau sisipkan dari Pustaka Islami."
+        if (duaPanel) {
+            Row(
+                Modifier.fillMaxWidth().weight(1f),
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Column(Modifier.weight(0.46f).fillMaxHeight()) {
+                    if (slides.isEmpty()) {
+                        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                            EmptyState(
+                                icon = Icons.Rounded.PhotoLibrary,
+                                title = "Belum ada slide",
+                                subtitle = "Buat slide baru atau sisipkan dari Pustaka Islami."
+                            )
+                        }
+                    } else {
+                        DaftarSlide(
+                            slides = slides,
+                            terpilihId = dipilihId,
+                            onKetuk = { dipilihId = it.id },
+                            onDuplicate = { vm.duplicateSlide(it) },
+                            onDelete = { deleteSlide = it },
+                            onMove = { from, to -> vm.moveSlide(from, to) },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp)
+                    ) {
+                        PrimaryButton(
+                            text = "Slide Baru",
+                            onClick = { showLayoutPicker = true },
+                            modifier = Modifier.weight(1f)
+                        )
+                        SecondaryButton(
+                            text = "Pustaka",
+                            onClick = { showContentPicker = true },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+                PratinjauSlidePanel(
+                    slide = dipilih,
+                    index = indeksDipilih,
+                    total = slides.size,
+                    onEdit = { dipilih?.let { onOpenSlideEditor(it.id, it.layout) } },
+                    onDuplicate = { dipilih?.let { vm.duplicateSlide(it) } },
+                    onDelete = { dipilih?.let { deleteSlide = it } },
+                    modifier = Modifier.weight(0.54f).fillMaxHeight()
                 )
             }
         } else {
-            ReorderableList(
-                items = slides,
-                keyOf = { it.id },
-                onMove = { from, to -> vm.moveSlide(from, to) },
-                modifier = Modifier.weight(1f)
-            ) { index, slide ->
-                SlideRow(
-                    slide = slide,
-                    index = index,
-                    total = slides.size,
-                    onEdit = { onOpenSlideEditor(slide.id, slide.layout) },
-                    onDuplicate = { vm.duplicateSlide(slide) },
-                    onDelete = { deleteSlide = slide },
-                    onMoveUp = { vm.moveSlide(index, index - 1) },
-                    onMoveDown = { vm.moveSlide(index, index + 1) }
+            if (slides.isEmpty()) {
+                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                    EmptyState(
+                        icon = Icons.Rounded.PhotoLibrary,
+                        title = "Belum ada slide",
+                        subtitle = "Buat slide baru atau sisipkan dari Pustaka Islami."
+                    )
+                }
+            } else {
+                DaftarSlide(
+                    slides = slides,
+                    terpilihId = null,
+                    onKetuk = { onOpenSlideEditor(it.id, it.layout) },
+                    onDuplicate = { vm.duplicateSlide(it) },
+                    onDelete = { deleteSlide = it },
+                    onMove = { from, to -> vm.moveSlide(from, to) },
+                    modifier = Modifier.weight(1f)
                 )
             }
-        }
 
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp)
-        ) {
-            PrimaryButton(
-                text = "Slide Baru",
-                onClick = { showLayoutPicker = true },
-                modifier = Modifier.weight(1f)
-            )
-            SecondaryButton(
-                text = "Pustaka Islami",
-                onClick = { showContentPicker = true },
-                modifier = Modifier.weight(1f)
-            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp)
+            ) {
+                PrimaryButton(
+                    text = "Slide Baru",
+                    onClick = { showLayoutPicker = true },
+                    modifier = Modifier.weight(1f)
+                )
+                SecondaryButton(
+                    text = "Pustaka Islami",
+                    onClick = { showContentPicker = true },
+                    modifier = Modifier.weight(1f)
+                )
+            }
         }
     }
 
@@ -351,6 +414,189 @@ private fun LayoutCard(
     }
 }
 
+/** Label jenis tata letak (dipakai daftar & panel pratinjau). */
+private fun labelTataLetak(layout: String): String = when (layout) {
+    SlideLayout.TITLE -> "Judul"
+    SlideLayout.TEXT -> "Teks"
+    SlideLayout.ARABIC -> "Arab"
+    SlideLayout.QUOTE -> "Kutipan"
+    SlideLayout.IMAGE -> "Gambar"
+    SlideLayout.OBJECT -> "Objek bebas"
+    SlideLayout.BROADCAST -> "Siaran"
+    SlideLayout.QR -> "QR"
+    SlideLayout.COUNTDOWN -> "Hitung mundur"
+    SlideLayout.SCOREBOARD -> "Papan skor"
+    SlideLayout.QUIZ -> "Kuis"
+    SlideLayout.WHEEL -> "Roda undian"
+    SlideLayout.VOTE -> "Voting"
+    else -> layout
+}
+
+/** Daftar slide yang bisa digeser (satu kolom maupun panel kiri). */
+@Composable
+private fun DaftarSlide(
+    slides: List<SlideEntity>,
+    terpilihId: Long?,
+    /** Aksi saat badan baris diketuk (pilih di panel / buka editor di satu kolom). */
+    onKetuk: (SlideEntity) -> Unit,
+    onDuplicate: (SlideEntity) -> Unit,
+    onDelete: (SlideEntity) -> Unit,
+    onMove: (Int, Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    ReorderableList(
+        items = slides,
+        keyOf = { it.id },
+        onMove = { from, to -> onMove(from, to) },
+        modifier = modifier
+    ) { index, slide ->
+        SlideRow(
+            slide = slide,
+            index = index,
+            total = slides.size,
+            onEdit = { onKetuk(slide) },
+            onDuplicate = { onDuplicate(slide) },
+            onDelete = { onDelete(slide) },
+            onMoveUp = { onMove(index, index - 1) },
+            onMoveDown = { onMove(index, index + 1) },
+            terpilih = slide.id == terpilihId
+        )
+    }
+}
+
+/**
+ * Panel kanan (lanskap): pratinjau mini slide terpilih memakai warna aslinya,
+ * plus tombol Edit / Duplikat / Hapus tanpa membuka daftar lagi (Iterasi 63).
+ */
+@Composable
+private fun PratinjauSlidePanel(
+    slide: SlideEntity?,
+    index: Int,
+    total: Int,
+    onEdit: () -> Unit,
+    onDuplicate: () -> Unit,
+    onDelete: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Card(modifier.fillMaxWidth()) {
+        if (slide == null) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                EmptyState(
+                    icon = Icons.Rounded.Slideshow,
+                    title = "Pilih slide di sebelah kiri",
+                    subtitle = "Pratinjau warna, judul, dan isi slide muncul di sini."
+                )
+            }
+            return@Card
+        }
+        Column(
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(14.dp)
+        ) {
+            Text(
+                "Slide ${index + 1} dari $total",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(8.dp))
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(16f / 9f)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(slide.bgColor.toColor())
+                    .border(
+                        1.dp,
+                        MaterialTheme.colorScheme.outlineVariant,
+                        RoundedCornerShape(12.dp)
+                    )
+                    .padding(12.dp)
+            ) {
+                Column(
+                    Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column {
+                        if (slide.title.isNotBlank()) {
+                            Text(
+                                slide.title,
+                                color = slide.textColor.toColor(),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        if (slide.arabic.isNotBlank()) {
+                            Text(
+                                slide.arabic,
+                                color = slide.accentColor.toColor(),
+                                style = MaterialTheme.typography.bodyMedium,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        if (slide.body.isNotBlank()) {
+                            Text(
+                                slide.body,
+                                color = slide.textColor.toColor().copy(alpha = 0.85f),
+                                style = MaterialTheme.typography.bodySmall,
+                                maxLines = 3,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                    Text(
+                        labelTataLetak(slide.layout) + " · slide ${index + 1}",
+                        color = slide.textColor.toColor().copy(alpha = 0.7f),
+                        fontSize = 10.sp
+                    )
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            StatusBadge(labelTataLetak(slide.layout), MaterialTheme.colorScheme.primary)
+            if (slide.objectsJson.isNotBlank() && slide.objectsJson != "[]") {
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "Slide ini berisi objek bebas (teks/gambar yang bisa digeser).",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            if (slide.mediaPath.isNotBlank()) {
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "Media: ${if (slide.mediaType == SlideMedia.VIDEO) "video" else "audio"}" +
+                        if (slide.mediaLoop) " (diulang)" else "",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Spacer(Modifier.height(14.dp))
+            PrimaryButton(
+                text = "Edit slide",
+                onClick = onEdit,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SecondaryButton(
+                    text = "Duplikat",
+                    onClick = onDuplicate,
+                    modifier = Modifier.weight(1f)
+                )
+                SecondaryButton(
+                    text = "Hapus",
+                    onClick = onDelete,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+    }
+}
+
 @Composable
 private fun SlideRow(
     slide: SlideEntity,
@@ -360,24 +606,10 @@ private fun SlideRow(
     onDuplicate: () -> Unit,
     onDelete: () -> Unit,
     onMoveUp: () -> Unit,
-    onMoveDown: () -> Unit
+    onMoveDown: () -> Unit,
+    terpilih: Boolean = false
 ) {
-    val layoutLabel = when (slide.layout) {
-        SlideLayout.TITLE -> "Judul"
-        SlideLayout.TEXT -> "Teks"
-        SlideLayout.ARABIC -> "Arab"
-        SlideLayout.QUOTE -> "Kutipan"
-        SlideLayout.IMAGE -> "Gambar"
-        SlideLayout.OBJECT -> "Objek bebas"
-        SlideLayout.BROADCAST -> "Siaran"
-        SlideLayout.QR -> "QR"
-        SlideLayout.COUNTDOWN -> "Hitung mundur"
-        SlideLayout.SCOREBOARD -> "Papan skor"
-        SlideLayout.QUIZ -> "Kuis"
-        SlideLayout.WHEEL -> "Roda undian"
-        SlideLayout.VOTE -> "Voting"
-        else -> slide.layout
-    }
+    val layoutLabel = labelTataLetak(slide.layout)
     val preview = when (slide.layout) {
         SlideLayout.ARABIC -> slide.arabic.ifBlank { "(kosong)" }
         SlideLayout.QUOTE -> slide.body.ifBlank { "(kosong)" }
@@ -388,7 +620,11 @@ private fun SlideRow(
     Card(
         Modifier
             .fillMaxWidth()
-            .padding(vertical = 4.dp)
+            .padding(vertical = 4.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = if (terpilih) MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
+            else MaterialTheme.colorScheme.surface
+        )
     ) {
         Row(
             Modifier.padding(horizontal = 10.dp, vertical = 10.dp),

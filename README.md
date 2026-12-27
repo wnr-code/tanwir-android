@@ -1631,3 +1631,34 @@ celah dokumentasi & tampilan.
 7. **Uji JVM baru**: `ArchiveBackupTest` (pratinjau ZIP, penolakan zip-slip, ekspor →
    pratinjau konsisten) dan `RingkasanCadanganTest` (format ringkasan & ukuran).
 8. Versi naik ke **0.3.3 (versionCode 15)**.
+
+### Iterasi 63 — Keempat kandidat dikerjakan sekaligus
+1. **Pratinjau ZIP bertahap & bisa dibatalkan**: `ArchiveBackup.previewZip` kini menerima
+   callback kemajuan dan pemeriksa pembatalan (diperiksa tiap 16 KB), lalu
+   `SettingsViewModel.periksaCadangan` menampilkan indikator kemajuan
+   ("Membaca isi berkas… 42 MB terbaca") dengan tombol **Batalkan**. Tombol
+   **Pulihkan** baru aktif setelah isi berkas benar-benar terbaca
+   (`ringkasSiapPulihkan`), jadi tidak mungkin menimpa data dengan berkas yang
+   belum/setengah diperiksa. Menutup dialog ikut menghentikan pembacaan.
+2. **Perbaikan pemeriksa statis yang menyembunyikan kesalahan**: `strip_code` dulu
+   menghapus komentar blok **sebelum** komentar baris, sehingga komentar berisi pola
+   mime (`video/*`) memasangkan `/*` dengan `*/` ratusan baris di bawahnya — akibatnya
+   pemeriksaan kurung memberi hasil palsu. Sekarang memakai `_peta_kode` (satu jalan,
+   paham string & kedua bentuk komentar); diuji ulang dengan berkas contoh untuk
+   memastikan pemeriksaan ikon tetap menangkap kesalahan nyata.
+3. **Dua panel untuk tab Slide**: daftar slide di kiri, panel pratinjau di kanan yang
+   menggambar mini slide dengan warna aslinya (`bgColor`/`textColor`/`accentColor`)
+   plus tombol Edit / Duplikat / Hapus, dan keterangan objek bebas serta media.
+4. **Dua panel untuk Media Library**: kisi adaptif di kiri (berkas terpilih ditandai),
+   keterangan berkas + pratinjau besar + "Pratinjau & kelola" + "Hapus berkas"
+   (dengan konfirmasi) di kanan; pilihan awal otomatis berkas pertama.
+5. **Gaya favorit: salin antar acara** — dialog "Salin gaya dari acara lain"
+   (`gayaAcaraLain` digabung dari seluruh acara) menampilkan nama acara asal + warna.
+6. **Gaya favorit: berbagi berkas .json** — `BerkasGaya` (beberapa KB) diekspor lewat
+   "Bagikan gaya" dan digabungkan lewat "Impor gaya". Aturan penggabungan dipisah ke
+   `domain/GayaFavoritMerger.kt`: nama sama memperbarui (bukan duplikat), batas 12 gaya
+   per acara dihormati, nama kosong dilewati, dan nilai dari berkas luar dibersihkan
+   (warna `#RRGGBB`, posisi, opasitas 30–100, kecepatan 1–5, ukuran 12–40, jeda 0–10).
+   Diuji `GayaFavoritMergerTest` (8 kasus).
+7. **Uji JVM bertambah**: `GayaFavoritMergerTest`; total **84 unit test** + 7 instrumentasi.
+8. Versi naik ke **0.3.4 (versionCode 16)**.

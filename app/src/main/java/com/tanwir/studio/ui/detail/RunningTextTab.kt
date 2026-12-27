@@ -1,8 +1,12 @@
 package com.tanwir.studio.ui.detail
 
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,6 +25,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BookmarkAdd
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.FileUpload
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Card
@@ -44,6 +51,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.tanwir.studio.data.local.entity.RunningTextConfigEntity
 import com.tanwir.studio.data.local.entity.RunningTextMessageEntity
@@ -52,6 +60,7 @@ import com.tanwir.studio.data.local.entity.RunningTextPosition
 import com.tanwir.studio.domain.toColor
 import com.tanwir.studio.ui.common.ColorSwatchPickerDialog
 import com.tanwir.studio.ui.common.ConfirmDialog
+import com.tanwir.studio.ui.common.DialogLembar
 import com.tanwir.studio.ui.common.MarqueeBanner
 import com.tanwir.studio.ui.common.InfoHint
 import com.tanwir.studio.ui.common.PrimaryButton
@@ -77,8 +86,44 @@ fun RunningTextTab(
     var editMessage by remember { mutableStateOf<RunningTextMessageEntity?>(null) }
     var deleteMessage by remember { mutableStateOf<RunningTextMessageEntity?>(null) }
     val presets by vm.presets.collectAsStateWithLifecycle()
+    val gayaLain by vm.gayaAcaraLain.collectAsStateWithLifecycle()
     var showSimpanFavorit by remember { mutableStateOf(false) }
     var hapusFavorit by remember { mutableStateOf<RunningTextPresetEntity?>(null) }
+    var showSalinGaya by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+
+    // Berbagi gaya lewat berkas kecil .json (Iterasi 63) — tanpa internet.
+    val eksporGayaLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri != null) {
+            vm.eksporGaya(uri) { jumlah ->
+                Toast.makeText(
+                    context,
+                    if (jumlah != null) "$jumlah gaya diekspor — kirim berkasnya ke panitia lain"
+                    else "Gagal mengekspor gaya",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
+    }
+    val imporGayaLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            vm.imporGaya(uri) { jumlah ->
+                Toast.makeText(
+                    context,
+                    when {
+                        jumlah == null -> "Berkas gaya tidak terbaca"
+                        jumlah == 0 -> "Tidak ada gaya baru — batas 12 gaya per acara sudah penuh"
+                        else -> "$jumlah gaya ditambahkan ke acara ini"
+                    },
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
+    }
 
     LaunchedEffect(Unit) {
         draft = vm.loadRunningConfig()
@@ -203,6 +248,44 @@ fun RunningTextTab(
                         "Contoh: atur gaya untuk kajian rutin, tekan \"Simpan gaya\", beri nama " +
                             "\"Kajian Jumat\". Acara berikutnya cukup sekali ketuk."
                     )
+                }
+                Row(
+                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    TextButton(
+                        onClick = { showSalinGaya = true },
+                        enabled = gayaLain.isNotEmpty()
+                    ) {
+                        Icon(
+                            Icons.Rounded.ContentCopy,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text("Salin dari acara lain", style = MaterialTheme.typography.labelMedium)
+                    }
+                    TextButton(
+                        onClick = { eksporGayaLauncher.launch(vm.namaBerkasGaya()) },
+                        enabled = presets.isNotEmpty()
+                    ) {
+                        Icon(
+                            Icons.Rounded.Share,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text("Bagikan gaya", style = MaterialTheme.typography.labelMedium)
+                    }
+                    TextButton(onClick = { imporGayaLauncher.launch(arrayOf("application/json")) }) {
+                        Icon(
+                            Icons.Rounded.FileUpload,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text("Impor gaya", style = MaterialTheme.typography.labelMedium)
+                    }
                 }
                 Spacer(Modifier.height(12.dp))
                 Text("Posisi", style = MaterialTheme.typography.titleSmall)
@@ -400,6 +483,80 @@ fun RunningTextTab(
                 onSave = { nama -> vm.simpanGayaFavorit(nama, config) },
                 onDismiss = { showSimpanFavorit = false }
             )
+        }
+    }
+
+    if (showSalinGaya) {
+        DialogLembar(
+            judul = "Salin gaya dari acara lain",
+            onTutup = { showSalinGaya = false }
+        ) {
+            Text(
+                "Gaya di bawah berasal dari acara lain di perangkat ini. Menyalin " +
+                    "menambahkan salinannya ke acara ini — pengaturan yang sedang dipakai " +
+                    "tidak berubah sampai chip barunya diketuk.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(10.dp))
+            if (gayaLain.isEmpty()) {
+                Text(
+                    "Belum ada gaya favorit di acara lain. Simpan dulu sebuah gaya di acara " +
+                        "lain, lalu kembali ke sini.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                Column(
+                    Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    gayaLain.forEach { item ->
+                        Card(Modifier.fillMaxWidth()) {
+                            Row(
+                                Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(
+                                    Modifier
+                                        .size(16.dp)
+                                        .background(item.preset.bgColor.toColor(), CircleShape)
+                                        .border(
+                                            1.dp,
+                                            MaterialTheme.colorScheme.outlineVariant,
+                                            CircleShape
+                                        )
+                                )
+                                Spacer(Modifier.width(10.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(
+                                        item.preset.name,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                    Text(
+                                        "${item.namaAcara} · ${item.preset.textSizeSp} sp · " +
+                                            "kecepatan ${item.preset.speedLevel}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                TextButton(onClick = {
+                                    vm.salinGayaDariAcaraLain(item.preset) { jumlah ->
+                                        Toast.makeText(
+                                            context,
+                                            if (jumlah > 0) "\"${item.preset.name}\" disalin ke acara ini"
+                                            else "Tidak tersalin — batas 12 gaya per acara sudah penuh",
+                                            Toast.LENGTH_LONG
+                                        ).show()
+                                    }
+                                    showSalinGaya = false
+                                }) { Text("Salin") }
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 

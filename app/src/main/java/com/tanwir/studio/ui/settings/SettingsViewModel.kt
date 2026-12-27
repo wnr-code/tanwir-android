@@ -72,6 +72,20 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
      */
     var ringkasPulihkan by mutableStateOf("")
         private set
+
+    /**
+     * Penanda "isi berkas sedang dibaca" dan "ringkasan sudah sah".
+     * Tombol Pulihkan dinonaktifkan selama pembacaan dan sampai isinya benar-benar
+     * terbaca — supaya pengguna tidak bisa menimpa data dengan berkas yang baru
+     * setengah diperiksa (Iterasi 63).
+     */
+    var memeriksaCadangan by mutableStateOf(false)
+        private set
+    var ringkasSiapPulihkan by mutableStateOf(false)
+        private set
+
+    /** Pembacaan isi ZIP berjalan di thread IO; tombol Batal menyetel bendera ini. */
+    private val batalPeriksa = java.util.concurrent.atomic.AtomicBoolean(false)
     var latestAutoBackup by mutableStateOf<String?>(null)
         private set
     var lastCrash by mutableStateOf<String?>(null)
@@ -224,25 +238,57 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
      * apa pun, jadi tidak ada berkas yang ditulis sebelum pengguna setuju.
      */
     fun periksaCadangan(uri: Uri, isZip: Boolean = false) = viewModelScope.launch {
+        batalPeriksa.set(false)
+        memeriksaCadangan = true
+        ringkasSiapPulihkan = false
         ringkasPulihkan = "Membaca isi berkas…"
-        ringkasPulihkan = runCatching {
-            if (isZip) {
+        try {
+            ringkasPulihkan = if (isZip) {
                 val pratinjau = withContext(Dispatchers.IO) {
                     container.appContext.contentResolver.openInputStream(uri)
-                        ?.use { input -> ArchiveBackup.previewZip(input) }
+                        ?.use { input ->
+                            ArchiveBackup.previewZip(
+                                input = input,
+                                progres = { sudah ->
+                                    // Ditulis dari thread IO: Compose snapshot aman
+                                    // ditulis dari thread mana pun, dan pemanggilan
+                                    // dibatasi tiap 512 KB supaya tidak membanjiri UI.
+                                    ringkasPulihkan = "Membaca isi berkas… " +
+                                        RingkasanCadangan.ukuran(sudah) + " terbaca"
+                                },
+                                dibatalkan = { batalPeriksa.get() }
+                            )
+                        }
                 } ?: error("bukan ZIP cadangan")
                 val backup = container.json.decodeFromString<FullBackup>(pratinjau.json)
+                ringkasSiapPulihkan = true
                 ringkas(backup, pratinjau.mediaCount, pratinjau.mediaBytes)
             } else {
                 val teks = withContext(Dispatchers.IO) {
                     container.appContext.contentResolver.openInputStream(uri)
                         ?.bufferedReader()?.use { it.readText() }
                 } ?: error("kosong")
-                ringkas(container.json.decodeFromString<FullBackup>(teks))
+                val backup = container.json.decodeFromString<FullBackup>(teks)
+                ringkasSiapPulihkan = true
+                ringkas(backup)
             }
-        }.getOrElse {
-            "Isi berkas tidak terbaca — kemungkinan bukan berkas cadangan Tanwir Studio"
+        } catch (e: ArchiveBackup.PratinjauDibatalkan) {
+            ringkasPulihkan = "Dibatalkan — berkas tidak dibaca"
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            // Jangan ditelan: pembatalan coroutine harus tetap diteruskan.
+            ringkasPulihkan = "Dibatalkan — berkas tidak dibaca"
+            throw e
+        } catch (e: Exception) {
+            ringkasPulihkan =
+                "Isi berkas tidak terbaca — kemungkinan bukan berkas cadangan Tanwir Studio"
+        } finally {
+            memeriksaCadangan = false
         }
+    }
+
+    /** Menghentikan pembacaan isi berkas (tombol "Batalkan" pada dialog). */
+    fun batalkanPeriksaCadangan() {
+        batalPeriksa.set(true)
     }
 
     private fun ringkas(backup: FullBackup, berkasZip: Int = 0, byteZip: Long = 0): String =

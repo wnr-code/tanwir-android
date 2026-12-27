@@ -118,6 +118,8 @@ class RunningTextRepository(private val dao: RunningTextDao) {
 
     suspend fun getAllPresets(): List<RunningTextPresetEntity> = dao.getAllPresets()
 
+    fun observeAllPresets(): Flow<List<RunningTextPresetEntity>> = dao.observeAllPresets()
+
     suspend fun upsertPreset(preset: RunningTextPresetEntity): Long =
         dao.upsertPreset(preset)
 

@@ -160,6 +160,9 @@ interface RunningTextDao {
     @Query("SELECT * FROM running_text_presets ORDER BY createdAt DESC, id DESC")
     suspend fun getAllPresets(): List<RunningTextPresetEntity>
 
+    @Query("SELECT * FROM running_text_presets ORDER BY createdAt DESC, id DESC")
+    fun observeAllPresets(): Flow<List<RunningTextPresetEntity>>
+
     @Upsert
     suspend fun upsertPreset(preset: RunningTextPresetEntity): Long
 

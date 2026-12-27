@@ -41,22 +41,37 @@ object ArchiveBackup {
     private fun namaAman(name: String): Boolean =
         name.isNotBlank() && !name.contains('/') && !name.contains('\\') && !name.contains("..")
 
+    /** Dilempar saat pengguna menekan "Batalkan" ketika isi ZIP sedang dibaca. */
+    class PratinjauDibatalkan : RuntimeException("Pembacaan isi berkas dibatalkan")
+
     /**
      * Membaca isi ZIP **tanpa menulis apa pun ke penyimpanan**: menghitung
      * berkas media dan mengambil `backup.json` lebih dulu. Dipakai agar pengguna
-     * melihat isi berkas sebelum data yang ada diganti (permintaan Iterasi 62).
+     * melihat isi berkas sebelum data yang ada diganti (Iterasi 62).
+     *
+     * [progres] dipanggil sambil berjalan (jumlah byte media yang sudah dibaca)
+     * supaya layar bisa menampilkan kemajuan untuk arsip besar, dan
+     * [dibatalkan] diperiksa tiap potongan 16 KB — sehingga menekan "Batalkan"
+     * berhenti dalam hitungan milidetik, bukan menunggu seluruh arsip selesai.
      *
      * Mengembalikan null bila ZIP tidak berisi `backup.json` — berarti berkas
-     * itu bukan cadangan Tanwir Studio.
+     * itu bukan cadangan Tanwir Studio. Melempar [PratinjauDibatalkan] bila
+     * pengguna membatalkan.
      */
-    fun previewZip(input: InputStream): ZipPreview? {
+    fun previewZip(
+        input: InputStream,
+        progres: (sudahDibaca: Long) -> Unit = {},
+        dibatalkan: () -> Boolean = { false }
+    ): ZipPreview? {
         var json: String? = null
         var berkas = 0
         var bytes = 0L
         var diabaikan = 0
+        var terakhirLapor = 0L
         val buffer = ByteArray(16 * 1024)
         ZipInputStream(input.buffered()).use { zip ->
             while (true) {
+                if (dibatalkan()) throw PratinjauDibatalkan()
                 val entry = zip.nextEntry ?: break
                 when {
                     entry.name == JSON_ENTRY -> {
@@ -65,9 +80,15 @@ object ArchiveBackup {
                     entry.name.startsWith(MEDIA_PREFIX) && !entry.isDirectory -> {
                         if (namaAman(entry.name.removePrefix(MEDIA_PREFIX))) {
                             while (true) {
+                                if (dibatalkan()) throw PratinjauDibatalkan()
                                 val n = zip.read(buffer)
                                 if (n <= 0) break
                                 bytes += n
+                                // Lapor tiap 512 KB agar tidak membanjiri UI.
+                                if (bytes - terakhirLapor >= 512 * 1024) {
+                                    terakhirLapor = bytes
+                                    progres(bytes)
+                                }
                             }
                             berkas++
                         } else {
@@ -79,6 +100,8 @@ object ArchiveBackup {
                 zip.closeEntry()
             }
         }
+        if (dibatalkan()) throw PratinjauDibatalkan()
+        progres(bytes)
         return json?.let { ZipPreview(it, berkas, bytes, diabaikan) }
     }
 

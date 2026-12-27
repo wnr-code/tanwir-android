@@ -16,10 +16,21 @@ ROOT = os.path.join(os.path.dirname(__file__), "..",
                     "app", "src", "main", "java", "com", "tanwir", "studio")
 
 def strip_code(text):
-    s = re.sub(r'""".*?"""', '""', text, flags=re.S)
-    s = re.sub(r'"(?:\\.|[^"\\])*"', '""', s)
-    s = re.sub(r'/\*.*?\*/', '', s, flags=re.S)
-    return re.sub(r'//.*', '', s)
+    """Buang isi string & komentar memakai [_peta_kode] (posisi tetap sama).
+
+    Kenapa tidak lagi memakai urutan regex lama (string -> /* */ -> //):
+
+    Komentar baris sering memuat pola mime seperti `video/*` (lihat
+    MediaLibraryScreen). Regex blok komentar yang dijalankan SEBELUM komentar
+    baris akan memasangkan `/*` di dalam komentar itu dengan `*/` puluhan baris
+    di bawahnya, sehingga ratusan baris kode ikut terbuang. Akibatnya
+    pemeriksaan kurung kurawal memberi hasil palsu ("brace mismatch") padahal
+    berkasnya sehat — dan sebaliknya bisa menyembunyikan kesalahan nyata.
+
+    [_peta_kode] membaca berkas sekali jalan sambil memahami string, karakter
+    escape, dan kedua bentuk komentar, jadi tidak ada tumpang-tindih seperti itu.
+    """
+    return _peta_kode(text)
 
 def _peta_kode(text):
     """Salinan teks dengan string/komentar dihapus (posisi tetap sama)."""

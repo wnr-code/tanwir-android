@@ -1,5 +1,6 @@
 package com.tanwir.studio.ui.media
 
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -11,11 +12,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -28,6 +32,7 @@ import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material3.Card
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -39,6 +44,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -60,6 +66,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.tanwir.studio.data.local.entity.MediaCategory
 import com.tanwir.studio.data.local.entity.MediaItemEntity
+import com.tanwir.studio.ui.common.duaPanelAktif
+import com.tanwir.studio.ui.common.SecondaryButton
+import com.tanwir.studio.ui.common.PrimaryButton
+import com.tanwir.studio.ui.common.ConfirmDialog
 import com.tanwir.studio.ui.common.EmptyState
 import com.tanwir.studio.util.Format
 import com.tanwir.studio.util.MediaStorage
@@ -81,6 +91,18 @@ fun MediaLibraryScreen(
     var showCustomCategoryDialog by remember { mutableStateOf(false) }
     var customCategoryName by remember { mutableStateOf("") }
     var fabMenuOpen by remember { mutableStateOf(false) }
+    var hapusItem by remember { mutableStateOf<MediaItemEntity?>(null) }
+    // Iterasi 63: di lanskap lebar, kisi di kiri & detail berkas di kanan.
+    val duaPanel = duaPanelAktif()
+    var dipilih by remember { mutableStateOf<MediaItemEntity?>(null) }
+    val konteks = androidx.compose.ui.platform.LocalContext.current
+
+    // Pilihan awal: berkas pertama, supaya panel kanan tidak kosong saat dibuka.
+    LaunchedEffect(items, duaPanel) {
+        if (duaPanel && (dipilih == null || items.none { it.id == dipilih?.id })) {
+            dipilih = items.firstOrNull()
+        }
+    }
 
     val pickMedia = rememberLauncherForActivityResult(
         ActivityResultContracts.PickMultipleVisualMedia(10)
@@ -303,101 +325,54 @@ fun MediaLibraryScreen(
             }
             Spacer(Modifier.height(10.dp))
 
-            if (items.isEmpty()) {
-                androidx.compose.foundation.layout.Box(
-                    Modifier.weight(1f),
-                    contentAlignment = Alignment.Center
+            if (duaPanel) {
+                Row(
+                    Modifier.fillMaxWidth().weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    EmptyState(
-                        icon = Icons.Rounded.Image,
-                        title = "Belum ada media",
-                        subtitle = "Impor foto, logo, atau ornamen dari penyimpanan HP."
+                    DaftarMedia(
+                        items = items,
+                        isLebar = false,
+                        terpilihId = dipilih?.id,
+                        onKlik = { dipilih = it },
+                        modifier = Modifier.weight(0.6f).fillMaxHeight()
+                    )
+                    PanelDetailMedia(
+                        item = dipilih ?: items.firstOrNull(),
+                        onPratinjau = { previewItem = it },
+                        onHapus = { hapusItem = it },
+                        modifier = Modifier.weight(0.4f).fillMaxHeight()
                     )
                 }
             } else {
-                LazyVerticalGrid(
-                    // Adaptif: HP kecil 2 kolom, HP besar/tablet/lanskap lebih banyak.
-                    columns = GridCells.Adaptive(if (isLebar) 150.dp else 116.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 96.dp),
+                DaftarMedia(
+                    items = items,
+                    isLebar = isLebar,
+                    terpilihId = null,
+                    onKlik = { previewItem = it },
                     modifier = Modifier.weight(1f)
-                ) {
-                    items(items, key = { it.id }) { item ->
-                        Column(Modifier.clickable { previewItem = item }) {
-                            androidx.compose.foundation.layout.Box(
-                                Modifier
-                                    .fillMaxWidth()
-                                    .aspectRatio(1f)
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .background(
-                                        Brush.verticalGradient(
-                                            listOf(
-                                                MaterialTheme.colorScheme.surfaceVariant,
-                                                MaterialTheme.colorScheme.surface
-                                            )
-                                        )
-                                    ),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                if (MediaStorage.isVideo(item.path)) {
-                                    Icon(
-                                        Icons.Rounded.PlayCircle,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.height(44.dp)
-                                    )
-                                } else if (MediaStorage.isAudio(item.path)) {
-                                    Icon(
-                                        Icons.Rounded.GraphicEq,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.height(44.dp)
-                                    )
-                                } else {
-                                    AsyncImage(
-                                        model = File(item.path),
-                                        contentDescription = item.name,
-                                        contentScale = ContentScale.Crop,
-                                        modifier = Modifier.fillMaxSize()
-                                    )
-                                }
-                                // Lencana jenis berkas: jelas mana yang bisa diputar.
-                                Surface(
-                                    color = Color.Black.copy(alpha = 0.55f),
-                                    shape = RoundedCornerShape(50),
-                                    modifier = Modifier
-                                        .align(Alignment.TopStart)
-                                        .padding(6.dp)
-                                ) {
-                                    Text(
-                                        jenisMedia(item).uppercase(),
-                                        color = Color.White,
-                                        fontSize = 8.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                                    )
-                                }
-                            }
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                item.name,
-                                style = MaterialTheme.typography.labelSmall,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                "${categoryLabel(item.category)} • ${item.sizeBytes / 1024} KB",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-                }
+                )
             }
         }
+    }
+
+    hapusItem?.let { item ->
+        ConfirmDialog(
+            title = "Hapus berkas media?",
+            message = "\"${item.name}\" akan dihapus dari Media Library. Slide yang " +
+                "memakai berkas ini akan menampilkan kosong.",
+            onConfirm = {
+                vm.delete(item) { berhasil ->
+                    Toast.makeText(
+                        konteks,
+                        if (berhasil) "Berkas dihapus" else "Berkas tidak bisa dihapus",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    if (dipilih?.id == item.id) dipilih = null
+                }
+            },
+            onDismiss = { hapusItem = null }
+        )
     }
 
     previewItem?.let { item ->
@@ -599,6 +574,223 @@ fun MediaLibraryScreen(
                 TextButton(onClick = { vm.dismissBlockedDelete() }) { Text("Mengerti") }
             }
         )
+    }
+}
+
+/**
+ * Daftar media (kisi adaptif). Dipakai satu kolom di HP tegak maupun sebagai
+ * panel kiri saat HP dimiringkan (Iterasi 63).
+ */
+@Composable
+private fun DaftarMedia(
+    items: List<MediaItemEntity>,
+    isLebar: Boolean,
+    terpilihId: Long?,
+    onKlik: (MediaItemEntity) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    if (items.isEmpty()) {
+        androidx.compose.foundation.layout.Box(
+            modifier.fillMaxWidth(),
+            contentAlignment = Alignment.Center
+        ) {
+            EmptyState(
+                icon = Icons.Rounded.Image,
+                title = "Belum ada media",
+                subtitle = "Impor foto, logo, atau ornamen dari penyimpanan HP."
+            )
+        }
+    } else {
+        LazyVerticalGrid(
+            // Adaptif: HP kecil 2 kolom, HP besar/tablet/lanskap lebih banyak.
+            columns = GridCells.Adaptive(if (isLebar) 150.dp else 116.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 96.dp),
+            modifier = modifier
+        ) {
+            items(items, key = { it.id }) { item ->
+                Column(
+                    Modifier
+                        .clickable { onKlik(item) }
+                        .background(
+                            if (item.id == terpilihId) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+                            else Color.Transparent,
+                            RoundedCornerShape(14.dp)
+                        )
+                        .padding(4.dp)
+                ) {
+                    androidx.compose.foundation.layout.Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .aspectRatio(1f)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(
+                                        MaterialTheme.colorScheme.surfaceVariant,
+                                        MaterialTheme.colorScheme.surface
+                                    )
+                                )
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (MediaStorage.isVideo(item.path)) {
+                            Icon(
+                                Icons.Rounded.PlayCircle,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.height(44.dp)
+                            )
+                        } else if (MediaStorage.isAudio(item.path)) {
+                            Icon(
+                                Icons.Rounded.GraphicEq,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.height(44.dp)
+                            )
+                        } else {
+                            AsyncImage(
+                                model = File(item.path),
+                                contentDescription = item.name,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
+                        // Lencana jenis berkas: jelas mana yang bisa diputar.
+                        Surface(
+                            color = Color.Black.copy(alpha = 0.55f),
+                            shape = RoundedCornerShape(50),
+                            modifier = Modifier
+                                .align(Alignment.TopStart)
+                                .padding(6.dp)
+                        ) {
+                            Text(
+                                jenisMedia(item).uppercase(),
+                                color = Color.White,
+                                fontSize = 8.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        item.name,
+                        style = MaterialTheme.typography.labelSmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        "${categoryLabel(item.category)} • ${item.sizeBytes / 1024} KB",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Panel kanan (lanskap): pratinjau besar satu berkas + tombol Pratinjau & Hapus,
+ * sehingga tidak perlu membuka dialog hanya untuk memeriksa nama/ukuran berkas.
+ */
+@Composable
+private fun PanelDetailMedia(
+    item: MediaItemEntity?,
+    onPratinjau: (MediaItemEntity) -> Unit,
+    onHapus: (MediaItemEntity) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Card(modifier.fillMaxWidth()) {
+        if (item == null) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                EmptyState(
+                    icon = Icons.Rounded.Image,
+                    title = "Pilih berkas di kiri",
+                    subtitle = "Pratinjau besar dan keterangan berkas muncul di sini."
+                )
+            }
+            return@Card
+        }
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp)
+        ) {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(1f)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(
+                                MaterialTheme.colorScheme.surfaceVariant,
+                                MaterialTheme.colorScheme.surface
+                            )
+                        )
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                when {
+                    MediaStorage.isVideo(item.path) -> Icon(
+                        Icons.Rounded.PlayCircle,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(64.dp)
+                    )
+                    MediaStorage.isAudio(item.path) -> Icon(
+                        Icons.Rounded.GraphicEq,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(64.dp)
+                    )
+                    else -> AsyncImage(
+                        model = File(item.path),
+                        contentDescription = item.name,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            Text(
+                item.name,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                "${categoryLabel(item.category)} · ${item.sizeBytes / 1024} KB",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                "Diimpor ${Format.dateShort(item.addedAt)}",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(12.dp))
+            PrimaryButton(
+                text = "Pratinjau & kelola",
+                onClick = { onPratinjau(item) },
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(8.dp))
+            SecondaryButton(
+                text = "Hapus berkas",
+                onClick = { onHapus(item) },
+                modifier = Modifier.fillMaxWidth()
+            )
+            // Ruang bawah: tombol Impor Media (FAB) mengambang di kanan bawah
+            // supaya tidak menutupi tombol hapus.
+            Spacer(Modifier.height(88.dp))
+        }
     }
 }
 

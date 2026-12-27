@@ -101,10 +101,13 @@ fun GuideScreen(onBack: () -> Unit) {
                 Bullet("Aktifkan \"Cadangan otomatis harian\" agar data aman tanpa internet; maksimal tiga berkas terbaru disimpan di dalam aplikasi.")
                 Bullet("Sebelum memulihkan, aplikasi membaca berkasnya lebih dulu dan menampilkan \"Isi berkas: …\" — termasuk isi ZIP (jumlah acara + berkas media), tanpa mengekstrak apa pun.")
                 Bullet("Nama berkas cadangan otomatis berlabel tanggal & jam (mis. tanwir-cadangan-2026-12-25-1930.zip) supaya cadangan lama dan baru tidak tertukar.")
+                Bullet("Untuk arsip besar, pembacaan isi ZIP menampilkan kemajuan (mis. \"42 MB terbaca\") dan dapat dihentikan dengan tombol Batalkan — tidak ada berkas yang ditulis bila dibatalkan.")
             }
             Section("HP dimiringkan: daftar & kendali berdampingan", JenisIlustrasi.REMOTE) {
                 Bullet("Putar HP ke mendatar: tab Agenda menampilkan daftar susunan acara di kiri dan rincian agenda terpilih di kanan, lengkap dengan tombol Mulai / Selesai / Lewati.")
                 Bullet("Halaman Remote juga terbagi dua: panel tombol arah selalu di kiri (paling sering ditekan), kartu kendali lain (daya, live & audio, fungsi cepat) di kanan dan bisa digeser ke samping.")
+                Bullet("Tab Slide juga terbagi dua: daftar slide di kiri, pratinjau mini berwarna asli slide di kanan, lengkap dengan tombol Edit / Duplikat / Hapus.")
+                Bullet("Media Library memakai dua panel: kisi berkas di kiri, keterangan + pratinjau besar + tombol hapus di kanan.")
                 Bullet("Daftar semua layar pada tab \"Semua Layar\" tersusun tiga kolom saat mendatar, sehingga semua TV terlihat tanpa menggulir.")
                 Bullet("Bila HP dipegang tegak atau layarnya sempit, tampilan kembali satu kolom — tidak ada tombol yang dipaksa mengecil.")
             }
@@ -114,6 +117,8 @@ fun GuideScreen(onBack: () -> Unit) {
                 Bullet("Setiap acara punya daftar sendiri (maksimal 12 gaya), jadi gaya kajian rutin tidak bercampur dengan gaya acara haul.")
                 Bullet("Tekan tanda × pada chip untuk menghapus; teks berjalan yang sedang dipakai tidak ikut berubah.")
                 Bullet("Gaya favorit ikut tersimpan di berkas cadangan (JSON maupun ZIP).")
+                Bullet("Tombol \"Salin dari acara lain\" memindahkan satu gaya dari acara lain tanpa mengetik ulang — berguna untuk acara rutin yang gayanya sama.")
+                Bullet("Tombol \"Bagikan gaya\" menyimpan gaya acara ini sebagai berkas .json kecil; penerima menekan \"Impor gaya\" untuk menggabungkannya ke acaranya (nama sama diperbarui, batas 12 tetap dijaga).")
             }
             Section("Kalau tombol remote terasa tidak bekerja", JenisIlustrasi.REMOTE) {
                 Bullet("Lihat banner di bawah tab layar: hijau = siap dikendalikan, kuning = masih menyambung, merah = belum tersambung.")
