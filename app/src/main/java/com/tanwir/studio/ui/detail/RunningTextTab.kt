@@ -49,6 +49,8 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.platform.LocalContext
@@ -323,6 +325,12 @@ fun RunningTextTab(
                                     MaterialTheme.shapes.medium
                                 )
                                 .clickable { draft = config.copy(direction = arah) }
+                                // Keterangan untuk pembaca layar sekaligus penanda stabil
+                                // bagi uji instrumentasi (Iterasi 79).
+                                .semantics {
+                                    contentDescription =
+                                        "Arah ${ArahTextBerjalan.label(arah)}"
+                                }
                                 .padding(horizontal = 12.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {

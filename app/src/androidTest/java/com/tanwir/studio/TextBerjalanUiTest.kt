@@ -77,9 +77,18 @@ class TextBerjalanUiTest {
         device.wait(Until.findObject(By.text(label)), waktu)
             ?: device.wait(Until.findObject(By.textContains(label)), 2_000)
 
-    /** Menggulir ke bawah sampai teks [label] terlihat (maksimal [maks] kali). */
-    private fun gulirSampai(label: String, maks: Int = 6): UiObject2? {
-        var objek = cari(label, 1_500)
+    /** Mencari lewat keterangan (contentDescription) — dipakai tombol arah. */
+    private fun cariDesc(keterangan: String, waktu: Long = 3_000): UiObject2? =
+        device.wait(Until.findObject(By.desc(keterangan)), waktu)
+
+    /**
+     * Menggulir ke bawah sampai [label] terlihat (maksimal [maks] kali).
+     * [desc] dipakai lebih dulu untuk tombol yang punya keterangan sendiri —
+     * simpul Compose yang bisa diketuk menggabungkan teks anaknya, sehingga
+     * pencarian teks persis bisa gagal walau tombolnya tampak di layar.
+     */
+    private fun gulirSampai(label: String, maks: Int = 6, desc: String? = null): UiObject2? {
+        var objek = desc?.let { cariDesc(it, 1_500) } ?: cari(label, 1_500)
         var kali = 0
         while (objek == null && kali < maks) {
             device.swipe(
@@ -90,7 +99,7 @@ class TextBerjalanUiTest {
                 12
             )
             device.waitForIdle()
-            objek = cari(label, 1_500)
+            objek = desc?.let { cariDesc(it, 1_500) } ?: cari(label, 1_500)
             kali++
         }
         return objek
@@ -141,8 +150,11 @@ class TextBerjalanUiTest {
             "bagian \"Arah jalan teks\" tidak ditemukan — tata letak berubah?",
             gulirSampai("Arah jalan teks", 6)
         )
-        assertNotNull("pilihan \"Kanan ke kiri\" tidak ada", gulirSampai("Kanan ke kiri", 4))
-        val kiriKeKanan = gulirSampai("Kiri ke kanan", 4)
+        assertNotNull(
+            "pilihan \"Kanan ke kiri\" tidak ada; teks di layar: ${teksLayar()}",
+            gulirSampai("Kanan ke kiri", 4, desc = "Arah Kanan ke kiri")
+        )
+        val kiriKeKanan = gulirSampai("Kiri ke kanan", 4, desc = "Arah Kiri ke kanan")
         assertNotNull(
             "pilihan \"Kiri ke kanan\" tidak ada; teks di layar: ${teksLayar()}",
             kiriKeKanan
@@ -195,10 +207,11 @@ class TextBerjalanUiTest {
     }
 
     /** Teks yang terlihat di layar — untuk pesan kegagalan yang bisa didiagnosis. */
-    private fun teksLayar(): String =
+    private fun teksLayar(): String = runCatching {
         device.findObjects(By.pkg("com.tanwir.studio"))
-            .mapNotNull { it.text }
-            .filter { it.isNotBlank() }
+            .mapNotNull { runCatching { it.text }.getOrNull() }
+            .filter { !it.isNullOrBlank() }
             .take(24)
             .joinToString(" | ")
+    }.getOrDefault("(tidak terbaca)")
 }
