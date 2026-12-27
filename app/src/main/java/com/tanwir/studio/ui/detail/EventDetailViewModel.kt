@@ -300,7 +300,9 @@ class EventDetailViewModel(
                         speedLevel = config.speedLevel,
                         textSizeSp = config.textSizeSp,
                         position = config.position,
-                        gapSeconds = config.gapSeconds
+                        gapSeconds = config.gapSeconds,
+                        direction = config.direction,
+                        styleId = config.styleId
                     )
                 )
                 true

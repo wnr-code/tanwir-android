@@ -120,7 +120,10 @@ data class RunningTextConfigEntity(
     val textColor: String = "#FFFFFF",
     val bgColor: String = "#B30B3B2E",
     val opacityPercent: Int = 90,
-    val gapSeconds: Int = 2
+    val gapSeconds: Int = 2,
+    // Iterasi 79: arah gerak & gaya panggung dapat dipilih pengguna.
+    val direction: String = "KANAN_KE_KIRI",
+    val styleId: String = "info-hijau"
 )
 
 /**
@@ -144,6 +147,9 @@ data class RunningTextPresetEntity(
     val textSizeSp: Int = 22,
     val position: String = RunningTextPosition.BOTTOM,
     val gapSeconds: Int = 3,
+    // Iterasi 79: gaya favorit menyimpan arah & gayanya sekalian.
+    val direction: String = "KANAN_KE_KIRI",
+    val styleId: String = "info-hijau",
     val createdAt: Long = System.currentTimeMillis()
 )
 

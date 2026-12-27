@@ -81,6 +81,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import com.tanwir.studio.domain.KatalogTextBerjalan
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -544,6 +545,8 @@ fun PlayerScreen(
                     bgColorHex = config.bgColor,
                     opacityPercent = config.opacityPercent,
                     gapSeconds = config.gapSeconds,
+                    direction = config.direction,
+                    gaya = KatalogTextBerjalan.cari(config.styleId),
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -566,6 +569,8 @@ fun PlayerScreen(
                     bgColorHex = config.bgColor,
                     opacityPercent = config.opacityPercent,
                     gapSeconds = config.gapSeconds,
+                    direction = config.direction,
+                    gaya = KatalogTextBerjalan.cari(config.styleId),
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -861,6 +866,8 @@ fun PlayerScreen(
                         bgColorHex = "#00000000",
                         opacityPercent = 100,
                         gapSeconds = 1,
+                        direction = config.direction,
+                        gaya = KatalogTextBerjalan.cari("darurat-merah"),
                         modifier = Modifier.weight(1f)
                     )
                 }

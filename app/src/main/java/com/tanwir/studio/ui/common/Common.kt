@@ -5,6 +5,10 @@ import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -91,6 +95,10 @@ import com.tanwir.studio.domain.ObjectCodec
 import com.tanwir.studio.domain.evaluateAt
 import com.tanwir.studio.data.local.entity.SlideLayout
 import com.tanwir.studio.domain.SlideObject
+import com.tanwir.studio.domain.AnimasiTextBerjalan
+import com.tanwir.studio.domain.ArahTextBerjalan
+import com.tanwir.studio.domain.GayaTextBerjalan
+import com.tanwir.studio.domain.KatalogTextBerjalan
 import com.tanwir.studio.domain.toColor
 import com.tanwir.studio.util.formatCountdown
 import kotlinx.coroutines.delay
@@ -416,9 +424,15 @@ private fun speedSeconds(level: Int): Int =
  * Desain Iterasi 56 — bar bermerek, bukan kotak polos:
  *  - kapsul bersudut membulat dengan gradasi warna latar pilihan pengguna,
  *  - garis tepi tipis berwarna aksen agar terbaca di atas slide apa pun,
- *  - chip "INFO" berlogo di kiri sebagai jangkar mata,
+ *  - chip penanda di kiri (INFO, SPONSOR, LIVE, …) sebagai jangkar mata,
  *  - tepi kiri/kanan dibuat memudar supaya teks tidak "terpotong" kasar,
  *  - gerak linier halus + jeda antar pesan, tanpa lompatan.
+ *
+ * Iterasi 79 menambah dua hal yang bisa dipilih pengguna:
+ *  - [direction]: teks masuk dari kanan ([ArahTextBerjalan.KANAN_KE_KIRI], bawaan)
+ *    atau dari kiri ([ArahTextBerjalan.KIRI_KE_KANAN]);
+ *  - [gaya]: katalog gaya panggung (label, warna, ketebalan, animasi) sehingga
+ *    teks sponsor tidak lagi tampil sama persis dengan informasi acara.
  */
 @Composable
 fun MarqueeBanner(
@@ -429,6 +443,8 @@ fun MarqueeBanner(
     bgColorHex: String,
     opacityPercent: Int,
     gapSeconds: Int,
+    direction: String = ArahTextBerjalan.BAWAAN,
+    gaya: GayaTextBerjalan = KatalogTextBerjalan.cari(null),
     modifier: Modifier = Modifier
 ) {
     if (messages.isEmpty()) return
@@ -456,6 +472,41 @@ fun MarqueeBanner(
         }
     }
 
+    // Animasi gaya (Iterasi 79): hanya berjalan saat aplikasi memang menampilkan
+    // banner, sehingga tidak ada beban tambahan di layar lain.
+    val animasi = AnimasiTextBerjalan.sah(gaya.animasi)
+    val denyut = rememberInfiniteTransition(label = "tema-banner")
+    val kilau by if (animasi == AnimasiTextBerjalan.SHIMMER) {
+        denyut.animateFloat(
+            initialValue = -0.35f,
+            targetValue = 1.35f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(
+                    durationMillis = speedSeconds(speedLevel) * 90,
+                    easing = LinearEasing
+                )
+            ),
+            label = "kilau"
+        )
+    } else {
+        remember { mutableFloatStateOf(0f) }
+    }
+    val nyala by if (animasi == AnimasiTextBerjalan.NYALA ||
+        animasi == AnimasiTextBerjalan.KEDIP
+    ) {
+        denyut.animateFloat(
+            initialValue = 0.35f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(900, easing = LinearEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "nyala"
+        )
+    } else {
+        remember { mutableFloatStateOf(1f) }
+    }
+
     val textColor = textColorHex.toColor()
     val baseBg = bgColorHex.toColor()
     val kuat = opacityPercent.coerceIn(10, 100) / 100f
@@ -471,7 +522,11 @@ fun MarqueeBanner(
                     listOf(bg, bg.copy(alpha = (bg.alpha * 1.12f).coerceAtMost(1f)), bg)
                 )
             )
-            .border(1.dp, aksen.copy(alpha = 0.40f), RoundedCornerShape(16.dp))
+            .border(
+                1.dp,
+                aksen.copy(alpha = if (animasi == AnimasiTextBerjalan.NYALA) 0.25f + 0.45f * nyala else 0.40f),
+                RoundedCornerShape(16.dp)
+            )
             .padding(vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -487,11 +542,20 @@ fun MarqueeBanner(
             Box(
                 Modifier
                     .size(6.dp)
-                    .background(aksen, androidx.compose.foundation.shape.CircleShape)
+                    .background(
+                        if (animasi == AnimasiTextBerjalan.KEDIP ||
+                            animasi == AnimasiTextBerjalan.NYALA
+                        ) {
+                            aksen.copy(alpha = nyala)
+                        } else {
+                            aksen
+                        },
+                        androidx.compose.foundation.shape.CircleShape
+                    )
             )
             Spacer(Modifier.width(5.dp))
             Text(
-                "INFO",
+                gaya.label,
                 color = aksen,
                 fontSize = (textSizeSp * 0.40f).coerceAtLeast(8f).sp,
                 fontWeight = FontWeight.Bold,
@@ -510,14 +574,39 @@ fun MarqueeBanner(
                 maxLines = 1,
                 softWrap = false,
                 overflow = TextOverflow.Clip,
+                fontWeight = if (gaya.tebal) FontWeight.Bold else FontWeight.Normal,
                 onTextLayout = { textWidthPx = it.size.width },
                 modifier = Modifier
                     .padding(horizontal = 10.dp)
                     .graphicsLayer {
                         val w = containerWidth.toPx()
-                        translationX = w - (w + textWidthPx) * anim.value
+                        // anim: 1 = awal, 0 = akhir. Arah menentukan titik masuk.
+                        val jalan = 1f - anim.value
+                        translationX = if (ArahTextBerjalan.dariKanan(direction)) {
+                            w - (w + textWidthPx) * jalan
+                        } else {
+                            -textWidthPx + (w + textWidthPx) * jalan
+                        }
                     }
             )
+            // Sapuan kilau (gaya SHIMMER): pita terang bergerak mengikuti arah baca.
+            if (animasi == AnimasiTextBerjalan.SHIMMER) {
+                Box(
+                    Modifier
+                        .matchParentSize()
+                        .background(
+                            Brush.horizontalGradient(
+                                0f to Color.Transparent,
+                                0.5f to aksen.copy(alpha = 0.18f),
+                                1f to Color.Transparent
+                            )
+                        )
+                        .graphicsLayer {
+                            translationX = (containerWidth.toPx() + 120.dp.toPx()) *
+                                if (ArahTextBerjalan.dariKanan(direction)) kilau else -kilau
+                        }
+                )
+            }
             // Tepi memudar: teks masuk/keluar seperti papan digital, bukan dipotong.
             Box(
                 Modifier

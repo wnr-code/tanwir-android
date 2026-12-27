@@ -1414,7 +1414,7 @@ Penyebab nyata ditemukan dan diperbaiki semua:
   `python3 tools/make_debug_keystore.py`. Keystore **rilis** tetap tidak boleh masuk Git.
 
 **Struktur paket** (`app/src/main/java/com/tanwir/studio/`):
-- `data/local` — Entities, Daos, AppDatabase (**v16**, migrasi berlapis v1→v16,
+- `data/local` — Entities, Daos, AppDatabase (**v17**, migrasi berlapis v1→v17,
   dijaga `tools/check_migrasi.py`)
 - `data/repository` — 9 repositori + EventOps + BackupManager
 - `data/seed` — 12 template bawaan + 19 konten Islami
@@ -1638,6 +1638,42 @@ celah dokumentasi & tampilan.
 7. **Uji JVM baru**: `ArchiveBackupTest` (pratinjau ZIP, penolakan zip-slip, ekspor →
    pratinjau konsisten) dan `RingkasanCadanganTest` (format ringkasan & ukuran).
 8. Versi naik ke **0.3.3 (versionCode 15)**.
+
+### Iterasi 79 — Teks berjalan: arah dipilih pengguna, 10 gaya panggung termasuk sponsor
+**Permintaan yang dikerjakan:** "teks berjalan harus ada aturan jalan dari kiri ke kanan atau kanan
+ke kiri, bisa dipilih pengguna; desain templatenya harus banyak pilihan dengan gaya berbeda, sediakan
+juga untuk sponsor acara & beranimasi; susunan harus rapi, jangan bikin bingung."
+1. **Arah gerak kini pilihan pengguna** (`domain/TextBerjalan.kt` → `ArahTextBerjalan`). Dulu arah
+   dipaku di kode. Sekarang `KANAN_KE_KIRI` (bawaan, seperti papan informasi) atau `KIRI_KE_KANAN`,
+   dipakai **di layar presentasi dan di pratinjau** karena keduanya memakai renderer yang sama
+   (`MarqueeBanner`). Nilai asing/rusak pada data lama otomatis jatuh ke bawaan — banner tidak
+   pernah diam gara-gara salah data.
+2. **10 gaya panggung beranimasi**, masing-masing menyetel warna, label chip, kecepatan, ukuran, dan
+   animasi sekaligus: Info Hijau, Emas–Hitam (kilau bergerak), Kajian Biru, Darurat Merah (LIVE,
+   titik berkedip), Bersih Putih, Neon Malam (nyala berdenyut), Ucapan Lembut, dan **tiga gaya
+   khusus sponsor** — Sponsor Emas, Sponsor Neon, Sponsor Anggun — yang labelnya **SPONSOR**,
+   bukan INFO, supaya penonton tidak tertukar dengan informasi acara.
+3. **Teks sponsor siap pakai**: empat contoh (ucapan terima kasih, sponsor utama, ajakan menjadi
+   sponsor, konsumsi & perlengkapan) bisa ditambahkan satu ketukan, lalu tinggal mengganti bagian
+   `[Nama Sponsor]`.
+4. **Susunan dilapikan, bukan ditumpuk.** Kartu pengaturan kini berurutan: sakelar tampil →
+   **ringkasan satu baris** ("Bawah · Kanan ke kiri → · Sponsor Emas") → Posisi → **Arah jalan**
+   (dua kartu pilihan dengan panah + penjelasan kapan dipakai) → **Gaya panggung** (dua baris
+   berlabel "Umum" dan "Sponsor") → kecepatan/ukuran/transparansi/jeda/warna → gaya favorit.
+   Daftar "Gaya cepat" yang lama (hanya warna, kembar dengan gaya baru) **dihapus** supaya tidak ada
+   dua tempat mengatur hal yang sama.
+5. **Gaya favorit menyimpan arah & gaya** juga, jadi "Kajian Jumat" kembali utuh termasuk arah
+   geraknya. Perbandingan "gaya ini sedang dipakai" ikut memeriksa arah & gaya.
+6. **Basis data naik ke v17** dengan `Migrasi16Ke17` (empat kolom baru: `direction` & `styleId` pada
+   `running_text_config` dan `running_text_presets`) bernilai bawaan, sehingga acara lama tidak
+   berubah tampilannya sampai pengguna memilih sendiri. Penjaga `check_migrasi.py` kini memastikan
+   **16 langkah** migrasi utuh 1→17.
+7. **Uji**: `TextBerjalanTest` (8 uji JVM) memeriksa arah yang sah, id gaya unik, **kontras setiap
+   gaya ≥ 4,5:1**, label kapital, batas kecepatan/ukuran/opasitas, keberadaan gaya sponsor, contoh
+   teks sponsor, dan ringkasan satu baris. `TextBerjalanUiTest` di emulator membuka tab Teks
+   Berjalan, memilih arah Kiri ke kanan, memilih gaya Sponsor Emas, lalu memastikan arah & gaya
+   benar-benar tersimpan (bukti layar `20-teks-berjalan.png`).
+8. Total uji: **126 JVM** dan **23 instrumentasi**. Versi naik ke **0.9.4 (versionCode 31)**.
 
 ### Iterasi 78 — Galeri tidak lagi hitam paksa, tema terang benar-benar bertema, warna diaudit
 **Keluhan yang diperbaiki:** "tema di galeri masih mode hitam, harusnya mengikuti tema pilihan pengguna".

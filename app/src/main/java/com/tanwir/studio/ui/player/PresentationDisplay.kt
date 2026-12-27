@@ -21,6 +21,7 @@ import androidx.compose.material.icons.rounded.NotificationImportant
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.tanwir.studio.domain.KatalogTextBerjalan
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -267,6 +268,8 @@ fun ExternalDisplayContent(vm: PlayerViewModel) {
                     bgColorHex = config.bgColor,
                     opacityPercent = config.opacityPercent,
                     gapSeconds = config.gapSeconds,
+                    direction = config.direction,
+                    gaya = KatalogTextBerjalan.cari(config.styleId),
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -333,6 +336,8 @@ fun ExternalDisplayContent(vm: PlayerViewModel) {
                         bgColorHex = "#00000000",
                         opacityPercent = 100,
                         gapSeconds = 1,
+                        direction = config.direction,
+                        gaya = KatalogTextBerjalan.cari("darurat-merah"),
                         modifier = Modifier.weight(1f)
                     )
                 }

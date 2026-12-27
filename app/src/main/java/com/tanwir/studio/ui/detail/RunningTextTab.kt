@@ -57,6 +57,10 @@ import com.tanwir.studio.data.local.entity.RunningTextConfigEntity
 import com.tanwir.studio.data.local.entity.RunningTextMessageEntity
 import com.tanwir.studio.data.local.entity.RunningTextPresetEntity
 import com.tanwir.studio.data.local.entity.RunningTextPosition
+import com.tanwir.studio.domain.ArahTextBerjalan
+import com.tanwir.studio.domain.ContohTeksSponsor
+import com.tanwir.studio.domain.KatalogTextBerjalan
+import com.tanwir.studio.domain.RingkasanTextBerjalan
 import com.tanwir.studio.domain.toColor
 import com.tanwir.studio.ui.common.ColorSwatchPickerDialog
 import com.tanwir.studio.ui.common.ConfirmDialog
@@ -90,6 +94,7 @@ fun RunningTextTab(
     var showSimpanFavorit by remember { mutableStateOf(false) }
     var hapusFavorit by remember { mutableStateOf<RunningTextPresetEntity?>(null) }
     var showSalinGaya by remember { mutableStateOf(false) }
+    var showTeksSponsor by remember { mutableStateOf(false) }
     val context = LocalContext.current
 
     // Berbagi gaya lewat berkas kecil .json (Iterasi 63) — tanpa internet.
@@ -164,34 +169,16 @@ fun RunningTextTab(
                         onCheckedChange = { value -> draft = config.copy(visible = value) }
                     )
                 }
-                Spacer(Modifier.height(12.dp))
-                Text("Gaya cepat", style = MaterialTheme.typography.titleSmall)
-                InfoHint(
-                    "Satu ketukan langsung menyetel padanan warna, kecepatan, dan ukuran huruf " +
-                        "yang sudah dicoba enak dibaca di proyektor maupun HP. Sesudah itu semua " +
-                        "pengaturan masih bisa disesuaikan sendiri."
-                )
                 Spacer(Modifier.height(6.dp))
-                androidx.compose.foundation.lazy.LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    items(GayaRunningText.daftar) { gaya ->
-                        FilterChip(
-                            selected = config.bgColor.equals(gaya.latar, ignoreCase = true) &&
-                                config.textColor.equals(gaya.teks, ignoreCase = true),
-                            onClick = {
-                                draft = config.copy(
-                                    bgColor = gaya.latar,
-                                    textColor = gaya.teks,
-                                    opacityPercent = gaya.opasitas,
-                                    speedLevel = gaya.kecepatan,
-                                    textSizeSp = gaya.ukuran
-                                )
-                            },
-                            label = { Text(gaya.nama, style = MaterialTheme.typography.labelMedium) }
-                        )
-                    }
-                }
+                Text(
+                    RingkasanTextBerjalan.ringkas(
+                        config.direction,
+                        config.styleId,
+                        config.position == RunningTextPosition.TOP
+                    ),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
                 Spacer(Modifier.height(14.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -236,7 +223,9 @@ fun RunningTextTab(
                                         speedLevel = preset.speedLevel,
                                         textSizeSp = preset.textSizeSp,
                                         position = preset.position,
-                                        gapSeconds = preset.gapSeconds
+                                        gapSeconds = preset.gapSeconds,
+                                        direction = preset.direction,
+                                        styleId = preset.styleId
                                     )
                                 },
                                 onHapus = { hapusFavorit = preset }
@@ -305,6 +294,116 @@ fun RunningTextTab(
                         onClick = { draft = config.copy(position = RunningTextPosition.TOP) },
                         label = { Text("Atas") }
                     )
+                }
+                Spacer(Modifier.height(14.dp))
+                Text("Arah jalan teks", style = MaterialTheme.typography.titleSmall)
+                InfoHint(
+                    "Pilih arah gerak yang paling nyaman dibaca di ruangan Anda. Arah dipakai " +
+                        "di layar presentasi maupun di pratinjau di bawah."
+                )
+                Spacer(Modifier.height(6.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    ArahTextBerjalan.pilihan.forEach { arah ->
+                        val terpilih = ArahTextBerjalan.sah(config.direction) == arah
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(MaterialTheme.shapes.medium)
+                                .background(
+                                    if (terpilih) {
+                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+                                    } else {
+                                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                                    }
+                                )
+                                .border(
+                                    1.dp,
+                                    if (terpilih) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.outlineVariant,
+                                    MaterialTheme.shapes.medium
+                                )
+                                .clickable { draft = config.copy(direction = arah) }
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                ArahTextBerjalan.panah(arah),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Spacer(Modifier.width(10.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    ArahTextBerjalan.label(arah),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                Text(
+                                    ArahTextBerjalan.keterangan(arah),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            if (terpilih) {
+                                Text(
+                                    "Dipilih",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        }
+                    }
+                }
+                Spacer(Modifier.height(14.dp))
+                Text("Gaya panggung", style = MaterialTheme.typography.titleSmall)
+                InfoHint(
+                    "Sepuluh gaya siap pakai — warna, label, dan animasi ikut tersetel. Gaya " +
+                        "\"Sponsor\" memakai label SPONSOR supaya penonton tidak tertukar " +
+                        "dengan informasi acara."
+                )
+                for (kelompok in listOf(
+                    KatalogTextBerjalan.KELOMPOK_UMUM,
+                    KatalogTextBerjalan.KELOMPOK_SPONSOR
+                )) {
+                    Spacer(Modifier.height(8.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            kelompok,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        if (kelompok == KatalogTextBerjalan.KELOMPOK_SPONSOR) {
+                            Text(
+                                "· label SPONSOR, siap untuk pendukung acara",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(4.dp))
+                    androidx.compose.foundation.lazy.LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        items(KatalogTextBerjalan.kelompok(kelompok), key = { it.id }) { gaya ->
+                            FilterChip(
+                                selected = KatalogTextBerjalan.cari(config.styleId).id == gaya.id,
+                                onClick = {
+                                    draft = config.copy(
+                                        styleId = gaya.id,
+                                        bgColor = gaya.latar,
+                                        textColor = gaya.teks,
+                                        opacityPercent = gaya.opasitas,
+                                        speedLevel = gaya.kecepatan,
+                                        textSizeSp = gaya.ukuran
+                                    )
+                                },
+                                label = {
+                                    Text(gaya.nama, style = MaterialTheme.typography.labelMedium)
+                                }
+                            )
+                        }
+                    }
                 }
                 Spacer(Modifier.height(12.dp))
                 Text("Kecepatan: ${config.speedLevel}", style = MaterialTheme.typography.titleSmall)
@@ -386,6 +485,8 @@ fun RunningTextTab(
                             bgColorHex = config.bgColor,
                             opacityPercent = config.opacityPercent,
                             gapSeconds = config.gapSeconds,
+                            direction = config.direction,
+                            gaya = KatalogTextBerjalan.cari(config.styleId),
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
@@ -401,6 +502,9 @@ fun RunningTextTab(
                 TextButton(onClick = { vm.setAllMessagesEnabled(false) }) {
                     Text("Sembunyikan semua")
                 }
+            }
+            TextButton(onClick = { showTeksSponsor = true }) {
+                Text("Teks sponsor siap pakai")
             }
             Spacer(Modifier.height(4.dp))
             if (messages.isEmpty()) {
@@ -429,6 +533,49 @@ fun RunningTextTab(
             )
         }
         Spacer(Modifier.height(48.dp))
+    }
+
+    if (showTeksSponsor) {
+        DialogLembar(
+            judul = "Teks sponsor siap pakai",
+            onTutup = { showTeksSponsor = false }
+        ) {
+            Text(
+                "Ketuk salah satu untuk menambahkannya sebagai pesan. Ganti bagian dalam " +
+                    "kurung siku dengan nama sponsor Anda, lalu pilih gaya \"Sponsor\" pada " +
+                    "bagian Gaya panggung agar labelnya berubah menjadi SPONSOR.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(10.dp))
+            ContohTeksSponsor.daftar.forEachIndexed { index, teks ->
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(MaterialTheme.shapes.medium)
+                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
+                        .clickable {
+                            vm.addMessage(teks, true, "", "")
+                            showTeksSponsor = false
+                            Toast.makeText(
+                                context,
+                                "Teks sponsor ditambahkan ke daftar pesan",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                        .padding(12.dp)
+                ) {
+                    Text(
+                        ContohTeksSponsor.judul[index],
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(teks, style = MaterialTheme.typography.bodySmall)
+                }
+                Spacer(Modifier.height(8.dp))
+            }
+        }
     }
 
     colorField?.let { field ->
@@ -476,7 +623,12 @@ fun RunningTextTab(
                 usulan = usulanNamaGaya(config, presets.size),
                 ringkas = "Latar ${config.bgColor} · teks ${config.textColor} · " +
                     "${config.textSizeSp} sp · kecepatan ${config.speedLevel} · " +
-                    "posisi ${if (config.position == RunningTextPosition.TOP) "atas" else "bawah"}",
+                    "posisi ${if (config.position == RunningTextPosition.TOP) "atas" else "bawah"} · " +
+                    RingkasanTextBerjalan.ringkas(
+                        config.direction,
+                        config.styleId,
+                        config.position == RunningTextPosition.TOP
+                    ),
                 sudahAda = { nama ->
                     presets.any { it.name.equals(nama.trim(), ignoreCase = true) }
                 },
@@ -787,18 +939,21 @@ private fun gayaSamaDengan(
         config.speedLevel == preset.speedLevel &&
         config.textSizeSp == preset.textSizeSp &&
         config.position == preset.position &&
-        config.gapSeconds == preset.gapSeconds
+        config.gapSeconds == preset.gapSeconds &&
+        ArahTextBerjalan.sah(config.direction) == ArahTextBerjalan.sah(preset.direction) &&
+        KatalogTextBerjalan.cari(config.styleId).id == KatalogTextBerjalan.cari(preset.styleId).id
 
 /**
  * Nama usulan saat menyimpan gaya: bila warna sudah sama dengan salah satu gaya
  * siap pakai, pakai nama itu (pengguna tinggal menambah keterangan acara).
  */
 private fun usulanNamaGaya(config: RunningTextConfigEntity, jumlahTersimpan: Int): String {
-    val cocok = GayaRunningText.daftar.firstOrNull {
-        it.latar.equals(config.bgColor, ignoreCase = true) &&
-            it.teks.equals(config.textColor, ignoreCase = true)
-    }
-    return cocok?.nama ?: "Gaya ${jumlahTersimpan + 1}"
+    // Iterasi 79: usulan diambil dari katalog gaya (termasuk gaya sponsor),
+    // bukan dari daftar lama yang hanya berisi warna.
+    val katalog = KatalogTextBerjalan.cari(config.styleId)
+    val cocokPersis = katalog.latar.equals(config.bgColor, ignoreCase = true) &&
+        katalog.teks.equals(config.textColor, ignoreCase = true)
+    return if (cocokPersis) katalog.nama else "Gaya ${jumlahTersimpan + 1}"
 }
 
 /** Dialog pemberian nama gaya favorit (maksimal 28 huruf, tidak boleh kosong). */
@@ -865,22 +1020,3 @@ private fun SimpanGayaDialog(
  * Padanan gaya running text siap pakai (Iterasi 58 — kandidat "preset tema").
  * Semua nilai dipilih agar tetap terbaca di proyektor redup maupun HP terang.
  */
-object GayaRunningText {
-
-    data class Gaya(
-        val nama: String,
-        val latar: String,
-        val teks: String,
-        val opasitas: Int,
-        val kecepatan: Int,
-        val ukuran: Int
-    )
-
-    val daftar = listOf(
-        Gaya("Emas–Hitam", "#000000", "#FFC24B", 92, 2, 22),
-        Gaya("Kajian (biru)", "#0B1D3A", "#FFFFFF", 86, 3, 20),
-        Gaya("Darurat (merah)", "#7A1010", "#FFFFFF", 96, 4, 24),
-        Gaya("Info (hijau)", "#0E3B2E", "#E9FFF5", 86, 3, 20),
-        Gaya("Bersih (putih)", "#FFFFFF", "#101820", 100, 3, 20)
-    )
-}

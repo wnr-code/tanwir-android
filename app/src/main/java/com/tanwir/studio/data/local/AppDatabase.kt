@@ -192,6 +192,34 @@ private class Migrasi11Ke12 : Migration(11, 12) {
  * dan aplikasi tertutup saat dibuka — karena itu tabel + indeksnya dibuat
  * dengan SQL yang persis sama seperti skema Room.
  */
+/**
+ * Iterasi 79: arah gerak teks berjalan + gaya panggung.
+ *
+ * Ditambahkan sebagai kolom baru (bukan tabel baru) supaya pengaturan acara yang
+ * sudah ada tidak perlu disalin ulang; nilai bawaan menjaga tampilan lama tetap
+ * sama sampai pengguna memilih arah/gaya lain.
+ */
+private class Migrasi16Ke17 : Migration(16, 17) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "ALTER TABLE running_text_config ADD COLUMN direction TEXT NOT NULL " +
+                "DEFAULT 'KANAN_KE_KIRI'"
+        )
+        db.execSQL(
+            "ALTER TABLE running_text_config ADD COLUMN styleId TEXT NOT NULL " +
+                "DEFAULT 'info-hijau'"
+        )
+        db.execSQL(
+            "ALTER TABLE running_text_presets ADD COLUMN direction TEXT NOT NULL " +
+                "DEFAULT 'KANAN_KE_KIRI'"
+        )
+        db.execSQL(
+            "ALTER TABLE running_text_presets ADD COLUMN styleId TEXT NOT NULL " +
+                "DEFAULT 'info-hijau'"
+        )
+    }
+}
+
 private class Migrasi15Ke16 : Migration(15, 16) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL(
@@ -229,7 +257,7 @@ private class Migrasi15Ke16 : Migration(15, 16) {
         GameActionEntity::class,
         RunningTextPresetEntity::class
     ],
-    version = 16,
+    version = 17,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -252,7 +280,8 @@ abstract class AppDatabase : RoomDatabase() {
             Migrasi12Ke13(),
             Migrasi13Ke14(),
             Migrasi14Ke15(),
-            Migrasi15Ke16()
+            Migrasi15Ke16(),
+            Migrasi16Ke17()
         )
     }
 }
