@@ -41,6 +41,8 @@ import com.tanwir.studio.ui.common.softSurface
 import com.tanwir.studio.ui.common.PrimaryButton
 import com.tanwir.studio.ui.common.SectionCard
 import kotlin.math.roundToInt
+import com.tanwir.studio.ui.common.TopBarRingkas
+import com.tanwir.studio.ui.common.lanskapSekarang
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -50,8 +52,13 @@ fun ThemeStudioScreen(
 ) {
     val settings by vm.settings.collectAsStateWithLifecycle()
 
+    val lanskap = lanskapSekarang()
+
     Scaffold(
         topBar = {
+            if (lanskap) {
+                TopBarRingkas(judul = "Theme Studio", onBack = onBack)
+            } else {
             TopAppBar(
                 title = { Text("Theme Studio") },
                 navigationIcon = {
@@ -60,6 +67,7 @@ fun ThemeStudioScreen(
                     }
                 }
             )
+            }
         }
     ) { padding ->
         Column(

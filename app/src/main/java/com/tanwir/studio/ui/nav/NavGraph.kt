@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -127,18 +128,38 @@ fun MajelisNavHost(navController: NavHostController) {
     val navBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val tinggiNavBar = if (lanskap) 58.dp else 76.dp
 
-    Box(
+    // Iterasi 64: navigasi pindah posisi otomatis. Di lanskap rel kiri (78 dp,
+    // tinggi penuh) menggantikan kapsul bawah; tinggi layar jadi milik konten.
+    val pilihTujuan: (String) -> Unit = { route ->
+        navController.navigate(route) {
+            // Kembali ke kerangka utama agar tumpukan tidak menumpuk.
+            popUpTo(Routes.DASHBOARD) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
+
+    Row(
         Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
     ) {
+    if (lanskap && showNavBar) {
+        NavRailLanskap(
+            currentRoute = currentRoute,
+            onSelect = pilihTujuan
+        )
+    }
+    Box(Modifier.weight(1f)) {
     NavHost(
         navController = navController,
         startDestination = Routes.DASHBOARD,
         // Ruang untuk kapsul navigasi melayang agar konten tidak tertutup.
         modifier = Modifier
             .fillMaxSize()
-            .padding(bottom = if (showNavBar) navBarInset + tinggiNavBar else 0.dp),
+            .padding(
+                bottom = if (showNavBar && !lanskap) navBarInset + tinggiNavBar else 0.dp
+            ),
         // Perpindahan layar halus: masuk dari kanan sedikit, keluar memudar.
         enterTransition = {
             fadeIn(tween(220)) + slideInHorizontally(tween(220)) { it / 18 }
@@ -315,7 +336,7 @@ fun MajelisNavHost(navController: NavHostController) {
     }
 
         androidx.compose.animation.AnimatedVisibility(
-            visible = showNavBar,
+            visible = showNavBar && !lanskap,
             modifier = Modifier.align(Alignment.BottomCenter),
             enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(200)) +
                 androidx.compose.animation.slideInVertically(androidx.compose.animation.core.tween(240)) { it / 2 },
@@ -323,14 +344,7 @@ fun MajelisNavHost(navController: NavHostController) {
         ) {
             FloatingNavBar(
                 currentRoute = currentRoute,
-                onSelect = { route ->
-                    navController.navigate(route) {
-                        // Kembali ke kerangka utama agar tumpukan tidak menumpuk.
-                        popUpTo(Routes.DASHBOARD) { saveState = true }
-                        launchSingleTop = true
-                        restoreState = true
-                    }
-                }
+                onSelect = pilihTujuan
             )
         }
 
@@ -343,5 +357,6 @@ fun MajelisNavHost(navController: NavHostController) {
                 }
             )
         }
+    }
     }
 }

@@ -71,6 +71,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.tanwir.studio.data.local.entity.SlideLayout
 import com.tanwir.studio.ui.common.duaPanelAktif
+import com.tanwir.studio.ui.common.lanskapSekarang
 import com.tanwir.studio.remote.RemoteCommand
 import com.tanwir.studio.remote.RemoteCommands
 import java.text.SimpleDateFormat
@@ -142,19 +143,32 @@ fun RemoteScreen(
     Scaffold(containerColor = Neo.Bg) { pad ->
         BoxWithConstraints(Modifier.fillMaxSize().padding(pad)) {
             val ringkas = maxHeight < 660.dp
+            // Iterasi 64: lanskap = tinggi ±335 dp. Kepala remote, bilah status
+            // bawah, dan jarak vertikal diringkas agar panel kendali tetap lega.
+            val lanskap = lanskapSekarang()
             CompositionLocalProvider(
                 LocalNeoDimens provides if (ringkas) NeoDimens.Ringkas else NeoDimens.Normal
             ) {
-                Column(Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 4.dp)) {
+                Column(
+                    Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 8.dp, vertical = if (lanskap) 2.dp else 4.dp)
+                ) {
                     KepalaRemote(
                         vm = vm,
                         onBack = onBack,
                         onKamera = { lembar = "kamera" },
-                        onTambah = { lembar = "tambah" }
+                        onTambah = { lembar = "tambah" },
+                        ringkas = lanskap
                     )
                     TabLayar(vm = vm, onTambah = { lembar = "tambah" })
                     layar?.let { aktif ->
-                        BannerSambungan(
+                        // Lanskap: spanduk "siap dikendalikan" yang hijau normal
+                        // disembunyikan agar panel kendali lebih tinggi; pesan
+                        // masalah (kode salah, terputus, ACK hilang) tetap tampil.
+                        val sembunyiBanner = lanskap && aktif.siap && !aktif.ackHilang &&
+                            !aktif.kodeSalah && aktif.status != "connecting"
+                        if (!sembunyiBanner) BannerSambungan(
                             vm = vm,
                             layar = aktif,
                             onSambung = {
@@ -163,7 +177,7 @@ fun RemoteScreen(
                             onDiagnosa = { lembar = "diagnosa" }
                         )
                     }
-                    Spacer(Modifier.height(4.dp))
+                    Spacer(Modifier.height(if (lanskap) 2.dp else 4.dp))
                     Box(Modifier.weight(1f)) {
                         if (vm.semuaMode || layar == null) {
                             HalamanSemua(
@@ -184,7 +198,9 @@ fun RemoteScreen(
                             )
                         }
                     }
-                    BilahBawah(vm = vm)
+                    // Di lanskap bilah status bawah disembunyikan: isinya (jam,
+                    // jumlah layar, status kamera) sudah tampil di baris status layar.
+                    if (!lanskap) BilahBawah(vm = vm)
                 }
             }
         }
@@ -239,7 +255,9 @@ private fun KepalaRemote(
     vm: RemoteViewModel,
     onBack: () -> Unit,
     onKamera: () -> Unit,
-    onTambah: () -> Unit
+    onTambah: () -> Unit,
+    /** Lanskap: sembunyikan subjudul & lencana (informasinya ada di baris status). */
+    ringkas: Boolean = false
 ) {
     val d = LocalNeoDimens.current
     val jumlah = vm.layarList.size
@@ -266,27 +284,30 @@ private fun KepalaRemote(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            Text(
-                "Remote Proyektor, Streaming & Live Android",
-                fontSize = d.mikro,
-                color = Neo.Dim,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Spacer(Modifier.height(3.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                NeoTag(
-                    teks = if (terhubung > 0) "LIVE • TERHUBUNG $terhubung/$jumlah" else "SIAGA • BELUM TERSAMBUNG",
-                    warna = if (terhubung > 0) Neo.Cyan else Neo.Dim,
-                    menyala = terhubung > 0
-                )
-                Spacer(Modifier.width(6.dp))
+            if (!ringkas) {
                 Text(
-                    "TV & PROYEKTOR",
+                    "Remote Proyektor, Streaming & Live Android",
                     fontSize = d.mikro,
                     color = Neo.Dim,
-                    maxLines = 1
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
+                Spacer(Modifier.height(3.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    NeoTag(
+                        teks = if (terhubung > 0) "LIVE • TERHUBUNG $terhubung/$jumlah"
+                        else "SIAGA • BELUM TERSAMBUNG",
+                        warna = if (terhubung > 0) Neo.Cyan else Neo.Dim,
+                        menyala = terhubung > 0
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        "TV & PROYEKTOR",
+                        fontSize = d.mikro,
+                        color = Neo.Dim,
+                        maxLines = 1
+                    )
+                }
             }
         }
         NeoButton(

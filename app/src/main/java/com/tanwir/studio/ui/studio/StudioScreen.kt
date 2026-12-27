@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -63,6 +64,8 @@ import com.tanwir.studio.domain.toColor
 import com.tanwir.studio.ui.common.HiddenInfo
 import com.tanwir.studio.ui.common.InfoHint
 import com.tanwir.studio.ui.common.PrimaryButton
+import com.tanwir.studio.ui.common.TopBarRingkas
+import com.tanwir.studio.ui.common.lanskapSekarang
 import com.tanwir.studio.ui.common.SlidePreviewBox
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
@@ -113,177 +116,217 @@ fun StudioScreen(
         }
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Tanwir Live Studio", fontWeight = FontWeight.Bold) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = "Kembali"
-                        )
-                    }
+    // Iterasi 64: potongan tampilan dipakai bersama oleh tata letak tegak (satu
+    // kolom) dan lanskap (dua panel) — pratinjau di kiri, daftar template di kanan.
+    val pratinjauStudio: @Composable (Modifier) -> Unit = { modifier ->
+        // Pratinjau hidup besar
+        Box(
+            modifier
+                .clip(RoundedCornerShape(18.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
+        ) {
+            if (previewSlides.isNotEmpty()) {
+                AnimatedContent(
+                    targetState = (preview?.id ?: "") + "#" + slideIndex,
+                    transitionSpec = { fadeIn(tween(320)) togetherWith fadeOut(tween(180)) },
+                    label = "studioPreview"
+                ) { key ->
+                    val index = key.substringAfterLast('#').toIntOrNull() ?: 0
+                    val slide = previewSlides[index.coerceIn(0, previewSlides.lastIndex)]
+                    SlidePreviewBox(slide = slide, modifier = Modifier.fillMaxWidth())
                 }
-            )
+                Row(
+                    Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(8.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.88f))
+                        .clickable { autoPlay = !autoPlay }
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        Icons.Rounded.PlayCircle,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        if (autoPlay) "Pratinjau hidup" else "Dijeda",
+                        style = MaterialTheme.typography.labelSmall
+                    )
+                }
+                Text(
+                    "${(slideIndex % previewSlides.size) + 1}/${previewSlides.size}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(8.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.88f))
+                        .padding(horizontal = 8.dp, vertical = 6.dp)
+                )
+            } else {
+                Box(Modifier.fillMaxWidth().height(170.dp), contentAlignment = Alignment.Center) {
+                    Text("Belum ada template pada kategori ini.")
+                }
+            }
         }
-    ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding)) {
+    }
+    val infoStudio: @Composable () -> Unit = {
+        HiddenInfo(
+            title = "Info & contoh template",
+            explanation = "Template mengisi acara baru dengan susunan slide siap pakai. " +
+                "Setelah dibuat, semua slide masih bisa disunting bebas.",
+            examples = listOf(
+                "Kajian rutin: template 'Live Kajian' dengan jadwal & ayat.",
+                "Lomba: template 'Game & Quiz' dengan papan skor.",
+                "Acara besar: gabungkan beberapa template dalam satu acara."
+            ),
+            modifier = Modifier.padding(horizontal = 16.dp)
+        )
 
-            // Pratinjau hidup besar
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
-            ) {
-                if (previewSlides.isNotEmpty()) {
-                    AnimatedContent(
-                        targetState = (preview?.id ?: "") + "#" + slideIndex,
-                        transitionSpec = { fadeIn(tween(320)) togetherWith fadeOut(tween(180)) },
-                        label = "studioPreview"
-                    ) { key ->
-                        val index = key.substringAfterLast('#').toIntOrNull() ?: 0
-                        val slide = previewSlides[index.coerceIn(0, previewSlides.lastIndex)]
-                        SlidePreviewBox(slide = slide, modifier = Modifier.fillMaxWidth())
-                    }
-                    Row(
-                        Modifier
-                            .align(Alignment.BottomStart)
-                            .padding(8.dp)
-                            .clip(RoundedCornerShape(50))
-                            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.88f))
-                            .clickable { autoPlay = !autoPlay }
-                            .padding(horizontal = 10.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
+    }
+    val pemilihKategori: @Composable () -> Unit = {
+        // Kategori
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            items(groups, key = { it }) { group ->
+                FilterChip(
+                    selected = category == group,
+                    onClick = { category = group },
+                    label = { Text(group, style = MaterialTheme.typography.labelMedium) },
+                    leadingIcon = {
                         Icon(
-                            Icons.Rounded.PlayCircle,
+                            when (group) {
+                                "Webinar" -> Icons.Rounded.Videocam
+                                "Game & Quiz" -> Icons.Rounded.Quiz
+                                "Undian & Voting" -> Icons.Rounded.Casino
+                                else -> Icons.Rounded.LiveTv
+                            },
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(16.dp)
                         )
-                        Spacer(Modifier.width(6.dp))
+                    }
+                )
+            }
+        }
+
+    }
+    val daftarTemplate: @Composable (Modifier) -> Unit = { modifier ->
+        LazyColumn(
+            modifier = modifier,
+            contentPadding = PaddingValues(
+                start = 16.dp, end = 16.dp, top = 10.dp, bottom = 24.dp
+            ),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            item {
+                Card(
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
+                    ),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Column(Modifier.padding(12.dp)) {
                         Text(
-                            if (autoPlay) "Pratinjau hidup" else "Dijeda",
-                            style = MaterialTheme.typography.labelSmall
+                            "Tampilan siaran, bukan siaran langsung",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            "Tanwir menyiapkan overlay/layar siaran yang bisa ditangkap OBS " +
+                                "(Virtual Camera / window capture) atau dipasang ke TV lewat " +
+                                "layar eksternal. Pengiriman ke YouTube/Facebook dilakukan OBS " +
+                                "atau aplikasi platform tersebut.",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        InfoHint(
+                            "Fitur live Tanwir yang sudah berjalan: lower third, running text, " +
+                                "timer pemateri, agenda live, QR display, brand kit, multi scene, " +
+                                "papan skor, hitung mundur, dan kuis."
                         )
                     }
-                    Text(
-                        "${(slideIndex % previewSlides.size) + 1}/${previewSlides.size}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .padding(8.dp)
-                            .clip(RoundedCornerShape(50))
-                            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.88f))
-                            .padding(horizontal = 8.dp, vertical = 6.dp)
-                    )
-                } else {
-                    Box(Modifier.fillMaxWidth().height(170.dp), contentAlignment = Alignment.Center) {
-                        Text("Belum ada template pada kategori ini.")
-                    }
                 }
             }
-            Spacer(Modifier.height(10.dp))
+            items(visible, key = { it.id }) { template ->
+                StudioTemplateRow(
+                    template = template,
+                    active = template.id == preview?.id,
+                    onPreview = { previewId = template.id; slideIndex = 0 },
+                    onCreate = { onCreateWithTemplate(template.id) }
+                )
+            }
+        }
 
-            HiddenInfo(
-                title = "Info & contoh template",
-                explanation = "Template mengisi acara baru dengan susunan slide siap pakai. " +
-                    "Setelah dibuat, semua slide masih bisa disunting bebas.",
-                examples = listOf(
-                    "Kajian rutin: template 'Live Kajian' dengan jadwal & ayat.",
-                    "Lomba: template 'Game & Quiz' dengan papan skor.",
-                    "Acara besar: gabungkan beberapa template dalam satu acara."
-                ),
-                modifier = Modifier.padding(horizontal = 16.dp)
-            )
+    }
+    val tombolBuat: @Composable () -> Unit = {
+        if (preview != null) {
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
+                PrimaryButton(
+                    text = "Buat acara dengan ${preview.name}",
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = { onCreateWithTemplate(preview.id) }
+                )
+                Spacer(Modifier.height(8.dp))
+            }
+        }
+    }
 
-            // Kategori
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                items(groups, key = { it }) { group ->
-                    FilterChip(
-                        selected = category == group,
-                        onClick = { category = group },
-                        label = { Text(group, style = MaterialTheme.typography.labelMedium) },
-                        leadingIcon = {
+    val lanskap = lanskapSekarang()
+
+    Scaffold(
+        topBar = {
+            if (lanskap) {
+                TopBarRingkas(judul = "Tanwir Live Studio", onBack = onBack)
+            } else {
+                TopAppBar(
+                    title = { Text("Tanwir Live Studio", fontWeight = FontWeight.Bold) },
+                    navigationIcon = {
+                        IconButton(onClick = onBack) {
                             Icon(
-                                when (group) {
-                                    "Webinar" -> Icons.Rounded.Videocam
-                                    "Game & Quiz" -> Icons.Rounded.Quiz
-                                    "Undian & Voting" -> Icons.Rounded.Casino
-                                    else -> Icons.Rounded.LiveTv
-                                },
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp)
-                            )
-                        }
-                    )
-                }
-            }
-
-            LazyColumn(
-                modifier = Modifier.weight(1f),
-                contentPadding = PaddingValues(
-                    start = 16.dp, end = 16.dp, top = 10.dp, bottom = 24.dp
-                ),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                item {
-                    Card(
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
-                        ),
-                        shape = RoundedCornerShape(14.dp)
-                    ) {
-                        Column(Modifier.padding(12.dp)) {
-                            Text(
-                                "Tampilan siaran, bukan siaran langsung",
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                "Tanwir menyiapkan overlay/layar siaran yang bisa ditangkap OBS " +
-                                    "(Virtual Camera / window capture) atau dipasang ke TV lewat " +
-                                    "layar eksternal. Pengiriman ke YouTube/Facebook dilakukan OBS " +
-                                    "atau aplikasi platform tersebut.",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Spacer(Modifier.height(4.dp))
-                            InfoHint(
-                                "Fitur live Tanwir yang sudah berjalan: lower third, running text, " +
-                                    "timer pemateri, agenda live, QR display, brand kit, multi scene, " +
-                                    "papan skor, hitung mundur, dan kuis."
+                                Icons.AutoMirrored.Rounded.ArrowBack,
+                                contentDescription = "Kembali"
                             )
                         }
                     }
+                )
+            }
+        }
+    ) { padding ->
+        if (lanskap) {
+            Row(
+                Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .padding(horizontal = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Column(Modifier.weight(0.52f).fillMaxHeight()) {
+                    pratinjauStudio(Modifier.fillMaxWidth())
+                    Spacer(Modifier.weight(1f))
+                    tombolBuat()
                 }
-                items(visible, key = { it.id }) { template ->
-                    StudioTemplateRow(
-                        template = template,
-                        active = template.id == preview?.id,
-                        onPreview = { previewId = template.id; slideIndex = 0 },
-                        onCreate = { onCreateWithTemplate(template.id) }
-                    )
+                Column(Modifier.weight(0.48f).fillMaxHeight()) {
+                    pemilihKategori()
+                    daftarTemplate(Modifier.weight(1f))
                 }
             }
-
-            if (preview != null) {
-                Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
-                    PrimaryButton(
-                        text = "Buat acara dengan ${preview.name}",
-                        modifier = Modifier.fillMaxWidth(),
-                        onClick = { onCreateWithTemplate(preview.id) }
-                    )
-                    Spacer(Modifier.height(8.dp))
-                }
+        } else {
+            Column(Modifier.fillMaxSize().padding(padding)) {
+                pratinjauStudio(Modifier.fillMaxWidth().padding(horizontal = 16.dp))
+                Spacer(Modifier.height(10.dp))
+                infoStudio()
+                pemilihKategori()
+                daftarTemplate(Modifier.weight(1f))
+                tombolBuat()
             }
         }
     }

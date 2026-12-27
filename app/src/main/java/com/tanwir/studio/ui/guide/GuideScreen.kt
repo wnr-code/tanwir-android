@@ -27,6 +27,8 @@ import androidx.compose.ui.unit.dp
 import com.tanwir.studio.ui.common.HiddenInfo
 import com.tanwir.studio.domain.Brand
 import com.tanwir.studio.ui.common.BrandLockupCard
+import com.tanwir.studio.ui.common.TopBarRingkas
+import com.tanwir.studio.ui.common.lanskapSekarang
 
 /**
  * Panduan penggunaan offline: ringkasan cara memakai Tanwir Studio dari
@@ -36,8 +38,13 @@ import com.tanwir.studio.ui.common.BrandLockupCard
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GuideScreen(onBack: () -> Unit) {
+    val lanskap = lanskapSekarang()
+
     Scaffold(
         topBar = {
+            if (lanskap) {
+                TopBarRingkas(judul = "Panduan Penggunaan", onBack = onBack)
+            } else {
             TopAppBar(
                 title = { Text("Panduan Penggunaan") },
                 navigationIcon = {
@@ -46,6 +53,7 @@ fun GuideScreen(onBack: () -> Unit) {
                     }
                 }
             )
+            }
         }
     ) { padding ->
         Column(
@@ -89,6 +97,9 @@ fun GuideScreen(onBack: () -> Unit) {
             }
             Section("Mengenal layar utama", JenisIlustrasi.ACARA) {
                 Bullet("Navigasi melayang di bawah: Acara · Studio · Media · Remote · Atur.")
+                Bullet("Saat HP dimiringkan, navigasi otomatis pindah menjadi rel di tepi kiri (lebar 78 dp) supaya tinggi layar sepenuhnya untuk isi.")
+                Bullet("Di lanskap, bar judul dipangkas menjadi satu baris 44 dp — tombol yang dulu di header (menu ⋮, Panduan, + Acara Baru) tetap ada di baris itu.")
+                Bullet("Tombol Impor Media juga pindah ke bar judul di lanskap, jadi tidak lagi menutupi kotak pencarian.")
                 Bullet("Beranda menampilkan kartu 'Panduan memulai' berisi progres 9 langkah; tombolnya langsung membuka layar yang relevan.")
                 Bullet("Kapsul navigasi hanya muncul di layar utama — saat presentasi, layar tetap bersih.")
                 Bullet("Tombol [+] mengambang untuk membuat acara baru ada di Beranda; tombol Impor Media ada di menu Media.")

@@ -66,7 +66,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.tanwir.studio.data.local.entity.MediaCategory
 import com.tanwir.studio.data.local.entity.MediaItemEntity
+import com.tanwir.studio.ui.common.TopBarRingkas
 import com.tanwir.studio.ui.common.duaPanelAktif
+import com.tanwir.studio.ui.common.lanskapSekarang
 import com.tanwir.studio.ui.common.SecondaryButton
 import com.tanwir.studio.ui.common.PrimaryButton
 import com.tanwir.studio.ui.common.ConfirmDialog
@@ -93,6 +95,9 @@ fun MediaLibraryScreen(
     var fabMenuOpen by remember { mutableStateOf(false) }
     var hapusItem by remember { mutableStateOf<MediaItemEntity?>(null) }
     // Iterasi 63: di lanskap lebar, kisi di kiri & detail berkas di kanan.
+    // Iterasi 64: teks penjelasan & kartu penyimpanan diringkas di lanskap agar
+    // kisi tetap punya ruang (tinggi layar lanskap hanya ±335 dp).
+    val lanskap = lanskapSekarang()
     val duaPanel = duaPanelAktif()
     var dipilih by remember { mutableStateOf<MediaItemEntity?>(null) }
     val konteks = androidx.compose.ui.platform.LocalContext.current
@@ -129,24 +134,43 @@ fun MediaLibraryScreen(
 
     Scaffold(
         topBar = {
-            androidx.compose.material3.TopAppBar(
-                title = { Text("Media Library") },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Kembali")
+            if (lanskap) {
+                TopBarRingkas(
+                    judul = "Media Library",
+                    onBack = onBack,
+                    aksi = {
+                        IconButton(onClick = { fabMenuOpen = true }) {
+                            Icon(Icons.Rounded.Add, contentDescription = "Impor media")
+                        }
                     }
-                }
-            )
+                )
+            } else {
+                androidx.compose.material3.TopAppBar(
+                    title = { Text("Media Library") },
+                    navigationIcon = {
+                        IconButton(onClick = onBack) {
+                            Icon(
+                                Icons.AutoMirrored.Rounded.ArrowBack,
+                                contentDescription = "Kembali"
+                            )
+                        }
+                    }
+                )
+            }
         },
         floatingActionButton = {
-            // Tanpa pengangkatan tambahan: NavHost sudah menyisakan ruang untuk
-            // kapsul navigasi. Menu dropdown diganti dialog agar tidak terpotong
-            // atau muncul di luar layar pada layar kecil.
-            ExtendedFloatingActionButton(
-                onClick = { fabMenuOpen = true },
-                icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
-                text = { Text("Impor Media") }
-            )
+            // Di lanskap tombol impor pindah ke bar judul: FAB sebelumnya menutupi
+            // kolom pencarian pada layar 335 dp (laporan pengguna).
+            if (!lanskap) {
+                // Tanpa pengangkatan tambahan: NavHost sudah menyisakan ruang untuk
+                // kapsul navigasi. Menu dropdown diganti dialog agar tidak terpotong
+                // atau muncul di luar layar pada layar kecil.
+                ExtendedFloatingActionButton(
+                    onClick = { fabMenuOpen = true },
+                    icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
+                    text = { Text("Impor Media") }
+                )
+            }
         }
     ) { padding ->
         Column(
@@ -155,13 +179,15 @@ fun MediaLibraryScreen(
                 .padding(padding)
                 .padding(horizontal = 16.dp)
         ) {
-            Text(
-                "Kategori dapat dipilih sebelum impor; pencarian menyaring nama berkas.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(vertical = 6.dp)
-            )
-            HiddenInfo(
+            if (!lanskap) {
+                Text(
+                    "Kategori dapat dipilih sebelum impor; pencarian menyaring nama berkas.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(vertical = 6.dp)
+                )
+            }
+            if (!lanskap) HiddenInfo(
                 title = "Info & contoh media",
                 explanation = "Semua berkas disalin ke dalam HP agar presentasi tetap jalan tanpa " +
                     "internet. Jenis berkas dikenali otomatis dari isinya (bukan hanya dari " +
@@ -214,15 +240,17 @@ fun MediaLibraryScreen(
                             )
                         }
                     }
-                    androidx.compose.material3.LinearProgressIndicator(
-                        progress = {
-                            if (snap.totalBytes > 0) {
-                                ((snap.totalBytes - snap.freeBytes).toFloat() / snap.totalBytes)
-                                    .coerceIn(0f, 1f)
-                            } else 0f
-                        },
-                        modifier = Modifier.fillMaxWidth().height(4.dp)
-                    )
+                    if (!lanskap) {
+                        androidx.compose.material3.LinearProgressIndicator(
+                            progress = {
+                                if (snap.totalBytes > 0) {
+                                    ((snap.totalBytes - snap.freeBytes).toFloat() / snap.totalBytes)
+                                        .coerceIn(0f, 1f)
+                                } else 0f
+                            },
+                            modifier = Modifier.fillMaxWidth().height(4.dp)
+                        )
+                    }
                     if (showStorageInfo) {
                         Text(
                             "Mode ${if (snap.modeAuto) "Otomatis (mengikuti kapasitas HP)" else "Manual"} • " +
@@ -241,6 +269,7 @@ fun MediaLibraryScreen(
                             color = MaterialTheme.colorScheme.error
                         )
                     }
+                    if (!lanskap) {
                     Spacer(Modifier.height(4.dp))
                     Row {
                         TextButton(onClick = {
@@ -255,6 +284,7 @@ fun MediaLibraryScreen(
                         TextButton(onClick = { vm.repairExtensions() }) {
                             Text("Rapikan Jenis Berkas")
                         }
+                    }
                     }
                     vm.cleanupMessage?.let { message ->
                         Text(
@@ -280,8 +310,9 @@ fun MediaLibraryScreen(
                 singleLine = true,
                 shape = MaterialTheme.shapes.large,
                 modifier = Modifier.fillMaxWidth()
+                    .then(if (lanskap) Modifier.height(50.dp) else Modifier)
             )
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(if (lanskap) 4.dp else 8.dp))
 
             // Pilih kategori untuk impor berikutnya + filter tampilan
             // (kategori bawaan + kategori kustom dari media yang sudah ada).

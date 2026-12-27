@@ -30,6 +30,7 @@ import androidx.compose.material.icons.rounded.Done
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Event
 import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material.icons.rounded.Upload
@@ -41,6 +42,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.FilterChip
@@ -60,6 +62,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -79,6 +82,9 @@ import com.tanwir.studio.ui.common.SparklineBars
 import com.tanwir.studio.ui.common.ConfirmDialog
 import com.tanwir.studio.ui.common.CountdownText
 import com.tanwir.studio.ui.common.PrimaryButton
+import com.tanwir.studio.ui.common.TabRingkas
+import com.tanwir.studio.ui.common.TopBarRingkas
+import com.tanwir.studio.ui.common.lanskapSekarang
 import com.tanwir.studio.ui.common.StatusBadge
 import com.tanwir.studio.ui.common.SoftCard
 import com.tanwir.studio.util.Format
@@ -142,8 +148,85 @@ fun EventDetailScreen(
         }
     }
 
+    // Iterasi 64: di lanskap tinggi layar hanya ±335 dp setelah ruang kapsul
+    // navigasi. Header besar (kartu acara ±210 dp) membuat daftar agenda/slide
+    // tak bisa dipakai, jadi header & tab memakai bentuk ringkas.
+    val lanskap = lanskapSekarang()
+
+    // Aksi menu dipakai bersama oleh bar judul tegak (TopAppBar) dan bar ringkas
+    // di lanskap — fungsinya tetap ada walau bentuk headernya berbeda.
+    val aksiMenu: @Composable () -> Unit = {
+        Box {
+            IconButton(onClick = { menuOpen = true }) {
+                Icon(Icons.Rounded.MoreVert, contentDescription = "Menu")
+            }
+            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                DropdownMenuItem(
+                    text = { Text("Edit acara") },
+                    leadingIcon = { Icon(Icons.Rounded.Edit, contentDescription = null) },
+                    onClick = { menuOpen = false; event?.let { onEditEvent(it.id) } }
+                )
+                DropdownMenuItem(
+                    text = { Text("Terapkan template…") },
+                    leadingIcon = { Icon(Icons.Rounded.Category, contentDescription = null) },
+                    onClick = { menuOpen = false; showApplyTemplate = true }
+                )
+                DropdownMenuItem(
+                    text = { Text("Simpan sebagai template") },
+                    leadingIcon = { Icon(Icons.Rounded.Save, contentDescription = null) },
+                    onClick = { menuOpen = false; showSaveTemplate = true }
+                )
+                DropdownMenuItem(
+                    text = { Text("Rekap hasil permainan…") },
+                    leadingIcon = { Icon(Icons.Rounded.Scoreboard, contentDescription = null) },
+                    onClick = { menuOpen = false; showRecap = true }
+                )
+                DropdownMenuItem(
+                    text = { Text("Ekspor acara (.json)") },
+                    leadingIcon = { Icon(Icons.Rounded.Upload, contentDescription = null) },
+                    onClick = {
+                        menuOpen = false
+                        exportLauncher.launch(
+                            "majelis-display-" +
+                                (event?.name ?: "acara").lowercase()
+                                    .replace(Regex("[^a-z0-9]+"), "-")
+                                    .trim('-') + ".json"
+                        )
+                    }
+                )
+                if (event?.archived == true) {
+                    DropdownMenuItem(
+                        text = { Text("Pulihkan dari arsip") },
+                        leadingIcon = { Icon(Icons.Rounded.Restore, contentDescription = null) },
+                        onClick = { menuOpen = false; vm.setArchived(false) }
+                    )
+                } else {
+                    DropdownMenuItem(
+                        text = { Text("Arsipkan") },
+                        leadingIcon = { Icon(Icons.Rounded.Archive, contentDescription = null) },
+                        onClick = { menuOpen = false; vm.setArchived(true) }
+                    )
+                }
+                DropdownMenuItem(
+                    text = { Text("Tandai selesai") },
+                    leadingIcon = { Icon(Icons.Rounded.Done, contentDescription = null) },
+                    onClick = { menuOpen = false; vm.setStatus(EventStatus.SELESAI) }
+                )
+                DropdownMenuItem(
+                    text = { Text("Hapus acara", color = MaterialTheme.colorScheme.error) },
+                    onClick = { menuOpen = false; showDelete = true }
+                )
+            }
+        }
+    }
     Scaffold(
         topBar = {
+            if (lanskap) {
+                TopBarRingkas(
+                    judul = event?.name ?: "Detail Acara",
+                    onBack = onBack
+                ) { aksiMenu() }
+            } else {
             TopAppBar(
                 title = {
                     Text(
@@ -157,71 +240,9 @@ fun EventDetailScreen(
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Kembali")
                     }
                 },
-                actions = {
-                    Box {
-                        IconButton(onClick = { menuOpen = true }) {
-                            Icon(Icons.Rounded.MoreVert, contentDescription = "Menu")
-                        }
-                        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                            DropdownMenuItem(
-                                text = { Text("Edit acara") },
-                                leadingIcon = { Icon(Icons.Rounded.Edit, contentDescription = null) },
-                                onClick = { menuOpen = false; event?.let { onEditEvent(it.id) } }
-                            )
-                            DropdownMenuItem(
-                                text = { Text("Terapkan template…") },
-                                leadingIcon = { Icon(Icons.Rounded.Category, contentDescription = null) },
-                                onClick = { menuOpen = false; showApplyTemplate = true }
-                            )
-                            DropdownMenuItem(
-                                text = { Text("Simpan sebagai template") },
-                                leadingIcon = { Icon(Icons.Rounded.Save, contentDescription = null) },
-                                onClick = { menuOpen = false; showSaveTemplate = true }
-                            )
-                            DropdownMenuItem(
-                                text = { Text("Rekap hasil permainan…") },
-                                leadingIcon = { Icon(Icons.Rounded.Scoreboard, contentDescription = null) },
-                                onClick = { menuOpen = false; showRecap = true }
-                            )
-                            DropdownMenuItem(
-                                text = { Text("Ekspor acara (.json)") },
-                                leadingIcon = { Icon(Icons.Rounded.Upload, contentDescription = null) },
-                                onClick = {
-                                    menuOpen = false
-                                    exportLauncher.launch(
-                                        "majelis-display-" +
-                                            (event?.name ?: "acara").lowercase()
-                                                .replace(Regex("[^a-z0-9]+"), "-")
-                                                .trim('-') + ".json"
-                                    )
-                                }
-                            )
-                            if (event?.archived == true) {
-                                DropdownMenuItem(
-                                    text = { Text("Pulihkan dari arsip") },
-                                    leadingIcon = { Icon(Icons.Rounded.Restore, contentDescription = null) },
-                                    onClick = { menuOpen = false; vm.setArchived(false) }
-                                )
-                            } else {
-                                DropdownMenuItem(
-                                    text = { Text("Arsipkan") },
-                                    leadingIcon = { Icon(Icons.Rounded.Archive, contentDescription = null) },
-                                    onClick = { menuOpen = false; vm.setArchived(true) }
-                                )
-                            }
-                            DropdownMenuItem(
-                                text = { Text("Tandai selesai") },
-                                leadingIcon = { Icon(Icons.Rounded.Done, contentDescription = null) },
-                                onClick = { menuOpen = false; vm.setStatus(EventStatus.SELESAI) }
-                            )
-                            DropdownMenuItem(
-                                text = { Text("Hapus acara", color = MaterialTheme.colorScheme.error) },
-                                onClick = { menuOpen = false; showDelete = true }
-                            )
-                        }
-                    }
-                }
+                actions = { aksiMenu() }
             )
+            }
         }
     ) { padding ->
         Column(
@@ -230,16 +251,31 @@ fun EventDetailScreen(
                 .padding(padding)
         ) {
             event?.let { current ->
-                EventHeader(
-                    event = current,
-                    onOpenPlayer = { onOpenPlayer(current.id) }
-                )
+                if (lanskap) {
+                    EventHeaderRingkas(
+                        event = current,
+                        onOpenPlayer = { onOpenPlayer(current.id) }
+                    )
+                } else {
+                    EventHeader(
+                        event = current,
+                        onOpenPlayer = { onOpenPlayer(current.id) }
+                    )
+                }
             }
 
+            if (lanskap) {
+                TabRingkas(
+                    labels = listOf("Agenda", "Slide", "Teks Berjalan"),
+                    terpilih = tab,
+                    onPilih = { tab = it }
+                )
+            } else {
             TabRow(selectedTabIndex = tab) {
                 listOf("Agenda", "Slide", "Teks Berjalan").forEachIndexed { index, label ->
                     Tab(selected = tab == index, onClick = { tab = index }, text = { Text(label) })
                 }
+            }
             }
 
             // Perpindahan tab dengan transisi halus (tidak berlebihan).
@@ -483,6 +519,100 @@ fun EventDetailScreen(
             onConfirm = { vm.deleteEvent { onBack() } },
             onDismiss = { showDelete = false }
         )
+    }
+}
+
+/**
+ * Header acara versi **lanskap** (Iterasi 64): satu baris ±56 dp berisi logo
+ * kecil, nama, tanggal/pukul/lokasi, status, dan tombol tayang. Fungsi header
+ * penuh tetap ada — hanya bentuknya diringkas agar daftar di bawahnya dapat
+ * dipakai pada layar 335 dp.
+ */
+@Composable
+private fun EventHeaderRingkas(
+    event: EventEntity,
+    onOpenPlayer: () -> Unit
+) {
+    val statusColor = when (event.status) {
+        EventStatus.SIAP -> MaterialTheme.colorScheme.primary
+        EventStatus.SELESAI -> Color(0xFF3AA76D)
+        else -> MaterialTheme.colorScheme.outline
+    }
+    val statusLabel = when (event.status) {
+        EventStatus.DRAFT -> "Draft"
+        EventStatus.SIAP -> "Siap tayang"
+        EventStatus.SELESAI -> "Selesai"
+        else -> event.status
+    }
+    val meta = listOf(
+        Format.dateShort(event.dateTimeEpochMillis),
+        Format.timeShort(event.dateTimeEpochMillis),
+        event.location
+    ).filter { it.isNotBlank() }.joinToString(" • ")
+
+    SoftCard(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 6.dp)
+    ) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 10.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                Modifier
+                    .size(38.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                contentAlignment = Alignment.Center
+            ) {
+                if (event.logoPath.isNotBlank()) {
+                    AsyncImage(
+                        model = File(event.logoPath),
+                        contentDescription = null,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
+                    Icon(
+                        Icons.Rounded.Event,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    event.name,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    meta,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            StatusBadge(statusLabel, statusColor)
+            Spacer(Modifier.width(8.dp))
+            FilledIconButton(
+                onClick = onOpenPlayer,
+                modifier = Modifier.size(40.dp)
+            ) {
+                Icon(
+                    Icons.Rounded.PlayArrow,
+                    contentDescription = "Mulai presentasi",
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+        }
     }
 }
 

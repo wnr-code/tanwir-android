@@ -1632,6 +1632,41 @@ celah dokumentasi & tampilan.
    pratinjau konsisten) dan `RingkasanCadanganTest` (format ringkasan & ukuran).
 8. Versi naik ke **0.3.3 (versionCode 15)**.
 
+### Iterasi 64 — Lanskap HP benar-benar bisa dipakai
+Laporan pengguna (disertai tangkapan layar): saat HP dimiringkan, hampir semua layar tidak
+bisa dipakai — FAB menutupi kotak pencarian, kartu acara memakan seluruh tinggi, panel
+remote bertumpuk, dan bilah navigasi bawah tetap menghabiskan 58 dp tinggi.
+1. **Navigasi pindah posisi otomatis**: di lanskap, kapsul bawah diganti **rel kiri**
+   (`NavRailLanskap`, lebar 78 dp, tinggi penuh) dengan ikon + label 9 sp. `NavHost` tidak
+   lagi menyisakan ruang bawah di lanskap, sehingga ±58 dp tinggi kembali ke konten.
+   Di tegak kapsul bawah tetap seperti sebelumnya.
+2. **Header diringkas, fungsi dipindah**: `ui/common/RingkasLanskap.kt` menambahkan
+   `lanskapSekarang()`, `TopBarRingkas` (bar judul 44 dp) dan `TabRingkas` (bilah tab
+   38 dp). Sembilan layar memakainya di lanskap: Beranda, Detail acara, Studio, Media
+   Library, Panduan, Laporan, Pengaturan, Theme Studio, dan Editor acara. Aksi yang dulu
+   ada di header (menu ⋮, Panduan, Theme Studio, impor JSON) tetap ada — dipanggil dari
+   bar ringkas lewat lambda bersama.
+3. **Beranda**: tombol **Acara Baru** pindah ke bar judul (ikon +) di lanskap sehingga
+   tidak lagi menutupi pencarian; kartu "Panduan memulai" & judul "Acara saya"
+   disembunyikan; daftar acara memakai `weight(1f)` + kotak pencarian 50 dp supaya
+   benar-benar tergulir; `EmptyState` dapat sisa tinggi + gulir.
+4. **Detail acara**: `EventHeaderRingkas` satu baris ±56 dp (logo 38 dp, nama, tanggal ·
+   pukul · lokasi, chip status, tombol ▶ Mulai presentasi) menggantikan kartu header
+   ±210 dp; tab memakai `TabRingkas` sehingga daftar agenda/slide/teks berjalan akhirnya
+   terlihat di layar 335 dp.
+5. **Studio dua panel**: di lanskap pratinjau hidup di panel kiri (52%) dan kategori +
+   daftar template di panel kanan (48%); potongan tampilan diekstrak menjadi lambda
+   `pratinjauStudio`/`pemilihKategori`/`daftarTemplate`/`tombolBuat` agar tegak tetap
+   satu kolom.
+6. **Remote**: kepala remote versi ringkas (subjudul & lencana disembunyikan), bilah
+   status bawah dihilangkan, spanduk "siap dikendalikan" yang hijau normal tidak
+   ditampilkan (pesan masalah tetap muncul), dan jarak vertikal dipersempit — panel
+   navigasi/kamera/live kini punya ±220 dp, bukan nyaris nol.
+7. **Media Library**: tombol impor pindah ke bar judul, teks penjelasan & kartu
+   penyimpanan diringkas (satu baris "Media: … • Ruang bisa dipakai: …"), progres bar
+   dan tombol pembersihan hanya di tegak, kotak pencarian 50 dp.
+8. Versi naik ke **0.4.0 (versionCode 17)**.
+
 ### Iterasi 63 — Keempat kandidat dikerjakan sekaligus
 1. **Pratinjau ZIP bertahap & bisa dibatalkan**: `ArchiveBackup.previewZip` kini menerima
    callback kemajuan dan pemeriksa pembatalan (diperiksa tiap 16 KB), lalu

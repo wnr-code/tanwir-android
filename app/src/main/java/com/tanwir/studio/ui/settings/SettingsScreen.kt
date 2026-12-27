@@ -73,6 +73,8 @@ import com.tanwir.studio.ui.common.SectionCard
 import com.tanwir.studio.util.MediaStorage
 import com.tanwir.studio.util.MediaImport
 import com.tanwir.studio.util.StoragePolicy
+import com.tanwir.studio.ui.common.TopBarRingkas
+import com.tanwir.studio.ui.common.lanskapSekarang
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -177,8 +179,13 @@ fun SettingsScreen(
         }
     }
 
+    val lanskap = lanskapSekarang()
+
     Scaffold(
         topBar = {
+            if (lanskap) {
+                TopBarRingkas(judul = "Pengaturan", onBack = onBack)
+            } else {
             TopAppBar(
                 title = { Text("Pengaturan") },
                 navigationIcon = {
@@ -187,6 +194,7 @@ fun SettingsScreen(
                     }
                 }
             )
+            }
         }
     ) { padding ->
         Column(

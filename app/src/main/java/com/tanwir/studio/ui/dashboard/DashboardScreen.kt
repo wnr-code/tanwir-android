@@ -71,7 +71,11 @@ import coil.compose.AsyncImage
 import com.tanwir.studio.data.local.entity.EventEntity
 import com.tanwir.studio.data.local.entity.EventStatus
 import com.tanwir.studio.ui.common.ConfirmDialog
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import com.tanwir.studio.ui.common.SoftCard
+import com.tanwir.studio.ui.common.TopBarRingkas
+import com.tanwir.studio.ui.common.lanskapSekarang
 import com.tanwir.studio.ui.common.CountdownText
 import com.tanwir.studio.ui.common.EmptyState
 import com.tanwir.studio.ui.onboarding.SetupProgress
@@ -120,47 +124,68 @@ fun DashboardScreen(
         }
     }
 
+    // Iterasi 64: di lanskap ruang tinggi hanya ±335 dp. Header diringkas menjadi
+    // satu baris 44 dp, tombol "Acara Baru" pindah ke bar judul (FAB sebelumnya
+    // menutupi kotak pencarian), dan kartu panduan disembunyikan agar daftar acara
+    // tetap tergulir.
+    val lanskap = lanskapSekarang()
+    val aksiKepala: @Composable () -> Unit = {
+        // Hanya pintasan yang belum ada di navigasi bawah, agar tidak ada tombol
+        // ganda yang membingungkan.
+        IconButton(onClick = onOpenGuide) {
+            Icon(Icons.AutoMirrored.Rounded.MenuBook, contentDescription = "Panduan")
+        }
+        // Hanya di lanskap: di tegak tombol Acara Baru sudah berbentuk FAB.
+        if (lanskap) {
+            IconButton(onClick = onNewEvent) {
+                Icon(Icons.Rounded.Add, contentDescription = "Acara baru")
+            }
+        }
+        Box {
+            IconButton(onClick = { menuOpen = true }) {
+                Icon(Icons.Rounded.MoreVert, contentDescription = "Menu lain")
+            }
+            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                DropdownMenuItem(
+                    text = { Text("Theme Studio") },
+                    leadingIcon = { Icon(Icons.Rounded.Palette, contentDescription = null) },
+                    onClick = { menuOpen = false; onOpenTheme() }
+                )
+                DropdownMenuItem(
+                    text = { Text("Impor acara (.json)") },
+                    leadingIcon = { Icon(Icons.Rounded.Upload, contentDescription = null) },
+                    onClick = {
+                        menuOpen = false
+                        importLauncher.launch(arrayOf("application/json"))
+                    }
+                )
+            }
+        }
+    }
+
     Scaffold(
         topBar = {
+            if (lanskap) {
+                TopBarRingkas(judul = "Tanwir Studio") { aksiKepala() }
+            } else {
             TopAppBar(
                 title = { BrandHeaderRow(markSize = 30.dp) },
-                actions = {
-                    // Hanya pintasan yang belum ada di navigasi bawah, agar tidak
-                    // ada tombol ganda yang membingungkan.
-                    IconButton(onClick = onOpenGuide) {
-                        Icon(Icons.AutoMirrored.Rounded.MenuBook, contentDescription = "Panduan")
-                    }
-                    Box {
-                        IconButton(onClick = { menuOpen = true }) {
-                            Icon(Icons.Rounded.MoreVert, contentDescription = "Menu lain")
-                        }
-                        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                            DropdownMenuItem(
-                                text = { Text("Theme Studio") },
-                                leadingIcon = { Icon(Icons.Rounded.Palette, contentDescription = null) },
-                                onClick = { menuOpen = false; onOpenTheme() }
-                            )
-                            DropdownMenuItem(
-                                text = { Text("Impor acara (.json)") },
-                                leadingIcon = { Icon(Icons.Rounded.Upload, contentDescription = null) },
-                                onClick = {
-                                    menuOpen = false
-                                    importLauncher.launch(arrayOf("application/json"))
-                                }
-                            )
-                        }
-                    }
-                }
+                actions = { aksiKepala() }
             )
+            }
         },
         floatingActionButton = {
-            // Ruang untuk kapsul navigasi sudah disediakan NavHost (76 dp + inset),
-            // jadi FAB tidak perlu diangkat lagi (sebelumnya dobel & terlalu tinggi).
-            ExtendedFloatingActionButton(
-                onClick = onNewEvent,
-                icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
-                text = { Text("Acara Baru") }
-            )
+            // Di lanskap tombol "Acara Baru" pindah ke bar judul supaya tidak
+            // menutupi kotak pencarian (laporan pengguna).
+            if (!lanskap) {
+                // Ruang untuk kapsul navigasi sudah disediakan NavHost (76 dp +
+                // inset), jadi FAB tidak perlu diangkat lagi.
+                ExtendedFloatingActionButton(
+                    onClick = onNewEvent,
+                    icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
+                    text = { Text("Acara Baru") }
+                )
+            }
         }
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
@@ -203,7 +228,9 @@ fun DashboardScreen(
             }
 
             // ---- Panduan memulai: progres nyata dari data ----
-            if (!vm.setupDismissed && vm.setupSteps.any { !it.done }) {
+            // Di lanskap kartu ini terlalu tinggi; isinya tetap terjangkau lewat
+            // ikon Panduan di bar judul.
+            if (!lanskap && !vm.setupDismissed && vm.setupSteps.any { !it.done }) {
                 val total = vm.setupSteps.size
                 val done = vm.setupSteps.count { it.done }
                 val next = SetupProgress.nextStep(vm.setupSteps)
@@ -329,7 +356,7 @@ fun DashboardScreen(
             }
 
             // Judul bagian: memperjelas bahwa area bawah adalah daftar acara.
-            Row(
+            if (!lanskap) Row(
                 Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -367,6 +394,7 @@ fun DashboardScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 4.dp)
+                    .then(if (lanskap) Modifier.height(50.dp) else Modifier)
             )
 
             // Filter: memakai FlowRow agar kelima chip selalu terlihat utuh.
@@ -405,10 +433,18 @@ fun DashboardScreen(
                         else -> "Belum ada acara"
                     },
                     subtitle = if (searchQuery.isNotBlank()) "Coba kata kunci lain."
-                    else "Buat acara baru untuk mulai menyusun agenda, slide, dan presentasi."
+                    else "Buat acara baru untuk mulai menyusun agenda, slide, dan presentasi.",
+                    // Di lanskap ruang sisa bisa < tinggi EmptyState; beri sisa
+                    // tinggi + gulir agar tombol di bawah tidak terdorong keluar.
+                    modifier = Modifier
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState())
                 )
             } else {
                 LazyColumn(
+                    // weight: sebelumnya daftar tidak mengambil sisa tinggi sehingga
+                    // di lanskap isinya hilang di balik header.
+                    modifier = Modifier.weight(1f),
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(
                         horizontal = 16.dp, vertical = 4.dp
                     ),

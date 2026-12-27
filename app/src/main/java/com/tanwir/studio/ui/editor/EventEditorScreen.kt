@@ -76,6 +76,8 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
 import kotlinx.coroutines.launch
+import com.tanwir.studio.ui.common.TopBarRingkas
+import com.tanwir.studio.ui.common.lanskapSekarang
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -110,8 +112,16 @@ fun EventEditorScreen(
     var pendingDateMillis by remember { mutableStateOf<Long?>(null) }
     var showTemplateGallery by remember { mutableStateOf(false) }
 
+    val lanskap = lanskapSekarang()
+
     Scaffold(
         topBar = {
+            if (lanskap) {
+                TopBarRingkas(
+                    judul = if (form.isNew) "Acara Baru" else "Edit Acara",
+                    onBack = onBack
+                )
+            } else {
             TopAppBar(
                 title = { Text(if (form.isNew) "Acara Baru" else "Edit Acara") },
                 navigationIcon = {
@@ -120,6 +130,7 @@ fun EventEditorScreen(
                     }
                 }
             )
+            }
         }
     ) { padding ->
         Column(

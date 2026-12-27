@@ -16,10 +16,16 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -52,7 +58,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 /**
  * Satu tujuan pada navigasi melayang: punya ikon **garis** (belum dipilih) dan
@@ -217,6 +225,90 @@ private fun NavItem(
                         fontWeight = FontWeight.Bold,
                         color = Color.White,
                         maxLines = 1
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Navigasi **rel kiri** untuk mode lanskap (Iterasi 64).
+ *
+ * Keluhan pengguna: saat HP dimiringkan, kapsul navigasi bawah tetap memakan
+ * 58 dp tinggi yang sudah sangat sedikit. Di lanskap rel dipindah ke kiri
+ * (lebar 78 dp, tinggi penuh), sehingga tinggi layar sepenuhnya bisa dipakai
+ * konten. Isi & urutan tujuan sama dengan kapsul bawah supaya pengguna tidak
+ * perlu belajar ulang.
+ */
+@Composable
+fun NavRailLanskap(
+    currentRoute: String?,
+    onSelect: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val haptik = LocalHapticFeedback.current
+    Surface(
+        modifier = modifier
+            .fillMaxHeight()
+            // Menghindari status bar (atas) dan bilah gestur (sisi/bawah).
+            .windowInsetsPadding(WindowInsets.safeDrawing)
+            .width(78.dp)
+            .padding(start = 8.dp, top = 8.dp, bottom = 8.dp),
+        shape = RoundedCornerShape(22.dp),
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.97f),
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        shadowElevation = 14.dp,
+        border = BorderStroke(
+            1.dp,
+            Brush.verticalGradient(
+                listOf(
+                    MaterialTheme.colorScheme.primary.copy(alpha = 0.32f),
+                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.26f)
+                )
+            )
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxHeight()
+                .padding(horizontal = 5.dp, vertical = 6.dp),
+            verticalArrangement = Arrangement.SpaceEvenly,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            topLevelDestinations.forEach { destination ->
+                val selected = currentRoute == destination.route
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .clickable(enabled = !selected) {
+                            haptik.performHapticFeedback(HapticFeedbackType.LongPress)
+                            onSelect(destination.route)
+                        }
+                        .background(
+                            if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+                            else Color.Transparent
+                        )
+                        .padding(vertical = 5.dp, horizontal = 2.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Icon(
+                        imageVector = if (selected) destination.iconAktif else destination.icon,
+                        contentDescription = destination.label,
+                        tint = if (selected) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(22.dp)
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        destination.label,
+                        fontSize = 9.sp,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                        color = if (selected) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }

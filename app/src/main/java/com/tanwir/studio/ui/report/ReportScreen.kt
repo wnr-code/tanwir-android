@@ -46,6 +46,8 @@ import com.tanwir.studio.ui.common.HiddenInfo
 import com.tanwir.studio.ui.common.PrimaryButton
 import com.tanwir.studio.ui.common.SecondaryButton
 import com.tanwir.studio.ui.common.SectionCard
+import com.tanwir.studio.ui.common.TopBarRingkas
+import com.tanwir.studio.ui.common.lanskapSekarang
 
 /**
  * Halaman khusus "Laporkan" — satu tempat untuk menyampaikan masalah atau usulan.
@@ -59,8 +61,13 @@ import com.tanwir.studio.ui.common.SectionCard
 fun ReportScreen(vm: ReportViewModel, onBack: () -> Unit) {
     val context = LocalContext.current
 
+    val lanskap = lanskapSekarang()
+
     Scaffold(
         topBar = {
+            if (lanskap) {
+                TopBarRingkas(judul = "Laporkan masalah", onBack = onBack)
+            } else {
             TopAppBar(
                 title = { Text("Laporkan masalah") },
                 navigationIcon = {
@@ -69,6 +76,7 @@ fun ReportScreen(vm: ReportViewModel, onBack: () -> Unit) {
                     }
                 }
             )
+            }
         }
     ) { padding ->
         Column(
