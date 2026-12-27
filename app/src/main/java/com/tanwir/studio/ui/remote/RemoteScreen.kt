@@ -195,8 +195,8 @@ fun RemoteScreen(
                             HalamanLayar(
                                 vm = vm,
                                 layar = layar,
-                                tampilPanelKanan = tampilPanelKanan.value,
-                                onTogglePanelKanan = { tampilPanelKanan.value = !tampilPanelKanan.value },
+                                tampilPanelKanan = tampilPanelKanan.terbuka,
+                                onTogglePanelKanan = { tampilPanelKanan.ubah(!tampilPanelKanan.terbuka) },
                                 onKamera = { lembar = "kamera" },
                                 onInfo = { lembar = "info" },
                                 onDarurat = { lembar = "darurat" },

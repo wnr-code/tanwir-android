@@ -73,6 +73,7 @@ import com.tanwir.studio.ui.common.SectionCard
 import com.tanwir.studio.util.MediaStorage
 import com.tanwir.studio.util.MediaImport
 import com.tanwir.studio.util.StoragePolicy
+import com.tanwir.studio.ui.common.PanelPrefs
 import com.tanwir.studio.ui.nav.NavDockPrefs
 import com.tanwir.studio.ui.nav.PosisiNav
 import com.tanwir.studio.ui.common.TopBarRingkas
@@ -236,11 +237,19 @@ fun SettingsScreen(
                 }
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    "Pilihan ini tersimpan di HP ini (ikut terbawa saat aplikasi ditutup) " +
+                    "Pilihan ini tersimpan di HP ini, ikut tersimpan dalam berkas cadangan, " +
                         "dan bisa diubah kapan saja lewat tombol panah pada dock.",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                Spacer(Modifier.height(6.dp))
+                TextButton(
+                    onClick = {
+                        NavDockPrefs.setPosisi(context, PosisiNav.KANAN)
+                        NavDockPrefs.setDockTerbuka(context, true)
+                        PanelPrefs.kembalikanBawaan(context)
+                    }
+                ) { Text("Kembalikan tampilan bawaan") }
             }
             Spacer(Modifier.height(4.dp))
 

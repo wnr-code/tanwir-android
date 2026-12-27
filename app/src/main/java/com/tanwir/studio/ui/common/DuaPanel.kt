@@ -2,10 +2,7 @@ package com.tanwir.studio.ui.common
 
 import android.content.Context
 import android.content.res.Configuration
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.MutableState
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -115,25 +112,67 @@ fun PilTampilkanPanel(
 }
 
 /**
- * Mengingat apakah sebuah panel pendamping sedang ditampilkan (Iterasi 66).
+ * Penyimpan keadaan panel pendamping (Iterasi 66–68).
  *
- * Sebelumnya keadaan ini hanya bertahan sampai aplikasi ditutup. Sekarang
- * disimpan di `SharedPreferences` berkas `tanwir_panel`, jadi bila pengguna
- * menyembunyikan daftar template Studio, keadaan itu tetap berlaku saat
- * aplikasi dibuka lagi — sampai ia menekan pil "Tampilkan" lagi.
+ * Semula keadaan ini dibaca sekali per layar lewat `remember(kunci)`, sehingga
+ * setelah **memulihkan cadangan** panel tetap memakai nilai lama sampai aplikasi
+ * ditutup. Sejak Iterasi 68 seluruh layar membaca satu peta state bersama, dan
+ * `muatUlang()` dipanggil setelah pemulihan agar nilai dari berkas cadangan
+ * langsung terpakai.
  */
-@Composable
-fun ingatPanelTerbuka(kunci: String, bawaan: Boolean = true): MutableState<Boolean> {
-    val context = LocalContext.current
-    val state = remember(kunci) {
-        mutableStateOf(prefsPanel(context).getBoolean(kunci, bawaan))
+object PanelPrefs {
+    private val nilai = mutableStateMapOf<String, Boolean>()
+    private var dimuat = false
+
+    fun muat(context: Context) {
+        if (dimuat) return
+        val p = prefsPanel(context)
+        KunciNav.PANEL_DIKENAL.forEach { kunci -> nilai[kunci] = p.getBoolean(kunci, true) }
+        dimuat = true
     }
-    val nilai = state.value
-    LaunchedEffect(kunci, nilai) {
-        prefsPanel(context).edit().putBoolean(kunci, nilai).apply()
+
+    /** Baca ulang dari penyimpanan (dipakai setelah memulihkan cadangan). */
+    fun muatUlang(context: Context) {
+        dimuat = false
+        muat(context)
     }
-    return state
+
+    fun terbuka(kunci: String, bawaan: Boolean = true): Boolean = nilai[kunci] ?: bawaan
+
+    /** Menampilkan kembali seluruh panel pendamping (dipakai tombol atur ulang). */
+    fun kembalikanBawaan(context: Context) {
+        KunciNav.PANEL_DIKENAL.forEach { kunci -> ubah(context, kunci, true) }
+    }
+
+    fun ubah(context: Context, kunci: String, buka: Boolean) {
+        nilai[kunci] = buka
+        prefsPanel(context).edit().putBoolean(kunci, buka).apply()
+    }
+
+    private fun prefsPanel(context: Context) =
+        context.getSharedPreferences(KunciNav.PREFS_PANEL, Context.MODE_PRIVATE)
 }
 
-private fun prefsPanel(context: Context) =
-    context.getSharedPreferences(KunciNav.PREFS_PANEL, Context.MODE_PRIVATE)
+/**
+ * Saklar satu panel: [terbuka] untuk dibaca, [ubah] untuk menulis. Dibungkus
+ * begini agar layar tidak perlu tahu soal preferensi atau `MutableState`.
+ */
+class SaklarPanel internal constructor(
+    val terbuka: Boolean,
+    private val tulis: (Boolean) -> Unit
+) {
+    fun ubah(nilai: Boolean) = tulis(nilai)
+}
+
+/**
+ * Keadaan panel pendamping untuk layar ini (mis. daftar template Studio).
+ * Nilainya tersimpan di `SharedPreferences` berkas `tanwir_panel`.
+ */
+@Composable
+fun ingatPanelTerbuka(kunci: String): SaklarPanel {
+    val context = LocalContext.current
+    // Dimuat langsung (bukan di LaunchedEffect) supaya panel yang tersembunyi
+    // tidak sempat tampil sekejap lalu menutup lagi pada bingkai pertama.
+    PanelPrefs.muat(context)
+    return SaklarPanel(PanelPrefs.terbuka(kunci)) { buka -> PanelPrefs.ubah(context, kunci, buka) }
+}

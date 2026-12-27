@@ -23,7 +23,12 @@ object RingkasanCadangan {
         /** Jumlah berkas media fisik di dalam ZIP (0 = berkas JSON biasa). */
         val berkasZip: Int = 0,
         /** Ukuran total berkas media di dalam ZIP. */
-        val byteZip: Long = 0
+        val byteZip: Long = 0,
+        /**
+         * Ringkasan pengaturan tampilan yang ikut dipulihkan
+         * (Iterasi 68): "Navigasi kanan • dock terbuka • 2/4 panel terbuka".
+         */
+        val tampilan: String? = null
     )
 
     /**
@@ -41,6 +46,7 @@ object RingkasanCadangan {
         if (isi.berkasZip > 0) {
             bagian += "${isi.berkasZip} berkas media (${ukuran(isi.byteZip)})"
         }
+        if (!isi.tampilan.isNullOrBlank()) bagian += isi.tampilan.trim()
         if (bagian.isEmpty()) return "Berkas cadangan ini tidak berisi data"
         return bagian.joinToString(" · ")
     }

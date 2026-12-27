@@ -75,4 +75,27 @@ class RingkasanCadanganTest {
             Regex("""^tanwir-cadangan-\d{4}-\d{2}-\d{2}-\d{4}\.zip$""").matches(zip)
         )
     }
+
+    @Test
+    fun ringkasan_menyebut_pengaturan_tampilan_yang_ikut_dipulihkan() {
+        val teks = RingkasanCadangan.teks(
+            RingkasanCadangan.Isi(
+                acara = 2,
+                tampilan = "Navigasi kanan • dock tersembunyi • 2/4 panel terbuka"
+            )
+        )
+        assertEquals(
+            "2 acara · Navigasi kanan • dock tersembunyi • 2/4 panel terbuka",
+            teks
+        )
+    }
+
+    @Test
+    fun tampilan_kosong_tidak_menambah_kata_menggantung() {
+        val teks = RingkasanCadangan.teks(
+            RingkasanCadangan.Isi(acara = 1, tampilan = "   ")
+        )
+        assertEquals("1 acara", teks)
+        assertFalse(teks.contains("Navigasi"))
+    }
 }

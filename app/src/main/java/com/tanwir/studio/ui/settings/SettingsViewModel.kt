@@ -26,6 +26,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
+import com.tanwir.studio.ui.common.PanelPrefs
 import com.tanwir.studio.ui.nav.NavDockPrefs
 
 data class StorageStats(
@@ -214,6 +215,7 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
      */
     private fun segarkanNavigasi() {
         runCatching { NavDockPrefs.muatUlang(container.appContext) }
+        runCatching { PanelPrefs.muatUlang(container.appContext) }
     }
 
     fun resetTheme() = viewModelScope.launch {
@@ -310,7 +312,10 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
                 template = backup.customTemplates.size,
                 gayaFavorit = backup.runningPresets.size,
                 berkasZip = berkasZip,
-                byteZip = byteZip
+                byteZip = byteZip,
+                // Iterasi 68: pratinjau juga menyebut pengaturan tampilan yang
+                // akan ikut dipulihkan (posisi navigasi + panel tersembunyi).
+                tampilan = backup.navigasi?.ringkas()
             )
         )
 

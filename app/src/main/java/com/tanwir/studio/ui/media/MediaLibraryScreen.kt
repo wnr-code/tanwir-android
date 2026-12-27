@@ -374,10 +374,10 @@ fun MediaLibraryScreen(
                             terpilihId = dipilih?.id,
                             onKlik = { dipilih = it },
                             modifier = Modifier
-                                .weight(if (tampilDetail.value) 0.6f else 1f)
+                                .weight(if (tampilDetail.terbuka) 0.6f else 1f)
                                 .fillMaxHeight()
                         )
-                        if (tampilDetail.value) {
+                        if (tampilDetail.terbuka) {
                             Box(Modifier.weight(0.4f).fillMaxHeight()) {
                                 PanelDetailMedia(
                                     item = dipilih ?: items.firstOrNull(),
@@ -388,17 +388,17 @@ fun MediaLibraryScreen(
                                 // Iterasi 65: panel detail bisa disembunyikan
                                 // agar kisi berkas memakai seluruh lebar.
                                 TombolSembunyikanPanel(
-                                    onClick = { tampilDetail.value = false },
+                                    onClick = { tampilDetail.ubah(false) },
                                     deskripsi = "Sembunyikan detail berkas",
                                     modifier = Modifier.align(Alignment.TopEnd).padding(4.dp)
                                 )
                             }
                         }
                     }
-                    if (!tampilDetail.value) {
+                    if (!tampilDetail.terbuka) {
                         PilTampilkanPanel(
                             teks = "Detail berkas",
-                            onClick = { tampilDetail.value = true },
+                            onClick = { tampilDetail.ubah(true) },
                             modifier = Modifier
                                 .align(Alignment.BottomEnd)
                                 .padding(12.dp)

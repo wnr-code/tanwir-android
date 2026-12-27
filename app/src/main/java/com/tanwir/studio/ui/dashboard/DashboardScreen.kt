@@ -510,21 +510,21 @@ fun DashboardScreen(
             ) {
                 Column(
                     Modifier
-                        .weight(if (tampilRingkasan.value) 0.6f else 1f)
+                        .weight(if (tampilRingkasan.terbuka) 0.6f else 1f)
                         .fillMaxHeight()
                 ) {
                     kartuPemulihan()
                     pencarianDanFilter()
                     daftarAcara(Modifier.weight(1f))
                 }
-                if (tampilRingkasan.value) {
+                if (tampilRingkasan.terbuka) {
                     Column(Modifier.weight(0.4f).fillMaxHeight()) {
                         Row(
                             Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.End
                         ) {
                             TombolSembunyikanPanel(
-                                onClick = { tampilRingkasan.value = false },
+                                onClick = { tampilRingkasan.ubah(false) },
                                 deskripsi = "Sembunyikan ringkasan acara"
                             )
                         }
@@ -538,11 +538,11 @@ fun DashboardScreen(
                     }
                 }
             }
-            if (!tampilRingkasan.value) {
+            if (!tampilRingkasan.terbuka) {
                 Box(Modifier.fillMaxSize().padding(padding)) {
                     PilTampilkanPanel(
                         teks = "Ringkasan acara",
-                        onClick = { tampilRingkasan.value = true },
+                        onClick = { tampilRingkasan.ubah(true) },
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
                             .padding(12.dp)

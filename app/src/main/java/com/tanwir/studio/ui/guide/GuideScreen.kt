@@ -118,6 +118,8 @@ fun GuideScreen(onBack: () -> Unit) {
                 Bullet("Nama berkas cadangan otomatis berlabel tanggal & jam (mis. tanwir-cadangan-2026-12-25-1930.zip) supaya cadangan lama dan baru tidak tertukar.")
                 Bullet("Untuk arsip besar, pembacaan isi ZIP menampilkan kemajuan (mis. \"42 MB terbaca\") dan dapat dihentikan dengan tombol Batalkan — tidak ada berkas yang ditulis bila dibatalkan.")
                 Bullet("Sejak versi 0.7.0 cadangan ikut menyimpan pengaturan tampilan: posisi navigasi (Kanan/Kiri/Bawah), dock tersembunyi/terbuka, dan panel mana yang Anda sembunyikan — begitu dipulihkan, HP baru langsung terasa sama.")
+                Bullet("Dock yang tersembunyi bisa dibuka dengan mengetuk pegangan kecilnya atau menggesernya ke dalam layar (±24 dp). Di Pengaturan → Posisi navigasi ada tombol \"Kembalikan tampilan bawaan\" untuk memunculkan lagi semua panel sekaligus.")
+                Bullet("Sebelum memulihkan cadangan, dialog isi berkas menyebut pengaturan tampilan yang akan ikut dipulihkan, mis. \"Navigasi kanan • dock terbuka • 4/4 panel terbuka\".")
             }
             Section("HP dimiringkan: daftar & kendali berdampingan", JenisIlustrasi.REMOTE) {
                 Bullet("Putar HP ke mendatar: tab Agenda menampilkan daftar susunan acara di kiri dan rincian agenda terpilih di kanan, lengkap dengan tombol Mulai / Selesai / Lewati.")

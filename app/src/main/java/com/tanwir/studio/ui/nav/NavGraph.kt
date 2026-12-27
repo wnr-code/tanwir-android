@@ -409,6 +409,7 @@ fun MajelisNavHost(navController: NavHostController) {
             PeganganNav(
                 onClick = { railTerbuka = true },
                 deskripsi = "Buka navigasi",
+                sisiKanan = sideNav == PosisiNav.KANAN,
                 modifier = Modifier
                     .align(
                         if (sideNav == PosisiNav.KANAN) Alignment.CenterEnd

@@ -10,6 +10,7 @@ import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -40,6 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -112,6 +114,29 @@ object NavDockPrefs {
 }
 
 /**
+ * Iterasi 68: cara kedua membuka navigasi — **geser pegangan** ke dalam layar,
+ * tidak hanya mengetuknya. Geseran baru dianggap niat membuka setelah melewati
+ * 24 dp, sehingga sentuhan tidak sengaja tidak ikut membuka dock.
+ */
+private fun Modifier.geserBuka(
+    sumbuX: Boolean,
+    bukaKeArahNegatif: Boolean,
+    onBuka: () -> Unit
+): Modifier = this.pointerInput(sumbuX, bukaKeArahNegatif) {
+    var jarak = 0f
+    val ambang = 24.dp.toPx()
+    detectDragGestures(
+        onDragStart = { jarak = 0f },
+        onDragCancel = { jarak = 0f },
+        onDragEnd = { if (jarak >= ambang) onBuka() }
+    ) { ubah, delta ->
+        ubah.consume()
+        val d = if (sumbuX) delta.x else delta.y
+        jarak += if (bukaKeArahNegatif) -d else d
+    }
+}
+
+/**
  * Pegangan tipis yang tersisa saat navigasi disembunyikan. Satu ketukan
  * membukanya kembali — inilah bentuk "hide" khas panel tepi Android terbaru.
  */
@@ -119,13 +144,19 @@ object NavDockPrefs {
 fun PeganganNav(
     onClick: () -> Unit,
     deskripsi: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** true bila pegangan berada di tepi kanan (geser ke kiri membuka). */
+    sisiKanan: Boolean = true
 ) {
     val haptik = LocalHapticFeedback.current
     Surface(
         modifier = modifier
             .height(64.dp)
             .width(16.dp)
+            .geserBuka(sumbuX = true, bukaKeArahNegatif = sisiKanan) {
+                haptik.performHapticFeedback(HapticFeedbackType.LongPress)
+                onClick()
+            }
             .clickable {
                 haptik.performHapticFeedback(HapticFeedbackType.LongPress)
                 onClick()
@@ -156,26 +187,39 @@ fun PeganganNavBawah(
     modifier: Modifier = Modifier
 ) {
     val haptik = LocalHapticFeedback.current
-    Surface(
+    // Iterasi 68: bentuknya memang kecil (16 dp) supaya tidak menutupi layar,
+    // tetapi area sentuhnya dilebarkan 88×36 dp agar mudah ditekan dengan ibu jari.
+    Box(
         modifier = modifier
-            .height(16.dp)
-            .width(64.dp)
+            .width(88.dp)
+            .height(36.dp)
+            .geserBuka(sumbuX = false, bukaKeArahNegatif = true) {
+                haptik.performHapticFeedback(HapticFeedbackType.LongPress)
+                onClick()
+            }
             .clickable {
                 haptik.performHapticFeedback(HapticFeedbackType.LongPress)
                 onClick()
             },
-        shape = RoundedCornerShape(10.dp),
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
-        shadowElevation = 10.dp,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.30f))
+        contentAlignment = Alignment.BottomCenter
     ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(
-                Icons.Rounded.DragHandle,
-                contentDescription = "Buka navigasi",
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(14.dp)
-            )
+        Surface(
+            modifier = Modifier
+                .height(16.dp)
+                .width(64.dp),
+            shape = RoundedCornerShape(10.dp),
+            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
+            shadowElevation = 10.dp,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.30f))
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    Icons.Rounded.DragHandle,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(14.dp)
+                )
+            }
         }
     }
 }
@@ -356,7 +400,7 @@ fun NavBawahBar(
                 val selected = currentRoute == destination.route
                 Column(
                     modifier = Modifier
-                        .width(62.dp)
+                        .weight(1f)
                         .clip(RoundedCornerShape(16.dp))
                         .clickable(enabled = !selected) {
                             haptik.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -391,9 +435,8 @@ fun NavBawahBar(
             if (onSembunyi != null) {
                 Box(
                     Modifier
-                        .width(34.dp)
-                        .height(38.dp)
-                        .clip(RoundedCornerShape(14.dp))
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(20.dp))
                         .clickable {
                             haptik.performHapticFeedback(HapticFeedbackType.LongPress)
                             onSembunyi()

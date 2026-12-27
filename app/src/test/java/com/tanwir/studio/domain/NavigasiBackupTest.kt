@@ -101,4 +101,20 @@ class NavigasiBackupTest {
         val version: Int = 1,
         val navigasi: NavigasiBackup? = null
     )
+
+    @Test
+    fun ringkasan_panel_kosong_dihitung_nol() {
+        val nav = NavigasiBackup(posisi = "BAWAH", dockTerbuka = false, panel = emptyMap())
+        assertEquals("Navigasi bawah • dock tersembunyi • 0/4 panel terbuka", nav.ringkas())
+    }
+
+    @Test
+    fun ringkasan_kunci_liar_tidak_menambah_hitungan() {
+        val nav = NavigasiBackup(
+            posisi = "KIRI",
+            dockTerbuka = true,
+            panel = mapOf("beranda_ringkas" to true, "lying" to true, "media_detail" to false)
+        )
+        assertEquals("Navigasi kiri • dock terbuka • 1/4 panel terbuka", nav.ringkas())
+    }
 }

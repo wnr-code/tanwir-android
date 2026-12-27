@@ -318,21 +318,21 @@ fun StudioScreen(
                 ) {
                     Column(
                         Modifier
-                            .weight(if (tampilDaftar.value) 0.52f else 1f)
+                            .weight(if (tampilDaftar.terbuka) 0.52f else 1f)
                             .fillMaxHeight()
                     ) {
                         pratinjauStudio(Modifier.fillMaxWidth())
                         Spacer(Modifier.weight(1f))
                         tombolBuat()
                     }
-                    if (tampilDaftar.value) {
+                    if (tampilDaftar.terbuka) {
                         Column(Modifier.weight(0.48f).fillMaxHeight()) {
                             Row(
                                 Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.End
                             ) {
                                 TombolSembunyikanPanel(
-                                    onClick = { tampilDaftar.value = false },
+                                    onClick = { tampilDaftar.ubah(false) },
                                     deskripsi = "Sembunyikan daftar template"
                                 )
                             }
@@ -341,10 +341,10 @@ fun StudioScreen(
                         }
                     }
                 }
-                if (!tampilDaftar.value) {
+                if (!tampilDaftar.terbuka) {
                     PilTampilkanPanel(
                         teks = "Daftar template",
-                        onClick = { tampilDaftar.value = true },
+                        onClick = { tampilDaftar.ubah(true) },
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
                             .padding(12.dp)

@@ -1632,6 +1632,36 @@ celah dokumentasi & tampilan.
    pratinjau konsisten) dan `RingkasanCadanganTest` (format ringkasan & ukuran).
 8. Versi naik ke **0.3.3 (versionCode 15)**.
 
+### Iterasi 68 — Audit lanjutan: panel langsung berlaku, pegangan bisa digeser
+1. **Perbaikan bug: panel tidak berubah setelah memulihkan cadangan.** Dulu keadaan panel
+   dibaca sekali per layar lewat `remember(kunci)`, jadi nilai dari berkas cadangan baru
+   terpakai setelah aplikasi ditutup. Kini `ui/common/DuaPanel.kt` menyimpan satu peta
+   state bersama (`PanelPrefs` + `SaklarPanel`), dan `SettingsViewModel.segarkanNavigasi()`
+   memanggil `PanelPrefs.muatUlang()` pada ketiga jalur pemulihan (cadangan otomatis,
+   berkas JSON, berkas ZIP). Keempat layar (Beranda, Studio, Media, Remote) memakai API
+   baru `saklar.terbuka` / `saklar.ubah(nilai)`, tanpa `MutableState` mentah.
+2. **Pratinjau sebelum memulihkan kini menyebut pengaturan tampilan.** `RingkasanCadangan.Isi`
+   punya bidang `tampilan`, sehingga dialog isi berkas menampilkan mis.
+   "3 acara · 24 slide · Navigasi kanan • dock tersembunyi • 2/4 panel terbuka" —
+   pengguna tahu tata letaknya ikut berubah sebelum menekan Pulihkan.
+3. **Pegangan navigasi bisa digeser, bukan hanya diketuk.** `PeganganNav` (tepi kiri/kanan)
+   dan `PeganganNavBawah` sekarang menerima geseran ke dalam layar dengan ambang 24 dp plus
+   getar halus; ketukan tetap bekerja seperti sebelumnya. Area sentuh pegangan dilebarkan
+   (88×36 dp untuk pegangan bawah) agar mudah dijangkau ibu jari tanpa memperbesar bentuknya.
+4. **Bug tata letak bar bawah diperbaiki.** Lima tujuan berlebar tetap 62 dp + tombol ✕
+   34 dp meluap di layar 360 dp; sekarang tiap tujuan memakai `weight(1f)` (lebar adaptif)
+   dan tombol ✕ berukuran 40 dp dengan sasaran sentuh lebih lega.
+5. **Tombol "Kembalikan tampilan bawaan"** di Pengaturan → Posisi navigasi: sekaligus
+   mengembalikan dock ke kanan, menampilkan dock, dan membuka keempat panel pendamping.
+6. **Audit cakupan tema & radius:** keduanya sudah ikut tercadang sejak dulu karena
+   `FullBackup.settings` memuat `SettingsEntity` (tema, mode gelap, radius, depth, Brand Kit) —
+   tidak ada pekerjaan tambahan yang diperlukan; kesimpulan ini dicatat agar tidak
+   dikerjakan dua kali.
+7. **Uji JVM bertambah 4** (2 di `RingkasanCadanganTest`: tampilan ikut tampil & nilai kosong
+   tidak menyisakan kata menggantung; 2 di `NavigasiBackupTest`: peta panel kosong dihitung
+   0/4 dan kunci liar tidak menambah hitungan) → total **95 unit test** + 8 instrumentasi.
+8. Versi naik ke **0.8.0 (versionCode 21)**.
+
 ### Iterasi 67 — Pengaturan tampilan ikut tercadang & kapsul bawah bisa di-hide
 1. **Cadangan kini membawa pengaturan tampilan** (`domain/NavigasiBackup.kt`,
    `data/repository/NavPrefsStore.kt`): posisi navigasi (Kanan/Kiri/Bawah), keadaan dock
