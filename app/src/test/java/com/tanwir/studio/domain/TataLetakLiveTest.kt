@@ -48,7 +48,11 @@ class TataLetakLiveTest {
         val dipakai = SudutLayar.semua.toSet()
         val hasil = TataLetakLive.sudutBebas(dipakai, SudutLayar.KANAN_ATAS)
         assertTrue("jendela tidak boleh hilang saat semua sudut dipakai", SudutLayar.sah(hasil))
-        assertTrue("memang bertumpuk bila empat sudut terpakai", TataLetakLive.bertumpuk(dipakai + hasil))
+        // Daftar (bukan himpunan) dipakai agar sudut ganda benar-benar terlihat.
+        assertTrue(
+            "memang bertumpuk bila empat sudut terpakai",
+            TataLetakLive.bertumpuk(dipakai.toList() + hasil)
+        )
     }
 
     @Test
