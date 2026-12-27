@@ -21,6 +21,7 @@ import com.tanwir.studio.data.local.entity.IslamicContentEntity
 import com.tanwir.studio.data.local.entity.MediaItemEntity
 import com.tanwir.studio.data.local.entity.RunningTextConfigEntity
 import com.tanwir.studio.data.local.entity.RunningTextMessageEntity
+import com.tanwir.studio.data.local.entity.RunningTextPresetEntity
 import com.tanwir.studio.data.local.entity.SettingsEntity
 import com.tanwir.studio.data.local.entity.SlideEntity
 
@@ -184,6 +185,36 @@ private class Migrasi11Ke12 : Migration(11, 12) {
     }
 }
 
+/**
+ * v15 → v16: tabel **gaya teks berjalan favorit per acara** (Iterasi 62).
+ * Tanpa migrasi ini, pengguna versi lama yang memperbarui aplikasi akan
+ * mendapat `IllegalStateException: Room cannot verify the data integrity`
+ * dan aplikasi tertutup saat dibuka — karena itu tabel + indeksnya dibuat
+ * dengan SQL yang persis sama seperti skema Room.
+ */
+private class Migrasi15Ke16 : Migration(15, 16) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS running_text_presets (" +
+                "id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "eventId INTEGER NOT NULL, " +
+                "name TEXT NOT NULL, " +
+                "bgColor TEXT NOT NULL, " +
+                "textColor TEXT NOT NULL, " +
+                "opacityPercent INTEGER NOT NULL, " +
+                "speedLevel INTEGER NOT NULL, " +
+                "textSizeSp INTEGER NOT NULL, " +
+                "position TEXT NOT NULL, " +
+                "gapSeconds INTEGER NOT NULL, " +
+                "createdAt INTEGER NOT NULL)"
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS index_running_text_presets_eventId " +
+                "ON running_text_presets(eventId)"
+        )
+    }
+}
+
 @Database(
     entities = [
         EventEntity::class,
@@ -195,9 +226,10 @@ private class Migrasi11Ke12 : Migration(11, 12) {
         IslamicContentEntity::class,
         SettingsEntity::class,
         MediaItemEntity::class,
-        GameActionEntity::class
+        GameActionEntity::class,
+        RunningTextPresetEntity::class
     ],
-    version = 15,
+    version = 16,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -219,7 +251,8 @@ abstract class AppDatabase : RoomDatabase() {
             Migrasi11Ke12(),
             Migrasi12Ke13(),
             Migrasi13Ke14(),
-            Migrasi14Ke15()
+            Migrasi14Ke15(),
+            Migrasi15Ke16()
         )
     }
 }

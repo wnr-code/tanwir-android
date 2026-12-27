@@ -25,6 +25,64 @@ object ArchiveBackup {
     )
 
     /**
+     * Isi sebuah ZIP cadangan hasil pembacaan cepat (Iterasi 62).
+     * [json] dipakai untuk menghitung jumlah acara/slide/agenda, [mediaCount]
+     * & [mediaBytes] untuk memberi tahu berapa berkas media yang akan disalin.
+     */
+    data class ZipPreview(
+        val json: String,
+        val mediaCount: Int,
+        val mediaBytes: Long,
+        /** Entri yang sengaja diabaikan (jalur berbahaya/berkas asing). */
+        val ignoredEntries: Int
+    )
+
+    /** Nama entri media aman: tanpa jalur, tanpa `..` (cegah zip-slip). */
+    private fun namaAman(name: String): Boolean =
+        name.isNotBlank() && !name.contains('/') && !name.contains('\\') && !name.contains("..")
+
+    /**
+     * Membaca isi ZIP **tanpa menulis apa pun ke penyimpanan**: menghitung
+     * berkas media dan mengambil `backup.json` lebih dulu. Dipakai agar pengguna
+     * melihat isi berkas sebelum data yang ada diganti (permintaan Iterasi 62).
+     *
+     * Mengembalikan null bila ZIP tidak berisi `backup.json` — berarti berkas
+     * itu bukan cadangan Tanwir Studio.
+     */
+    fun previewZip(input: InputStream): ZipPreview? {
+        var json: String? = null
+        var berkas = 0
+        var bytes = 0L
+        var diabaikan = 0
+        val buffer = ByteArray(16 * 1024)
+        ZipInputStream(input.buffered()).use { zip ->
+            while (true) {
+                val entry = zip.nextEntry ?: break
+                when {
+                    entry.name == JSON_ENTRY -> {
+                        json = zip.readBytes().toString(Charsets.UTF_8)
+                    }
+                    entry.name.startsWith(MEDIA_PREFIX) && !entry.isDirectory -> {
+                        if (namaAman(entry.name.removePrefix(MEDIA_PREFIX))) {
+                            while (true) {
+                                val n = zip.read(buffer)
+                                if (n <= 0) break
+                                bytes += n
+                            }
+                            berkas++
+                        } else {
+                            diabaikan++
+                        }
+                    }
+                    !entry.isDirectory -> diabaikan++
+                }
+                zip.closeEntry()
+            }
+        }
+        return json?.let { ZipPreview(it, berkas, bytes, diabaikan) }
+    }
+
+    /**
      * Menulis cadangan ZIP: JSON + semua berkas di [mediaDir].
      * Mengembalikan jumlah berkas media yang disertakan.
      */
@@ -66,10 +124,7 @@ object ArchiveBackup {
                     }
                     entry.name.startsWith(MEDIA_PREFIX) && !entry.isDirectory -> {
                         val name = entry.name.removePrefix(MEDIA_PREFIX)
-                        val safe = name.isNotBlank() &&
-                            !name.contains('/') && !name.contains('\\') &&
-                            !name.contains("..")
-                        if (safe) {
+                        if (namaAman(name)) {
                             val dest = File(stagingDir, name)
                             dest.outputStream().use { out -> bytes += zip.copyTo(out) }
                             staged += dest

@@ -17,7 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.NotificationImportant
+import androidx.compose.material.icons.rounded.NotificationImportant
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -295,7 +295,7 @@ fun ExternalDisplayContent(vm: PlayerViewModel) {
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Icon(
-                        Icons.Filled.NotificationImportant,
+                        Icons.Rounded.NotificationImportant,
                         contentDescription = null,
                         tint = Color.White,
                         modifier = Modifier.size(64.dp).padding(bottom = 12.dp)

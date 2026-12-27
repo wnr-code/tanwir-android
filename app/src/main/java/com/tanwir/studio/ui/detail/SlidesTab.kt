@@ -19,22 +19,18 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.PhotoLibrary
-import androidx.compose.material.icons.filled.Dashboard
-import androidx.compose.material.icons.filled.FormatQuote
-import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.MenuBook
-import androidx.compose.material.icons.filled.Notes
-import androidx.compose.material.icons.filled.QrCode2
-import androidx.compose.material.icons.filled.Timer
-import androidx.compose.material.icons.filled.Scoreboard
-import androidx.compose.material.icons.filled.Quiz
-import androidx.compose.material.icons.filled.Slideshow
-import androidx.compose.material.icons.filled.PhotoLibrary
-import androidx.compose.material.icons.filled.Title
-import androidx.compose.material.icons.filled.Translate
-import androidx.compose.material.icons.automirrored.filled.Notes
+import androidx.compose.material.icons.automirrored.rounded.Notes
+import androidx.compose.material.icons.rounded.Dashboard
+import androidx.compose.material.icons.rounded.FormatQuote
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material.icons.rounded.QrCode2
+import androidx.compose.material.icons.rounded.Quiz
+import androidx.compose.material.icons.rounded.Scoreboard
+import androidx.compose.material.icons.rounded.Slideshow
+import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.Title
+import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
@@ -161,17 +157,17 @@ fun SlidesTab(
                 )
                 Spacer(Modifier.height(12.dp))
                 val options = listOf(
-                    Triple(Icons.Filled.Title, "Judul / Opening", "Sampul acara, terima kasih"),
-                    Triple(Icons.AutoMirrored.Filled.Notes, "Teks", "Pengumuman, materi, poin acara"),
-                    Triple(Icons.Filled.Translate, "Arab + Latin", "Ayat, doa, shalawat, terjemahan"),
-                    Triple(Icons.Filled.FormatQuote, "Kutipan", "Hadis, kutipan ulama"),
+                    Triple(Icons.Rounded.Title, "Judul / Opening", "Sampul acara, terima kasih"),
+                    Triple(Icons.AutoMirrored.Rounded.Notes, "Teks", "Pengumuman, materi, poin acara"),
+                    Triple(Icons.Rounded.Translate, "Arab + Latin", "Ayat, doa, shalawat, terjemahan"),
+                    Triple(Icons.Rounded.FormatQuote, "Kutipan", "Hadis, kutipan ulama"),
                     Triple(Icons.Rounded.Image, "Gambar", "Foto, poster, logo dengan keterangan"),
-                    Triple(Icons.Filled.Slideshow, "Siaran (Lower Third)", "Topik & pembicara ala berita TV"),
-                    Triple(Icons.Filled.Dashboard, "Objek Bebas", "Teks & gambar bebas: geser, rotasi, lapisan"),
-                    Triple(Icons.Filled.QrCode2, "QR Siaran", "QR menuju YouTube, Zoom, atau grup"),
-                    Triple(Icons.Filled.Timer, "Hitung Mundur", "Hitung mundur acara atau babak lomba"),
-                    Triple(Icons.Filled.Scoreboard, "Papan Skor", "Skor dua tim untuk game show"),
-                    Triple(Icons.Filled.Quiz, "Kuis", "Pertanyaan + 4 pilihan jawaban")
+                    Triple(Icons.Rounded.Slideshow, "Siaran (Lower Third)", "Topik & pembicara ala berita TV"),
+                    Triple(Icons.Rounded.Dashboard, "Objek Bebas", "Teks & gambar bebas: geser, rotasi, lapisan"),
+                    Triple(Icons.Rounded.QrCode2, "QR Siaran", "QR menuju YouTube, Zoom, atau grup"),
+                    Triple(Icons.Rounded.Timer, "Hitung Mundur", "Hitung mundur acara atau babak lomba"),
+                    Triple(Icons.Rounded.Scoreboard, "Papan Skor", "Skor dua tim untuk game show"),
+                    Triple(Icons.Rounded.Quiz, "Kuis", "Pertanyaan + 4 pilihan jawaban")
                 )
                 val layouts = listOf(
                     SlideLayout.TITLE, SlideLayout.TEXT, SlideLayout.ARABIC, SlideLayout.QUOTE,
@@ -439,7 +435,7 @@ private fun SlideRow(
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            Icons.Filled.KeyboardArrowUp,
+                            Icons.Rounded.KeyboardArrowUp,
                             contentDescription = "Naik",
                             tint = if (index > 0) MaterialTheme.colorScheme.onSurfaceVariant
                             else androidx.compose.ui.graphics.Color.Transparent,
@@ -453,7 +449,7 @@ private fun SlideRow(
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            Icons.Filled.KeyboardArrowDown,
+                            Icons.Rounded.KeyboardArrowDown,
                             contentDescription = "Turun",
                             tint = if (index < total - 1) MaterialTheme.colorScheme.onSurfaceVariant
                             else androidx.compose.ui.graphics.Color.Transparent,

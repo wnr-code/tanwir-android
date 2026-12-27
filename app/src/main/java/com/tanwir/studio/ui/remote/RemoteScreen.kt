@@ -23,28 +23,27 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Campaign
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.DarkMode
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.Layers
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.PowerSettingsNew
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Replay
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Slideshow
-import androidx.compose.material.icons.filled.Tv
-import androidx.compose.material.icons.filled.Videocam
-import androidx.compose.material.icons.filled.VolumeOff
-import androidx.compose.material.icons.filled.VolumeUp
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Campaign
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowLeft
+import androidx.compose.material.icons.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material.icons.rounded.Layers
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.PowerSettingsNew
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Replay
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Tv
+import androidx.compose.material.icons.rounded.Videocam
+import androidx.compose.material.icons.rounded.VolumeOff
+import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -71,6 +70,7 @@ import com.tanwir.studio.domain.Brand
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.tanwir.studio.data.local.entity.SlideLayout
+import com.tanwir.studio.ui.common.duaPanelAktif
 import com.tanwir.studio.remote.RemoteCommand
 import com.tanwir.studio.remote.RemoteCommands
 import java.text.SimpleDateFormat
@@ -252,7 +252,7 @@ private fun KepalaRemote(
         NeoButton(
             onClick = onBack,
             modifier = Modifier.size(38.dp),
-            icon = Icons.AutoMirrored.Filled.ArrowBack,
+            icon = Icons.AutoMirrored.Rounded.ArrowBack,
             bulat = true,
             accent = Neo.Cyan
         )
@@ -292,7 +292,7 @@ private fun KepalaRemote(
         NeoButton(
             onClick = onKamera,
             modifier = Modifier.size(38.dp),
-            icon = Icons.Filled.Videocam,
+            icon = Icons.Rounded.Videocam,
             bulat = true,
             accent = Neo.Green,
             active = vm.cameraStreaming
@@ -301,7 +301,7 @@ private fun KepalaRemote(
         NeoButton(
             onClick = onTambah,
             modifier = Modifier.size(38.dp),
-            icon = Icons.Filled.Add,
+            icon = Icons.Rounded.Add,
             bulat = true,
             accent = Neo.Purple
         )
@@ -366,7 +366,7 @@ private fun TabLayar(vm: RemoteViewModel, onTambah: () -> Unit) {
         NeoButton(
             onClick = onTambah,
             modifier = Modifier.size(30.dp),
-            icon = Icons.Filled.Add,
+            icon = Icons.Rounded.Add,
             bulat = true,
             accent = Neo.Purple
         )
@@ -403,7 +403,8 @@ private fun HalamanSemua(vm: RemoteViewModel, onTambah: () -> Unit, onAtur: () -
             Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(d.gap)
         ) {
-            vm.layarList.chunked(2).forEach { baris ->
+            val kolom = if (duaPanelAktif(minWidth = 720.dp)) 3 else 2
+            vm.layarList.chunked(kolom).forEach { baris ->
                 Row(
                     Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(d.gap)
@@ -417,13 +418,13 @@ private fun HalamanSemua(vm: RemoteViewModel, onTambah: () -> Unit, onAtur: () -
                             onAtur = onAtur
                         )
                     }
-                    if (baris.size == 1) Spacer(Modifier.weight(1f))
+                    repeat(kolom - baris.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
             NeoButton(
                 onClick = onTambah,
                 modifier = Modifier.fillMaxWidth().height(d.kotak),
-                icon = Icons.Filled.Add,
+                icon = Icons.Rounded.Add,
                 label = "Tambah layar baru",
                 accent = Neo.Purple
             )
@@ -431,14 +432,14 @@ private fun HalamanSemua(vm: RemoteViewModel, onTambah: () -> Unit, onAtur: () -
                 NeoButton(
                     onClick = { vm.sambungSemua() },
                     modifier = Modifier.weight(1f).height(d.kotak),
-                    icon = Icons.Filled.Layers,
+                    icon = Icons.Rounded.Layers,
                     label = "Sambungkan semua",
                     accent = Neo.Cyan
                 )
                 NeoButton(
                     onClick = { vm.putuskanSemua() },
                     modifier = Modifier.weight(1f).height(d.kotak),
-                    icon = Icons.Filled.Close,
+                    icon = Icons.Rounded.Close,
                     label = "Putuskan semua",
                     accent = Neo.Red
                 )
@@ -469,7 +470,7 @@ private fun KartuLayar(
         Column(Modifier.fillMaxSize().padding(d.pad)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
-                    Icons.Filled.Tv,
+                    Icons.Rounded.Tv,
                     contentDescription = null,
                     tint = if (hitam) Neo.Red else if (layar.terhubung) Neo.Cyan else Neo.Dim,
                     modifier = Modifier.size(d.ikon)
@@ -534,7 +535,7 @@ private fun KartuLayar(
                         )
                     },
                     modifier = Modifier.size(28.dp),
-                    icon = Icons.Filled.PowerSettingsNew,
+                    icon = Icons.Rounded.PowerSettingsNew,
                     bulat = true,
                     accent = Neo.Red,
                     active = hitam
@@ -542,7 +543,7 @@ private fun KartuLayar(
                 NeoButton(
                     onClick = { vm.setKameraLayar(layar.id, st?.camera != true) },
                     modifier = Modifier.size(28.dp),
-                    icon = Icons.Filled.Videocam,
+                    icon = Icons.Rounded.Videocam,
                     bulat = true,
                     accent = Neo.Green,
                     active = st?.camera == true
@@ -584,6 +585,74 @@ private fun HalamanLayar(
     onKeluar: () -> Unit
 ) {
     val d = LocalNeoDimens.current
+
+    // Iterasi 62: di lanskap lebar (HP dimiringkan / tablet) layar ini dipecah
+    // menjadi DUA panel: panel kiri = tombol arah (paling sering ditekan, selalu
+    // terlihat), panel kanan = kartu kendali lain yang bisa digeser ke samping.
+    // Tujuannya menghapus gulir bolak-balik saat acara berlangsung.
+    if (duaPanelAktif(minWidth = 720.dp)) {
+        Column(
+            Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.spacedBy(d.gap)
+        ) {
+            BarisStatusLayar(vm = vm, layar = layar, onPengaturan = onPengaturan)
+            Row(
+                Modifier.fillMaxWidth().weight(1f),
+                horizontalArrangement = Arrangement.spacedBy(d.gap)
+            ) {
+                PanelNavigasi(
+                    vm = vm,
+                    layar = layar,
+                    modifier = Modifier.weight(0.42f).fillMaxHeight()
+                )
+                Column(
+                    Modifier.weight(0.58f).fillMaxHeight(),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Text(
+                        "Kendali lain — geser ke samping →",
+                        fontSize = d.mikro,
+                        color = Neo.Dim,
+                        maxLines = 1,
+                        modifier = Modifier.padding(start = 2.dp)
+                    )
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .weight(1f)
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(d.gap)
+                    ) {
+                        PanelDaya(
+                            vm = vm,
+                            layar = layar,
+                            modifier = Modifier.width(300.dp).fillMaxHeight(),
+                            onKamera = onKamera,
+                            onInfo = onInfo
+                        )
+                        PanelLive(
+                            vm = vm,
+                            layar = layar,
+                            modifier = Modifier.width(330.dp).fillMaxHeight(),
+                            onDarurat = onDarurat,
+                            onInfo = onInfo,
+                            onPermainan = onPermainan,
+                            onVote = { onPermainan() }
+                        )
+                        PanelCepat(
+                            vm = vm,
+                            layar = layar,
+                            modifier = Modifier.width(310.dp).fillMaxHeight(),
+                            onPengaturan = onPengaturan,
+                            onKeluar = onKeluar
+                        )
+                    }
+                }
+            }
+        }
+        return
+    }
+
     Column(
         Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(d.gap)
@@ -679,7 +748,7 @@ private fun BarisStatusLayar(
             NeoButton(
                 onClick = onPengaturan,
                 modifier = Modifier.size(32.dp),
-                icon = Icons.Filled.Settings,
+                icon = Icons.Rounded.Settings,
                 bulat = true,
                 accent = Neo.Amber
             )
@@ -687,7 +756,7 @@ private fun BarisStatusLayar(
             NeoButton(
                 onClick = { if (layar.terhubung) vm.putuskan(layar.id) else vm.sambung(layar.id) },
                 modifier = Modifier.size(32.dp),
-                icon = if (layar.terhubung) Icons.Filled.Close else Icons.Filled.Layers,
+                icon = if (layar.terhubung) Icons.Rounded.Close else Icons.Rounded.Layers,
                 bulat = true,
                 accent = if (layar.terhubung) Neo.Red else Neo.Cyan
             )
@@ -741,7 +810,7 @@ private fun PanelDaya(
                         )
                     },
                     modifier = Modifier.size(d.kotak),
-                    icon = Icons.Filled.PowerSettingsNew,
+                    icon = Icons.Rounded.PowerSettingsNew,
                     bulat = true,
                     accent = Neo.Red,
                     active = hitam
@@ -839,7 +908,7 @@ private fun PanelNavigasi(
             NeoButton(
                 onClick = { vm.sendKe(layar.id, RemoteCommand(cmd = RemoteCommands.JUMP, value = 0)) },
                 modifier = Modifier.size(ukuran),
-                icon = Icons.Filled.KeyboardArrowUp,
+                icon = Icons.Rounded.KeyboardArrowUp,
                 bulat = true,
                 accent = Neo.Cyan,
                 label = "Pembuka"
@@ -851,14 +920,14 @@ private fun PanelNavigasi(
                 NeoButton(
                     onClick = { vm.sendKe(layar.id, RemoteCommand(cmd = RemoteCommands.PREV)) },
                     modifier = Modifier.size(ukuran),
-                    icon = Icons.Filled.KeyboardArrowLeft,
+                    icon = Icons.Rounded.KeyboardArrowLeft,
                     bulat = true,
                     accent = Neo.Cyan
                 )
                 NeoButton(
                     onClick = { vm.sendKe(layar.id, RemoteCommand(cmd = RemoteCommands.AUTO)) },
                     modifier = Modifier.size(ukuran),
-                    icon = if (auto) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                    icon = if (auto) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                     bulat = true,
                     accent = Neo.Amber,
                     active = auto,
@@ -867,7 +936,7 @@ private fun PanelNavigasi(
                 NeoButton(
                     onClick = { vm.sendKe(layar.id, RemoteCommand(cmd = RemoteCommands.NEXT)) },
                     modifier = Modifier.size(ukuran),
-                    icon = Icons.Filled.KeyboardArrowRight,
+                    icon = Icons.Rounded.KeyboardArrowRight,
                     bulat = true,
                     accent = Neo.Cyan
                 )
@@ -875,7 +944,7 @@ private fun PanelNavigasi(
             NeoButton(
                 onClick = { vm.sendKe(layar.id, RemoteCommand(cmd = RemoteCommands.SCENE_NEXT)) },
                 modifier = Modifier.size(ukuran),
-                icon = Icons.Filled.KeyboardArrowDown,
+                icon = Icons.Rounded.KeyboardArrowDown,
                 bulat = true,
                 accent = Neo.Cyan,
                 label = "Scene"
@@ -1020,7 +1089,7 @@ private fun PanelLive(
             NeoButton(
                 onClick = onDarurat,
                 modifier = Modifier.width(d.kotak + 6.dp).fillMaxHeight(),
-                icon = Icons.Filled.Campaign,
+                icon = Icons.Rounded.Campaign,
                 label = "Darurat",
                 accent = Neo.Red,
                 active = darurat
@@ -1043,7 +1112,7 @@ private fun PanelLive(
                     )
                 },
                 modifier = Modifier.size(28.dp),
-                icon = if (bisu) Icons.Filled.VolumeOff else Icons.Filled.VolumeUp,
+                icon = if (bisu) Icons.Rounded.VolumeOff else Icons.Rounded.VolumeUp,
                 bulat = true,
                 accent = Neo.Amber,
                 active = bisu
@@ -1105,7 +1174,7 @@ private fun PanelCepat(
                     )
                 },
                 modifier = Modifier.weight(1f).fillMaxHeight(),
-                icon = Icons.Filled.DarkMode,
+                icon = Icons.Rounded.DarkMode,
                 label = "Hitam",
                 accent = Neo.Red,
                 active = hitam
@@ -1113,35 +1182,35 @@ private fun PanelCepat(
             NeoButton(
                 onClick = { vm.sendKe(layar.id, RemoteCommand(cmd = RemoteCommands.OVERLAY_HIDE)) },
                 modifier = Modifier.weight(1f).fillMaxHeight(),
-                icon = Icons.Filled.Campaign,
+                icon = Icons.Rounded.Campaign,
                 label = "Tutup info",
                 accent = Neo.Cyan
             )
             NeoButton(
                 onClick = { vm.sendKe(layar.id, RemoteCommand(cmd = RemoteCommands.GET_STATE)) },
                 modifier = Modifier.weight(1f).fillMaxHeight(),
-                icon = Icons.Filled.Refresh,
+                icon = Icons.Rounded.Refresh,
                 label = "Sinkron",
                 accent = Neo.Cyan
             )
             NeoButton(
                 onClick = { vm.sendKe(layar.id, RemoteCommand(cmd = RemoteCommands.JUMP, value = 0)) },
                 modifier = Modifier.weight(1f).fillMaxHeight(),
-                icon = Icons.Filled.Replay,
+                icon = Icons.Rounded.Replay,
                 label = "Slide 1",
                 accent = Neo.Cyan
             )
             NeoButton(
                 onClick = { onPengaturan() },
                 modifier = Modifier.weight(1f).fillMaxHeight(),
-                icon = Icons.Filled.Settings,
+                icon = Icons.Rounded.Settings,
                 label = "Atur",
                 accent = Neo.Amber
             )
             NeoButton(
                 onClick = onKeluar,
                 modifier = Modifier.weight(1f).fillMaxHeight(),
-                icon = Icons.Filled.Close,
+                icon = Icons.Rounded.Close,
                 label = "Keluar",
                 accent = Neo.Red
             )
@@ -1169,7 +1238,7 @@ private fun BilahBawah(vm: RemoteViewModel) {
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Icon(
-            Icons.Filled.Schedule,
+            Icons.Rounded.Schedule,
             contentDescription = null,
             tint = Neo.Dim,
             modifier = Modifier.size(12.dp)
@@ -1232,7 +1301,7 @@ private fun BannerSambungan(
             NeoButton(
                 onClick = onSambung,
                 modifier = Modifier.size(26.dp),
-                icon = Icons.Filled.Refresh,
+                icon = Icons.Rounded.Refresh,
                 bulat = true,
                 accent = Neo.Cyan
             )
@@ -1240,7 +1309,7 @@ private fun BannerSambungan(
             NeoButton(
                 onClick = onDiagnosa,
                 modifier = Modifier.size(26.dp),
-                icon = Icons.Filled.Tv,
+                icon = Icons.Rounded.Tv,
                 bulat = true,
                 accent = Neo.Amber
             )

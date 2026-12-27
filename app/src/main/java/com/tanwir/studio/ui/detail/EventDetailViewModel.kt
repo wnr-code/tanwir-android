@@ -10,6 +10,7 @@ import com.tanwir.studio.data.local.entity.EventTemplateEntity
 import com.tanwir.studio.data.local.entity.IslamicContentEntity
 import com.tanwir.studio.data.local.entity.RunningTextConfigEntity
 import com.tanwir.studio.data.local.entity.RunningTextMessageEntity
+import com.tanwir.studio.data.local.entity.RunningTextPresetEntity
 import com.tanwir.studio.data.local.entity.SlideEntity
 import com.tanwir.studio.data.local.entity.SlideLayout
 import com.tanwir.studio.ui.onboarding.StepFlags
@@ -54,6 +55,15 @@ class EventDetailViewModel(
 
     val messages: StateFlow<List<RunningTextMessageEntity>> =
         container.runningTextRepo.observeMessages(eventId)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /**
+     * Gaya teks berjalan favorit acara ini (Iterasi 62). Dideklarasikan
+     * sebelum blok `init` — state turunan ini dibaca layar begitu dibuka,
+     * dan urutan deklarasi harus tetap sama agar tidak null saat init jalan.
+     */
+    val presets: StateFlow<List<RunningTextPresetEntity>> =
+        container.runningTextRepo.observePresets(eventId)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val templates: StateFlow<List<EventTemplateEntity>> = container.templateRepo.observeAll()
@@ -228,6 +238,53 @@ class EventDetailViewModel(
 
     fun setAllMessagesEnabled(enabled: Boolean) = viewModelScope.launch {
         messages.value.forEach { container.runningTextRepo.upsertMessage(it.copy(enabled = enabled)) }
+    }
+
+    /**
+     * Menyimpan gaya teks berjalan saat ini sebagai favorit acara ini.
+     *
+     * Aturan yang dijaga (supaya daftar tidak menumpuk sampah):
+     * - nama kosong diabaikan (tombol simpan sudah dinonaktifkan di layar);
+     * - nama yang sama (tanpa membedakan huruf besar/kecil) MENGGANTI gaya
+     *   lama, bukan membuat duplikat;
+     * - jumlah favorit dibatasi 12 per acara agar deretan chip tetap ringkas.
+     * Mengembalikan `true` bila tersimpan.
+     */
+    fun simpanGayaFavorit(
+        nama: String,
+        config: RunningTextConfigEntity,
+        onResult: (Boolean) -> Unit = {}
+    ) = viewModelScope.launch {
+        val bersih = nama.trim().take(28)
+        val tersimpan = if (bersih.isEmpty()) {
+            false
+        } else {
+            runCatching {
+                val lama = presets.value
+                val sama = lama.firstOrNull { it.name.equals(bersih, ignoreCase = true) }
+                if (sama == null && lama.size >= 12) return@runCatching false
+                container.runningTextRepo.upsertPreset(
+                    RunningTextPresetEntity(
+                        id = sama?.id ?: 0,
+                        eventId = eventId,
+                        name = bersih,
+                        bgColor = config.bgColor,
+                        textColor = config.textColor,
+                        opacityPercent = config.opacityPercent,
+                        speedLevel = config.speedLevel,
+                        textSizeSp = config.textSizeSp,
+                        position = config.position,
+                        gapSeconds = config.gapSeconds
+                    )
+                )
+                true
+            }.getOrDefault(false)
+        }
+        onResult(tersimpan)
+    }
+
+    fun hapusGayaFavorit(preset: RunningTextPresetEntity) = viewModelScope.launch {
+        container.runningTextRepo.deletePreset(preset)
     }
 
     // -------------------------------------------------------------- opsi acara

@@ -52,32 +52,26 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Videocam
-import androidx.compose.material.icons.filled.BrandingWatermark
-import androidx.compose.material.icons.filled.Casino
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.DarkMode
-import androidx.compose.material.icons.filled.Campaign
-import androidx.compose.material.icons.filled.GridView
-import androidx.compose.material.icons.filled.Insights
-import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.Link
-import androidx.compose.material.icons.filled.NotificationImportant
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Poll
-import androidx.compose.material.icons.filled.QrCode2
-import androidx.compose.material.icons.filled.Replay
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.SettingsRemote
-import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material.icons.filled.SkipPrevious
-import androidx.compose.material.icons.filled.Subtitles
-import androidx.compose.material.icons.filled.School
-import androidx.compose.material.icons.filled.Scoreboard
-import androidx.compose.material.icons.filled.AddCircleOutline
-import androidx.compose.material.icons.filled.RemoveCircleOutline
-import androidx.compose.material.icons.filled.Timer
-import androidx.compose.material.icons.automirrored.filled.BrandingWatermark
+import androidx.compose.material.icons.automirrored.rounded.BrandingWatermark
+import androidx.compose.material.icons.rounded.AddCircleOutline
+import androidx.compose.material.icons.rounded.Campaign
+import androidx.compose.material.icons.rounded.Casino
+import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.Insights
+import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.rounded.NotificationImportant
+import androidx.compose.material.icons.rounded.Poll
+import androidx.compose.material.icons.rounded.QrCode2
+import androidx.compose.material.icons.rounded.RemoveCircleOutline
+import androidx.compose.material.icons.rounded.School
+import androidx.compose.material.icons.rounded.Scoreboard
+import androidx.compose.material.icons.rounded.SettingsRemote
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.material.icons.rounded.Subtitles
+import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -118,7 +112,6 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.material.icons.filled.Videocam
 import androidx.core.content.ContextCompat
 import com.tanwir.studio.data.local.entity.AgendaStatus
 import com.tanwir.studio.data.local.entity.RunningTextPosition
@@ -372,7 +365,7 @@ fun PlayerScreen(
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(
-                            Icons.Filled.Image,
+                            Icons.Rounded.Image,
                             contentDescription = null,
                             tint = Color.White.copy(alpha = 0.35f),
                             modifier = Modifier.size(64.dp)
@@ -404,7 +397,7 @@ fun PlayerScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
-                    Icons.Filled.School,
+                    Icons.Rounded.School,
                     contentDescription = null,
                     tint = Color.White,
                     modifier = Modifier.size(16.dp)
@@ -499,7 +492,7 @@ fun PlayerScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        Icons.Filled.Timer,
+                        Icons.Rounded.Timer,
                         contentDescription = null,
                         tint = if (vm.timerRunning) AccentTint else Color.White.copy(alpha = 0.6f),
                         modifier = Modifier.size(18.dp)
@@ -613,13 +606,13 @@ fun PlayerScreen(
                         onClick = { vm.toggleClock() }
                     )
                     PlayerIconToggle(
-                        icon = Icons.Filled.Subtitles,
+                        icon = Icons.Rounded.Subtitles,
                         description = "Teks berjalan",
                         active = vm.runningVisible,
                         onClick = { vm.toggleRunning() }
                     )
                     PlayerIconToggle(
-                        icon = Icons.Filled.DarkMode,
+                        icon = Icons.Rounded.DarkMode,
                         description = "Layar hitam",
                         active = vm.blackScreen,
                         onClick = { vm.toggleBlack() }
@@ -646,7 +639,7 @@ fun PlayerScreen(
                     }
                     IconButton(onClick = { showOverlayDialog = true }) {
                         Icon(
-                            Icons.Filled.Campaign,
+                            Icons.Rounded.Campaign,
                             contentDescription = "Info/iklan di atas tayangan",
                             tint = if (vm.overlayText.isNotBlank()) Color(0xFFFFC24B)
                             else Color.White.copy(alpha = 0.8f)
@@ -654,7 +647,7 @@ fun PlayerScreen(
                     }
                     IconButton(onClick = { showSummary = true }) {
                         Icon(
-                            Icons.Filled.Insights,
+                            Icons.Rounded.Insights,
                             contentDescription = "Ringkasan acara",
                             tint = Color.White.copy(alpha = 0.8f)
                         )
@@ -664,7 +657,7 @@ fun PlayerScreen(
                         else showEmergencyDialog = true
                     }) {
                         Icon(
-                            Icons.Filled.NotificationImportant,
+                            Icons.Rounded.NotificationImportant,
                             contentDescription = "Mode darurat",
                             tint = if (vm.emergencyText != null) DangerTint
                             else Color.White.copy(alpha = 0.75f)
@@ -673,44 +666,44 @@ fun PlayerScreen(
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     PlayerIconToggle(
-                        icon = Icons.Filled.SettingsRemote,
+                        icon = Icons.Rounded.SettingsRemote,
                         description = "Remote control",
                         active = vm.remoteEnabled,
                         onClick = { vm.toggleRemote() }
                     )
                     IconButton(onClick = { showQrDialog = true }) {
                         Icon(
-                            Icons.Filled.QrCode2,
+                            Icons.Rounded.QrCode2,
                             contentDescription = "QR pairing",
                             tint = Color.White.copy(alpha = 0.85f)
                         )
                     }
                     PlayerIconToggle(
-                        icon = Icons.AutoMirrored.Filled.BrandingWatermark,
+                        icon = Icons.AutoMirrored.Rounded.BrandingWatermark,
                         description = "Brand Kit di layar",
                         active = vm.brandVisible,
                         onClick = { vm.toggleBrand() }
                     )
                     PlayerIconToggle(
-                        icon = Icons.Filled.Link,
+                        icon = Icons.Rounded.Link,
                         description = "Ikuti agenda (tautan slide otomatis)",
                         active = vm.autoFollowAgenda,
                         onClick = { vm.toggleAutoFollow() }
                     )
                     PlayerIconToggle(
-                        icon = Icons.Filled.School,
+                        icon = Icons.Rounded.School,
                         description = "Mode latihan (data tidak disimpan)",
                         active = vm.practiceMode,
                         onClick = { vm.togglePracticeMode() }
                     )
                     PlayerIconToggle(
-                        icon = Icons.Filled.GridView,
+                        icon = Icons.Rounded.GridView,
                         description = "Filmstrip slide",
                         active = vm.filmstripVisible,
                         onClick = { vm.toggleFilmstrip() }
                     )
                     PlayerIconToggle(
-                        icon = Icons.Filled.Timer,
+                        icon = Icons.Rounded.Timer,
                         description = "Timer pemateri",
                         active = vm.timerVisible,
                         onClick = { vm.toggleTimerVisible() }
@@ -727,7 +720,7 @@ fun PlayerScreen(
                         Icon(Icons.Rounded.Replay, contentDescription = "Slide pembuka", tint = Color.White)
                     }
                     IconButton(onClick = { vm.prev() }) {
-                        Icon(Icons.Filled.SkipPrevious, contentDescription = "Slide sebelumnya", tint = Color.White)
+                        Icon(Icons.Rounded.SkipPrevious, contentDescription = "Slide sebelumnya", tint = Color.White)
                     }
                     IconButton(onClick = { vm.toggleAuto() }) {
                         Icon(
@@ -737,7 +730,7 @@ fun PlayerScreen(
                         )
                     }
                     IconButton(onClick = { vm.next() }) {
-                        Icon(Icons.Filled.SkipNext, contentDescription = "Slide berikutnya", tint = Color.White)
+                        Icon(Icons.Rounded.SkipNext, contentDescription = "Slide berikutnya", tint = Color.White)
                     }
                 }
                 if (vm.remoteEnabled) {
@@ -826,7 +819,7 @@ fun PlayerScreen(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Icon(
-                        Icons.Filled.NotificationImportant,
+                        Icons.Rounded.NotificationImportant,
                         contentDescription = null,
                         tint = Color.White,
                         modifier = Modifier.size(64.dp)
@@ -1262,7 +1255,7 @@ private fun ScoreControl(name: String, score: Int, onDelta: (Int) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = { onDelta(-1) }) {
             Icon(
-                Icons.Filled.RemoveCircleOutline,
+                Icons.Rounded.RemoveCircleOutline,
                 contentDescription = "Kurangi skor $name",
                 tint = Color.White.copy(alpha = 0.85f)
             )
@@ -1283,7 +1276,7 @@ private fun ScoreControl(name: String, score: Int, onDelta: (Int) -> Unit) {
         }
         IconButton(onClick = { onDelta(1) }) {
             Icon(
-                Icons.Filled.AddCircleOutline,
+                Icons.Rounded.AddCircleOutline,
                 contentDescription = "Tambah skor $name",
                 tint = AccentTint
             )
@@ -1329,7 +1322,7 @@ private fun PlayerGameBar(vm: PlayerViewModel, slide: SlideEntity?) {
         when (s.layout) {
             SlideLayout.SCOREBOARD -> {
                 Icon(
-                    Icons.Filled.Scoreboard,
+                    Icons.Rounded.Scoreboard,
                     contentDescription = null,
                     tint = AccentTint,
                     modifier = Modifier.size(18.dp)
@@ -1355,7 +1348,7 @@ private fun PlayerGameBar(vm: PlayerViewModel, slide: SlideEntity?) {
 
             SlideLayout.WHEEL -> {
                 Icon(
-                    Icons.Filled.Casino,
+                    Icons.Rounded.Casino,
                     contentDescription = null,
                     tint = AccentTint,
                     modifier = Modifier.size(18.dp)
@@ -1388,7 +1381,7 @@ private fun PlayerGameBar(vm: PlayerViewModel, slide: SlideEntity?) {
 
             else -> {
                 Icon(
-                    Icons.Filled.Poll,
+                    Icons.Rounded.Poll,
                     contentDescription = null,
                     tint = AccentTint,
                     modifier = Modifier.size(18.dp)

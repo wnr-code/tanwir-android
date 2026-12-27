@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -15,16 +16,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
-import androidx.compose.material.icons.filled.DragHandle
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.List
-import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.automirrored.rounded.List
+import androidx.compose.material.icons.rounded.DragHandle
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -49,6 +50,8 @@ import com.tanwir.studio.ui.common.PrimaryButton
 import com.tanwir.studio.ui.common.ReorderableList
 import com.tanwir.studio.ui.common.StatusBadge
 import com.tanwir.studio.ui.common.DurasiCepat
+import com.tanwir.studio.ui.common.SecondaryButton
+import com.tanwir.studio.ui.common.duaPanelAktif
 import com.tanwir.studio.ui.common.JamField
 import com.tanwir.studio.util.parseHhMm
 
@@ -63,6 +66,11 @@ fun AgendaTab(
     var showAdd by remember { mutableStateOf(false) }
     var deleteItem by remember { mutableStateOf<AgendaItemEntity?>(null) }
     val nextItem = agenda.firstOrNull { it.status == AgendaStatus.PENDING }
+    // Iterasi 62: di lanskap lebar, daftar di kiri & rincian di kanan.
+    val duaPanel = duaPanelAktif()
+    var dipilihId by remember { mutableStateOf<Long?>(null) }
+    val dipilih = agenda.firstOrNull { it.id == dipilihId }
+    val indeksDipilih = agenda.indexOfFirst { it.id == dipilihId }
 
     Column(modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
         Row(
@@ -82,39 +90,77 @@ fun AgendaTab(
             )
         }
 
-        if (agenda.isEmpty()) {
-            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                EmptyState(
-                    icon = Icons.AutoMirrored.Filled.List,
-                    title = "Belum ada agenda",
-                    subtitle = "Tambahkan agenda dari pembukaan sampai penutupan."
+        if (duaPanel) {
+            Row(
+                Modifier.fillMaxWidth().weight(1f),
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Column(Modifier.weight(0.46f).fillMaxHeight()) {
+                    if (agenda.isEmpty()) {
+                        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                            EmptyState(
+                                icon = Icons.AutoMirrored.Rounded.List,
+                                title = "Belum ada agenda",
+                                subtitle = "Tambahkan agenda dari pembukaan sampai penutupan."
+                            )
+                        }
+                    } else {
+                        DaftarAgenda(
+                            agenda = agenda,
+                            nextId = nextItem?.id,
+                            terpilihId = dipilihId,
+                            onPilih = { dipilihId = it.id },
+                            onDelete = { deleteItem = it },
+                            onMove = { from, to -> vm.moveAgenda(from, to) },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    PrimaryButton(
+                        text = "+ Tambah Agenda",
+                        onClick = { showAdd = true },
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp)
+                    )
+                }
+                PanelRincianAgenda(
+                    item = dipilih,
+                    index = indeksDipilih,
+                    total = agenda.size,
+                    slideTitles = slideTitles,
+                    onEdit = { dipilih?.let { editingItem = it } },
+                    onMulai = { dipilih?.let { vm.startAgenda(it) } },
+                    onSelesai = { dipilih?.let { vm.setAgendaStatus(it.id, AgendaStatus.DONE) } },
+                    onLewati = { dipilih?.let { vm.setAgendaStatus(it.id, AgendaStatus.SKIPPED) } },
+                    onHapus = { dipilih?.let { deleteItem = it } },
+                    modifier = Modifier.weight(0.54f).fillMaxHeight()
                 )
             }
         } else {
-            ReorderableList(
-                items = agenda,
-                keyOf = { it.id },
-                onMove = { from, to -> vm.moveAgenda(from, to) },
-                modifier = Modifier.weight(1f)
-            ) { index, item ->
-                AgendaRow(
-                    item = item,
-                    index = index,
-                    total = agenda.size,
-                    isNext = item.id == nextItem?.id,
-                    onEdit = { editingItem = item },
-                    onDelete = { deleteItem = item },
-                    onMoveUp = { vm.moveAgenda(index, index - 1) },
-                    onMoveDown = { vm.moveAgenda(index, index + 1) }
+            if (agenda.isEmpty()) {
+                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                    EmptyState(
+                        icon = Icons.AutoMirrored.Rounded.List,
+                        title = "Belum ada agenda",
+                        subtitle = "Tambahkan agenda dari pembukaan sampai penutupan."
+                    )
+                }
+            } else {
+                DaftarAgenda(
+                    agenda = agenda,
+                    nextId = nextItem?.id,
+                    terpilihId = null,
+                    onPilih = { editingItem = it },
+                    onDelete = { deleteItem = it },
+                    onMove = { from, to -> vm.moveAgenda(from, to) },
+                    modifier = Modifier.weight(1f)
                 )
             }
-        }
 
-        PrimaryButton(
-            text = "+ Tambah Agenda",
-            onClick = { showAdd = true },
-            modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp)
-        )
+            PrimaryButton(
+                text = "+ Tambah Agenda",
+                onClick = { showAdd = true },
+                modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp)
+            )
+        }
     }
 
     if (showAdd) {
@@ -157,6 +203,156 @@ fun AgendaTab(
     }
 }
 
+/** Daftar agenda yang bisa digeser (dipakai satu kolom maupun panel kiri). */
+@Composable
+private fun DaftarAgenda(
+    agenda: List<AgendaItemEntity>,
+    nextId: Long?,
+    terpilihId: Long?,
+    onPilih: (AgendaItemEntity) -> Unit,
+    onDelete: (AgendaItemEntity) -> Unit,
+    onMove: (Int, Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    ReorderableList(
+        items = agenda,
+        keyOf = { it.id },
+        onMove = { from, to -> onMove(from, to) },
+        modifier = modifier
+    ) { index, item ->
+        AgendaRow(
+            item = item,
+            index = index,
+            total = agenda.size,
+            isNext = item.id == nextId,
+            onEdit = { onPilih(item) },
+            onDelete = { onDelete(item) },
+            onMoveUp = { onMove(index, index - 1) },
+            onMoveDown = { onMove(index, index + 1) },
+            terpilih = item.id == terpilihId
+        )
+    }
+}
+
+/**
+ * Panel kanan (lanskap): rincian satu agenda + tombol menjalankannya tanpa
+ * membuka dialog. Ini yang membuat dua panel berguna — operator bisa melihat
+ * susunan di kiri sambil menekan "Mulai" untuk agenda yang sedang dipilih.
+ */
+@Composable
+private fun PanelRincianAgenda(
+    item: AgendaItemEntity?,
+    index: Int,
+    total: Int,
+    slideTitles: List<String>,
+    onEdit: () -> Unit,
+    onMulai: () -> Unit,
+    onSelesai: () -> Unit,
+    onLewati: () -> Unit,
+    onHapus: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Card(modifier.fillMaxWidth()) {
+        if (item == null) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                EmptyState(
+                    icon = Icons.AutoMirrored.Rounded.List,
+                    title = "Pilih agenda di sebelah kiri",
+                    subtitle = "Rincian, jam, petugas, dan tombol Mulai/Selesai muncul di sini."
+                )
+            }
+            return@Card
+        }
+        val (statusColor, statusLabel) = when (item.status) {
+            AgendaStatus.ACTIVE -> Color(0xFF54D9A0) to "Sedang berlangsung"
+            AgendaStatus.DONE -> Color(0xFF3AA76D) to "Selesai"
+            AgendaStatus.SKIPPED -> Color(0xFFE08A3C) to "Dilewati"
+            else -> MaterialTheme.colorScheme.outline to "Belum dimulai"
+        }
+        Column(
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp)
+        ) {
+            Text(
+                "Agenda ${index + 1} dari $total",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                item.title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(Modifier.height(8.dp))
+            StatusBadge(statusLabel, statusColor)
+            Spacer(Modifier.height(12.dp))
+            HorizontalDivider()
+            Spacer(Modifier.height(8.dp))
+            RincianBaris("Petugas", item.officer.ifBlank { "—" })
+            RincianBaris("Jam mulai", item.startText.ifBlank { "—" })
+            RincianBaris(
+                "Durasi",
+                if (item.durationMinutes > 0) "${item.durationMinutes} menit" else "—"
+            )
+            RincianBaris(
+                "Slide tertaut",
+                slideTitles.getOrNull(item.slideLinkIndex)?.let { "Slide ${item.slideLinkIndex + 1} — $it" }
+                    ?: "Tidak ditautkan"
+            )
+            Spacer(Modifier.height(14.dp))
+            PrimaryButton(
+                text = "Mulai agenda ini",
+                onClick = onMulai,
+                enabled = item.status != AgendaStatus.ACTIVE,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SecondaryButton(
+                    text = "Selesai",
+                    onClick = onSelesai,
+                    modifier = Modifier.weight(1f)
+                )
+                SecondaryButton(
+                    text = "Lewati",
+                    onClick = onLewati,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SecondaryButton(
+                    text = "Edit rincian",
+                    onClick = onEdit,
+                    modifier = Modifier.weight(1f)
+                )
+                SecondaryButton(
+                    text = "Hapus",
+                    onClick = onHapus,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+    }
+}
+
+/** Satu baris "label — nilai" pada panel rincian. */
+@Composable
+private fun RincianBaris(label: String, nilai: String) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+        Text(
+            label,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.width(96.dp)
+        )
+        Text(nilai, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+    }
+}
+
 @Composable
 private fun AgendaRow(
     item: AgendaItemEntity,
@@ -166,7 +362,8 @@ private fun AgendaRow(
     onEdit: () -> Unit,
     onDelete: () -> Unit,
     onMoveUp: () -> Unit,
-    onMoveDown: () -> Unit
+    onMoveDown: () -> Unit,
+    terpilih: Boolean = false
 ) {
     val (statusColor, statusLabel) = when (item.status) {
         AgendaStatus.ACTIVE -> Color(0xFF54D9A0) to "Sedang berlangsung"
@@ -178,14 +375,18 @@ private fun AgendaRow(
     Card(
         Modifier
             .fillMaxWidth()
-            .padding(vertical = 4.dp)
+            .padding(vertical = 4.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = if (terpilih) MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
+            else MaterialTheme.colorScheme.surface
+        )
     ) {
         Row(
             Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
-                Icons.Filled.DragHandle,
+                Icons.Rounded.DragHandle,
                 contentDescription = "Geser",
                 tint = MaterialTheme.colorScheme.outline
             )

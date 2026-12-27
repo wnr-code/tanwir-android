@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -42,7 +42,7 @@ fun GuideScreen(onBack: () -> Unit) {
                 title = { Text("Panduan Penggunaan") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Kembali")
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Kembali")
                     }
                 }
             )
@@ -99,6 +99,21 @@ fun GuideScreen(onBack: () -> Unit) {
                 Bullet("Bila hanya butuh teks/isi acara (tanpa foto & video), cukup \"Ekspor Cadangan Lengkap\" lalu \"Pulihkan dari Berkas\".")
                 Bullet("Bila aplikasi dipasang dengan nama paket baru (mis. setelah berganti identitas), keduanya bisa hidup berdampingan — ekspor dari yang lama, pulihkan di yang baru, baru kemudian hapus yang lama.")
                 Bullet("Aktifkan \"Cadangan otomatis harian\" agar data aman tanpa internet; maksimal tiga berkas terbaru disimpan di dalam aplikasi.")
+                Bullet("Sebelum memulihkan, aplikasi membaca berkasnya lebih dulu dan menampilkan \"Isi berkas: …\" — termasuk isi ZIP (jumlah acara + berkas media), tanpa mengekstrak apa pun.")
+                Bullet("Nama berkas cadangan otomatis berlabel tanggal & jam (mis. tanwir-cadangan-2026-12-25-1930.zip) supaya cadangan lama dan baru tidak tertukar.")
+            }
+            Section("HP dimiringkan: daftar & kendali berdampingan", JenisIlustrasi.REMOTE) {
+                Bullet("Putar HP ke mendatar: tab Agenda menampilkan daftar susunan acara di kiri dan rincian agenda terpilih di kanan, lengkap dengan tombol Mulai / Selesai / Lewati.")
+                Bullet("Halaman Remote juga terbagi dua: panel tombol arah selalu di kiri (paling sering ditekan), kartu kendali lain (daya, live & audio, fungsi cepat) di kanan dan bisa digeser ke samping.")
+                Bullet("Daftar semua layar pada tab \"Semua Layar\" tersusun tiga kolom saat mendatar, sehingga semua TV terlihat tanpa menggulir.")
+                Bullet("Bila HP dipegang tegak atau layarnya sempit, tampilan kembali satu kolom — tidak ada tombol yang dipaksa mengecil.")
+            }
+            Section("Gaya teks berjalan favorit per acara", JenisIlustrasi.RUNNING) {
+                Bullet("Atur teks berjalan sampai terasa pas (warna, ukuran, kecepatan, posisi), lalu tekan \"Simpan gaya\" dan beri nama, mis. \"Kajian Jumat\".")
+                Bullet("Gaya tersimpan muncul sebagai chip berwarna di bawah \"Gaya cepat\" — sekali ketuk, semua pengaturan langsung dipakai lagi.")
+                Bullet("Setiap acara punya daftar sendiri (maksimal 12 gaya), jadi gaya kajian rutin tidak bercampur dengan gaya acara haul.")
+                Bullet("Tekan tanda × pada chip untuk menghapus; teks berjalan yang sedang dipakai tidak ikut berubah.")
+                Bullet("Gaya favorit ikut tersimpan di berkas cadangan (JSON maupun ZIP).")
             }
             Section("Kalau tombol remote terasa tidak bekerja", JenisIlustrasi.REMOTE) {
                 Bullet("Lihat banner di bawah tab layar: hijau = siap dikendalikan, kuning = masih menyambung, merah = belum tersambung.")

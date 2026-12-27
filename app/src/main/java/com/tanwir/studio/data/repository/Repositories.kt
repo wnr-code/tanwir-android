@@ -18,6 +18,7 @@ import com.tanwir.studio.data.local.entity.IslamicContentEntity
 import com.tanwir.studio.data.local.entity.MediaItemEntity
 import com.tanwir.studio.data.local.entity.RunningTextConfigEntity
 import com.tanwir.studio.data.local.entity.RunningTextMessageEntity
+import com.tanwir.studio.data.local.entity.RunningTextPresetEntity
 import com.tanwir.studio.data.local.entity.SettingsEntity
 import com.tanwir.studio.data.local.entity.SlideEntity
 import com.tanwir.studio.data.seed.BuiltinTemplates
@@ -106,6 +107,25 @@ class RunningTextRepository(private val dao: RunningTextDao) {
 
     suspend fun deleteConfig(eventId: Long) = dao.deleteConfig(eventId)
     suspend fun deleteMessagesByEvent(eventId: Long) = dao.deleteMessagesByEvent(eventId)
+
+    // ------------------------------------------------ gaya favorit (Iterasi 62)
+
+    fun observePresets(eventId: Long): Flow<List<RunningTextPresetEntity>> =
+        dao.observePresets(eventId)
+
+    suspend fun getPresets(eventId: Long): List<RunningTextPresetEntity> =
+        dao.getPresets(eventId)
+
+    suspend fun getAllPresets(): List<RunningTextPresetEntity> = dao.getAllPresets()
+
+    suspend fun upsertPreset(preset: RunningTextPresetEntity): Long =
+        dao.upsertPreset(preset)
+
+    suspend fun deletePreset(preset: RunningTextPresetEntity) = dao.deletePreset(preset)
+
+    suspend fun deletePresetsByEvent(eventId: Long) = dao.deletePresetsByEvent(eventId)
+
+    suspend fun clearAllPresets() = dao.clearAllPresets()
 
     private fun defaultConfig(eventId: Long) = RunningTextConfigEntity(eventId = eventId)
 }
@@ -309,6 +329,7 @@ class EventOps(
         slideRepo.deleteByEvent(event.id)
         runningTextRepo.deleteMessagesByEvent(event.id)
         runningTextRepo.deleteConfig(event.id)
+        runningTextRepo.deletePresetsByEvent(event.id)
         gameActionRepo.deleteByEvent(event.id)
         eventRepo.delete(event)
     }
@@ -318,6 +339,7 @@ class EventOps(
         agendaRepo.clearAll()
         slideRepo.clearAll()
         runningTextRepo.clearAll()
+        runningTextRepo.clearAllPresets()
         gameActionRepo.clearAll()
         eventRepo.clearAll()
     }
@@ -333,6 +355,7 @@ class EventOps(
             slides = slideRepo.getByEvent(eventId).map { it.copy(id = 0, eventId = 0, imagePath = "") },
             runningConfig = runningTextRepo.getConfigOrDefault(eventId).copy(eventId = 0),
             messages = runningTextRepo.getMessages(eventId).map { it.copy(id = 0, eventId = 0) },
+            presets = runningTextRepo.getPresets(eventId).map { it.copy(id = 0, eventId = 0) },
             gameActions = gameActionRepo.snapshot(eventId).map { it.copy(id = 0, eventId = 0) }
         )
     }
@@ -361,6 +384,7 @@ class EventOps(
             runningTextRepo.ensureConfig(newId)
         }
         backup.messages.forEach { runningTextRepo.upsertMessage(it.copy(id = 0, eventId = newId)) }
+        backup.presets.forEach { runningTextRepo.upsertPreset(it.copy(id = 0, eventId = newId)) }
         gameActionRepo.restoreAll(backup.gameActions.map { it.copy(id = 0, eventId = newId) })
         return newId
     }

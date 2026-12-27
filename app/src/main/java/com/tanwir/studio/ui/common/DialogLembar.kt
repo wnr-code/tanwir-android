@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -78,7 +78,7 @@ fun DialogLembar(
                             modifier = Modifier.weight(1f)
                         )
                         IconButton(onClick = onTutup) {
-                            Icon(Icons.Filled.Close, contentDescription = "Tutup")
+                            Icon(Icons.Rounded.Close, contentDescription = "Tutup")
                         }
                     }
                     Spacer(Modifier.height(8.dp))

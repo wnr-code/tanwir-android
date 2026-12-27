@@ -25,10 +25,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.AccessTime
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -117,7 +116,7 @@ fun EventEditorScreen(
                 title = { Text(if (form.isNew) "Acara Baru" else "Edit Acara") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Kembali")
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Kembali")
                     }
                 }
             )
@@ -162,7 +161,7 @@ fun EventEditorScreen(
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
-                            Icons.Filled.CalendarMonth,
+                            Icons.Rounded.CalendarMonth,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary
                         )
@@ -227,7 +226,7 @@ fun EventEditorScreen(
                     if (form.logoPath.isNotBlank()) {
                         Spacer(Modifier.width(8.dp))
                         IconButton(onClick = { vm.setLogo(null) }) {
-                            Icon(Icons.Filled.Close, contentDescription = "Hapus logo")
+                            Icon(Icons.Rounded.Close, contentDescription = "Hapus logo")
                         }
                     }
                 }

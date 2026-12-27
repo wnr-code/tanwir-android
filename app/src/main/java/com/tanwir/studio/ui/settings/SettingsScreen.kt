@@ -26,14 +26,8 @@ import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.RestartAlt
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Backup
-import androidx.compose.material.icons.filled.BrandingWatermark
-import androidx.compose.material.icons.filled.DarkMode
-import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.RestartAlt
-import androidx.compose.material.icons.automirrored.filled.BrandingWatermark
-import androidx.compose.material.icons.filled.BugReport
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.BrandingWatermark
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -175,6 +169,9 @@ fun SettingsScreen(
         if (uri != null) {
             pendingRestoreUri = uri
             pendingRestoreIsZip = true
+            // Iterasi 62: isi ZIP dibaca lebih dulu (tanpa mengekstrak) agar
+            // pengguna tahu jumlah acara + berkas media sebelum data diganti.
+            vm.periksaCadangan(uri, isZip = true)
             showRestoreConfirm = true
         }
     }
@@ -185,7 +182,7 @@ fun SettingsScreen(
                 title = { Text("Pengaturan") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Kembali")
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Kembali")
                     }
                 }
             )
@@ -255,7 +252,7 @@ fun SettingsScreen(
             SectionCard("Brand Kit — Identitas Organisasi") {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                     Icon(
-                        Icons.AutoMirrored.Filled.BrandingWatermark,
+                        Icons.AutoMirrored.Rounded.BrandingWatermark,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary
                     )
@@ -345,7 +342,7 @@ fun SettingsScreen(
                 PrimaryButton(
                     text = if (vm.busy) "Memproses…" else "Ekspor Cadangan Lengkap",
                     enabled = !vm.busy,
-                    onClick = { exportLauncher.launch("majelis-display-backup.json") },
+                    onClick = { exportLauncher.launch(vm.namaBerkasCadangan(zip = false)) },
                     modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(Modifier.height(8.dp))
@@ -359,7 +356,7 @@ fun SettingsScreen(
                 SecondaryButton(
                     text = "Ekspor Cadangan ZIP (termasuk media)",
                     enabled = !vm.busy,
-                    onClick = { zipExportLauncher.launch("majelis-display-backup.zip") },
+                    onClick = { zipExportLauncher.launch(vm.namaBerkasCadangan(zip = true)) },
                     modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(Modifier.height(8.dp))
@@ -374,7 +371,8 @@ fun SettingsScreen(
                     modifier = Modifier.fillMaxWidth()
                 )
                 Text(
-                    "Catatan: memulihkan akan MENGGANTI seluruh data acara saat ini. " +
+                    "Catatan: sebelum memulihkan, aplikasi membaca isi berkas lebih dulu " +
+                        "(tanpa mengubah data). Memulihkan akan MENGGANTI seluruh data acara saat ini. " +
                         "Restore ZIP memeriksa ruang tersisa (batas adaptif) sebelum media dipindahkan.",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.error,
@@ -808,12 +806,21 @@ fun SettingsScreen(
                         "Seluruh acara, agenda, slide, teks berjalan, dan template pribadi " +
                             "yang ada saat ini akan DIGANTI dengan isi berkas cadangan. Lanjutkan?"
                     )
-                    if (!pendingRestoreIsZip && vm.ringkasPulihkan.isNotBlank()) {
+                    if (vm.ringkasPulihkan.isNotBlank()) {
                         Spacer(Modifier.height(8.dp))
                         Text(
                             "Isi berkas: ${vm.ringkasPulihkan}",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                    if (pendingRestoreIsZip) {
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            "Berkas media di dalam ZIP akan disalin ke penyimpanan aplikasi " +
+                                "setelah ruang tersisa diperiksa.",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }

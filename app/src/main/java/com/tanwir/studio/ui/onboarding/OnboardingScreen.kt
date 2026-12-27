@@ -19,17 +19,16 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.Casino
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Insights
-import androidx.compose.material.icons.filled.LiveTv
-import androidx.compose.material.icons.filled.MenuBook
-import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.PhotoLibrary
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.SettingsRemote
-import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Casino
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Insights
+import androidx.compose.material.icons.rounded.LiveTv
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.PhotoLibrary
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.SettingsRemote
+import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -78,7 +77,7 @@ val onboardingSteps: List<OnboardingStep> = listOf(
             "Simpan — acara tersimpan sebagai Draf dan bisa disunting kapan saja."
         ),
         menu = "Beranda → Acara Baru",
-        icon = Icons.Filled.CalendarMonth,
+        icon = Icons.Rounded.CalendarMonth,
         ilustrasi = JenisIlustrasi.ACARA,
     ),
     OnboardingStep(
@@ -90,7 +89,7 @@ val onboardingSteps: List<OnboardingStep> = listOf(
             "Tandai satu item sebagai Aktif agar slide mengikuti otomatis saat sesi berjalan."
         ),
         menu = "Acara → Agenda",
-        icon = Icons.Filled.Timer,
+        icon = Icons.Rounded.Timer,
         ilustrasi = JenisIlustrasi.AGENDA,
     ),
     OnboardingStep(
@@ -102,7 +101,7 @@ val onboardingSteps: List<OnboardingStep> = listOf(
             "Urutkan slide dengan menyeret, dan isi teks Arab bila perlu (font bisa diunduh dari Pengaturan)."
         ),
         menu = "Navigasi bawah → Studio · Acara → Slide",
-        icon = Icons.Filled.LiveTv,
+        icon = Icons.Rounded.LiveTv,
         ilustrasi = JenisIlustrasi.SLIDE,
     ),
     OnboardingStep(
@@ -114,7 +113,7 @@ val onboardingSteps: List<OnboardingStep> = listOf(
             "Gunakan mode gelap bila ruangan redup agar tidak menyilaukan jamaah."
         ),
         menu = "Pengaturan → Brand Kit / Tema",
-        icon = Icons.Filled.Palette,
+        icon = Icons.Rounded.Palette,
         ilustrasi = JenisIlustrasi.SLIDE,
     ),
     OnboardingStep(
@@ -126,7 +125,7 @@ val onboardingSteps: List<OnboardingStep> = listOf(
             "Pilih media saat menyunting slide (latar, gambar, video, atau audio)."
         ),
         menu = "Navigasi bawah → Media",
-        icon = Icons.Filled.PhotoLibrary,
+        icon = Icons.Rounded.PhotoLibrary,
         ilustrasi = JenisIlustrasi.MEDIA,
     ),
     OnboardingStep(
@@ -138,7 +137,7 @@ val onboardingSteps: List<OnboardingStep> = listOf(
             "Aktifkan teks berjalan & timer dari tab Teks Berjalan / panel kendali."
         ),
         menu = "Acara → Tayangkan",
-        icon = Icons.Filled.PlayArrow,
+        icon = Icons.Rounded.PlayArrow,
         ilustrasi = JenisIlustrasi.RUNNING
     ),
     OnboardingStep(
@@ -150,7 +149,7 @@ val onboardingSteps: List<OnboardingStep> = listOf(
             "Gunakan tombol pindah slide, permainan, dan kendali siaran dari HP."
         ),
         menu = "Navigasi bawah → Remote",
-        icon = Icons.Filled.SettingsRemote,
+        icon = Icons.Rounded.SettingsRemote,
         ilustrasi = JenisIlustrasi.REMOTE,
     ),
     OnboardingStep(
@@ -162,7 +161,7 @@ val onboardingSteps: List<OnboardingStep> = listOf(
             "Untuk gladi bersih, aktifkan Mode Latihan (ikon topi) — hasil tidak disimpan."
         ),
         menu = "Layar presentasi → bilah kendali bawah",
-        icon = Icons.Filled.Casino,
+        icon = Icons.Rounded.Casino,
         ilustrasi = JenisIlustrasi.UNDIAN,
     ),
     OnboardingStep(
@@ -174,7 +173,7 @@ val onboardingSteps: List<OnboardingStep> = listOf(
             "Aktifkan cadangan otomatis harian di Pengaturan agar data aman."
         ),
         menu = "Layar presentasi → Ringkasan · Pengaturan → Cadangan",
-        icon = Icons.Filled.Insights,
+        icon = Icons.Rounded.Insights,
         ilustrasi = JenisIlustrasi.LAPORAN,
     )
 )
@@ -291,7 +290,7 @@ fun OnboardingScreen(onFinish: () -> Unit) {
                 step.actions.forEach { action ->
                     Row(Modifier.padding(bottom = 8.dp)) {
                         Icon(
-                            Icons.Filled.CheckCircle,
+                            Icons.Rounded.CheckCircle,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(18.dp)

@@ -20,11 +20,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.GraphicEq
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Replay
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -125,7 +125,7 @@ fun PratinjauMedia(
                         )
                     }
                     IconButton(onClick = onTutup) {
-                        Icon(Icons.Filled.Close, contentDescription = "Tutup", tint = Color.White)
+                        Icon(Icons.Rounded.Close, contentDescription = "Tutup", tint = Color.White)
                     }
                 }
                 Spacer(Modifier.height(10.dp))
@@ -306,7 +306,7 @@ private fun PemutarVideo(path: String, modifier: Modifier = Modifier) {
                 } else player.play()
             }) {
                 Icon(
-                    if (main) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                    if (main) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                     contentDescription = if (main) "Jeda" else "Putar",
                     tint = Color.White
                 )
@@ -326,7 +326,7 @@ private fun PemutarVideo(path: String, modifier: Modifier = Modifier) {
                 modifier = Modifier.weight(1f)
             )
             IconButton(onClick = { player.seekTo(0); player.play() }) {
-                Icon(Icons.Filled.Replay, contentDescription = "Ulangi", tint = Color.White)
+                Icon(Icons.Rounded.Replay, contentDescription = "Ulangi", tint = Color.White)
             }
         }
     }
@@ -394,7 +394,7 @@ private fun PemutarAudio(item: MediaItemEntity, modifier: Modifier = Modifier) {
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    Icons.Filled.GraphicEq,
+                    Icons.Rounded.GraphicEq,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.secondary
                 )
@@ -422,7 +422,7 @@ private fun PemutarAudio(item: MediaItemEntity, modifier: Modifier = Modifier) {
                 } else player.play()
             }) {
                 Icon(
-                    if (main) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                    if (main) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                     contentDescription = if (main) "Jeda" else "Putar",
                     tint = Color.White,
                     modifier = Modifier.size(30.dp)

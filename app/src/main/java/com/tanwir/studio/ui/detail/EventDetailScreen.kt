@@ -33,17 +33,9 @@ import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material.icons.rounded.Upload
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Archive
-import androidx.compose.material.icons.filled.Category
-import androidx.compose.material.icons.filled.Done
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Event
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Restore
-import androidx.compose.material.icons.filled.Save
-import androidx.compose.material.icons.filled.Scoreboard
-import androidx.compose.material.icons.filled.Upload
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Category
+import androidx.compose.material.icons.rounded.Scoreboard
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
@@ -162,7 +154,7 @@ fun EventDetailScreen(
                 },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Kembali")
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Kembali")
                     }
                 },
                 actions = {
@@ -178,7 +170,7 @@ fun EventDetailScreen(
                             )
                             DropdownMenuItem(
                                 text = { Text("Terapkan template…") },
-                                leadingIcon = { Icon(Icons.Filled.Category, contentDescription = null) },
+                                leadingIcon = { Icon(Icons.Rounded.Category, contentDescription = null) },
                                 onClick = { menuOpen = false; showApplyTemplate = true }
                             )
                             DropdownMenuItem(
@@ -188,7 +180,7 @@ fun EventDetailScreen(
                             )
                             DropdownMenuItem(
                                 text = { Text("Rekap hasil permainan…") },
-                                leadingIcon = { Icon(Icons.Filled.Scoreboard, contentDescription = null) },
+                                leadingIcon = { Icon(Icons.Rounded.Scoreboard, contentDescription = null) },
                                 onClick = { menuOpen = false; showRecap = true }
                             )
                             DropdownMenuItem(

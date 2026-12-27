@@ -1,7 +1,9 @@
 package com.tanwir.studio.ui.common
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -42,8 +44,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.material.icons.filled.PlayCircle
-import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -751,7 +751,7 @@ fun SlideCanvas(
                         verticalArrangement = Arrangement.Center
                     ) {
                         androidx.compose.material3.Icon(
-                            imageVector = androidx.compose.material.icons.Icons.Filled.Image,
+                            imageVector = androidx.compose.material.icons.Icons.Rounded.Image,
                             contentDescription = null,
                             tint = muted,
                             modifier = Modifier.size(64.dp)
@@ -1029,7 +1029,7 @@ private fun AudioChip(slide: SlideEntity, modifier: Modifier = Modifier) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         androidx.compose.material3.Icon(
-            imageVector = Icons.Filled.GraphicEq,
+            imageVector = Icons.Rounded.GraphicEq,
             contentDescription = null,
             tint = Color.White,
             modifier = Modifier.size(16.dp)
@@ -1053,7 +1053,7 @@ private fun MediaPlaceholder(slide: SlideEntity, modifier: Modifier = Modifier) 
         verticalAlignment = Alignment.CenterVertically
     ) {
         androidx.compose.material3.Icon(
-            imageVector = if (slide.mediaType == SlideMedia.VIDEO) Icons.Filled.PlayCircle else Icons.Filled.GraphicEq,
+            imageVector = if (slide.mediaType == SlideMedia.VIDEO) Icons.Rounded.PlayCircle else Icons.Rounded.GraphicEq,
             contentDescription = null,
             tint = Color.White,
             modifier = Modifier.size(16.dp)

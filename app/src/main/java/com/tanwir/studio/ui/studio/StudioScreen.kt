@@ -26,12 +26,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material.icons.rounded.Videocam
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Casino
-import androidx.compose.material.icons.filled.LiveTv
-import androidx.compose.material.icons.filled.PlayCircle
-import androidx.compose.material.icons.filled.Quiz
-import androidx.compose.material.icons.filled.Videocam
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Casino
+import androidx.compose.material.icons.rounded.LiveTv
+import androidx.compose.material.icons.rounded.Quiz
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -122,7 +120,7 @@ fun StudioScreen(
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
+                            Icons.AutoMirrored.Rounded.ArrowBack,
                             contentDescription = "Kembali"
                         )
                     }
@@ -217,9 +215,9 @@ fun StudioScreen(
                             Icon(
                                 when (group) {
                                     "Webinar" -> Icons.Rounded.Videocam
-                                    "Game & Quiz" -> Icons.Filled.Quiz
-                                    "Undian & Voting" -> Icons.Filled.Casino
-                                    else -> Icons.Filled.LiveTv
+                                    "Game & Quiz" -> Icons.Rounded.Quiz
+                                    "Undian & Voting" -> Icons.Rounded.Casino
+                                    else -> Icons.Rounded.LiveTv
                                 },
                                 contentDescription = null,
                                 modifier = Modifier.size(16.dp)

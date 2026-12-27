@@ -28,16 +28,16 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.Redo
-import androidx.compose.material.icons.automirrored.filled.Undo
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.CropFree
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Layers
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.Redo
+import androidx.compose.material.icons.automirrored.rounded.Undo
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.CropFree
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material.icons.rounded.Layers
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -497,13 +497,13 @@ fun ObjectSlideEditorScreen(
                 title = { Text("Studio Objek Bebas") },
                 navigationIcon = {
                     IconButton(onClick = { vm.saveAll(); onBack() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Kembali")
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Kembali")
                     }
                 },
                 actions = {
                     IconButton(onClick = { vm.undo() }, enabled = vm.canUndo) {
                         Icon(
-                            Icons.AutoMirrored.Filled.Undo,
+                            Icons.AutoMirrored.Rounded.Undo,
                             contentDescription = "Urungkan",
                             tint = if (vm.canUndo) EditorAccent
                             else MaterialTheme.colorScheme.outlineVariant
@@ -511,7 +511,7 @@ fun ObjectSlideEditorScreen(
                     }
                     IconButton(onClick = { vm.redo() }, enabled = vm.canRedo) {
                         Icon(
-                            Icons.AutoMirrored.Filled.Redo,
+                            Icons.AutoMirrored.Rounded.Redo,
                             contentDescription = "Ulangi",
                             tint = if (vm.canRedo) EditorAccent
                             else MaterialTheme.colorScheme.outlineVariant
@@ -601,7 +601,7 @@ fun ObjectSlideEditorScreen(
                 Spacer(Modifier.weight(1f))
                 IconButton(onClick = { vm.safeAreaVisible = !vm.safeAreaVisible }) {
                     Icon(
-                        Icons.Filled.CropFree,
+                        Icons.Rounded.CropFree,
                         contentDescription = "Safe area",
                         tint = if (vm.safeAreaVisible) EditorAccent
                         else MaterialTheme.colorScheme.onSurfaceVariant
@@ -733,7 +733,7 @@ fun ObjectSlideEditorScreen(
 
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
-                            Icons.Filled.Layers,
+                            Icons.Rounded.Layers,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(18.dp)
@@ -745,15 +745,15 @@ fun ObjectSlideEditorScreen(
                             style = MaterialTheme.typography.bodyMedium
                         )
                         IconButton(onClick = { vm.layerDown() }) {
-                            Icon(Icons.Filled.KeyboardArrowDown, contentDescription = "Lapisan ke bawah")
+                            Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = "Lapisan ke bawah")
                         }
                         IconButton(onClick = { vm.layerUp() }) {
-                            Icon(Icons.Filled.KeyboardArrowUp, contentDescription = "Lapisan ke atas")
+                            Icon(Icons.Rounded.KeyboardArrowUp, contentDescription = "Lapisan ke atas")
                         }
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
-                            Icons.Filled.Lock,
+                            Icons.Rounded.Lock,
                             contentDescription = null,
                             tint = if (sel.locked) EditorAccent else MaterialTheme.colorScheme.outline,
                             modifier = Modifier.size(18.dp)
@@ -871,13 +871,13 @@ fun ObjectSlideEditorScreen(
                     Spacer(Modifier.height(6.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         TextButton(onClick = { vm.duplicateSelected() }) {
-                            Icon(Icons.Filled.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Rounded.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(4.dp))
                             Text("Duplikat")
                         }
                         TextButton(onClick = { vm.deleteSelected() }) {
                             Icon(
-                                Icons.Filled.Delete,
+                                Icons.Rounded.Delete,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.error,
                                 modifier = Modifier.size(16.dp)
@@ -1065,7 +1065,7 @@ private fun EditableObjectBox(
         }
         if (obj.locked) {
             Icon(
-                Icons.Filled.Lock,
+                Icons.Rounded.Lock,
                 contentDescription = "Terkunci",
                 tint = Color.White.copy(alpha = 0.85f),
                 modifier = Modifier

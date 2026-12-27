@@ -20,22 +20,22 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Casino
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Link
-import androidx.compose.material.icons.filled.LinkOff
-import androidx.compose.material.icons.filled.NetworkCheck
-import androidx.compose.material.icons.filled.RemoveCircleOutline
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Poll
-import androidx.compose.material.icons.filled.QrCode2
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Scoreboard
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Timer
-import androidx.compose.material.icons.filled.Tv
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Casino
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.rounded.LinkOff
+import androidx.compose.material.icons.rounded.NetworkCheck
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Poll
+import androidx.compose.material.icons.rounded.QrCode2
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.RemoveCircleOutline
+import androidx.compose.material.icons.rounded.Scoreboard
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.Tv
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -100,7 +100,7 @@ fun LembarRemote(
                     NeoButton(
                         onClick = onTutup,
                         modifier = Modifier.size(30.dp),
-                        icon = Icons.Filled.Close,
+                        icon = Icons.Rounded.Close,
                         bulat = true,
                         accent = Neo.Red
                     )
@@ -211,7 +211,7 @@ fun LembarTambahLayar(
             NeoButton(
                 onClick = { if (vm.searching) vm.stopSearch() else vm.startSearch() },
                 modifier = Modifier.weight(1f).height(46.dp),
-                icon = Icons.Filled.Search,
+                icon = Icons.Rounded.Search,
                 label = if (vm.searching) "Berhenti mencari" else "Cari otomatis",
                 accent = Neo.Cyan,
                 active = vm.searching
@@ -219,7 +219,7 @@ fun LembarTambahLayar(
             NeoButton(
                 onClick = onPindai,
                 modifier = Modifier.weight(1f).height(46.dp),
-                icon = Icons.Filled.QrCode2,
+                icon = Icons.Rounded.QrCode2,
                 label = "Pindai QR",
                 accent = Neo.Cyan
             )
@@ -229,7 +229,7 @@ fun LembarTambahLayar(
         NeoButton(
             onClick = { vm.ujiSambungan() },
             modifier = Modifier.fillMaxWidth().height(46.dp),
-            icon = Icons.Filled.NetworkCheck,
+            icon = Icons.Rounded.NetworkCheck,
             label = if (vm.ujiJalan) "Menguji sambungan…" else "Uji sambungan",
             accent = Neo.Amber
         )
@@ -275,7 +275,7 @@ fun LembarTambahLayar(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        Icons.Filled.Tv,
+                        Icons.Rounded.Tv,
                         contentDescription = null,
                         tint = Neo.Cyan,
                         modifier = Modifier.size(16.dp)
@@ -300,7 +300,7 @@ fun LembarTambahLayar(
                 onTutup()
             },
             modifier = Modifier.fillMaxWidth().height(46.dp),
-            icon = Icons.Filled.Add,
+            icon = Icons.Rounded.Add,
             label = "Simpan & sambungkan",
             accent = Neo.Green
         )
@@ -375,14 +375,14 @@ fun LembarKamera(
                 NeoButton(
                     onClick = { vm.ubahKamera(slot.id, slot.nama, !slot.depan) },
                     modifier = Modifier.size(30.dp),
-                    icon = Icons.Filled.Refresh,
+                    icon = Icons.Rounded.Refresh,
                     bulat = true,
                     accent = Neo.Cyan
                 )
                 NeoButton(
                     onClick = { vm.hapusKamera(slot.id) },
                     modifier = Modifier.size(30.dp),
-                    icon = Icons.Filled.Delete,
+                    icon = Icons.Rounded.Delete,
                     bulat = true,
                     accent = Neo.Red
                 )
@@ -409,7 +409,7 @@ fun LembarKamera(
                 namaBaru = ""
             },
             modifier = Modifier.fillMaxWidth().height(44.dp),
-            icon = Icons.Filled.Add,
+            icon = Icons.Rounded.Add,
             label = "Tambah kamera",
             accent = Neo.Green
         )
@@ -575,7 +575,7 @@ fun LembarInfo(vm: RemoteViewModel, layar: LayarSession?, onTutup: () -> Unit) {
                     onTutup()
                 },
                 modifier = Modifier.weight(1f).height(44.dp),
-                icon = Icons.Filled.PlayArrow,
+                icon = Icons.Rounded.PlayArrow,
                 label = "Tampilkan",
                 accent = Neo.Green,
                 enabled = isi.isNotBlank()
@@ -586,7 +586,7 @@ fun LembarInfo(vm: RemoteViewModel, layar: LayarSession?, onTutup: () -> Unit) {
                     vm.hideOverlay()
                 },
                 modifier = Modifier.weight(1f).height(44.dp),
-                icon = Icons.Filled.Close,
+                icon = Icons.Rounded.Close,
                 label = "Sembunyikan",
                 accent = Neo.Red
             )
@@ -633,7 +633,7 @@ fun LembarDarurat(vm: RemoteViewModel, onTutup: () -> Unit) {
                     onTutup()
                 },
                 modifier = Modifier.weight(1f).height(44.dp),
-                icon = Icons.Filled.PlayArrow,
+                icon = Icons.Rounded.PlayArrow,
                 label = "Tampilkan",
                 accent = Neo.Red,
                 enabled = pesan.isNotBlank()
@@ -645,7 +645,7 @@ fun LembarDarurat(vm: RemoteViewModel, onTutup: () -> Unit) {
                     if (keSemua) vm.sendSemua(hapus) else vm.send(hapus)
                 },
                 modifier = Modifier.weight(1f).height(44.dp),
-                icon = Icons.Filled.Close,
+                icon = Icons.Rounded.Close,
                 label = "Hapus pesan",
                 accent = Neo.Cyan
             )
@@ -707,14 +707,14 @@ fun LembarPengaturan(vm: RemoteViewModel, layar: LayarSession?, onTutup: () -> U
                     onTutup()
                 },
                 modifier = Modifier.weight(1f).height(42.dp),
-                icon = Icons.Filled.Link,
+                icon = Icons.Rounded.Link,
                 label = "Simpan & sambung",
                 accent = Neo.Green
             )
             NeoButton(
                 onClick = { vm.putuskan(layar.id) },
                 modifier = Modifier.weight(1f).height(42.dp),
-                icon = Icons.Filled.LinkOff,
+                icon = Icons.Rounded.LinkOff,
                 label = "Putuskan",
                 accent = Neo.Red
             )
@@ -755,7 +755,7 @@ fun LembarPengaturan(vm: RemoteViewModel, layar: LayarSession?, onTutup: () -> U
 
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
-                Icons.Filled.Timer,
+                Icons.Rounded.Timer,
                 contentDescription = null,
                 tint = if (st?.timerRunning == true) Neo.Amber else Neo.Dim,
                 modifier = Modifier.size(16.dp)
@@ -785,7 +785,7 @@ fun LembarPengaturan(vm: RemoteViewModel, layar: LayarSession?, onTutup: () -> U
             NeoButton(
                 onClick = { vm.sendKe(layar.id, RemoteCommand(cmd = RemoteCommands.EXIT)) },
                 modifier = Modifier.weight(1f).height(42.dp),
-                icon = Icons.Filled.Close,
+                icon = Icons.Rounded.Close,
                 label = "Tutup presentasi",
                 accent = Neo.Red
             )
@@ -795,7 +795,7 @@ fun LembarPengaturan(vm: RemoteViewModel, layar: LayarSession?, onTutup: () -> U
                     onTutup()
                 },
                 modifier = Modifier.weight(1f).height(42.dp),
-                icon = Icons.Filled.Delete,
+                icon = Icons.Rounded.Delete,
                 label = "Hapus layar",
                 accent = Neo.Red
             )
@@ -854,7 +854,7 @@ fun LembarPermainan(
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
-                        Icons.Filled.Scoreboard,
+                        Icons.Rounded.Scoreboard,
                         contentDescription = null,
                         tint = Neo.Purple,
                         modifier = Modifier.size(16.dp)
@@ -874,7 +874,7 @@ fun LembarPermainan(
                     NeoButton(
                         onClick = { vm.send(RemoteCommand(cmd = RemoteCommands.WHEEL_SPIN)) },
                         modifier = Modifier.weight(1f).height(46.dp),
-                        icon = Icons.Filled.Casino,
+                        icon = Icons.Rounded.Casino,
                         label = if (slide.wheelSpinning) "Berputar…" else "Putar roda",
                         accent = Neo.Purple,
                         enabled = !slide.wheelSpinning
@@ -882,7 +882,7 @@ fun LembarPermainan(
                     NeoButton(
                         onClick = { vm.send(RemoteCommand(cmd = RemoteCommands.WHEEL_RESET)) },
                         modifier = Modifier.weight(1f).height(46.dp),
-                        icon = Icons.Filled.Refresh,
+                        icon = Icons.Rounded.Refresh,
                         label = "Ulangi",
                         accent = Neo.Cyan,
                         enabled = !slide.wheelSpinning && slide.winner.isNotBlank()
@@ -925,14 +925,14 @@ fun LembarPermainan(
                     NeoButton(
                         onClick = onQr,
                         modifier = Modifier.weight(1f).height(44.dp),
-                        icon = Icons.Filled.QrCode2,
+                        icon = Icons.Rounded.QrCode2,
                         label = "QR penonton",
                         accent = Neo.Cyan
                     )
                     NeoButton(
                         onClick = { vm.send(RemoteCommand(cmd = RemoteCommands.VOTE_RESET)) },
                         modifier = Modifier.weight(1f).height(44.dp),
-                        icon = Icons.Filled.Poll,
+                        icon = Icons.Rounded.Poll,
                         label = "Reset suara",
                         accent = Neo.Red
                     )
@@ -941,7 +941,7 @@ fun LembarPermainan(
             else -> {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
-                        Icons.Filled.PlayArrow,
+                        Icons.Rounded.PlayArrow,
                         contentDescription = null,
                         tint = Neo.Dim,
                         modifier = Modifier.size(16.dp)
@@ -990,7 +990,7 @@ private fun SkorPad(
                 NeoButton(
                     onClick = { onDelta(-1) },
                     modifier = Modifier.size(34.dp),
-                    icon = Icons.Filled.RemoveCircleOutline,
+                    icon = Icons.Rounded.RemoveCircleOutline,
                     bulat = true,
                     accent = Neo.Red,
                     label = null
@@ -998,7 +998,7 @@ private fun SkorPad(
                 NeoButton(
                     onClick = { onDelta(1) },
                     modifier = Modifier.size(34.dp),
-                    icon = Icons.Filled.Add,
+                    icon = Icons.Rounded.Add,
                     bulat = true,
                     accent = Neo.Green
                 )

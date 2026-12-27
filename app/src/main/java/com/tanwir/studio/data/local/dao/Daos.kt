@@ -13,6 +13,7 @@ import com.tanwir.studio.data.local.entity.IslamicContentEntity
 import com.tanwir.studio.data.local.entity.MediaItemEntity
 import com.tanwir.studio.data.local.entity.RunningTextConfigEntity
 import com.tanwir.studio.data.local.entity.RunningTextMessageEntity
+import com.tanwir.studio.data.local.entity.RunningTextPresetEntity
 import com.tanwir.studio.data.local.entity.SettingsEntity
 import com.tanwir.studio.data.local.entity.SlideEntity
 import kotlinx.coroutines.flow.Flow
@@ -147,6 +148,29 @@ interface RunningTextDao {
 
     @Query("DELETE FROM running_text_messages")
     suspend fun clearAllMessages()
+
+    // ---------------------------------------------- gaya favorit per acara (v16)
+
+    @Query("SELECT * FROM running_text_presets WHERE eventId = :eventId ORDER BY createdAt DESC, id DESC")
+    fun observePresets(eventId: Long): Flow<List<RunningTextPresetEntity>>
+
+    @Query("SELECT * FROM running_text_presets WHERE eventId = :eventId ORDER BY createdAt DESC, id DESC")
+    suspend fun getPresets(eventId: Long): List<RunningTextPresetEntity>
+
+    @Query("SELECT * FROM running_text_presets ORDER BY createdAt DESC, id DESC")
+    suspend fun getAllPresets(): List<RunningTextPresetEntity>
+
+    @Upsert
+    suspend fun upsertPreset(preset: RunningTextPresetEntity): Long
+
+    @Delete
+    suspend fun deletePreset(preset: RunningTextPresetEntity)
+
+    @Query("DELETE FROM running_text_presets WHERE eventId = :eventId")
+    suspend fun deletePresetsByEvent(eventId: Long)
+
+    @Query("DELETE FROM running_text_presets")
+    suspend fun clearAllPresets()
 }
 
 @Dao

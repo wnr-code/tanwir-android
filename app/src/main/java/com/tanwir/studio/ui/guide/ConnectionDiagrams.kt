@@ -18,13 +18,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Cast
-import androidx.compose.material.icons.filled.Devices
-import androidx.compose.material.icons.filled.PhoneAndroid
-import androidx.compose.material.icons.filled.QrCode2
-import androidx.compose.material.icons.filled.SettingsRemote
-import androidx.compose.material.icons.filled.Tv
-import androidx.compose.material.icons.filled.Videocam
+import androidx.compose.material.icons.rounded.Cast
+import androidx.compose.material.icons.rounded.Devices
+import androidx.compose.material.icons.rounded.PhoneAndroid
+import androidx.compose.material.icons.rounded.QrCode2
+import androidx.compose.material.icons.rounded.SettingsRemote
+import androidx.compose.material.icons.rounded.Tv
+import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -81,8 +81,8 @@ private fun specOf(kind: ConnectionKind): ConnectionSpec = when (kind) {
     ConnectionKind.HDMI_TV -> ConnectionSpec(
         kind = kind,
         title = "HP → TV lewat kabel HDMI",
-        leftIcon = Icons.Filled.PhoneAndroid,
-        rightIcon = Icons.Filled.Tv,
+        leftIcon = Icons.Rounded.PhoneAndroid,
+        rightIcon = Icons.Rounded.Tv,
         leftLabel = "HP Tanwir",
         rightLabel = "TV / Proyektor",
         bridge = "Adaptor USB-C → HDMI",
@@ -98,8 +98,8 @@ private fun specOf(kind: ConnectionKind): ConnectionSpec = when (kind) {
     ConnectionKind.CAST_WIRELESS -> ConnectionSpec(
         kind = kind,
         title = "HP → TV nirkabel (Cast / Miracast)",
-        leftIcon = Icons.Filled.Cast,
-        rightIcon = Icons.Filled.Tv,
+        leftIcon = Icons.Rounded.Cast,
+        rightIcon = Icons.Rounded.Tv,
         leftLabel = "HP Tanwir",
         rightLabel = "Smart TV",
         bridge = "Wi-Fi yang sama",
@@ -115,8 +115,8 @@ private fun specOf(kind: ConnectionKind): ConnectionSpec = when (kind) {
     ConnectionKind.EXTERNAL_DISPLAY -> ConnectionSpec(
         kind = kind,
         title = "Layar eksternal (dua layar berbeda isi)",
-        leftIcon = Icons.Filled.Devices,
-        rightIcon = Icons.Filled.Tv,
+        leftIcon = Icons.Rounded.Devices,
+        rightIcon = Icons.Rounded.Tv,
         leftLabel = "HP: kontrol",
         rightLabel = "TV: slide",
         bridge = "Android multi-display",
@@ -132,8 +132,8 @@ private fun specOf(kind: ConnectionKind): ConnectionSpec = when (kind) {
     ConnectionKind.REMOTE_QR -> ConnectionSpec(
         kind = kind,
         title = "Remote operator lewat QR",
-        leftIcon = Icons.Filled.QrCode2,
-        rightIcon = Icons.Filled.SettingsRemote,
+        leftIcon = Icons.Rounded.QrCode2,
+        rightIcon = Icons.Rounded.SettingsRemote,
         leftLabel = "Layar presentasi",
         rightLabel = "HP operator",
         bridge = "Kode QR + 6 digit",
@@ -149,8 +149,8 @@ private fun specOf(kind: ConnectionKind): ConnectionSpec = when (kind) {
     ConnectionKind.OBS_OVERLAY -> ConnectionSpec(
         kind = kind,
         title = "Overlay siaran ke OBS",
-        leftIcon = Icons.Filled.Videocam,
-        rightIcon = Icons.Filled.Tv,
+        leftIcon = Icons.Rounded.Videocam,
+        rightIcon = Icons.Rounded.Tv,
         leftLabel = "Layar Tanwir",
         rightLabel = "OBS Studio",
         bridge = "Window / Virtual Camera",
@@ -166,8 +166,8 @@ private fun specOf(kind: ConnectionKind): ConnectionSpec = when (kind) {
     ConnectionKind.CAMERA_PHONE2 -> ConnectionSpec(
         kind = kind,
         title = "Kamera HP 2 tampil di TV (Wi-Fi lokal)",
-        leftIcon = Icons.Filled.Videocam,
-        rightIcon = Icons.Filled.Tv,
+        leftIcon = Icons.Rounded.Videocam,
+        rightIcon = Icons.Rounded.Tv,
         leftLabel = "HP 2: kamera",
         rightLabel = "TV: jendela kecil",
         bridge = "Remote (Wi-Fi sama)",
@@ -185,8 +185,8 @@ private fun specOf(kind: ConnectionKind): ConnectionSpec = when (kind) {
     ConnectionKind.MULTI_LAYAR -> ConnectionSpec(
         kind = kind,
         title = "Satu remote, banyak layar (acara besar)",
-        leftIcon = Icons.Filled.Devices,
-        rightIcon = Icons.Filled.Tv,
+        leftIcon = Icons.Rounded.Devices,
+        rightIcon = Icons.Rounded.Tv,
         leftLabel = "HP operator",
         rightLabel = "Layar 1 · 2 · 3",
         bridge = "Wi-Fi lokal yang sama",
@@ -203,8 +203,8 @@ private fun specOf(kind: ConnectionKind): ConnectionSpec = when (kind) {
     ConnectionKind.MULTI_KAMERA -> ConnectionSpec(
         kind = kind,
         title = "Banyak kamera dalam satu layar",
-        leftIcon = Icons.Filled.Videocam,
-        rightIcon = Icons.Filled.Tv,
+        leftIcon = Icons.Rounded.Videocam,
+        rightIcon = Icons.Rounded.Tv,
         leftLabel = "Kamera layar + HP",
         rightLabel = "TV: dua jendela",
         bridge = "Remote (Wi-Fi sama)",
@@ -222,8 +222,8 @@ private fun specOf(kind: ConnectionKind): ConnectionSpec = when (kind) {
     ConnectionKind.VOTING_PENONTON -> ConnectionSpec(
         kind = kind,
         title = "Voting penonton dari HP masing-masing",
-        leftIcon = Icons.Filled.PhoneAndroid,
-        rightIcon = Icons.Filled.Tv,
+        leftIcon = Icons.Rounded.PhoneAndroid,
+        rightIcon = Icons.Rounded.Tv,
         leftLabel = "HP penonton",
         rightLabel = "TV: hasil suara",
         bridge = "Halaman web lokal",
@@ -240,8 +240,8 @@ private fun specOf(kind: ConnectionKind): ConnectionSpec = when (kind) {
     ConnectionKind.ANDROID_TV_DPAD -> ConnectionSpec(
         kind = kind,
         title = "Android TV / TV Box (D-pad)",
-        leftIcon = Icons.Filled.Tv,
-        rightIcon = Icons.Filled.SettingsRemote,
+        leftIcon = Icons.Rounded.Tv,
+        rightIcon = Icons.Rounded.SettingsRemote,
         leftLabel = "APK di TV",
         rightLabel = "Remote TV",
         bridge = "D-pad",

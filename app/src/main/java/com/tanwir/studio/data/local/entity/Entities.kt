@@ -124,6 +124,30 @@ data class RunningTextConfigEntity(
 )
 
 /**
+ * Gaya teks berjalan FAVORIT milik satu acara (Iterasi 62).
+ *
+ * Kenapa disimpan per acara, bukan global: tiap majelis punya kebiasaan
+ * sendiri — kajian rutin memakai "Kajian (biru)" 20 sp, acara haul memakai
+ * "Emas–Hitam" 24 sp. Sebelumnya pengguna harus menyetel ulang tiap acara
+ * baru; kini cukup sekali simpan lalu ketuk untuk memakai lagi.
+ */
+@Serializable
+@Entity(tableName = "running_text_presets", indices = [Index("eventId")])
+data class RunningTextPresetEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val eventId: Long,
+    val name: String,
+    val bgColor: String = "#000000",
+    val textColor: String = "#FFC24B",
+    val opacityPercent: Int = 92,
+    val speedLevel: Int = 2,
+    val textSizeSp: Int = 22,
+    val position: String = RunningTextPosition.BOTTOM,
+    val gapSeconds: Int = 3,
+    val createdAt: Long = System.currentTimeMillis()
+)
+
+/**
  * Template acara (bawaan aplikasi atau buatan pengguna).
  * Isi agenda & slide disimpan sebagai JSON agar mudah dikembangkan.
  */

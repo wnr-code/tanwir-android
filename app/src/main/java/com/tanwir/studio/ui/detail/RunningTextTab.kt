@@ -2,6 +2,7 @@ package com.tanwir.studio.ui.detail
 
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,8 +16,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.BookmarkAdd
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Card
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.FilterChip
@@ -36,13 +42,16 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.tanwir.studio.data.local.entity.RunningTextConfigEntity
 import com.tanwir.studio.data.local.entity.RunningTextMessageEntity
+import com.tanwir.studio.data.local.entity.RunningTextPresetEntity
 import com.tanwir.studio.data.local.entity.RunningTextPosition
 import com.tanwir.studio.domain.toColor
 import com.tanwir.studio.ui.common.ColorSwatchPickerDialog
+import com.tanwir.studio.ui.common.ConfirmDialog
 import com.tanwir.studio.ui.common.MarqueeBanner
 import com.tanwir.studio.ui.common.InfoHint
 import com.tanwir.studio.ui.common.PrimaryButton
@@ -67,6 +76,9 @@ fun RunningTextTab(
     var showAddMessage by remember { mutableStateOf(false) }
     var editMessage by remember { mutableStateOf<RunningTextMessageEntity?>(null) }
     var deleteMessage by remember { mutableStateOf<RunningTextMessageEntity?>(null) }
+    val presets by vm.presets.collectAsStateWithLifecycle()
+    var showSimpanFavorit by remember { mutableStateOf(false) }
+    var hapusFavorit by remember { mutableStateOf<RunningTextPresetEntity?>(null) }
 
     LaunchedEffect(Unit) {
         draft = vm.loadRunningConfig()
@@ -134,6 +146,63 @@ fun RunningTextTab(
                             label = { Text(gaya.nama, style = MaterialTheme.typography.labelMedium) }
                         )
                     }
+                }
+                Spacer(Modifier.height(14.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            "Gaya favorit acara ini",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            if (presets.isEmpty()) {
+                                "Simpan gaya yang sudah pas — bisa dipakai ulang untuk acara ini."
+                            } else {
+                                "${presets.size} gaya tersimpan · ketuk untuk memakai, × untuk menghapus"
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    TextButton(onClick = { showSimpanFavorit = true }) {
+                        Icon(
+                            Icons.Rounded.BookmarkAdd,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text("Simpan gaya")
+                    }
+                }
+                if (presets.isNotEmpty()) {
+                    androidx.compose.foundation.lazy.LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        items(presets, key = { it.id }) { preset ->
+                            ChipGayaFavorit(
+                                preset = preset,
+                                terpilih = gayaSamaDengan(config, preset),
+                                onTerapkan = {
+                                    draft = config.copy(
+                                        bgColor = preset.bgColor,
+                                        textColor = preset.textColor,
+                                        opacityPercent = preset.opacityPercent,
+                                        speedLevel = preset.speedLevel,
+                                        textSizeSp = preset.textSizeSp,
+                                        position = preset.position,
+                                        gapSeconds = preset.gapSeconds
+                                    )
+                                },
+                                onHapus = { hapusFavorit = preset }
+                            )
+                        }
+                    }
+                } else {
+                    InfoHint(
+                        "Contoh: atur gaya untuk kajian rutin, tekan \"Simpan gaya\", beri nama " +
+                            "\"Kajian Jumat\". Acara berikutnya cukup sekali ketuk."
+                    )
                 }
                 Spacer(Modifier.height(12.dp))
                 Text("Posisi", style = MaterialTheme.typography.titleSmall)
@@ -318,6 +387,32 @@ fun RunningTextTab(
         )
     }
 
+    draft?.let { config ->
+        if (showSimpanFavorit) {
+            SimpanGayaDialog(
+                usulan = usulanNamaGaya(config, presets.size),
+                ringkas = "Latar ${config.bgColor} · teks ${config.textColor} · " +
+                    "${config.textSizeSp} sp · kecepatan ${config.speedLevel} · " +
+                    "posisi ${if (config.position == RunningTextPosition.TOP) "atas" else "bawah"}",
+                sudahAda = { nama ->
+                    presets.any { it.name.equals(nama.trim(), ignoreCase = true) }
+                },
+                onSave = { nama -> vm.simpanGayaFavorit(nama, config) },
+                onDismiss = { showSimpanFavorit = false }
+            )
+        }
+    }
+
+    hapusFavorit?.let { preset ->
+        ConfirmDialog(
+            title = "Hapus gaya favorit?",
+            message = "\"${preset.name}\" akan dihapus dari daftar gaya acara ini. " +
+                "Tampilan teks berjalan yang sedang dipakai tidak berubah.",
+            onConfirm = { vm.hapusGayaFavorit(preset) },
+            onDismiss = { hapusFavorit = null }
+        )
+    }
+
     deleteMessage?.let { message ->
         AlertDialog(
             onDismissRequest = { deleteMessage = null },
@@ -455,6 +550,150 @@ private fun MessageDialog(
                 enabled = canSave,
                 onClick = {
                     onSave(text.trim(), enabled, scheduleStart.trim(), scheduleEnd.trim())
+                    onDismiss()
+                }
+            ) { Text("Simpan") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Batal") }
+        }
+    )
+}
+
+/**
+ * Chip satu gaya favorit: titik warna latar, nama, dan tombol × kecil.
+ * Ketuk badan chip = terapkan; ketuk × = hapus (dengan konfirmasi di pemanggil).
+ */
+@Composable
+private fun ChipGayaFavorit(
+    preset: RunningTextPresetEntity,
+    terpilih: Boolean,
+    onTerapkan: () -> Unit,
+    onHapus: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .background(
+                if (terpilih) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+                else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
+            )
+            .border(
+                1.dp,
+                if (terpilih) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.outlineVariant,
+                RoundedCornerShape(50)
+            )
+            .clickable(onClick = onTerapkan)
+            .padding(start = 10.dp, end = 4.dp, top = 5.dp, bottom = 5.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            Modifier
+                .size(14.dp)
+                .background(preset.bgColor.toColor(), CircleShape)
+                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(
+            preset.name,
+            style = MaterialTheme.typography.labelMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Spacer(Modifier.width(4.dp))
+        Box(
+            Modifier
+                .size(22.dp)
+                .clip(CircleShape)
+                .clickable(onClick = onHapus),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                Icons.Rounded.Close,
+                contentDescription = "Hapus gaya ${preset.name}",
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(14.dp)
+            )
+        }
+    }
+}
+
+/** Apakah pengaturan saat ini persis sama dengan sebuah gaya favorit. */
+private fun gayaSamaDengan(
+    config: RunningTextConfigEntity,
+    preset: RunningTextPresetEntity
+): Boolean =
+    config.bgColor.equals(preset.bgColor, ignoreCase = true) &&
+        config.textColor.equals(preset.textColor, ignoreCase = true) &&
+        config.opacityPercent == preset.opacityPercent &&
+        config.speedLevel == preset.speedLevel &&
+        config.textSizeSp == preset.textSizeSp &&
+        config.position == preset.position &&
+        config.gapSeconds == preset.gapSeconds
+
+/**
+ * Nama usulan saat menyimpan gaya: bila warna sudah sama dengan salah satu gaya
+ * siap pakai, pakai nama itu (pengguna tinggal menambah keterangan acara).
+ */
+private fun usulanNamaGaya(config: RunningTextConfigEntity, jumlahTersimpan: Int): String {
+    val cocok = GayaRunningText.daftar.firstOrNull {
+        it.latar.equals(config.bgColor, ignoreCase = true) &&
+            it.teks.equals(config.textColor, ignoreCase = true)
+    }
+    return cocok?.nama ?: "Gaya ${jumlahTersimpan + 1}"
+}
+
+/** Dialog pemberian nama gaya favorit (maksimal 28 huruf, tidak boleh kosong). */
+@Composable
+private fun SimpanGayaDialog(
+    usulan: String,
+    ringkas: String,
+    sudahAda: (String) -> Boolean,
+    onSave: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var nama by remember { mutableStateOf(usulan) }
+    val namaBersih = nama.trim()
+    val akanMengganti = namaBersih.isNotEmpty() && sudahAda(namaBersih)
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Simpan gaya favorit") },
+        text = {
+            Column {
+                OutlinedTextField(
+                    value = nama,
+                    onValueChange = { nama = it.take(28) },
+                    label = { Text("Nama gaya *") },
+                    placeholder = { Text("mis. Kajian Jumat") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    ringkas,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    if (akanMengganti) {
+                        "Nama ini sudah dipakai — gaya lama akan diperbarui."
+                    } else {
+                        "Gaya ini hanya tersimpan untuk acara ini, bukan acara lain."
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (akanMengganti) MaterialTheme.colorScheme.tertiary
+                    else MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = namaBersih.isNotEmpty(),
+                onClick = {
+                    onSave(namaBersih)
                     onDismiss()
                 }
             ) { Text("Simpan") }

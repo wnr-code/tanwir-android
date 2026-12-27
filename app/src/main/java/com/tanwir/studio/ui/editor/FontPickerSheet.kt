@@ -14,10 +14,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.CloudDownload
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.CloudDownload
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -281,7 +281,7 @@ private fun FontRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             isSelected -> Icon(
-                Icons.Filled.CheckCircle,
+                Icons.Rounded.CheckCircle,
                 contentDescription = "Dipakai",
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(20.dp)
@@ -290,7 +290,7 @@ private fun FontRow(
                 TextButton(onClick = onPick) { Text("Pakai") }
                 IconButton(onClick = onDelete) {
                     Icon(
-                        Icons.Filled.Delete,
+                        Icons.Rounded.Delete,
                         contentDescription = "Hapus font",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(18.dp)
@@ -299,7 +299,7 @@ private fun FontRow(
             }
             else -> IconButton(onClick = onDownload) {
                 Icon(
-                    if (failed) Icons.Filled.Refresh else Icons.Filled.CloudDownload,
+                    if (failed) Icons.Rounded.Refresh else Icons.Rounded.CloudDownload,
                     contentDescription = if (failed) "Coba unduh lagi" else "Unduh",
                     tint = if (failed) MaterialTheme.colorScheme.error
                     else MaterialTheme.colorScheme.primary

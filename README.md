@@ -1598,3 +1598,36 @@ celah dokumentasi & tampilan.
    (pemeriksa statis menolak state Compose yang dideklarasikan setelah `init` karena
    memicu `NullPointerException` saat aplikasi dibuka).
 4. Versi naik ke **0.3.2 (versionCode 14)**.
+
+### Iterasi 62 — Empat penyempurnaan sekaligus
+1. **Isi ZIP dibaca sebelum dipulihkan** (`ArchiveBackup.previewZip` +
+   `SettingsViewModel.periksaCadangan(uri, isZip)`): berkas ZIP dipindai tanpa
+   mengekstrak apa pun, lalu dialog pemulihan menampilkan
+   `Isi berkas: 3 acara · 24 slide · 12 agenda · 8 media · 8 berkas media (42,3 MB)`.
+   Bila isinya bukan cadangan Tanwir Studio, tertulis terus terang "Isi berkas tidak
+   terbaca…" — pengguna bisa membatalkan sebelum data lama terganti. Penyusun teks
+   ringkasan dipisah ke `util/RingkasanCadangan.kt` (bebas Android) agar bisa diuji JVM.
+2. **Tata letak dua panel saat HP dimiringkan** (`ui/common/DuaPanel.kt`):
+   * tab **Agenda** — daftar susunan di kiri, rincian agenda terpilih di kanan
+     (petugas, jam, durasi, slide tertaut, tombol Mulai/Selesai/Lewati/Edit);
+   * **Remote** — panel tombol arah selalu di kiri, kartu Daya / Live & Audio /
+     Fungsi Cepat di kanan dalam deretan yang bisa digeser; "Semua Layar" jadi tiga kolom;
+   * syarat: lanskap **dan** lebar ≥ 640 dp (Remote 720 dp), sehingga HP tegak atau
+     layar sempit tetap satu kolom seperti sebelumnya.
+3. **Seluruh ikon pindah ke set Rounded** — sapuan terakhir: 155 pemakaian
+   `Icons.Filled.*` di 20+ berkas menjadi `Icons.Rounded.*` /
+   `Icons.AutoMirrored.Rounded.*`, import `filled` yang mati dibersihkan. Tidak ada lagi
+   ikon Filled di aplikasi, jadi gaya ikon seragam dengan navigasi bawah.
+4. **Gaya teks berjalan favorit per acara** (basis data **v16**):
+   tabel `running_text_presets` + `Migrasi15Ke16` (tanpa kehilangan data lama),
+   `RunningTextPresetEntity`, DAO/repositori, `EventDetailViewModel.simpanGayaFavorit`
+   (nama sama = memperbarui, maksimal 12 gaya/acara), dan UI chip di tab Teks Berjalan
+   (ketuk = pakai, × = hapus dengan konfirmasi). Bagian ini ikut di ekspor/impor
+   `FullBackup` maupun `EventBackup`.
+5. **Nama berkas cadangan berlabel tanggal** (`tanwir-cadangan-2026-12-25-1930.zip`)
+   saat mengekspor, supaya cadangan lama & baru mudah dibedakan.
+6. **Panduan ditambah dua bagian**: "HP dimiringkan: daftar & kendali berdampingan" dan
+   "Gaya teks berjalan favorit per acara".
+7. **Uji JVM baru**: `ArchiveBackupTest` (pratinjau ZIP, penolakan zip-slip, ekspor →
+   pratinjau konsisten) dan `RingkasanCadanganTest` (format ringkasan & ukuran).
+8. Versi naik ke **0.3.3 (versionCode 15)**.

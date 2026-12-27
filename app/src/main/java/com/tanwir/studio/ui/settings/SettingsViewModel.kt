@@ -14,6 +14,7 @@ import com.tanwir.studio.util.ArchiveBackup
 import com.tanwir.studio.util.CrashLogger
 import com.tanwir.studio.util.NetworkUtils
 import com.tanwir.studio.util.MediaStorage
+import com.tanwir.studio.util.RingkasanCadangan
 import com.tanwir.studio.util.StoragePolicy
 import java.io.File
 import kotlinx.coroutines.Dispatchers
@@ -217,26 +218,50 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
      * Membaca berkas cadangan **tanpa** memulihkannya, lalu menuliskan isinya
      * dalam bahasa awam: "3 acara · 24 slide · …". Supaya pengguna tahu apa yang
      * akan dipulihkan sebelum data saat ini diganti.
+     *
+     * Sejak Iterasi 62 jalur ZIP ikut diperiksa: masukannya dibaca sebagai
+     * arsip (isi `backup.json` + jumlah/ukuran berkas media) TANPA mengekstrak
+     * apa pun, jadi tidak ada berkas yang ditulis sebelum pengguna setuju.
      */
-    fun periksaCadangan(uri: Uri) = viewModelScope.launch {
-        ringkasPulihkan = "Membaca berkas…"
+    fun periksaCadangan(uri: Uri, isZip: Boolean = false) = viewModelScope.launch {
+        ringkasPulihkan = "Membaca isi berkas…"
         ringkasPulihkan = runCatching {
-            val teks = withContext(Dispatchers.IO) {
-                container.appContext.contentResolver.openInputStream(uri)
-                    ?.bufferedReader()?.use { it.readText() }
-            } ?: error("kosong")
-            val backup = container.json.decodeFromString<FullBackup>(teks)
-            buildString {
-                append("${backup.events.size} acara")
-                append(" · ${backup.slides.size} slide")
-                append(" · ${backup.agenda.size} agenda")
-                append(" · ${backup.media.size} media")
-                if (backup.customTemplates.isNotEmpty()) {
-                    append(" · ${backup.customTemplates.size} template pribadi")
-                }
+            if (isZip) {
+                val pratinjau = withContext(Dispatchers.IO) {
+                    container.appContext.contentResolver.openInputStream(uri)
+                        ?.use { input -> ArchiveBackup.previewZip(input) }
+                } ?: error("bukan ZIP cadangan")
+                val backup = container.json.decodeFromString<FullBackup>(pratinjau.json)
+                ringkas(backup, pratinjau.mediaCount, pratinjau.mediaBytes)
+            } else {
+                val teks = withContext(Dispatchers.IO) {
+                    container.appContext.contentResolver.openInputStream(uri)
+                        ?.bufferedReader()?.use { it.readText() }
+                } ?: error("kosong")
+                ringkas(container.json.decodeFromString<FullBackup>(teks))
             }
-        }.getOrElse { "Isi berkas tidak terbaca" }
+        }.getOrElse {
+            "Isi berkas tidak terbaca — kemungkinan bukan berkas cadangan Tanwir Studio"
+        }
     }
+
+    private fun ringkas(backup: FullBackup, berkasZip: Int = 0, byteZip: Long = 0): String =
+        RingkasanCadangan.teks(
+            RingkasanCadangan.Isi(
+                acara = backup.events.size,
+                slide = backup.slides.size,
+                agenda = backup.agenda.size,
+                media = backup.media.size,
+                template = backup.customTemplates.size,
+                gayaFavorit = backup.runningPresets.size,
+                berkasZip = berkasZip,
+                byteZip = byteZip
+            )
+        )
+
+    /** Nama berkas usulan saat mengekspor cadangan (berlabel tanggal & jam). */
+    fun namaBerkasCadangan(zip: Boolean): String =
+        RingkasanCadangan.namaBerkas(System.currentTimeMillis(), zip)
 
     /** Pulihkan seluruh data dari berkas; mengembalikan jumlah acara (null = gagal). */
     fun importAll(uri: Uri, onResult: (Int?) -> Unit) = viewModelScope.launch {

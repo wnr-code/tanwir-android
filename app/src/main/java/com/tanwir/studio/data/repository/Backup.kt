@@ -7,6 +7,7 @@ import com.tanwir.studio.data.local.entity.GameActionEntity
 import com.tanwir.studio.data.local.entity.MediaItemEntity
 import com.tanwir.studio.data.local.entity.RunningTextConfigEntity
 import com.tanwir.studio.data.local.entity.RunningTextMessageEntity
+import com.tanwir.studio.data.local.entity.RunningTextPresetEntity
 import com.tanwir.studio.data.local.entity.SettingsEntity
 import com.tanwir.studio.data.local.entity.SlideEntity
 import androidx.room.withTransaction
@@ -26,7 +27,9 @@ data class EventBackup(
     val runningConfig: RunningTextConfigEntity? = null,
     val messages: List<RunningTextMessageEntity> = emptyList(),
     /** Jejak aksi permainan (undian/voting/skor) milik acara ini. */
-    val gameActions: List<GameActionEntity> = emptyList()
+    val gameActions: List<GameActionEntity> = emptyList(),
+    /** Gaya teks berjalan favorit milik acara ini (Iterasi 62). */
+    val presets: List<RunningTextPresetEntity> = emptyList()
 )
 
 /**
@@ -45,7 +48,13 @@ data class FullBackup(
     /** Metadata media (berkas fisiknya disertakan pada cadangan ZIP). */
     val media: List<MediaItemEntity> = emptyList(),
     /** Jejak aksi permainan seluruh acara. */
-    val gameActions: List<GameActionEntity> = emptyList()
+    val gameActions: List<GameActionEntity> = emptyList(),
+    /**
+     * Gaya teks berjalan favorit seluruh acara (Iterasi 62). Berkas cadangan
+     * versi lama tidak punya bagian ini — karena diberi nilai bawaan kosong,
+     * pemulihan berkas lama tetap berjalan tanpa error.
+     */
+    val runningPresets: List<RunningTextPresetEntity> = emptyList()
 )
 
 /**
@@ -74,6 +83,7 @@ class BackupManager(
         val configList = mutableListOf<RunningTextConfigEntity>()
         val messageList = mutableListOf<RunningTextMessageEntity>()
         val actionList = mutableListOf<GameActionEntity>()
+        val presetList = mutableListOf<RunningTextPresetEntity>()
 
         eventRepo.getAllSnapshot().forEach { event ->
             eventList += event
@@ -81,6 +91,7 @@ class BackupManager(
             slideList += slideRepo.getByEvent(event.id)
             configList += runningTextRepo.getConfigOrDefault(event.id)
             messageList += runningTextRepo.getMessages(event.id)
+            presetList += runningTextRepo.getPresets(event.id)
             actionList += gameActionRepo.snapshot(event.id)
         }
 
@@ -95,7 +106,8 @@ class BackupManager(
             customTemplates = customs,
             settings = settingsRepo.getSnapshot(),
             media = mediaRepo.observeAllSnapshot(),
-            gameActions = actionList
+            gameActions = actionList,
+            runningPresets = presetList
         )
     }
 
@@ -113,6 +125,7 @@ class BackupManager(
         backup.runningConfigs.forEach { runningTextRepo.upsertConfig(it) }
         backup.runningMessages.forEach { runningTextRepo.upsertMessage(it) }
         gameActionRepo.restoreAll(backup.gameActions)
+        backup.runningPresets.forEach { runningTextRepo.upsertPreset(it) }
         templateRepo.clearCustom()
         if (backup.customTemplates.isNotEmpty()) {
             templateRepo.upsertCustoms(backup.customTemplates)
