@@ -1639,6 +1639,54 @@ celah dokumentasi & tampilan.
    pratinjau konsisten) dan `RingkasanCadanganTest` (format ringkasan & ukuran).
 8. Versi naik ke **0.3.3 (versionCode 15)**.
 
+### Iterasi 83 — Remote benar-benar bekerja: kode pairing tetap, sambungan tahan putus, status tidak menipu
+**Laporan yang dikerjakan:** "sambungan sering menyambung ulang dan layar berulang kali minta data
+layar; di HP operator Xiaomi semua tombol remote tidak bereaksi, padahal banner menulis *siap
+dikendalikan · layar menjawab*; kamera HP kedua harus tampil di layar." (Uji 3 HP: Realme = layar,
+Oppo = remote + kamera, Xiaomi = remote.)
+1. **Kenapa tombol remote bisa mati padahal banner hijau.** `RemoteClient` memakai satu bendera
+   `running`/`writer` bersama untuk semua percobaan sambung. Thread sambungan lama bisa bangun lagi,
+   lalu **dua thread berebut satu `writer`**: sebagian perintah hilang tanpa pesan. Karena
+   `send()` dulu tidak mengembalikan apa pun, lapisan UI tidak pernah tahu kegagalan itu — banner
+   tetap hijau. Sekarang setiap sambungan punya **nomor generasi** (`AtomicInteger`): thread generasi
+   lama berhenti sendiri dan tidak boleh menulis, dan `send()` mengembalikan **true/false** sehingga
+   kegagalan muncul di layar operator.
+2. **Kenapa sambungan "sering menyambung ulang".** Tiga penyebab sekaligus:
+   - `BufferedReader.readLine()` di atas soket ber-`soTimeout` **membuang potongan baris** saat
+     timeout, sehingga JSON keadaan rusak dan data berikutnya ikut kacau → diganti pembaca byte
+     `PembacaBaris` yang menyimpan potongan;
+   - layar hanya mengirim keadaan bila ada perubahan, jadi operator yang menganggur tidak menerima
+     apa pun dan menyimpulkan "layar diam" → server kini punya **denyut 3 detik** (`RemoteServer.denyutLoop`),
+     dan HP operator meminta data tiap **4 detik** (`RemoteClient.denyut`);
+   - kode pairing dulu **acak setiap aplikasi dibuka**, sehingga remote yang sudah dipasangkan
+     ditolak setelah layar ditutup. Kode sekarang **disimpan per perangkat**
+     (`player_session/pair_code`) dan hanya berganti lewat tombol **Kode baru** di dialog QR.
+3. **Kenapa notifikasi "minta data layar" muncul terus di HP layar.** Denyut operator dulu dihitung
+   sebagai perintah biasa, jadi setiap permintaan data menampilkan pemberitahuan di tayangan.
+   Sekarang ada daftar `RemoteCommands.tanpaNotice` (denyut, pairing, gambar kamera) yang tidak
+   diumumkan dan tidak diberi nomor bukti terima.
+4. **Status tidak boleh menipu (permintaan tetap pengguna).** Seluruh kalimat banner dipindah ke
+   `remote/PapanSambungan.kt` yang murni & teruji: hijau **hanya** bila tersambung + berwenang +
+   data segar (< 8 detik) + perintah terakhir dijawab. Data basi, kode salah, atau perintah gagal
+   terkirim selalu tampil sebagai merah/kuning **beserta alasannya**. Pemeriksaan kesegaran berjalan
+   untuk **semua** layar di daftar (dulu hanya layar aktif), tiap 400 ms.
+5. **Penolakan tidak lagi senyap.** Perintah dari klien yang belum/tidak dipasangkan kini dijawab
+   `{"auth":"rejected"}` (dulu dibuang tanpa jawaban — inilah yang membuat remote tampak "siap"
+   tetapi mati). Layar menampilkan peringatan **"Kode pairing salah / Belum dipasangkan — tekan
+   Kode baru lalu pindai QR lagi"** (dibatasi satu peringatan per 15 detik), dan HP operator
+   berhenti mencoba berulang agar tidak terjadi lingkaran sambung-putus.
+6. **Kamera HP operator ke layar** memakai jalur yang sama, jadi ikut sembuh: `camera_frame`
+   dikirim dari thread kamera (bukan thread UI), tidak diberi nomor bukti terima, dan tetap
+   terkirim walau operator sedang menganggur karena sambungan kini dijaga denyut dua arah.
+   Sambungan "hantu" juga dibersihkan: `keepAlive`, `tcpNoDelay`, dan batas diam 30 detik di layar.
+7. **Panduan & keterangan.** Bab baru di panduan: *Remote putus-nyambung & kode pairing*
+   (kode tersimpan, denyut 3/4 detik, arti warna banner, tombol Kode baru, syarat jaringan &
+   port 57823). `PanduanLive` mendapat elemen *Kode pairing remote* dengan keterangan tersembunyi.
+8. **Uji baru:** `PapanSambunganTest` (12 uji: urutan prioritas status, data basi tidak boleh hijau,
+   alasan tombol tidak terkirim selalu terisi, batas kesegaran, daftar `tanpaNotice`) dan
+   `PembacaBarisTest` (7 uji: baris utuh, CRLF, **timeout di tengah baris tidak membuang potongan**,
+   EOF, baris 80 KB). Total **171 uji JVM**. Versi **0.10.1 (versionCode 35)**.
+
 ### Iterasi 82 — Video slide bisa diputar, kamera akhirnya tampil, siaran dari tautan (nobar) menggantikan Anicase
 **Laporan yang dikerjakan:** "media video tidak bisa diputar di template, kamera tidak berfungsi —
 kamera dari HP tidak mengirim objek yang disorot; tambahkan streaming video dengan menempelkan URL,

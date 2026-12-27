@@ -168,6 +168,14 @@ object PanduanLive {
             diLayar = true, diRemote = true, wajibRemote = true,
             cara = "Remote: lembar Keluar  ·  Layar: tombol Ringkasan acara",
             tips = "Keluar lewat ringkasan agar rekap acara tersimpan lebih dulu."
+        ),
+        KontrolLive(
+            elemen = "Kode pairing remote",
+            diLayar = true, diRemote = false, wajibRemote = false,
+            cara = "Layar: tombol QR pairing → \"Kode baru\"",
+            tips = "Kode disimpan per HP layar dan tidak berganti sendiri; ganti hanya bila ada HP " +
+                "operator yang hilang. Remote lama harus memindai QR/kode baru, dan banner remote " +
+                "menyebut \"Kode pairing salah\" bila masih memakai kode lama."
         )
     )
 

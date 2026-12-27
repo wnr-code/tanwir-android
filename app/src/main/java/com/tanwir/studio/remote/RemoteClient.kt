@@ -1,27 +1,50 @@
 package com.tanwir.studio.remote
 
-import java.io.BufferedReader
 import java.io.BufferedWriter
-import java.io.InputStreamReader
+import java.io.EOFException
+import java.io.InputStream
 import java.io.OutputStreamWriter
 import java.net.InetSocketAddress
 import java.net.Socket
+import java.net.SocketTimeoutException
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.concurrent.thread
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 
 /**
- * Klien kendali jarak jauh di HP operator.
- * Reconnect otomatis bila koneksi terputus, dan mengirim ulang kode
- * pairing setiap kali tersambung kembali.
+ * Klien kendali jarak jauh di HP operator (Iterasi 83 — "remote tahan putus").
+ *
+ * Perbaikan penting dibanding versi lama:
+ *  - **Satu sambungan hidup saja.** Dulu setiap `connect()` memulai thread baru
+ *    sementara thread lama bisa bangun lagi karena bendera `running` dipakai
+ *    bersama. Akibatnya dua thread berebut satu `writer`: perintah hilang tanpa
+ *    pesan, sambungan tampak "kadang jalan kadang tidak", dan layar menerima
+ *    pairing berulang ("sering menyambungkan ulang"). Sekarang setiap sambungan
+ *    punya **nomor generasi**; thread generasi lama berhenti sendiri dan tidak
+ *    boleh menulis apa pun.
+ *  - **Baris dibaca utuh.** `BufferedReader.readLine()` di atas soket ber-timeout
+ *    membuang potongan baris saat timeout — JSON keadaan layar jadi rusak dan
+ *    data berikutnya ikut kacau. Sekarang byte dikumpulkan sendiri, potongan
+ *    baris disimpan sampai baris benar-benar lengkap.
+ *  - **Kirim tidak pernah diam.** [send] mengembalikan true/false, sehingga
+ *    lapisan UI bisa memberi tahu operator ("belum tersambung") alih-alih
+ *    tombol terasa palsu.
  */
 class RemoteClient {
+
+    /** Nomor generasi sambungan; naik setiap `connect()`/`stop()`. */
+    private val generasi = AtomicInteger(0)
 
     @Volatile
     private var running = false
 
+    @Volatile
     private var socket: Socket? = null
+
+    @Volatile
     private var writer: BufferedWriter? = null
+
     private var pairCode: String = ""
     private var operatorName: String = ""
     private val sendLock = Any()
@@ -40,48 +63,51 @@ class RemoteClient {
     /** Jejak peristiwa sambungan untuk diagnosa (uji perangkat & penelusuran). */
     var onEvent: ((String) -> Unit)? = null
 
+    /** True bila soket siap menerima perintah. */
+    val siapKirim: Boolean get() = running && writer != null
+
     fun connect(host: String, port: Int, code: String, operator: String = "") {
         stop()
         running = true
         pairCode = code
         operatorName = operator
-        thread(isDaemon = true, name = "remote-client") { loop(host, port) }
-        // Denyut: minta keadaan terkini tiap 8 detik. Fungsinya bukan cuma
-        // menyegarkan data — kalau layar berhenti menjawab, sambungan mati sendiri
-        // (lihat batasDiam di loop) alih-alih menggantung "tersambung" selamanya.
-        thread(isDaemon = true, name = "remote-denyut") {
-            while (running) {
-                runCatching { Thread.sleep(8_000) }
-                if (!running) break
-                if (writer != null) {
-                    sendInternal(RemoteCommand(cmd = RemoteCommands.GET_STATE))
-                }
-            }
+        val gen = generasi.incrementAndGet()
+        thread(isDaemon = true, name = "remote-client") { loop(host, port, gen) }
+        // Denyut: minta keadaan terkini tiap 4 detik. Selain menyegarkan data,
+        // ini membuat sambungan mati sendiri bila layar berhenti menjawab.
+        thread(isDaemon = true, name = "remote-denyut") { denyut(gen) }
+    }
+
+    private fun denyut(gen: Int) {
+        while (running && gen == generasi.get()) {
+            runCatching { Thread.sleep(4_000) }
+            if (!running || gen != generasi.get()) break
+            sendInternal(RemoteCommand(cmd = RemoteCommands.GET_STATE), gen)
         }
     }
 
     /**
      * Perulangan sambungan. Seluruh isi dibungkus try/catch: kesalahan soket di
      * thread latar **tidak boleh** lolos, karena exception yang tidak tertangkap
-     * di thread latar membuat Android menutup seluruh aplikasi (itu yang terjadi
-     * pada laporan isu #4/#5: `SocketException: Socket closed` dari baris ini).
+     * di thread latar membuat Android menutup seluruh aplikasi.
      */
-    private fun loop(host: String, port: Int) {
-        while (running) {
+    private fun loop(host: String, port: Int, gen: Int) {
+        while (running && gen == generasi.get()) {
             onStatus?.invoke("connecting")
             var sock: Socket? = null
             try {
                 sock = Socket().apply {
                     connect(InetSocketAddress(host, port), 3000)
                     tcpNoDelay = true
-                    // Jangan menunggu selamanya: soket yang "nyangkut" (mis. layar
-                    // berhenti sebelum sambungan diterima) dulu membuat HP operator
-                    // bertahan di status "tersambung" tanpa data selamanya.
-                    soTimeout = 5_000
+                    // 6 detik: cukup untuk mendeteksi jaringan mati, dan layar
+                    // mengirim denyut keadaan tiap 3 detik (lihat RemoteServer).
+                    soTimeout = 6_000
                 }
-                socket = sock
-                val w = BufferedWriter(OutputStreamWriter(sock.getOutputStream()))
-                writer = w
+                synchronized(sendLock) {
+                    if (gen != generasi.get()) return
+                    socket = sock
+                    writer = BufferedWriter(OutputStreamWriter(sock.getOutputStream()))
+                }
                 onEvent?.invoke("siap kirim")
                 // Kirim kode pairing (beserta nama operator) sebelum apapun lainnya.
                 sendInternal(
@@ -89,20 +115,22 @@ class RemoteClient {
                         cmd = RemoteCommands.PAIR,
                         text = pairCode,
                         who = operatorName
-                    )
+                    ),
+                    gen
                 )
                 onStatus?.invoke("connected")
-                val reader = BufferedReader(InputStreamReader(sock.getInputStream()))
-                // Layar mengirim denyut (keadaan tayangan) tiap beberapa detik. Bila
-                // tidak ada kabar sama sekali selama ini, sambungan dianggap putus.
+                val pembaca = PembacaBaris(sock.getInputStream())
                 val batasDiam = 15_000L
                 var terakhirTerima = System.currentTimeMillis()
-                while (running) {
-                    val line = try {
-                        reader.readLine()
-                    } catch (diam: java.net.SocketTimeoutException) {
+                while (running && gen == generasi.get()) {
+                    val line: String? = try {
+                        pembaca.baris()
+                    } catch (diam: SocketTimeoutException) {
                         // Bukan putus: hanya belum ada data. Diputuskan di bawah.
                         null
+                    } catch (habis: EOFException) {
+                        onEvent?.invoke("layar menutup sambungan")
+                        break
                     } catch (terputus: Throwable) {
                         // Soket ditutup (aplikasi berhenti/menyambung ulang) = normal.
                         break
@@ -123,64 +151,124 @@ class RemoteClient {
                             onEvent?.invoke("baris tak dikenali: ${galat::class.simpleName}")
                         }
                         .onSuccess { state ->
+                            if (gen != generasi.get()) return@onSuccess
                             if (state.auth.isNotBlank()) {
                                 // Pesan izin (mis. kode pairing salah) tidak boleh
                                 // menimpa data tayangan yang sudah tampil.
                                 onAuth?.invoke(state.auth)
+                                // Berhenti mencoba: mengulang pairing dengan kode
+                                // yang sama hanya membuat layar dibanjiri
+                                // penolakan (dan operator melihat "menyambung
+                                // ulang" terus tanpa tahu sebabnya). Operator
+                                // harus memperbaiki kode lalu menekan Sambung.
+                                running = false
+                                onEvent?.invoke("layar menolak: ${state.auth}")
+                                break
                             } else {
                                 onState?.invoke(state)
                             }
                         }
                 }
             } catch (gagal: Throwable) {
-                if (running) onStatus?.invoke("disconnected")
+                if (running && gen == generasi.get()) onStatus?.invoke("disconnected")
                 onError?.invoke(pesanGagal(gagal))
                 runCatching { Thread.sleep(250) }
             } finally {
-                writer = null
-                socket = null
+                synchronized(sendLock) {
+                    if (gen == generasi.get()) {
+                        writer = null
+                        socket = null
+                    }
+                }
                 runCatching { sock?.close() }
             }
-            if (running) {
+            if (running && gen == generasi.get()) {
                 onStatus?.invoke("disconnected")
                 runCatching { Thread.sleep(3000) }
             }
         }
-        onStatus?.invoke("disconnected")
+        if (gen == generasi.get()) onStatus?.invoke("disconnected")
+    }
+
+    /**
+     * Mengirim satu perintah. Mengembalikan false bila sambungan sedang tidak
+     * siap — pemanggil wajib memberi tahu operator (bukan diam saja).
+     */
+    fun send(command: RemoteCommand): Boolean = sendInternal(command, generasi.get())
+
+    private fun sendInternal(command: RemoteCommand, gen: Int): Boolean {
+        synchronized(sendLock) {
+            if (!running || gen != generasi.get()) return false
+            val w = writer ?: return false
+            return runCatching {
+                w.write(RemoteJson.encodeToString(command))
+                w.write("\n")
+                w.flush()
+                onEvent?.invoke("kirim ${command.cmd}")
+                true
+            }.getOrElse { gagal ->
+                onEvent?.invoke("gagal kirim ${command.cmd}: ${gagal.message}")
+                runCatching { socket?.close() }
+                false
+            }
+        }
     }
 
     /** Alasan gagal sambungan dalam bahasa awam (tanpa istilah teknis). */
     private fun pesanGagal(gagal: Throwable): String = when (gagal) {
-        is java.net.SocketTimeoutException -> "Layar tidak menjawab dalam 3 detik"
+        is SocketTimeoutException -> "Layar tidak menjawab dalam 3 detik"
         is java.net.ConnectException -> "Alamat layar menolak sambungan"
         is java.net.NoRouteToHostException -> "Alamat layar tidak terjangkau di jaringan ini"
         is java.net.UnknownHostException -> "Alamat layar tidak dikenali"
         else -> "Sambungan ke layar gagal"
     }
 
-    private fun sendInternal(command: RemoteCommand) {
-        synchronized(sendLock) {
-            val w = writer ?: return
-            runCatching {
-                w.write(RemoteJson.encodeToString(command))
-                w.write("\n")
-                w.flush()
-                onEvent?.invoke("kirim ${command.cmd}")
-            }.onFailure { gagal ->
-                onEvent?.invoke("gagal kirim ${command.cmd}: ${gagal.message}")
-                runCatching { socket?.close() }
-            }
-        }
-    }
-
-    fun send(command: RemoteCommand) {
-        sendInternal(command)
-    }
-
     fun stop() {
         running = false
-        runCatching { socket?.close() }
-        socket = null
-        writer = null
+        // Beri tahu UI bahwa sambungan memang dihentikan (bukan "masih siap"):
+        // dulu status terakhir bertahan sehingga banner tetap hijau beberapa saat.
+        onStatus?.invoke("disconnected")
+        // Naikkan generasi: thread lama tidak boleh bangun lagi lalu membuat
+        // sambungan kedua (penyebab "sering menyambung ulang" sebelum Iterasi 83).
+        generasi.incrementAndGet()
+        synchronized(sendLock) {
+            writer = null
+            runCatching { socket?.close() }
+            socket = null
+        }
+    }
+}
+
+/**
+ * Pembaca baris yang **tidak membuang data** saat soket ber-timeout.
+ *
+ * `BufferedReader.readLine()` menyimpan potongan baris di variabel lokal; bila
+ * `read()` melempar `SocketTimeoutException` di tengah baris, potongan itu ikut
+ * hilang dan sisa barisnya terbaca sebagai JSON rusak — sehingga data layar
+ * berikutnya juga tampak rusak. Di sini potongan disimpan di [potongan].
+ */
+internal class PembacaBaris(private val input: InputStream) {
+
+    private val buf = ByteArray(16 * 1024)
+    private val potongan = StringBuilder()
+
+    /** Satu baris penuh (tanpa `\n`). Melempar `SocketTimeoutException` bila belum ada data. */
+    fun baris(): String {
+        while (true) {
+            val n = input.read(buf)
+            if (n < 0) throw EOFException()
+            for (i in 0 until n) {
+                val c = buf[i].toInt().toChar()
+                if (c == '\n') {
+                    val hasil = potongan.toString()
+                    potongan.setLength(0)
+                    return hasil
+                }
+                if (c != '\r') potongan.append(c)
+            }
+            // Pengaman memori: baris wajar < 100 KB (frame kamera base64 pun jauh
+            // di bawah ini). Bila melebihi, buang agar tidak menumpuk selamanya.
+            if (potongan.length > 2_000_000) potongan.setLength(0)
+        }
     }
 }

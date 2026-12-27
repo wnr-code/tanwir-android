@@ -213,4 +213,12 @@ object RemoteCommands {
     const val VOLUME_SET = "volume_set"
     /** Membisukan (value=1) / menyalakan lagi (value=0) suara tayangan. */
     const val AUDIO_MUTE = "audio_mute"
+
+    /**
+     * Perintah internal yang tidak perlu diumumkan sebagai "diterima layar"
+     * (Iterasi 83): denyut keadaan, pairing, dan gambar kamera yang datang
+     * puluhan kali per detik. Kalau ikut diumumkan, banner remote berubah
+     * terus dan getar tiap perintah berubah menjadi getar tanpa henti.
+     */
+    val tanpaNotice: Set<String> = setOf(GET_STATE, PAIR, CAMERA_FRAME)
 }

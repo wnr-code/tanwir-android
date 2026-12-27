@@ -81,11 +81,24 @@ class PlayerViewModel(
         container.runningTextRepo.observeMessages(eventId)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    /** Kode pairing 6 digit untuk sesi ini; ditampilkan di HUD operator. */
-    val pairCode: String = Random.nextInt(1_000_000).toString().padStart(6, '0')
-
     private val sessionPrefs =
         container.appContext.getSharedPreferences("player_session", Context.MODE_PRIVATE)
+
+    /**
+     * Kode pairing 6 digit untuk **perangkat layar ini** (Iterasi 83).
+     *
+     * Dulu kode dibuat acak setiap aplikasi dibuka. Remote yang sudah dipasangkan
+     * tetap menyimpan kode lama, jadi setelah layar ditutup & dibuka lagi semua
+     * perintahnya ditolak — operator melihat "siap dikendalikan" (karena
+     * sambungan soketnya hidup) tetapi tombol tidak berpengaruh. Sekarang kode
+     * disimpan di perangkat dan hanya berganti saat pengguna menekan
+     * "Kode baru" (lihat [kodePairingBaru]).
+     */
+    var pairCode by mutableStateOf(
+        sessionPrefs.getString("pair_code", "")?.takeIf { it.length == 6 }
+            ?: Random.nextInt(1_000_000).toString().padStart(6, '0')
+    )
+        private set
 
     private val broadcaster = DiscoveryBroadcaster(
         port = DEFAULT_REMOTE_PORT,
@@ -351,6 +364,15 @@ class PlayerViewModel(
     var remoteNotice by mutableStateOf("")
         private set
     private var noticeJob: Job? = null
+
+    /**
+     * Peringatan di layar bila ada remote mencoba memakai kode pairing lama /
+     * belum dipasangkan (Iterasi 83). Tanpa ini operator hanya melihat tombol
+     * yang tidak bereaksi, tanpa petunjuk apa pun di layar.
+     */
+    var pairPeringatan by mutableStateOf("")
+        private set
+    private var peringatanTerakhirMs = 0L
 
     private val settings: StateFlow<com.tanwir.studio.data.local.entity.SettingsEntity?> =
         container.settingsRepo.observe()
@@ -967,9 +989,14 @@ class PlayerViewModel(
         // Bukti terima: simpan nomor urut & nama perintah, lalu tampilkan
         // pemberitahuan singkat di layar supaya operator melihat reaksinya.
         if (command.seq > seqPerintah) seqPerintah = command.seq
-        perintahTerakhir = RemoteLabels.nama(command.cmd)
-        perintahDari = command.who.trim().ifBlank { "Operator" }
-        tampilkanNotice("${perintahDari}: $perintahTerakhir")
+        // Perintah internal (denyut keadaan tiap 4 dtk, pairing, gambar kamera)
+        // tidak diumumkan: dulu "Minta data layar" muncul berulang di HP layar
+        // sehingga tayangan tertutup notifikasi yang tidak perlu.
+        if (command.cmd !in RemoteCommands.tanpaNotice) {
+            perintahTerakhir = RemoteLabels.nama(command.cmd)
+            perintahDari = command.who.trim().ifBlank { "Operator" }
+            tampilkanNotice("${perintahDari}: $perintahTerakhir")
+        }
         when (command.cmd) {
             RemoteCommands.NEXT -> next()
             RemoteCommands.PREV -> prev()
@@ -1113,9 +1140,46 @@ class PlayerViewModel(
                     actor = remoteActor(command)
                 )
             }
-            RemoteCommands.GET_STATE -> notifyState()
+            RemoteCommands.GET_STATE -> {
+                // Denyut operator: cukup jawab keadaan terbaru sekali.
+                notifyState()
+                return
+            }
         }
         notifyState()
+    }
+
+    /**
+     * Membuat kode pairing baru untuk perangkat ini (Iterasi 83).
+     *
+     * Dipakai bila HP operator lama tidak lagi dipakai: kode lama langsung tidak
+     * berlaku, sehingga HP yang tidak dikenal tidak bisa mengendalikan tayangan.
+     */
+    fun kodePairingBaru(): String {
+        val baru = Random.nextInt(1_000_000).toString().padStart(6, '0')
+        pairCode = baru
+        sessionPrefs.edit().putString("pair_code", baru).apply()
+        server.ubahKode(baru)
+        tampilkanNotice("Kode pairing baru: $baru")
+        notifyState()
+        return baru
+    }
+
+    /**
+     * Catat penolakan remote dengan pembatasan waktu.
+     *
+     * Remote yang memakai kode lama akan mencoba berulang; tanpa pembatasan,
+     * layar menampilkan peringatan terus-menerus dan mengganggu tayangan.
+     */
+    private fun peringatkanPenolakan(alasan: String) {
+        val sekarang = android.os.SystemClock.elapsedRealtime()
+        if (sekarang - peringatanTerakhirMs < 15_000L) return
+        peringatanTerakhirMs = sekarang
+        pairPeringatan = "$alasan — tekan \"Kode baru\" lalu pindai QR lagi"
+        viewModelScope.launch {
+            delay(12_000)
+            if (pairPeringatan.startsWith(alasan)) pairPeringatan = ""
+        }
     }
 
     /** Tampilkan pemberitahuan singkat (2,5 detik) lalu bersihkan sendiri. */
@@ -1219,6 +1283,10 @@ class PlayerViewModel(
             runningVisible = container.runningTextRepo.getConfigOrDefault(eventId).visible
         }
         server.onCommand = { command -> handleCommand(command) }
+        server.onTolakPair = { alasan -> peringatkanPenolakan(alasan) }
+        // Kode pairing disimpan supaya remote yang sudah dipasangkan tetap
+        // berwenang setelah aplikasi layar ditutup & dibuka lagi.
+        sessionPrefs.edit().putString("pair_code", pairCode).apply()
         server.onPair = { operator ->
             if (operator.isNotBlank() && operator !in operators) {
                 operators = operators + operator

@@ -141,7 +141,7 @@ fun RemoteScreen(
     // memberi tahu operator (tombol tidak pernah "diam" tanpa penjelasan).
     LaunchedEffect(Unit) {
         while (true) {
-            vm.layarAktif()?.periksaAck()
+            vm.periksaSemuaAck()
             kotlinx.coroutines.delay(400)
         }
     }
@@ -178,7 +178,14 @@ fun RemoteScreen(
                             vm = vm,
                             layar = aktif,
                             onSambung = {
-                                if (aktif.host.isBlank()) lembar = "tambah" else vm.sambung(aktif.id)
+                                // Alamat kosong atau kode pairing salah: buka lembar
+                                // pengaturan (tempat kode bisa dibetulkan), bukan
+                                // menyambung ulang dengan kesalahan yang sama.
+                                when {
+                                    aktif.host.isBlank() -> lembar = "tambah"
+                                    aktif.kodeSalah -> lembar = "pengaturan"
+                                    else -> vm.sambung(aktif.id)
+                                }
                             },
                             onDiagnosa = { lembar = "diagnosa" }
                         )
@@ -1331,22 +1338,20 @@ private fun BannerSambungan(
     onDiagnosa: () -> Unit
 ) {
     val d = LocalNeoDimens.current
-    val ackCmd = layar.ackCmd
-    val (warna, pesan) = when {
-        layar.kodeSalah -> Neo.Red to "Kode pairing salah — tekan tombol perbaiki"
-        layar.host.isBlank() -> Neo.Amber to "Alamat layar belum diisi — tambahkan layar"
-        layar.status == "connecting" -> Neo.Amber to "Menyambungkan ke ${layar.host}…"
-        !layar.terhubung -> Neo.Red to layar.galat.ifBlank { "Belum tersambung ke layar" }
-        !layar.siap -> Neo.Amber to "Tersambung — menunggu data layar…"
-        layar.ackHilang -> Neo.Amber to "Perintah terakhir belum dijawab layar"
-        layar.ackMs >= 0L && ackCmd.isNotBlank() ->
-            Neo.Green to "$ackCmd ✓ diterima layar · ${layar.ackMs} ms"
-        else -> Neo.Green to "Siap dikendalikan · layar menjawab"
+    // Iterasi 83: warna & kalimat dihitung di PapanSambungan (murni, teruji).
+    // Banner tidak boleh lagi menulis "layar menjawab" hanya karena soket hidup:
+    // data yang basi atau perintah yang gagal terkirim harus terlihat.
+    val papan = layar.pesanStatus()
+    val warna = when (papan.tingkat) {
+        com.tanwir.studio.remote.TingkatSambungan.AMAN -> Neo.Green
+        com.tanwir.studio.remote.TingkatSambungan.TUNGGU -> Neo.Amber
+        else -> Neo.Red
     }
+    val pesan = papan.teks
     NeoSurface(
         modifier = Modifier.fillMaxWidth().height(34.dp).padding(top = 2.dp),
         accent = warna,
-        glow = layar.siap
+        glow = papan.aman && layar.segar
     ) {
         Row(
             Modifier.fillMaxSize().padding(horizontal = 8.dp),

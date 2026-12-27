@@ -223,6 +223,34 @@ fun GuideScreen(onBack: () -> Unit) {
                         "tanpa mengubah volume slide."
                 )
             }
+            Section("Remote putus-nyambung & kode pairing", JenisIlustrasi.REMOTE) {
+                Bullet(
+                    "Kode pairing sekarang tersimpan di HP layar. Dulu kode dibuat baru setiap " +
+                        "aplikasi dibuka, sehingga remote yang sudah dipasangkan tiba-tiba ditolak: " +
+                        "banner menulis siap, tetapi semua tombol tidak berpengaruh."
+                )
+                Bullet(
+                    "Layar menjawab \"masih hidup?\" setiap 3 detik, dan HP operator meminta data " +
+                        "setiap 4 detik. Karena itu sambungan tidak lagi tampak putus-nyambung saat " +
+                        "operator menganggur, dan data di HP operator tidak pernah basi."
+                )
+                Bullet(
+                    "Bila tombol tidak bereaksi, banner di HP operator menyebut alasannya — belum " +
+                        "tersambung, kode pairing salah, atau layar berhenti menjawab — bukan menulis " +
+                        "\"layar menjawab\" tanpa bukti. Tekan tombol putar-ulang di banner untuk " +
+                        "menyambung lagi."
+                )
+                Bullet(
+                    "HP operator yang hilang atau tidak dikenal? Buka QR pairing di layar, tekan " +
+                        "\"Kode baru\", lalu pindai QR itu dari HP yang masih dipakai. Kode lama " +
+                        "langsung tidak berlaku."
+                )
+                Bullet(
+                    "Syarat yang sering terlewat: kedua HP di Wi-Fi/hotspot yang sama, port 57823 " +
+                        "tidak diblokir, dan izin \"akses jaringan lokal\" untuk aplikasi ini tetap " +
+                        "menyala (Android 11 ke atas). Hotspot dari HP layar sendiri paling jarang gagal."
+                )
+            }
             Section("Bingkai siaran: banyak paket, bisa dibuat & diunggah sendiri", JenisIlustrasi.KAMERA) {
                 Bullet(
                     "Buka presentasi → tekan tombol Bingkai di bar kontrol. Muncul pratinjau besar " +

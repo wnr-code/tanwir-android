@@ -767,6 +767,19 @@ fun PlayerScreen(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp),
                         textAlign = TextAlign.Center
                     )
+                    if (vm.pairPeringatan.isNotBlank()) {
+                        // Iterasi 83: remote yang ditolak tidak boleh tak terlihat.
+                        // Dulu layar diam saja, operator mengira tombolnya rusak.
+                        Text(
+                            vm.pairPeringatan,
+                            color = AccentTint,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 2.dp),
+                            textAlign = TextAlign.Center
+                        )
+                    }
                 }
             }
         }
@@ -1145,7 +1158,21 @@ fun PlayerScreen(
                         fontWeight = FontWeight.SemiBold,
                         textAlign = TextAlign.Center
                     )
+                    if (vm.pairPeringatan.isNotBlank()) {
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            vm.pairPeringatan,
+                            style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
+                            color = androidx.compose.material3.MaterialTheme.colorScheme.error,
+                            textAlign = TextAlign.Center
+                        )
+                    }
                 }
+            },
+            dismissButton = {
+                // Iterasi 83: kode pairing bisa diganti kapan saja. HP operator
+                // yang hilang/tidak dikenal tidak lagi bisa mengendalikan layar.
+                TextButton(onClick = { vm.kodePairingBaru() }) { Text("Kode baru") }
             },
             confirmButton = {
                 TextButton(onClick = { showQrDialog = false }) { Text("Tutup") }

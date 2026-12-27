@@ -15,6 +15,8 @@ import com.tanwir.studio.remote.DiscoveryInfo
 import com.tanwir.studio.remote.DiscoveryListener
 import com.tanwir.studio.remote.RemoteCameraStreamer
 import com.tanwir.studio.remote.AckTracker
+import com.tanwir.studio.remote.KeadaanSambungan
+import com.tanwir.studio.remote.PapanSambungan
 import com.tanwir.studio.remote.RemoteClient
 import com.tanwir.studio.remote.RemoteCommand
 import com.tanwir.studio.remote.RemoteCommands
@@ -93,6 +95,41 @@ class LayarSession(
     var ackHilang by mutableStateOf(false)
         private set
 
+    /**
+     * Waktu (elapsedRealtime) data terakhir diterima dari layar. Dipakai untuk
+     * memastikan banner "siap" tidak bertahan walau layar sudah diam
+     * (Iterasi 83 — status tidak boleh menyesatkan).
+     */
+    var terakhirDataMs by mutableStateOf(0L)
+        private set
+
+    /**
+     * True bila data layar masih segar (denyut tiap 3 detik, batas 8 detik).
+     * Nilainya diperbarui oleh [periksaAck] (dipanggil tiap 400 ms oleh layar
+     * Remote) supaya banner ikut berubah sendiri saat layar diam — bukan hanya
+     * saat ada data baru masuk.
+     */
+    var segar by mutableStateOf(false)
+        private set
+
+    /** Potret keadaan untuk [PapanSambungan] — satu sumber kebenaran untuk UI. */
+    fun keadaan(): KeadaanSambungan = KeadaanSambungan(
+        host = host,
+        status = status,
+        kodeSalah = kodeSalah,
+        terhubung = terhubung,
+        siap = siap,
+        segar = segar,
+        ackHilang = ackHilang,
+        ackCmd = ackCmd,
+        ackMs = ackMs,
+        galat = galat
+    )
+
+    /** Kalimat + warna status untuk banner (dihitung di [PapanSambungan]). */
+    fun pesanStatus(): com.tanwir.studio.remote.PesanSambungan =
+        PapanSambungan.pesan(keadaan())
+
     /** Jejak sambungan terakhir (bahasa awam) untuk lembar diagnosa. */
     val jejak = androidx.compose.runtime.mutableStateListOf<String>()
 
@@ -100,22 +137,49 @@ class LayarSession(
     val kodeSalah: Boolean get() = pesanAuth == "rejected"
 
     /**
+     * Menghapus tanda "kode pairing ditolak" setelah operator memperbaiki kodenya
+     * (Iterasi 83). Tanpa ini banner tetap merah sampai data pertama masuk, sehingga
+     * operator mengira kode barunya juga salah.
+     */
+    fun bersihkanPenolakan() {
+        pesanAuth = ""
+        galat = ""
+    }
+
+    /**
      * Kirim satu perintah dengan nomor urut sendiri, lalu catat sebagai
      * "menunggu jawaban layar" sehingga UI bisa menampilkan bukti terima.
      */
     fun kirim(command: RemoteCommand) {
-        val bernomor = if (command.seq > 0) command else {
+        // Perintah internal (denyut, pairing, gambar kamera) tidak diberi nomor
+        // bukti terima: kalau diberi, banner berubah puluhan kali per detik.
+        val perluAck = command.cmd !in RemoteCommands.tanpaNotice
+        val bernomor = if (command.seq > 0 || !perluAck) command else {
             ackCmd = RemoteLabels.nama(command.cmd)
             ackMs = -1L
             ackHilang = false
             command.copy(seq = ack.berikut(command.cmd, android.os.SystemClock.elapsedRealtime()))
         }
-        client.send(bernomor)
+        // Iterasi 83: hasil kirim diperiksa. Dulu `send` mengembalikan Unit,
+        // sehingga perintah yang tidak pernah terkirim tetap tampak normal.
+        if (!client.send(bernomor)) {
+            ackHilang = true
+            galat = PapanSambungan.alasanTidakTerkirim(keadaan())
+            // Gambar kamera (5/detik) tidak dicatat: jejak diagnosa akan penuh
+            // oleh pesan yang sama dan justru menyembunyikan masalah sebenarnya.
+            if (perluAck) {
+                catatJejak("perintah ${RemoteLabels.nama(command.cmd)} tidak terkirim: $galat")
+            }
+        } else if (galat.isNotBlank() && status == "connected") {
+            galat = ""
+        }
     }
 
     /** Periksa batas waktu jawaban (dipanggil berkala oleh layar Remote). */
     fun periksaAck(sekarang: Long = android.os.SystemClock.elapsedRealtime()) {
         if (ack.periksa(sekarang)) ackHilang = true
+        val baru = PapanSambungan.masihSegar(sekarang, terakhirDataMs)
+        if (baru != segar) segar = baru
     }
 
     /**
@@ -124,14 +188,7 @@ class LayarSession(
      * "diam saja" tanpa penjelasan.
      */
     fun catatAlasanTidakTerkirim() {
-        galat = when {
-            host.isBlank() -> "Alamat layar belum diisi"
-            kodeSalah -> "Kode pairing salah"
-            status == "connecting" -> "Masih menyambung ke layar"
-            status == "denied" -> "Layar menolak sambungan ini"
-            status == "connected" -> "Menunggu data layar"
-            else -> "Belum tersambung ke layar"
-        }
+        galat = PapanSambungan.alasanTidakTerkirim(keadaan())
         catatJejak("tombol ditekan tanpa sambungan: $galat")
     }
 
@@ -157,6 +214,8 @@ class LayarSession(
             status = baru
             if (baru != "connected") {
                 siap = false
+                terakhirDataMs = 0L
+                segar = false
                 ack.reset()
                 ackMs = -1L
                 ackHilang = false
@@ -164,6 +223,8 @@ class LayarSession(
         }
         client.onState = { baru ->
             state = baru
+            terakhirDataMs = android.os.SystemClock.elapsedRealtime()
+            segar = true
             // Data pertama yang masuk setelah pairing = layar benar-benar siap.
             siap = true
             // Data tayangan hanya dikirim layar bila operator berwenang.
@@ -435,10 +496,19 @@ class RemoteViewModel(private val container: AppContainer) : ViewModel() {
 
     fun ubahLayar(id: String, nama: String, host: String, kode: String) {
         val layar = layarList.firstOrNull { it.id == id } ?: return
+        val hostLama = layar.host
+        val kodeLama = layar.kode
         layar.nama = nama.ifBlank { layar.nama }
         layar.host = host.trim()
         layar.kode = kode
         simpanLayar()
+        // Iterasi 83: alamat atau kode yang diperbaiki langsung dipakai. Dulu
+        // operator harus ingat menekan Sambung lagi, jadi layar tampak "mati"
+        // padahal kodenya sudah dibetulkan.
+        if (layar.host.isNotBlank() && (layar.host != hostLama || layar.kode != kodeLama)) {
+            layar.bersihkanPenolakan()
+            sambung(id)
+        }
     }
 
     fun hapusLayar(id: String) {
@@ -618,6 +688,16 @@ class RemoteViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     // --------------------------------------------------------------- perintah
+    /**
+     * Periksa bukti terima + kesegaran data untuk SEMUA layar (Iterasi 83).
+     *
+     * Dulu hanya layar aktif yang diperiksa, sehingga layar lain di daftar
+     * selamanya tampak "siap" walau sudah mati.
+     */
+    fun periksaSemuaAck() {
+        layarList.forEach { it.periksaAck() }
+    }
+
     /** Kirim perintah ke layar yang sedang dipilih (atau semua layar). */
     fun send(command: RemoteCommand) {
         sasaran().forEach { it.kirim(command) }
