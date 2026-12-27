@@ -123,5 +123,8 @@ class CadanganZipTest {
         assertTrue("ringkasan tidak menyebut mode gelap: $ringkas", ringkas.contains("mode gelap"))
 
         berkas.delete()
+        // JUnit menolak metode @Test yang mengembalikan nilai; `delete()`
+        // mengembalikan Boolean, jadi hasil runBlocking harus dipaksa Unit.
+        Unit
     }
 }
