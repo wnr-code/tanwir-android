@@ -182,122 +182,6 @@ fun RunningTextTab(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(14.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            "Gaya favorit acara ini",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Text(
-                            if (presets.isEmpty()) {
-                                "Simpan gaya yang sudah pas — bisa dipakai ulang untuk acara ini."
-                            } else {
-                                "${presets.size} gaya tersimpan · ketuk untuk memakai, × untuk menghapus"
-                            },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    TextButton(onClick = { showSimpanFavorit = true }) {
-                        Icon(
-                            Icons.Rounded.BookmarkAdd,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        Text("Simpan gaya")
-                    }
-                }
-                if (presets.isNotEmpty()) {
-                    androidx.compose.foundation.lazy.LazyRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        items(presets, key = { it.id }) { preset ->
-                            ChipGayaFavorit(
-                                preset = preset,
-                                terpilih = gayaSamaDengan(config, preset),
-                                onTerapkan = {
-                                    draft = config.copy(
-                                        bgColor = preset.bgColor,
-                                        textColor = preset.textColor,
-                                        opacityPercent = preset.opacityPercent,
-                                        speedLevel = preset.speedLevel,
-                                        textSizeSp = preset.textSizeSp,
-                                        position = preset.position,
-                                        gapSeconds = preset.gapSeconds,
-                                        direction = preset.direction,
-                                        styleId = preset.styleId
-                                    )
-                                },
-                                onHapus = { hapusFavorit = preset }
-                            )
-                        }
-                    }
-                } else {
-                    InfoHint(
-                        "Contoh: atur gaya untuk kajian rutin, tekan \"Simpan gaya\", beri nama " +
-                            "\"Kajian Jumat\". Acara berikutnya cukup sekali ketuk."
-                    )
-                }
-                Row(
-                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(2.dp)
-                ) {
-                    TextButton(
-                        onClick = { showSalinGaya = true },
-                        enabled = gayaLain.isNotEmpty()
-                    ) {
-                        Icon(
-                            Icons.Rounded.ContentCopy,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(Modifier.width(4.dp))
-                        Text("Salin dari acara lain", style = MaterialTheme.typography.labelMedium)
-                    }
-                    TextButton(
-                        onClick = { eksporGayaLauncher.launch(vm.namaBerkasGaya()) },
-                        enabled = presets.isNotEmpty()
-                    ) {
-                        Icon(
-                            Icons.Rounded.Share,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(Modifier.width(4.dp))
-                        Text("Bagikan gaya", style = MaterialTheme.typography.labelMedium)
-                    }
-                    TextButton(onClick = { imporGayaLauncher.launch(arrayOf("application/json")) }) {
-                        Icon(
-                            Icons.Rounded.FileUpload,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(Modifier.width(4.dp))
-                        Text("Impor gaya", style = MaterialTheme.typography.labelMedium)
-                    }
-                }
-                Spacer(Modifier.height(12.dp))
-                Text("Posisi", style = MaterialTheme.typography.titleSmall)
-                InfoHint(
-                    "Bawah = ticker ala berita TV (disarankan). Atas = pengumuman ringan " +
-                        "agar tidak menutupi lower third pembicara."
-                )
-                Spacer(Modifier.height(6.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(
-                        selected = config.position == RunningTextPosition.BOTTOM,
-                        onClick = { draft = config.copy(position = RunningTextPosition.BOTTOM) },
-                        label = { Text("Bawah") }
-                    )
-                    FilterChip(
-                        selected = config.position == RunningTextPosition.TOP,
-                        onClick = { draft = config.copy(position = RunningTextPosition.TOP) },
-                        label = { Text("Atas") }
-                    )
-                }
-                Spacer(Modifier.height(14.dp))
                 Text("Arah jalan teks", style = MaterialTheme.typography.titleSmall)
                 InfoHint(
                     "Pilih arah gerak yang paling nyaman dibaca di ruangan Anda. Arah dipakai " +
@@ -361,6 +245,26 @@ fun RunningTextTab(
                             }
                         }
                     }
+                }
+                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(12.dp))
+                Text("Posisi", style = MaterialTheme.typography.titleSmall)
+                InfoHint(
+                    "Bawah = ticker ala berita TV (disarankan). Atas = pengumuman ringan " +
+                        "agar tidak menutupi lower third pembicara."
+                )
+                Spacer(Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = config.position == RunningTextPosition.BOTTOM,
+                        onClick = { draft = config.copy(position = RunningTextPosition.BOTTOM) },
+                        label = { Text("Bawah") }
+                    )
+                    FilterChip(
+                        selected = config.position == RunningTextPosition.TOP,
+                        onClick = { draft = config.copy(position = RunningTextPosition.TOP) },
+                        label = { Text("Atas") }
+                    )
                 }
                 Spacer(Modifier.height(14.dp))
                 Text("Gaya panggung", style = MaterialTheme.typography.titleSmall)
@@ -463,6 +367,103 @@ fun RunningTextTab(
                 Spacer(Modifier.height(8.dp))
                 ConfigColorRow("Warna teks", config.textColor) { colorField = "text" }
                 ConfigColorRow("Warna latar", config.bgColor) { colorField = "bg" }
+                Spacer(Modifier.height(14.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            "Gaya favorit acara ini",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            if (presets.isEmpty()) {
+                                "Simpan gaya yang sudah pas — bisa dipakai ulang untuk acara ini."
+                            } else {
+                                "${presets.size} gaya tersimpan · ketuk untuk memakai, × untuk menghapus"
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    TextButton(onClick = { showSimpanFavorit = true }) {
+                        Icon(
+                            Icons.Rounded.BookmarkAdd,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text("Simpan gaya")
+                    }
+                }
+                if (presets.isNotEmpty()) {
+                    androidx.compose.foundation.lazy.LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        items(presets, key = { it.id }) { preset ->
+                            ChipGayaFavorit(
+                                preset = preset,
+                                terpilih = gayaSamaDengan(config, preset),
+                                onTerapkan = {
+                                    draft = config.copy(
+                                        bgColor = preset.bgColor,
+                                        textColor = preset.textColor,
+                                        opacityPercent = preset.opacityPercent,
+                                        speedLevel = preset.speedLevel,
+                                        textSizeSp = preset.textSizeSp,
+                                        position = preset.position,
+                                        gapSeconds = preset.gapSeconds,
+                                        direction = preset.direction,
+                                        styleId = preset.styleId
+                                    )
+                                },
+                                onHapus = { hapusFavorit = preset }
+                            )
+                        }
+                    }
+                } else {
+                    InfoHint(
+                        "Contoh: atur gaya untuk kajian rutin, tekan \"Simpan gaya\", beri nama " +
+                            "\"Kajian Jumat\". Acara berikutnya cukup sekali ketuk."
+                    )
+                }
+                Row(
+                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    TextButton(
+                        onClick = { showSalinGaya = true },
+                        enabled = gayaLain.isNotEmpty()
+                    ) {
+                        Icon(
+                            Icons.Rounded.ContentCopy,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text("Salin dari acara lain", style = MaterialTheme.typography.labelMedium)
+                    }
+                    TextButton(
+                        onClick = { eksporGayaLauncher.launch(vm.namaBerkasGaya()) },
+                        enabled = presets.isNotEmpty()
+                    ) {
+                        Icon(
+                            Icons.Rounded.Share,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text("Bagikan gaya", style = MaterialTheme.typography.labelMedium)
+                    }
+                    TextButton(onClick = { imporGayaLauncher.launch(arrayOf("application/json")) }) {
+                        Icon(
+                            Icons.Rounded.FileUpload,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text("Impor gaya", style = MaterialTheme.typography.labelMedium)
+                    }
+                }
             }
         }
         Spacer(Modifier.height(16.dp))

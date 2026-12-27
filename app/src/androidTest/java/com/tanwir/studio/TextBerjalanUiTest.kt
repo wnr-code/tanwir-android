@@ -82,27 +82,33 @@ class TextBerjalanUiTest {
         device.wait(Until.findObject(By.desc(keterangan)), waktu)
 
     /**
-     * Menggulir ke bawah sampai [label] terlihat (maksimal [maks] kali).
-     * [desc] dipakai lebih dulu untuk tombol yang punya keterangan sendiri —
-     * simpul Compose yang bisa diketuk menggabungkan teks anaknya, sehingga
-     * pencarian teks persis bisa gagal walau tombolnya tampak di layar.
+     * Menggulir **perlahan** ke bawah sampai objek ditemukan.
+     *
+     * Langkah kecil (≈15% tinggi layar) dipakai supaya Compose tidak "terlempar"
+     * melewati bagian yang dicari — kegagalan Iterasi 79c/79d terjadi karena satu
+     * sapuan besar melompat langsung ke dasar halaman.
      */
-    private fun gulirSampai(label: String, maks: Int = 6, desc: String? = null): UiObject2? {
-        var objek = desc?.let { cariDesc(it, 1_500) } ?: cari(label, 1_500)
-        var kali = 0
-        while (objek == null && kali < maks) {
+    private fun gulirCari(
+        teks: String?,
+        desc: String? = null,
+        maks: Int = 16
+    ): UiObject2? {
+        fun sekali(waktu: Long): UiObject2? =
+            (desc?.let { cariDesc(it, waktu) }) ?: (teks?.let { cari(it, waktu) })
+
+        sekali(2_000)?.let { return it }
+        repeat(maks) {
             device.swipe(
                 device.displayWidth / 2,
-                device.displayHeight * 3 / 4,
+                (device.displayHeight * 0.62f).toInt(),
                 device.displayWidth / 2,
-                device.displayHeight / 3,
-                12
+                (device.displayHeight * 0.47f).toInt(),
+                18
             )
             device.waitForIdle()
-            objek = desc?.let { cariDesc(it, 1_500) } ?: cari(label, 1_500)
-            kali++
+            sekali(1_200)?.let { return it }
         }
-        return objek
+        return null
     }
 
     private fun bukaTabTeksBerjalan() {
@@ -112,7 +118,7 @@ class TextBerjalanUiTest {
         device.waitForIdle()
         SystemClock.sleep(1_200)
 
-        val acara = gulirSampai(namaAcara, 3)
+        val acara = gulirCari(namaAcara, maks = 6)
         assertNotNull("acara uji tidak tampil di daftar", acara)
         acara!!.click()
         device.waitForIdle()
@@ -148,13 +154,13 @@ class TextBerjalanUiTest {
         //    selalu melaporkan simpul yang belum pernah tampil.
         assertNotNull(
             "bagian \"Arah jalan teks\" tidak ditemukan — tata letak berubah?",
-            gulirSampai("Arah jalan teks", 6)
+            gulirCari("Arah jalan teks")
         )
         assertNotNull(
             "pilihan \"Kanan ke kiri\" tidak ada; teks di layar: ${teksLayar()}",
-            gulirSampai("Kanan ke kiri", 4, desc = "Arah Kanan ke kiri")
+            gulirCari("Kanan ke kiri", desc = "Arah Kanan ke kiri", maks = 3)
         )
-        val kiriKeKanan = gulirSampai("Kiri ke kanan", 4, desc = "Arah Kiri ke kanan")
+        val kiriKeKanan = gulirCari("Kiri ke kanan", desc = "Arah Kiri ke kanan", maks = 3)
         assertNotNull(
             "pilihan \"Kiri ke kanan\" tidak ada; teks di layar: ${teksLayar()}",
             kiriKeKanan
@@ -173,7 +179,7 @@ class TextBerjalanUiTest {
         )
 
         // 3. Pilih gaya Sponsor: gaya + warnanya ikut tersimpan.
-        val sponsor = gulirSampai("Sponsor Emas", 6)
+        val sponsor = gulirCari("Sponsor Emas", maks = 10)
         assertNotNull(
             "gaya \"Sponsor Emas\" tidak tampil di katalog; teks di layar: ${teksLayar()}",
             sponsor
@@ -192,13 +198,13 @@ class TextBerjalanUiTest {
         assertEquals("warna teks tidak mengikuti gaya", "#FFD77A", akhir.textColor.uppercase())
 
         // 4. Gulir kembali ke atas dan simpan bukti tata letak ringkasan.
-        repeat(3) {
+        repeat(10) {
             device.swipe(
                 device.displayWidth / 2,
-                device.displayHeight / 4,
+                (device.displayHeight * 0.45f).toInt(),
                 device.displayWidth / 2,
-                device.displayHeight * 3 / 4,
-                12
+                (device.displayHeight * 0.62f).toInt(),
+                18
             )
             device.waitForIdle()
         }
