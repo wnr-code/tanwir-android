@@ -1639,6 +1639,49 @@ celah dokumentasi & tampilan.
    pratinjau konsisten) dan `RingkasanCadanganTest` (format ringkasan & ukuran).
 8. Versi naik ke **0.3.3 (versionCode 15)**.
 
+### Iterasi 81 — Bingkai siaran: 10 paket per template, bisa dibuat & diunggah sendiri, remote ikut tema
+**Permintaan yang dikerjakan:** "banyakan pilihan paket bingkai siaran per template; pengguna bisa
+membuat sendiri dan mengunggah bingkai; sertakan panduan; selaras dengan tema aplikasi kita" —
+dituntaskan bersama empat kandidat Iterasi 81 sekaligus.
+1. **10 paket bingkai bawaan** (`domain/BingkaiSiaran.kt`): Emas Klasik, Zamrud Majelis, Minimal
+   Putih, Neon Malam, Ramadan Kareem, Pesantren, Wedding, Seminar, Kaca Gelap, Merah Siaran.
+   Tiap paket membawa warna aksen, latar pelat, **gaya tepi** (garis penuh / sudut penjuru / garis
+   ganda / pita atas), **gaya pelat nama** (kapsul / pita miring / palang penuh), sudut, ketebalan,
+   dan penanda sudut — jadi terasa berbeda di proyektor, bukan sekadar beda nama.
+2. **Selaras tema aplikasi** (`KatalogBingkai.untukTema`): Luxury Gold → Emas Klasik, Islamic
+   Emerald/Soft Tactile/Classic → Zamrud Majelis, Modern Minimal → Minimal Putih, Neon → Neon Malam,
+   Ramadan/Maulid/Isra/Pesantren/Seminar/Wedding masing-masing punya padanan. Bingkai aktif tidak
+   pernah kosong: id asing atau data rusak jatuh ke paket bawaan.
+3. **Pengguna bisa membuat sendiri** (`ui/player/BingkaiDialog.kt`): formulir nama (maks. 24 huruf),
+   warna aksen dari palet tema atau kode hex sendiri, gaya tepi & gaya pelat, geser sudut (0–40) dan
+   ketebalan (1–6), serta penanda sudut (LIVE/KAJIAN/kosong). Pratinjau besar di atas formulir
+   memakai renderer yang **sama** dengan tayangan, jadi yang terlihat = yang tampil di TV.
+4. **Pengguna bisa mengunggah gambar bingkai**: PNG/JPG/JPEG/WEBP ≤ **3 MB**, maksimal **12**
+   bingkai buatan per perangkat. Gambar disalin ke penyimpanan aplikasi (`filesDir/bingkai`) supaya
+   tidak hilang saat berkas asli dipindah; nama berkas dijadikan aman. Pesan galat berbahasa manusia
+   ("Ukuran berkas 4,2 MB — maksimal 3 MB agar tetap ringan saat live."), dan bingkai tersimpan tetap
+   ada setelah aplikasi ditutup (`data/repository/BingkaiStore.kt`, SharedPreferences JSON).
+5. **Bisa diganti saat live dari dua tempat.** Layar: tombol **Bingkai** di bar kontrol presentasi
+   (pemilih 10 paket + "Bingkai saya" + formulir/unggah). Remote: **Pengaturan layar → Bingkai**
+   (empat paket tercepat = Emas, Zamrud, Minimal, Neon) dan **baris Pelat nama** untuk mengetik nama
+   & keterangan penceramah — protokol baru `frame` dan `plate` (`"nama\njabatan"`, kosong = kembali
+   ke data agenda). Perubahan sampai ke layar tanpa menghentikan kamera, slide, video, atau suara.
+6. **Remote operator mengikuti tema.** `Neo` (palet neumorphism remote) tidak lagi dipaku gelap:
+   `NadaRemote` diatur sekali dari `MajelisTheme`, jadi tema terang menghasilkan remote terang
+   (teks gelap, aksen lebih pekat) dan tema gelap tetap seperti dulu — remote tidak lagi "hitam paku"
+   saat aplikasi bertema terang.
+7. **Panduan & keterangan.** Bab baru di Panduan: "Bingkai siaran: banyak paket, bisa dibuat &
+   diunggah sendiri" (langkah membuat, syarat unggahan, batas 12, cara mengganti dari remote).
+   `PanduanLive` bertambah dua elemen (**Bingkai siaran kamera**, **Pelat nama penceramah**) sehingga
+   tombol "?" di layar dan tabel panduan ikut menyebut jalurnya.
+8. **Uji beban live berangka di CI.** `BebanLiveTest` mengukur jalur data saat acara — perintah remote
+   (JSON bolak-balik), laporan keadaan layar, ganti bingkai, pengetikan pelat nama, dan validasi
+   unggahan — lalu mencetak `p50/p95/maks` + perkiraan operasi/detik ke `app/build/laporan-beban.txt`.
+   Langkah CI **"Angka uji beban live"** menampilkan angka itu sebagai anotasi dan di ringkasan run;
+   anggaran p95 ≤ 2 ms per jalur ditegakkan sebagai uji, bukan sekadar catatan.
+9. **Uji baru**: `BingkaiTest` (7 uji: katalog, pencarian, padanan tema, validasi, batas & unggahan,
+   nama berkas, pelat nama bolak-balik) + `BebanLiveTest`. Versi **0.9.6 (versionCode 33)**.
+
 ### Iterasi 80 — Siaran "dibingkai grafis", semua lapisan bisa diubah saat live, panduan & bantuan tersembunyi
 **Pertanyaan yang dijawab:** "apakah semua template sudah overlay? apakah ada kontrol saat live untuk
 semua elemen? beri keterangan tersembunyi dan panduan; jangan ada delay saat live."
@@ -1675,8 +1718,8 @@ semua elemen? beri keterangan tersembunyi dan panduan; jangan ada delay saat liv
 **Jawaban ringkas "apakah semua template sudah overlay":** template acara menentukan palet dan isi
 slide; *overlay* (kamera + pelat nama, logo, jam, teks berjalan/sponsor, kartu info, layar darurat,
 timer, filmstrip, voting/skor) adalah lapisan di atasnya dan sekarang **semua bisa diubah saat
-live** dari HP layar maupun Remote. Yang belum ada: paket "gaya bingkai siaran" per template
-(mis. bingkai emas vs minimal) — kandidat Iterasi 81.
+live** dari HP layar maupun Remote. Sejak Iterasi 81, "gaya bingkai siaran" per template juga
+sudah ada: 10 paket bawaan + bingkai buatan/unggahan pengguna (lihat bagian Iterasi 81).
 
 ### Iterasi 79 — Teks berjalan: arah dipilih pengguna, 10 gaya panggung termasuk sponsor
 **Permintaan yang dikerjakan:** "teks berjalan harus ada aturan jalan dari kiri ke kanan atau kanan

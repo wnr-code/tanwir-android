@@ -21,10 +21,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Badge
 import androidx.compose.material.icons.rounded.Campaign
 import androidx.compose.material.icons.rounded.Casino
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.FilterFrames
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.LinkOff
 import androidx.compose.material.icons.rounded.NetworkCheck
@@ -58,6 +61,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.tanwir.studio.domain.KatalogBingkai
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tanwir.studio.data.local.entity.SlideLayout
 import com.tanwir.studio.domain.VoteCodec
@@ -854,6 +858,97 @@ fun LembarPengaturan(vm: RemoteViewModel, layar: LayarSession?, onTutup: () -> U
                     icon = Icons.Rounded.Close,
                     label = "Hentikan",
                     accent = Neo.Red
+                )
+            }
+        }
+
+        // ---- Bingkai siaran & pelat nama kamera (Iterasi 81) ----
+        val bingkaiAktif = st?.frame.orEmpty().ifBlank { KatalogBingkai.BAWAAN }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                Icons.Rounded.FilterFrames,
+                contentDescription = null,
+                tint = Neo.Amber,
+                modifier = Modifier.size(16.dp)
+            )
+            Spacer(Modifier.width(8.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    "Bingkai: " + KatalogBingkai.cari(bingkaiAktif).nama,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Neo.Text
+                )
+                Text(
+                    "Paket dibuat/diunggah di HP layar; di sini untuk mengganti saat live.",
+                    fontSize = 9.sp,
+                    color = Neo.Dim
+                )
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            KatalogBingkai.cepat.forEach { paket ->
+                NeoPill(
+                    text = paket.nama.split(" ").first(),
+                    modifier = Modifier.weight(1f),
+                    accent = Neo.Amber,
+                    active = bingkaiAktif == paket.id,
+                    onClick = { vm.aturBingkai(layar.id, paket.id) }
+                )
+            }
+        }
+
+        var pelatBuka by remember { mutableStateOf(false) }
+        var pelatNama by remember { mutableStateOf(st?.plateName.orEmpty()) }
+        var pelatJabatan by remember { mutableStateOf(st?.plateRole.orEmpty()) }
+        val pelatKosong = st?.plateName.isNullOrBlank()
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                Icons.Rounded.Badge,
+                contentDescription = null,
+                tint = if (pelatKosong) Neo.Dim else Neo.Cyan,
+                modifier = Modifier.size(16.dp)
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                if (pelatKosong) "Pelat nama: otomatis dari agenda"
+                else "Pelat nama: " + st?.plateName.orEmpty(),
+                fontSize = 11.sp,
+                color = Neo.Text,
+                modifier = Modifier.weight(1f)
+            )
+            NeoPill(
+                text = if (pelatBuka) "Tutup" else "Atur",
+                accent = Neo.Cyan,
+                active = pelatBuka,
+                onClick = { pelatBuka = !pelatBuka }
+            )
+        }
+        if (pelatBuka) {
+            NeoField(pelatNama, { pelatNama = it.take(40) }, "Nama penceramah")
+            NeoField(pelatJabatan, { pelatJabatan = it.take(48) }, "Keterangan (mis. Penceramah)")
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                NeoButton(
+                    onClick = {
+                        vm.aturPelat(layar.id, pelatNama, pelatJabatan)
+                        pelatBuka = false
+                    },
+                    modifier = Modifier.weight(1f).height(42.dp),
+                    icon = Icons.Rounded.Check,
+                    label = "Pakai nama ini",
+                    accent = Neo.Green,
+                    enabled = pelatNama.isNotBlank()
+                )
+                NeoButton(
+                    onClick = {
+                        pelatNama = ""
+                        pelatJabatan = ""
+                        vm.aturPelat(layar.id, "", "")
+                    },
+                    modifier = Modifier.weight(1f).height(42.dp),
+                    icon = Icons.Rounded.Refresh,
+                    label = "Ikuti agenda",
+                    accent = Neo.Dim
                 )
             }
         }

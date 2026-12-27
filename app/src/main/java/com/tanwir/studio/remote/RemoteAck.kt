@@ -33,6 +33,8 @@ object RemoteLabels {
         RemoteCommands.VOTE -> "Suara voting"
         RemoteCommands.VOTE_RESET -> "Voting dikosongkan"
         RemoteCommands.BRAND -> "Logo acara"
+        RemoteCommands.FRAME -> "Bingkai siaran"
+        RemoteCommands.PLATE -> "Pelat nama"
         RemoteCommands.SPONSOR -> "Teks sponsor"
         RemoteCommands.OVERLAY -> "Kartu info"
         RemoteCommands.OVERLAY_HIDE -> "Kartu info ditutup"

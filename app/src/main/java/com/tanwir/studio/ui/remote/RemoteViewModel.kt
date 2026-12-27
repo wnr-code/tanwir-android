@@ -828,6 +828,20 @@ class RemoteViewModel(private val container: AppContainer) : ViewModel() {
     fun setLogo(on: Boolean) =
         send(RemoteCommand(cmd = RemoteCommands.BRAND, value = if (on) 1 else 0))
 
+    /** Mengganti paket bingkai siaran kamera pada satu layar (Iterasi 81). */
+    fun aturBingkai(layarId: String, idBingkai: String) =
+        sendKe(layarId, RemoteCommand(cmd = RemoteCommands.FRAME, text = idBingkai))
+
+    /** Mengubah pelat nama kamera: kosongkan [nama] untuk kembali ke data agenda. */
+    fun aturPelat(layarId: String, nama: String, jabatan: String) =
+        sendKe(
+            layarId,
+            RemoteCommand(
+                cmd = RemoteCommands.PLATE,
+                text = com.tanwir.studio.domain.BingkaiKustom.susunPelat(nama, jabatan)
+            )
+        )
+
     /** Menayangkan (atau menghentikan, bila kosong) teks sponsor berjalan. */
     fun setSponsor(text: String) =
         send(RemoteCommand(cmd = RemoteCommands.SPONSOR, text = text.trim().take(200)))

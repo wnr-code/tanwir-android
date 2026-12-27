@@ -62,21 +62,35 @@ import androidx.compose.ui.unit.sp
  * - Ungu   : voting & permainan penonton.
  * - Abu    : fungsi non-aktif.
  */
+/**
+ * Nada remote: remote operator ikut tema aplikasi yang dipilih pengguna.
+ *
+ * Bila tema aplikasi gelap, remote memakai nada gelap pekat (seperti sebelumnya).
+ * Bila tema terang, remote ikut terang supaya tidak "hitam paku" di HP operator.
+ * Nilainya diatur sekali di [com.tanwir.studio.ui.theme.MajelisTheme].
+ */
+object NadaRemote {
+    var terang by mutableStateOf(false)
+}
+
+/** Palet warna remote; setiap warna membaca [NadaRemote] agar ikut tema aplikasi. */
 object Neo {
-    val Bg = Color(0xFF12182A)
-    val Panel = Color(0xFF1B2437)
-    val PanelUp = Color(0xFF26314A)
-    val PanelDown = Color(0xFF141B2B)
-    val Deep = Color(0xFF0C1120)
-    val Shadow = Color(0xFF05080F)
-    val Light = Color(0xFF445577)
-    val Cyan = Color(0xFF2FE3F5)
-    val Red = Color(0xFFFF4457)
-    val Green = Color(0xFF3FE08B)
-    val Amber = Color(0xFFFFC24B)
-    val Purple = Color(0xFFB18CFF)
-    val Text = Color(0xFFE9F1FB)
-    val Dim = Color(0xFF93A4BF)
+    private val t: Boolean get() = NadaRemote.terang
+    val Bg: Color get() = if (t) Color(0xFFF1F4F9) else Color(0xFF12182A)
+    val Panel: Color get() = if (t) Color(0xFFFFFFFF) else Color(0xFF1B2437)
+    val PanelUp: Color get() = if (t) Color(0xFFF8FAFD) else Color(0xFF26314A)
+    val PanelDown: Color get() = if (t) Color(0xFFE6ECF4) else Color(0xFF141B2B)
+    val Deep: Color get() = if (t) Color(0xFFDCE4EE) else Color(0xFF0C1120)
+    val Shadow: Color get() = if (t) Color(0xFFB4C0D0) else Color(0xFF05080F)
+    val Light: Color get() = if (t) Color(0xFFFFFFFF) else Color(0xFF445577)
+    val Garis: Color get() = if (t) Color(0x1A0B1220) else Color(0x14FFFFFF)
+    val Cyan: Color get() = if (t) Color(0xFF0B7183) else Color(0xFF2FE3F5)
+    val Red: Color get() = if (t) Color(0xFFC6213A) else Color(0xFFFF4457)
+    val Green: Color get() = if (t) Color(0xFF11744A) else Color(0xFF3FE08B)
+    val Amber: Color get() = if (t) Color(0xFF9A6300) else Color(0xFFFFC24B)
+    val Purple: Color get() = if (t) Color(0xFF5B3AB8) else Color(0xFFB18CFF)
+    val Text: Color get() = if (t) Color(0xFF0F1724) else Color(0xFFE9F1FB)
+    val Dim: Color get() = if (t) Color(0xFF56657C) else Color(0xFF93A4BF)
 }
 
 /** Ukuran yang dipakai seluruh remote; versi ringkas untuk layar pendek. */
@@ -164,7 +178,7 @@ fun NeoSurface(
                         )
                     )
                 )
-                .border(1.dp, Color.White.copy(alpha = 0.05f), shape)
+                .border(1.dp, Neo.Garis, shape)
         )
         if (glow) {
             Box(

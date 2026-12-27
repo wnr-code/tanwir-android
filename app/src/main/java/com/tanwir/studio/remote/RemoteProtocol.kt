@@ -77,6 +77,11 @@ data class RemoteState(
     val brand: Boolean = true,
     /** Teks sponsor yang sedang berjalan (kosong = tidak ada). */
     val sponsor: String = "",
+    /** Id bingkai siaran yang sedang dipakai kamera (Iterasi 81). */
+    val frame: String = "",
+    /** Pelat nama yang diketik operator (kosong = memakai data agenda). */
+    val plateName: String = "",
+    val plateRole: String = "",
     /** Jumlah suara yang sudah masuk pada slide voting yang sedang tampil. */
     val voteTotal: Int = 0,
     /** Isi kartu info/iklan yang sedang tampil (kosong = tidak ada). */
@@ -160,6 +165,10 @@ object RemoteCommands {
     const val OVERLAY_HIDE = "overlay_hide"
     /** Menyalakan (value=1) / mematikan (value=0) logo/brand di layar (Iterasi 80). */
     const val BRAND = "brand"
+    /** Mengganti paket bingkai siaran kamera: text = id bingkai (Iterasi 81). */
+    const val FRAME = "frame"
+    /** Mengubah pelat nama kamera: text = "nama\njabatan" (kosong = pakai agenda). */
+    const val PLATE = "plate"
     /**
      * Teks sponsor berjalan (Iterasi 80): text = isi pesan (kosong = hentikan).
      * Tampil dengan gaya Sponsor Emas tanpa mengubah daftar pesan acara.

@@ -18,9 +18,12 @@ import com.tanwir.studio.data.local.entity.GameActionEntity
 import com.tanwir.studio.data.local.entity.SlideEntity
 import com.tanwir.studio.data.local.entity.SlideLayout
 import com.tanwir.studio.data.local.entity.AgendaStatus
+import com.tanwir.studio.data.repository.BingkaiStore
+import com.tanwir.studio.domain.BingkaiSiaran
 import com.tanwir.studio.domain.GameActionRow
 import com.tanwir.studio.domain.GameRecap
 import com.tanwir.studio.domain.GameStats
+import com.tanwir.studio.domain.KatalogBingkai
 import com.tanwir.studio.domain.RecapRow
 import com.tanwir.studio.domain.VoteCodec
 import com.tanwir.studio.domain.WheelMath
@@ -172,6 +175,55 @@ class PlayerViewModel(
      */
     var sponsorText by mutableStateOf<String?>(null)
         private set
+
+    // ---------------------------------------------------------------- bingkai siaran (Iterasi 81)
+    private val bingkaiStore = BingkaiStore(container.appContext)
+
+    /** Id paket bingkai yang sedang dipakai (bawaan atau buatan pengguna). */
+    var bingkaiId by mutableStateOf(bingkaiStore.idTerpilih())
+        private set
+
+    /** Bingkai buatan/unggahan pengguna yang tersimpan di perangkat. */
+    var bingkaiKustom by mutableStateOf(bingkaiStore.muatKustom())
+        private set
+
+    /** Bingkai aktif, siap dipakai renderer kamera. */
+    val bingkai: BingkaiSiaran
+        get() = bingkaiKustom.firstOrNull { it.id == bingkaiId }
+            ?: KatalogBingkai.cari(bingkaiId)
+
+    /** Pelat nama yang diketik operator dari remote (null = pakai agenda). */
+    var plateNama by mutableStateOf<String?>(null)
+        private set
+    var plateJabatan by mutableStateOf<String?>(null)
+        private set
+
+    /**
+     * Memakai paket bingkai tertentu. [manual] = false dipakai saat bingkai hanya
+     * diusulkan dari tema aplikasi, supaya usulan itu tidak dianggap pilihan pengguna.
+     */
+    fun pilihBingkai(id: String, manual: Boolean = true) {
+        val ada = bingkaiKustom.any { it.id == id } || KatalogBingkai.semua.any { it.id == id }
+        if (!ada) return
+        bingkaiId = id
+        bingkaiStore.pilih(id, manual)
+    }
+
+    /** Menambah bingkai buatan pengguna; false = batas jumlah tercapai / id kembar. */
+    fun tambahBingkai(bingkai: BingkaiSiaran): Boolean {
+        val hasil = bingkaiStore.tambah(bingkai) ?: return false
+        bingkaiKustom = hasil
+        return true
+    }
+
+    fun hapusBingkai(id: String) {
+        bingkaiKustom = bingkaiStore.hapus(id)
+        if (bingkaiId == id) bingkaiId = bingkaiStore.idTerpilih()
+    }
+
+    /** Menyalin gambar bingkai pilihan pengguna ke penyimpanan aplikasi. */
+    fun salinGambarBingkai(uri: android.net.Uri, id: String, namaAsli: String): String? =
+        bingkaiStore.salinGambar(uri, id, namaAsli)
     var remoteEnabled by mutableStateOf(true)
         private set
     var exitRequested by mutableStateOf(false)
@@ -775,6 +827,9 @@ class PlayerViewModel(
             cameraMirror = remoteCameraMirror,
             brand = brandVisible,
             sponsor = sponsorText.orEmpty(),
+            frame = bingkaiId,
+            plateName = plateNama.orEmpty(),
+            plateRole = plateJabatan.orEmpty(),
             volume = audioVolume,
             muted = audioMuted,
             filmstrip = filmstripVisible,
@@ -832,6 +887,13 @@ class PlayerViewModel(
                 if (runningVisible != target) toggleRunning()
             }
             RemoteCommands.BRAND -> if (brandVisible != command.valueSafe(1) > 0) toggleBrand()
+            RemoteCommands.FRAME -> if (command.text.isNotBlank()) pilihBingkai(command.text.trim())
+            RemoteCommands.PLATE -> {
+                // Format: "nama\njabatan"; kosong = kembali memakai data agenda.
+                val (nama, jabatan) = com.tanwir.studio.domain.BingkaiKustom.uraiPelat(command.text)
+                plateNama = nama.takeIf { it.isNotBlank() }
+                plateJabatan = jabatan
+            }
             RemoteCommands.SPONSOR -> {
                 val isi = command.text.trim().take(200)
                 sponsorText = if (isi.isBlank()) null else isi
@@ -1110,6 +1172,12 @@ class PlayerViewModel(
         viewModelScope.launch {
             container.settingsRepo.observe().collect { settings ->
                 configureVoteServer(settings.voteServerEnabled, settings.votePort)
+                // Iterasi 81: selama pengguna belum memilih bingkai sendiri, bingkai
+                // mengikuti tema aplikasi (mis. Luxury Gold → Emas Klasik).
+                if (!bingkaiStore.sudahPilihSendiri()) {
+                    val usul = KatalogBingkai.untukTema(settings.appThemeId).id
+                    if (bingkaiId != usul) pilihBingkai(usul, manual = false)
+                }
             }
         }
     }

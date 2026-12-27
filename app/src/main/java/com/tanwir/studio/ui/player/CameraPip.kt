@@ -93,9 +93,8 @@ fun CameraPipOverlay(vm: PlayerViewModel) {
                 .padding(end = 14.dp, bottom = 14.dp + ruangBawah)
                 .width(lebar)
                 .height(tinggi)
-                .clip(RoundedCornerShape(18.dp))
+                .clip(RoundedCornerShape(vm.bingkai.sudutDp.dp))
                 .background(Color(0xF20B1D3A))
-                .border(2.dp, Color(0xFFFFC24B), RoundedCornerShape(18.dp))
         ) {
             if (!izinAda) {
                 Text(
@@ -114,10 +113,17 @@ fun CameraPipOverlay(vm: PlayerViewModel) {
                         .clip(RoundedCornerShape(16.dp))
                 )
             }
-            if (namaPenceramah != null || keterangan.isNotBlank()) {
-                PelatNamaKamera(
-                    nama = namaPenceramah.orEmpty(),
-                    keterangan = keterangan,
+            // Bingkai siaran sesuai paket pilihan pengguna (Iterasi 81), termasuk
+            // bingkai unggahan sendiri. Penanda LIVE ikut di dalam bingkai.
+            BingkaiKamera(bingkai = vm.bingkai)
+
+            val namaPelat = (vm.plateNama ?: namaPenceramah).orEmpty()
+            val jabatanPelat = (vm.plateJabatan ?: keterangan).orEmpty()
+            if (namaPelat.isNotBlank() || jabatanPelat.isNotBlank()) {
+                BingkaiPelat(
+                    bingkai = vm.bingkai,
+                    nama = namaPelat,
+                    jabatan = jabatanPelat,
                     modifier = Modifier
                         .align(Alignment.BottomStart)
                         .padding(6.dp)
@@ -271,64 +277,4 @@ private fun CameraPreview(useFrontCamera: Boolean, modifier: Modifier = Modifier
     }
 
     AndroidView(factory = { previewView }, modifier = modifier)
-}
-
-/**
- * Pelat nama gaya siaran (lower third) di dalam jendela kamera (Iterasi 80).
- *
- * Tujuannya menjawab permintaan "sorotan penceramah otomatis dibingkai grafis
- * siaran yang rapi, tanpa OBS": nama penceramah dari agenda berjalan, judul
- * sesi/acara, dan penanda LIVE — semuanya mengikuti data acara, bukan diketik
- * ulang saat tayang.
- */
-@Composable
-private fun PelatNamaKamera(
-    nama: String,
-    keterangan: String,
-    modifier: Modifier = Modifier
-) {
-    val aksen = Color(0xFFFFC24B)
-    Column(
-        modifier
-            .clip(RoundedCornerShape(8.dp))
-            .background(Color.Black.copy(alpha = 0.68f))
-            .padding(horizontal = 8.dp, vertical = 5.dp)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier
-                    .height(9.dp)
-                    .width(2.5.dp)
-                    .clip(RoundedCornerShape(2.dp))
-                    .background(aksen)
-            )
-            Spacer(Modifier.width(5.dp))
-            Text(
-                "LIVE",
-                color = aksen,
-                fontSize = 8.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 1.sp
-            )
-        }
-        if (nama.isNotBlank()) {
-            Text(
-                nama,
-                color = Color.White,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-        if (keterangan.isNotBlank()) {
-            Text(
-                keterangan,
-                color = Color.White.copy(alpha = 0.78f),
-                fontSize = 9.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-    }
 }

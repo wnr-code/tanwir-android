@@ -59,6 +59,7 @@ import androidx.compose.material.icons.rounded.Casino
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.FilterFrames
 import androidx.compose.material.icons.rounded.Insights
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.NotificationImportant
@@ -173,6 +174,7 @@ fun PlayerScreen(
     var showEmergencyDialog by remember { mutableStateOf(false) }
     var showQrDialog by remember { mutableStateOf(false) }
     var showOverlayDialog by remember { mutableStateOf(false) }
+    var showBingkaiDialog by remember { mutableStateOf(false) }
     // Izin kamera diminta sekali saja; bila ditolak, tayangan tetap normal.
     val context = LocalContext.current
     val cameraPermission = rememberLauncherForActivityResult(
@@ -627,6 +629,14 @@ fun PlayerScreen(
                             else Color.White.copy(alpha = 0.8f)
                         )
                     }
+                    IconButton(onClick = { showBingkaiDialog = true }) {
+                        Icon(
+                            Icons.Rounded.FilterFrames,
+                            contentDescription = "Bingkai siaran kamera",
+                            tint = if (vm.cameraVisible) Color(0xFFFFC24B)
+                            else Color.White.copy(alpha = 0.8f)
+                        )
+                    }
                     IconButton(onClick = { showOverlayDialog = true }) {
                         Icon(
                             Icons.Rounded.Campaign,
@@ -1066,6 +1076,10 @@ fun PlayerScreen(
                 TextButton(onClick = { showSummary = false }) { Text("Tetap tayang") }
             }
         )
+    }
+
+    if (showBingkaiDialog) {
+        DialogBingkai(vm = vm, onTutup = { showBingkaiDialog = false })
     }
 
     if (showQrDialog) {

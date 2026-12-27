@@ -27,6 +27,7 @@ import com.tanwir.studio.domain.PaletteSpec
 import com.tanwir.studio.domain.SkemaTema
 import com.tanwir.studio.domain.TemaKontras
 import com.tanwir.studio.domain.toColor
+import com.tanwir.studio.ui.remote.NadaRemote
 import androidx.core.view.WindowCompat
 import androidx.compose.ui.graphics.lerp
 
@@ -174,6 +175,9 @@ fun MajelisTheme(settings: SettingsEntity?, content: @Composable () -> Unit) {
             }
         }
     }
+
+    // Remote operator mengikuti nada tema: terang saat tema terang, gelap saat tema gelap.
+    SideEffect { NadaRemote.terang = !dark }
 
     CompositionLocalProvider(LocalAppDepth provides depth) {
         MaterialTheme(

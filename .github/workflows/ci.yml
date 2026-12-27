@@ -143,6 +143,26 @@ jobs:
           fi
           exit "$code"
 
+      # Iterasi 81: angka uji beban live harus terbaca di halaman run, bukan
+      # hanya tersimpan di log yang panjang. Ditulis oleh BebanLiveTest.
+      - name: Angka uji beban live
+        run: |
+          f=app/build/laporan-beban.txt
+          if [ -f "$f" ]; then
+            sed -n 1,2p "$f" | tr '\n' ' ' | cut -c1-900 | while IFS= read -r baris; do
+              echo "::notice title=Uji beban live::$baris"
+            done
+            cat "$f"
+            {
+              echo "### Angka uji beban live (Iterasi 81)"
+              echo '```'
+              cat "$f"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning title=Uji beban live::laporan beban belum ada (uji JVM tidak menulis berkas)"
+          fi
+
       # Diagnosa tanpa membocorkan nilai: panjang saja. Bila kosong, halaman
       # "Laporkan" hanya bisa mengantre/menyalin laporan (tidak masuk ke isu).
       - name: Periksa ketersediaan kunci pelaporan

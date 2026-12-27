@@ -187,6 +187,45 @@ fun GuideScreen(onBack: () -> Unit) {
                         "Jadwal pesan berjalan diperiksa sekali per menit."
                 )
             }
+            Section("Bingkai siaran: banyak paket, bisa dibuat & diunggah sendiri", JenisIlustrasi.KAMERA) {
+                Bullet(
+                    "Buka presentasi → tekan tombol Bingkai di bar kontrol. Muncul pratinjau besar " +
+                        "dengan daftar 10 paket: Emas Klasik, Zamrud Majelis, Minimal Putih, Neon Malam, " +
+                        "Ramadan Kareem, Pesantren, Wedding, Seminar, Kaca Gelap, dan Merah Siaran."
+                )
+                Bullet(
+                    "Paket bawaan sudah dicocokkan dengan tema aplikasi: tema Luxury Gold memilih Emas " +
+                        "Klasik, Islamic Emerald memilih Zamrud Majelis, Modern Minimal memilih Minimal " +
+                        "Putih. Jadi bingkai tidak pernah terasa \"beda gaya\" dengan aplikasinya."
+                )
+                Bullet(
+                    "Pilih satu paket, tekan \"Pakai bingkai ini\" — jendela kamera penceramah langsung " +
+                        "berganti bingkai, tanpa memutus siaran kamera."
+                )
+                Bullet(
+                    "Membuat sendiri: isi Nama bingkai (maks. 24 huruf), pilih warna aksen dari palet " +
+                        "(atau ketik kode warna sendiri, mis. #FFC24B), pilih gaya tepi (garis penuh, " +
+                        "sudut penjuru, garis ganda, pita atas) dan gaya pelat nama (kapsul, pita miring, " +
+                        "palang penuh). Geser Sudut (0–40) dan Ketebalan (1–6), lalu isi penanda sudut " +
+                        "bila perlu — kosongkan bila tidak ingin tulisan LIVE."
+                )
+                Bullet(
+                    "Mengunggah gambar: tekan \"Unggah gambar bingkai\". Berkas harus PNG, JPG, atau " +
+                        "WEBP dengan ukuran maksimal 3 MB; gunakan gambar berpola transparan (PNG) agar " +
+                        "gambar kamera tetap terlihat di tengahnya."
+                )
+                Bullet(
+                    "Batas 12 bingkai buatan sendiri per perangkat. Bila penuh, hapus satu lewat ikon " +
+                        "tempat sampah pada daftar \"Bingkai saya\". Bingkai buatan Anda tetap ada setelah " +
+                        "aplikasi ditutup, dan gambarnya disalin ke penyimpanan aplikasi supaya tidak " +
+                        "hilang saat berkas asli dipindah."
+                )
+                Bullet(
+                    "Saat live, bingkai bisa diganti dari Remote juga: Pengaturan layar → bagian " +
+                        "\"Bingkai\" (empat paket tercepat) dan baris \"Pelat nama\" untuk mengganti nama " +
+                        "penceramah. Perubahan sampai ke TV dalam hitungan milidetik."
+                )
+            }
             Section("Kalau tombol remote terasa tidak bekerja", JenisIlustrasi.REMOTE) {
                 Bullet("Lihat banner di bawah tab layar: hijau = siap dikendalikan, kuning = masih menyambung, merah = belum tersambung.")
                 Bullet("Setiap tombol yang ditekan memberi bukti: nama perintah + waktu jawaban layar (mis. \"Slide berikutnya ✓ 24 ms\").")

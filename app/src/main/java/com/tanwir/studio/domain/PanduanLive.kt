@@ -83,6 +83,21 @@ object PanduanLive {
                 "yang menayangkan."
         ),
         KontrolLive(
+            elemen = "Bingkai siaran kamera",
+            diLayar = true, diRemote = true, wajibRemote = true,
+            cara = "Layar: tombol Bingkai di bar kontrol  ·  Remote: Pengaturan layar → pil bingkai",
+            tips = "Sepuluh paket siap pakai (Emas Klasik, Zamrud Majelis, Minimal Putih, Neon Malam, " +
+                "Ramadan Kareem, Pesantren, Wedding, Seminar, Kaca Gelap, Merah Siaran) dan paket " +
+                "buatan Anda sendiri. Bingkai bisa diganti saat live tanpa menghentikan acara."
+        ),
+        KontrolLive(
+            elemen = "Pelat nama penceramah",
+            diLayar = true, diRemote = true, wajibRemote = true,
+            cara = "Remote: Pengaturan layar → baris Pelat nama → \"Atur\" → tulis nama & keterangan",
+            tips = "Kosongkan nama (tombol \"Ikuti agenda\") untuk kembali memakai nama penceramah " +
+                "dari agenda acara. Berguna saat pembicara berganti di tengah sesi."
+        ),
+        KontrolLive(
             elemen = "Kamera HP operator (siaran pembicara)",
             diLayar = false, diRemote = true, wajibRemote = true,
             cara = "Remote: lembar Kamera → pilih kamera → Kirim ke layar",
