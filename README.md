@@ -1401,7 +1401,8 @@ Penyebab nyata ditemukan dan diperbaiki semua:
   `storeFile=…`, `storePassword=…`, `keyAlias=…`, `keyPassword=…`, lalu
   `./gradlew assembleRelease` (R8 + shrink resources aktif).
 - Pemeriksaan statis (dipakai sebelum setiap commit): `python3 tools/check_kotlin.py`
-- Uji tampilan lanskap di HP sendiri (opsional, butuh `adb`): `bash tools/uji_lanskap.sh`
+- Uji tampilan lanskap di HP sendiri (opsional, butuh `adb`):
+  `bash tools/uji_lanskap.sh --posisi kiri --tersembunyi` (opsi `--posisi`, `--folder`)
 - Pemeriksaan rantai versi JDK/Gradle/AGP (dijalankan juga oleh CI):
   `python3 tools/check_build_chain.py`
 - Keystore debug stabil ada di `debug-keystore.p12` (PKCS12, alias `androiddebugkey`,
@@ -1632,6 +1633,29 @@ celah dokumentasi & tampilan.
 7. **Uji JVM baru**: `ArchiveBackupTest` (pratinjau ZIP, penolakan zip-slip, ekspor →
    pratinjau konsisten) dan `RingkasanCadanganTest` (format ringkasan & ukuran).
 8. Versi naik ke **0.3.3 (versionCode 15)**.
+
+### Iterasi 71 — Bukti uji lebih terlihat, cadangan diuji ujung-ke-ujung
+1. **Anotasi gambar diperluas**: CI sekarang mengecilkan `08-navigasi-tersembunyi`,
+   `11-digeser-terbuka`, dan `12-tampilan-bawaan` (selain Beranda & Remote), sehingga
+   hasil uji navigasi bisa dilihat langsung dari halaman PR tanpa mengunduh artefak.
+2. **Uji instrumentasi ujung-ke-ujung `CadanganTampilanTest`** — rantai yang dipakai
+   pengguna saat pindah HP diuji di perangkat sungguhan: atur posisi `KIRI` + dock
+   tersembunyi + dua panel ditutup → `BackupManager.exportAll()` → ubah ke `BAWAH` +
+   dock terbuka + panel dibuka → `importAll(berkas)` → `muatUlang()` → **tampilan lama
+   kembali tanpa menutup aplikasi**, jumlah acara tidak berubah, dan pratinjau berkas
+   memuat baris "Tampilan: …" dengan "Navigasi kiri" serta "2/4 panel terbuka".
+   (Kode i67–i69 sebelumnya hanya diuji satuannya; sekarang diuji juga sebagai sistem.)
+3. **Uji ketahanan panel**: `panel_tersembunyi_bertahan_setelah_dibaca_ulang_dari_penyimpanan`
+   menyembunyikan panel Remote lalu membuang seluruh peta state dan membacanya ulang dari
+   `SharedPreferences` — meniru aplikasi ditutup lalu dibuka. Diperiksa juga bahwa berkas
+   preferensi hanya berisi empat kunci panel yang dikenal.
+4. **`tools/uji_lanskap.sh` kini punya opsi**: `--posisi kanan|kiri|bawah`, `--tersembunyi`,
+   dan `--folder <dir>`. Preferensi navigasi ditulis lewat `adb push` + `run-as`
+   (pemaksaan berhenti aplikasi lebih dulu agar tidak ditimpa), lalu aplikasi dibuka dan
+   keenam tangkapan diambil; rotasi tetap dikembalikan lewat `trap … EXIT`. Pada build
+   rilis (tidak debuggable) skrip memberi tahu bahwa preferensi dilewati, bukan gagal.
+5. **Uji instrumentasi bertambah 2 → total 12**; uji JVM tetap **96**.
+6. Versi naik ke **0.8.2 (versionCode 23)**.
 
 ### Iterasi 70 — Akar masalah artefak tangkapan layar CI yang selalu kosong
 1. **Penyebab ditemukan, bukan sekadar ditambal.** Artefak `tangkapan-emulator` selama ini

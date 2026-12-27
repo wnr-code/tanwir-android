@@ -492,7 +492,11 @@ jobs:
           # Kirim dua layar sebagai anotasi (gambar kecil base64) supaya bisa
           # diperiksa tanpa mengunduh artefak.
           python3 -m pip install --quiet --break-system-packages pillow > /dev/null 2>&1 || true
-          for g in tangkapan/01-beranda.png tangkapan/04-remote.png tangkapan/01-layar-hidup.png; do
+          # Iterasi 71: sertakan tangkapan perilaku navigasi (hide/geser/atur ulang)
+          # agar bisa diperiksa langsung dari halaman PR.
+          for g in tangkapan/01-beranda.png tangkapan/04-remote.png \
+                   tangkapan/08-navigasi-tersembunyi.png tangkapan/11-digeser-terbuka.png \
+                   tangkapan/12-tampilan-bawaan.png tangkapan/01-layar-hidup.png; do
             [ -f "$g" ] && python3 tools/kecilkan_gambar.py "$g" 360 40 || true
           done
           "$ADB" logcat -d -v time > logcat-emulator.txt 2>/dev/null
