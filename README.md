@@ -158,7 +158,7 @@ masih menjadi batas bawah yang diterima AGP. Rincian pasangan versi ada di subba
 Hasil APK: `app/build/outputs/apk/debug/app-debug.apk`.
 
 - `minSdk` 26 (Android 8.0+), `targetSdk`/`compileSdk` 36.
-- Wrapper **Gradle 9.6.0** + **AGP 9.5.3** + **built-in Kotlin (KGP 2.2.10)** + **KSP 2.3.4** + Room 2.7.1.
+- Wrapper **Gradle 9.9.4** + **AGP 9.5.3** + **built-in Kotlin (KGP 2.2.10)** + **KSP 2.3.4** + Room 2.7.1.
 - Plugin `org.jetbrains.kotlin.android` **tidak dipakai lagi** (AGP 9 mengompilasi Kotlin sendiri);
   plugin `kotlin.plugin.compose` dan `kotlin.plugin.serialization` tetap ada dan versinya = KGP.
 - Izin `INTERNET` hanya dipakai untuk **Remote Control via Wi-Fi lokal (socket LAN)**;
@@ -175,17 +175,16 @@ saling mengunci:
 | 21 | LTS | 8.5 | — |
 | 23 | non-LTS | 8.10 | — |
 | 24 | non-LTS | 9.0 | — |
-| **25** | **LTS** | **9.1** | **ya — dipakai di CI sekarang (Gradle 9.6.0)** |
-| 27 | non-LTS | 9.8 | belum (butuh Gradle 9.8; bisa dicoba setelah 9.6 terbukti) |
+| **25** | **LTS** | **9.1** | **ya — dipakai di CI sekarang (Gradle 9.9.4)** |
+| 27 | non-LTS | 9.8 | belum dipakai — Gradle 9.9.4 sudah memenuhi syaratnya, tinggal diuji |
 
-Status proyek (sejak Iterasi 43): **JDK 25 + Gradle 9.6.0 + AGP 9.5.3 + built-in Kotlin (KGP 2.2.10)
+Status proyek (Gradle diperbarui di Iterasi 73): **JDK 25 + Gradle 9.9.4 + AGP 9.5.3 + built-in Kotlin (KGP 2.2.10)
 + KSP 2.3.4**. AGP 9.5.x mewajibkan Gradle **9.6.0+** dan mendukung **API 37** serta JDK 17–25.
 
 **Kenapa CI tidak memakai `java-version: 'latest'`?** Alias itu ada di
 `actions/setup-java@v6` dan akan menarik JDK stabil terbaru (kini JDK 27). JDK 27 hanya
-bisa menjalankan Gradle 9.8+, sedangkan proyek ini dipatok ke Gradle 9.6.0 (default AGP 9.5.x) —
-hasilnya build gagal karena versi JDK bergeser sendiri tanpa ada perubahan kode.
-Karena itu versi JDK **dipatok** (`java-version: "21"`) dan dicetak ke log build
+bisa menjalankan Gradle 9.8+, sedangkan proyek ini dipatok ke Gradle 9.9.4 — supaya tidak ada
+yang bergeser sendiri di luar kendali, versi JDK **dipatok** (`java-version: "25"`) dan dicetak ke log build
 (langkah "Catat versi JDK, Gradle & AGP") agar mudah diaudit.
 
 **Penjaga otomatis**: `tools/check_build_chain.py` membaca wrapper, `libs.versions.toml`, dan
@@ -196,8 +195,10 @@ tidak aman — jadi kesalahan seperti "JDK 27 di atas Gradle 8.10" tidak lolos d
 JDK 21 → **25**, Kotlin 2.0.21 → **KGP 2.2.10 bawaan AGP**, KSP 2.0.21-1.0.28 → **2.3.4**,
 Room 2.6.1 → **2.7.1**, `compileSdk`/`targetSdk` 35 → **36**.
 
-**Catatan versi ke depan**: menaikkan Gradle ke 9.8+ (untuk JDK 27) atau AGP ke 9.6+ berarti
-meninjau ulang tabel di atas; `tools/check_build_chain.py` akan menolak kombinasi yang salah.
+**Catatan versi ke depan**: Gradle sudah di **9.9.4** (Iterasi 73) karena anotasi CI menandai
+9.6.0 "out of date". Menaikkan JDK ke 27 kini hanya perlu diuji (syarat Gradle 9.8+ sudah
+terpenuhi), sedangkan AGP 9.6+ tetap harus meninjau ulang tabel di atas;
+`tools/check_build_chain.py` akan menolak kombinasi yang salah.
 
 ## Cara Pakai Remote Control (Dual Device)
 
@@ -1395,7 +1396,7 @@ Penyebab nyata ditemukan dan diperbaiki semua:
 
 ## Untuk Pengembang
 
-**Build** — butuh Android Studio Rabbit (AGP 9.5.3, Gradle 9.6.0, built-in Kotlin/KGP 2.2.10, JDK 25 LTS):
+**Build** — butuh Android Studio Rabbit (AGP 9.5.3, Gradle 9.9.4, built-in Kotlin/KGP 2.2.10, JDK 25 LTS):
 - Debug: `./gradlew assembleDebug`
 - Release: buat `keystore.properties` di akar repo (di luar Git):
   `storeFile=…`, `storePassword=…`, `keyAlias=…`, `keyPassword=…`, lalu
@@ -1633,6 +1634,29 @@ celah dokumentasi & tampilan.
 7. **Uji JVM baru**: `ArchiveBackupTest` (pratinjau ZIP, penolakan zip-slip, ekspor →
    pratinjau konsisten) dan `RingkasanCadanganTest` (format ringkasan & ukuran).
 8. Versi naik ke **0.3.3 (versionCode 15)**.
+
+### Iterasi 73 — Panel bisa diatur dari Pengaturan, pratinjau lebih jelas, Gradle 9.9.4
+1. **Chip panel yang bisa diketuk**: baris keadaan panel (Iterasi 72) kini berupa empat
+   `FilterChip` — `Beranda ✓`, `Studio ✓`, `Media ✕`, `Remote ✓` — yang langsung
+   menampilkan/menyembunyikan panel terkait tanpa harus mencari tombol sembunyikan di tiap
+   layar. Di bawahnya tetap ada ringkasan satu baris `Saat ini: …` dan tombol
+   "Kembalikan tampilan bawaan".
+2. **Pratinjau menyebut panel mana yang tersembunyi**: `NavigasiBackup.panelTersembunyi()`
+   membuat dialog pemulihan menampilkan `2/4 panel terbuka (Media, Remote ✕)` — bukan hanya
+   angka — sehingga pengguna tahu persis apa yang akan berubah di HP-nya.
+3. **Gradle 9.6.0 → 9.9.4**: anotasi CI (`Gradle 9.6.0 is out of date`) ditindaklanjuti
+   dengan versi stabil terbaru (9.9.4, rilis 10 Des 2026), masih dalam batas JDK 25 menurut
+   `tools/check_build_chain.py` (Gradle 9.8+ mendukung JDK 27, jadi JDK 27 kini hanya perlu
+   diuji). Tabel rantai versi di README ikut diperbarui.
+4. **Uji instrumentasi chip panel**: `chipPanelDiPengaturanMenyembunyikanDanMenampilkan`
+   membuka tab Atur, mengetuk chip `Media ✓` → preferensi `media_detail` menjadi `false` dan
+   label berubah `Media ✕` → mengetuk lagi mengembalikannya. Tangkapan `15-chip-panel-tutup`
+   dan `16-chip-panel-buka` ikut diunggah. Uji tombol "Kembalikan tampilan bawaan" kini
+   menggulir sampai tiga layar karena kartu Pengaturan bertambah panjang.
+5. **Uji JVM bertambah 2** (`panel_tersembunyi_disebut_urut_dan_lengkap`,
+   `tanpa_panel_tersembunyi_tidak_ada_kurung`) + 1 asersi baru pada uji ringkasan →
+   total **102 unit test**; instrumentasi **14**.
+6. Versi naik ke **0.8.4 (versionCode 25)**.
 
 ### Iterasi 72 — Keadaan panel terlihat, berkas lama dijelaskan, CI dipensiunkan dari Node 20
 1. **Pengaturan menyebut keadaan panel**: di bawah pilihan posisi navigasi kini ada baris

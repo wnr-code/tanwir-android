@@ -60,6 +60,8 @@ class NavigasiBackupTest {
         assertTrue(teks, teks.contains("Navigasi kiri"))
         assertTrue(teks, teks.contains("tersembunyi"))
         assertTrue(teks, teks.contains("1/${KunciNav.PANEL_DIKENAL.size}"))
+        // Iterasi 73: pratinjau menyebut panel mana yang tersembunyi.
+        assertTrue(teks, teks.contains("(Media ✕)"))
     }
 
     @Test
@@ -115,7 +117,10 @@ class NavigasiBackupTest {
             dockTerbuka = true,
             panel = mapOf("beranda_ringkas" to true, "lying" to true, "media_detail" to false)
         )
-        assertEquals("Navigasi kiri • dock terbuka • 1/4 panel terbuka", nav.ringkas())
+        assertEquals(
+            "Navigasi kiri • dock terbuka • 1/4 panel terbuka (Media ✕)",
+            nav.ringkas()
+        )
     }
 
     @Test
@@ -126,5 +131,29 @@ class NavigasiBackupTest {
         )
         val nav = NavigasiBackup(posisi = "KIRI", dockTerbuka = true)
         assertEquals(nav.ringkas(), NavigasiBackup.ringkasAtauLama(nav))
+    }
+
+    @Test
+    fun panel_tersembunyi_disebut_urut_dan_lengkap() {
+        val nav = NavigasiBackup(
+            panel = mapOf(
+                "remote_kanan" to false,
+                "media_detail" to false,
+                "beranda_ringkas" to true,
+                "studio_daftar" to true
+            )
+        )
+        assertEquals(listOf("Media", "Remote"), nav.panelTersembunyi())
+        assertEquals(
+            "Navigasi kanan • dock terbuka • 2/4 panel terbuka (Media, Remote ✕)",
+            nav.ringkas()
+        )
+    }
+
+    @Test
+    fun tanpa_panel_tersembunyi_tidak_ada_kurung() {
+        val nav = NavigasiBackup(panel = KunciNav.PANEL_DIKENAL.associateWith { true })
+        assertTrue(nav.panelTersembunyi().isEmpty())
+        assertEquals("Navigasi kanan • dock terbuka • 4/4 panel terbuka", nav.ringkas())
     }
 }

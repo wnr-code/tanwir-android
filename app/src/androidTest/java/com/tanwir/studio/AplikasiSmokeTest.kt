@@ -12,6 +12,7 @@ import androidx.test.uiautomator.Until
 import com.tanwir.studio.ui.onboarding.FirstRunGuide
 import java.io.File
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -251,19 +252,14 @@ class AplikasiSmokeTest {
         device.waitForIdle()
         SystemClock.sleep(1200)
 
-        var tombol = device.wait(Until.findObject(By.text("Kembalikan tampilan bawaan")), 4_000)
-        if (tombol == null) {
-            // Kartu "Posisi navigasi" ada di bawah — gulir satu layar lalu cari lagi.
-            device.swipe(
-                device.displayWidth / 2,
-                (device.displayHeight * 0.72f).toInt(),
-                device.displayWidth / 2,
-                (device.displayHeight * 0.32f).toInt(),
-                20
-            )
-            device.waitForIdle()
-            SystemClock.sleep(700)
-            tombol = device.wait(Until.findObject(By.text("Kembalikan tampilan bawaan")), 6_000)
+        // Kartu "Posisi navigasi" makin panjang sejak chip panel (Iterasi 73) —
+        // gulir sampai tiga layar sampai tombolnya terlihat.
+        var tombol = device.wait(Until.findObject(By.text("Kembalikan tampilan bawaan")), 3_000)
+        var percobaan = 0
+        while (tombol == null && percobaan < 3) {
+            gulirKeBawah()
+            tombol = device.wait(Until.findObject(By.text("Kembalikan tampilan bawaan")), 4_000)
+            percobaan++
         }
         assertNotNull(
             "tombol \"Kembalikan tampilan bawaan\" tidak ada; teks di layar: ${teksLayar()}",
@@ -336,6 +332,72 @@ class AplikasiSmokeTest {
         )
         assertEquals(PAKET, device.currentPackageName)
         simpan("14-dock-kanan")
+    }
+
+    /**
+     * Iterasi 73: chip panel di Pengaturan bukan hiasan — diketuk harus benar-benar
+     * menyembunyikan panel (nilai preferensi + label chip berubah) dan bisa dibuka lagi.
+     */
+    @Test
+    fun chipPanelDiPengaturanMenyembunyikanDanMenampilkan() {
+        assertEquals("aplikasi tidak di depan", PAKET, device.currentPackageName)
+
+        com.tanwir.studio.ui.common.PanelPrefs.kembalikanBawaan(konteks)
+        device.waitForIdle()
+        SystemClock.sleep(700)
+
+        val atur = device.wait(Until.findObject(By.text("Atur")), 8_000)
+            ?: device.wait(Until.findObject(By.desc("Atur")), 5_000)
+        assertNotNull("tab Atur tidak ditemukan; teks di layar: ${teksLayar()}", atur)
+        atur!!.click()
+        device.waitForIdle()
+        SystemClock.sleep(1200)
+
+        var chip = device.wait(Until.findObject(By.text("Media ✓")), 4_000)
+        if (chip == null) {
+            gulirKeBawah()
+            chip = device.wait(Until.findObject(By.text("Media ✓")), 6_000)
+        }
+        assertNotNull(
+            "chip \"Media ✓\" tidak ada di Pengaturan; teks di layar: ${teksLayar()}",
+            chip
+        )
+        chip!!.click()
+        device.waitForIdle()
+        SystemClock.sleep(800)
+
+        assertFalse(
+            "panel Media masih terbuka menurut preferensi setelah chip diketuk",
+            com.tanwir.studio.ui.common.PanelPrefs.terbuka("media_detail")
+        )
+        assertNotNull(
+            "label chip tidak berubah menjadi \"Media ✕\"; teks di layar: ${teksLayar()}",
+            device.wait(Until.findObject(By.text("Media ✕")), 6_000)
+        )
+        simpan("15-chip-panel-tutup")
+
+        device.findObject(By.text("Media ✕"))!!.click()
+        device.waitForIdle()
+        SystemClock.sleep(800)
+        assertTrue(
+            "panel Media tidak kembali terbuka setelah chip diketuk kedua kali",
+            com.tanwir.studio.ui.common.PanelPrefs.terbuka("media_detail")
+        )
+        assertEquals(PAKET, device.currentPackageName)
+        simpan("16-chip-panel-buka")
+    }
+
+    /** Menggulir layar Pengaturan satu layar ke bawah (isi halaman panjang). */
+    private fun gulirKeBawah() {
+        device.swipe(
+            device.displayWidth / 2,
+            (device.displayHeight * 0.72f).toInt(),
+            device.displayWidth / 2,
+            (device.displayHeight * 0.32f).toInt(),
+            20
+        )
+        device.waitForIdle()
+        SystemClock.sleep(700)
     }
 
     /** Teks & keterangan yang tampak di layar (dari hierarki UiAutomator). */

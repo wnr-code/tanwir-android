@@ -51,9 +51,19 @@ data class NavigasiBackup(
             else -> "kanan"
         }
         val terbuka = panelSah().count { it.value }
+        val tersembunyi = panelTersembunyi()
+        val ekor = if (tersembunyi.isEmpty()) "" else " (${tersembunyi.joinToString(", ")} ✕)"
         return "Navigasi $nama • dock ${if (dockTerbuka) "terbuka" else "tersembunyi"} • " +
-            "$terbuka/${KunciNav.PANEL_DIKENAL.size} panel terbuka"
+            "$terbuka/${KunciNav.PANEL_DIKENAL.size} panel terbuka$ekor"
     }
+
+    /**
+     * Nama panel yang disembunyikan, urut sesuai [KunciNav.PANEL_DIKENAL]
+     * (Iterasi 73) — supaya pratinjau berkas menyebut *panel mana*, bukan hanya
+     * jumlahnya.
+     */
+    fun panelTersembunyi(): List<String> =
+        KunciNav.PANEL_DIKENAL.filter { panelSah()[it] == false }.map { RingkasanPanel.label(it) }
 
     companion object {
         /**

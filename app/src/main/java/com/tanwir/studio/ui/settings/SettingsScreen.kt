@@ -73,6 +73,8 @@ import com.tanwir.studio.ui.common.SectionCard
 import com.tanwir.studio.util.MediaStorage
 import com.tanwir.studio.util.MediaImport
 import com.tanwir.studio.util.StoragePolicy
+import com.tanwir.studio.domain.KunciNav
+import com.tanwir.studio.domain.RingkasanPanel
 import com.tanwir.studio.ui.common.PanelPrefs
 import com.tanwir.studio.ui.nav.NavDockPrefs
 import com.tanwir.studio.ui.nav.PosisiNav
@@ -244,10 +246,32 @@ fun SettingsScreen(
                 )
                 Spacer(Modifier.height(6.dp))
                 Spacer(Modifier.height(2.dp))
-                // Iterasi 72: sebutkan panel mana yang sedang tersembunyi — inilah
-                // bagian tampilan yang ikut tercadang dan ikut dipulihkan.
+                // Iterasi 72–73: keadaan tiap panel ditampilkan sekaligus bisa diubah
+                // di sini. Inilah bagian tampilan yang ikut tercadang dan dipulihkan,
+                // jadi pengguna tidak perlu mencari tombol sembunyikan di tiap layar.
                 Text(
-                    "Panel pendamping: ${PanelPrefs.ringkas()}",
+                    "Panel pendamping — ketuk untuk menampilkan/menyembunyikan:",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(6.dp))
+                KunciNav.PANEL_DIKENAL.chunked(2).forEach { sebaris ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        sebaris.forEach { kunci ->
+                            val terbuka = PanelPrefs.terbuka(kunci)
+                            FilterChip(
+                                selected = terbuka,
+                                onClick = { PanelPrefs.ubah(context, kunci, !terbuka) },
+                                label = {
+                                    Text("${RingkasanPanel.label(kunci)} ${if (terbuka) "✓" else "✕"}")
+                                }
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(4.dp))
+                }
+                Text(
+                    "Saat ini: ${PanelPrefs.ringkas()}",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
