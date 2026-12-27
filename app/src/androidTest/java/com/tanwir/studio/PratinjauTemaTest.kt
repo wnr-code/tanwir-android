@@ -139,9 +139,17 @@ class PratinjauTemaTest {
         )
     }
 
+    /**
+     * Tangkapan layar lewat `uiAutomation` — `UiDevice.takeScreenshot()` sudah
+     * dihapus pada UiAutomator 2.3.0 (yang dipakai proyek ini).
+     */
+    private fun tangkap(): Bitmap =
+        InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
+            ?: throw AssertionError("tangkapan layar gagal diambil")
+
     /** Luminans rata-rata beberapa titik di tepi atas layar (latar dialog). */
     private fun luminansLatar(): Double {
-        val gambar: Bitmap = device.takeScreenshot()
+        val gambar: Bitmap = tangkap()
         val titik = listOf(
             0.02 to 0.03, 0.5 to 0.03, 0.98 to 0.03,
             0.02 to 0.08, 0.98 to 0.08
@@ -159,10 +167,14 @@ class PratinjauTemaTest {
     }
 
     private fun simpan(nama: String) {
-        val dir = File(konteks.getExternalFilesDir(null), "tangkapan").apply { mkdirs() }
-        File(dir, "$nama.png").outputStream().use { keluar ->
-            device.takeScreenshot().compress(Bitmap.CompressFormat.PNG, 100, keluar)
+        val gambar = tangkap()
+        // Penyimpanan internal lebih dulu: bisa diambil CI lewat `run-as`.
+        val dir = File(konteks.filesDir, "tangkapan").apply { mkdirs() }
+        val berkas = File(dir, "$nama.png")
+        val ok = berkas.outputStream().use { keluar ->
+            gambar.compress(Bitmap.CompressFormat.PNG, 100, keluar)
         }
+        if (!ok) throw AssertionError("tangkapan layar \"$nama\" gagal disimpan")
     }
 
     @Test
