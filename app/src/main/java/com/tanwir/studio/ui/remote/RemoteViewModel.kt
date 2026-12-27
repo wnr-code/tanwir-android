@@ -4,12 +4,14 @@ import android.content.Context
 import android.util.Base64
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.tanwir.studio.di.AppContainer
+import com.tanwir.studio.domain.KameraJendela
 import com.tanwir.studio.remote.DEFAULT_REMOTE_PORT
 import com.tanwir.studio.remote.DiscoveryInfo
 import com.tanwir.studio.remote.DiscoveryListener
@@ -408,7 +410,10 @@ class RemoteViewModel(private val container: AppContainer) : ViewModel() {
     var cameraCorner by mutableStateOf(2)
         private set
 
-    /** Ukuran jendela kamera di layar: "S", "M", atau "L". */
+    /**
+     * Ukuran jendela kamera di layar (Iterasi 85):
+     * "S" kecil, "M" sedang, "L" besar, "T" setengah layar, "P" penuh layar.
+     */
     var cameraSize by mutableStateOf("M")
         private set
 
@@ -427,10 +432,25 @@ class RemoteViewModel(private val container: AppContainer) : ViewModel() {
     var slotKamera by mutableStateOf(prefs.getInt(KEY_SLOT, 1).coerceIn(1, 2))
         private set
 
-    private var cameraStreamer: RemoteCameraStreamer? = null
+    /**
+     * Pengirim gambar per jendela layar (Iterasi 85).
+     *
+     * Dulu hanya ada satu pengirim, jadi "satu layar dua gambar" mustahil dari
+     * satu HP. Sekarang jendela 1 dan 2 punya pengirim sendiri: operator bisa
+     * mengirim kamera belakang ke jendela 1 dan kamera depan ke jendela 2,
+     * atau membiarkan HP operator lain mengisi jendela seberang.
+     */
+    private val cameraStreamers = mutableMapOf<Int, RemoteCameraStreamer>()
 
-    /** Slot yang benar-benar dipakai siaran berjalan (bisa beda bila operator ganti slot). */
-    private var slotAktif = 1
+    /** Kamera mana yang mengisi tiap jendela (1/2). */
+    val kameraPerJendela = mutableStateMapOf<Int, String>()
+
+    /** True bila kamera [id] sedang mengalir ke layar (jendela berapa pun). */
+    fun jendelaKamera(id: String): Int? =
+        kameraPerJendela.entries.firstOrNull { it.value == id }?.key
+
+    /** Id kamera yang mengisi jendela [nomor] (null = jendela kosong). */
+    fun kameraDiJendela(nomor: Int): String? = kameraPerJendela[nomor]
     private val stempelFrame = ArrayDeque<Long>()
     // ------------------------------------------------------------- penyimpanan
     private fun muatDaftar() {
@@ -897,7 +917,8 @@ class RemoteViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     fun hapusKamera(id: String) {
-        if (kameraAktifId == id) stopKamera()
+        // Hanya jendela yang diisi kamera ini yang dilepas (Iterasi 85).
+        jendelaKamera(id)?.let { hentikanJendela(it) }
         kameraList.firstOrNull { it.id == id }?.let { kameraList.remove(it) }
         if (kameraList.isEmpty()) {
             kameraList.add(KameraSlot("kam-1", "Kamera HP operator", depan = false))
@@ -914,13 +935,25 @@ class RemoteViewModel(private val container: AppContainer) : ViewModel() {
 
     /**
      * Mulai mengirim gambar kamera HP ini ke layar lewat sambungan Remote.
-     * Hanya satu kamera mengalir pada satu waktu (kamera HP dibagi ke satu
-     * aplikasi), tetapi daftar kamera dapat diisi beberapa untuk berganti cepat.
+     *
+     * [jendela] = 1 atau 2 (jendela tempat gambar muncul di layar). Nilai 0 =
+     * pilih otomatis: jendela kosong pertama. Bila jendela itu sudah terisi
+     * kamera lain, kamera lama dilepas lebih dulu karena satu jendela hanya
+     * dapat menampilkan satu gambar.
      */
-    fun startKamera(slotId: String, lifecycleOwner: LifecycleOwner) {
+    fun startKamera(slotId: String, lifecycleOwner: LifecycleOwner, jendela: Int = 0) {
         val slot = kameraList.firstOrNull { it.id == slotId } ?: return
-        if (cameraStreaming) stopKamera()
         cameraStreamError = null
+        // Kamera yang sama tidak boleh mengalir ke dua jendela sekaligus.
+        jendelaKamera(slot.id)?.let { hentikanJendela(it) }
+        val nomor = when {
+            jendela in 1..2 -> jendela
+            !kameraPerJendela.containsKey(1) -> 1
+            !kameraPerJendela.containsKey(2) -> 2
+            else -> slotKamera
+        }.coerceIn(1, 2)
+        // Satu jendela = satu gambar; lepaskan pengisi lama bila ada.
+        if (kameraPerJendela.containsKey(nomor)) hentikanJendela(nomor)
         // Mutu gambar dipilih operator: hemat kuota Wi-Fi atau lebih tajam.
         val (lebar, kualitas, jeda) = when (kualitasKamera) {
             "HEMAT" -> Triple(360, 35, 260L)
@@ -931,35 +964,43 @@ class RemoteViewModel(private val container: AppContainer) : ViewModel() {
             context = container.appContext,
             lebarMaks = lebar,
             kualitasJpeg = kualitas,
-            jedaMs = jeda
+            jedaAwalMs = jeda
         )
         streamer.onError = { pesan ->
-            cameraStreamError = pesan
-            cameraStreaming = false
-            kameraAktifId = null
-            cameraFps = 0
-            sendSemua(
-                RemoteCommand(cmd = RemoteCommands.CAMERA_FEED, value = slotAktif, text = "off")
-            )
+            cameraStreamError = pesanKamera(pesan)
+            hentikanJendela(nomor)
         }
         streamer.onFrame = { bytes ->
             val encoded = Base64.encodeToString(bytes, Base64.NO_WRAP)
             catatFrame()
+            val mulai = System.currentTimeMillis()
             sendSemua(
                 RemoteCommand(
                     cmd = RemoteCommands.CAMERA_FRAME,
-                    value = slotKamera,
+                    value = nomor,
                     text = encoded
                 )
             )
+            // Kiriman gambar menyesuaikan diri (Iterasi 85 / isu #13): gambar
+            // kamera besar, dan bila Wi-Fi lambat gambar bisa menahan perintah
+            // lain di antrean soket. Saat kirim terasa lambat, jarak antar gambar
+            // diperbesar; saat lapang, dikembalikan.
+            val lama = System.currentTimeMillis() - mulai
+            val baru = when {
+                lama > 250 -> 420L
+                lama > 120 -> 280L
+                lama < 40 -> (jeda * 3 / 4).coerceAtLeast(90L)
+                else -> jeda
+            }
+            if (baru != streamer.jedaMs) streamer.aturJeda(baru)
         }
-        cameraStreamer = streamer
+        cameraStreamers[nomor] = streamer
+        kameraPerJendela[nomor] = slot.id
         kameraAktifId = slot.id
-        slotAktif = slotKamera
         cameraStreaming = true
         cameraFps = 0
         prefs.edit().putString(KEY_KAMERA_AKTIF, slot.id).apply()
-        sendSemua(RemoteCommand(cmd = RemoteCommands.CAMERA_FEED, value = slotAktif))
+        sendSemua(RemoteCommand(cmd = RemoteCommands.CAMERA_FEED, value = nomor))
         sendSemua(
             RemoteCommand(
                 cmd = RemoteCommands.CAMERA_MIRROR,
@@ -976,24 +1017,62 @@ class RemoteViewModel(private val container: AppContainer) : ViewModel() {
         streamer.start(lifecycleOwner, slot.depan)
     }
 
-    fun stopKamera() {
-        cameraStreamer?.stop()
-        cameraStreamer = null
-        kameraAktifId = null
-        cameraFps = 0
-        if (cameraStreaming) {
+    /**
+     * Pesan kamera yang bisa dimengerti operator (bukan pesan teknis CameraX).
+     * Perangkat yang tidak mendukung dua kamera sekaligus akan menyebutnya
+     * jelas, bukan sekadar "Kamera tidak bisa dibuka".
+     */
+    private fun pesanKamera(pesan: String): String {
+        val kecil = pesan.lowercase()
+        return when {
+            kecil.contains("concurrent") || kecil.contains("already") ->
+                "HP ini tidak bisa memakai dua kamera sekaligus. Matikan jendela lain " +
+                    "atau pakai satu jendela kamera."
+            kecil.contains("permission") || kecil.contains("denied") ->
+                "Izin kamera ditolak. Beri izin Kamera untuk aplikasi ini."
+            else -> pesan
+        }
+    }
+
+    /** Hentikan satu jendela kamera (bila [nomor] 0 = semua jendela). */
+    fun stopKamera(nomor: Int = 0) {
+        if (nomor in 1..2) {
+            hentikanJendela(nomor)
+        } else {
+            listOf(1, 2).forEach { hentikanJendela(it) }
             cameraStreaming = false
+            kameraAktifId = null
+            cameraFps = 0
+        }
+        if (kameraPerJendela.isEmpty()) {
+            prefs.edit().remove(KEY_KAMERA_AKTIF).apply()
+        }
+    }
+
+    /** Lepas pengirim satu jendela dan beri tahu layar bahwa jendela itu kosong. */
+    private fun hentikanJendela(nomor: Int) {
+        val ada = cameraPerJendela.containsKey(nomor)
+        cameraStreamers.remove(nomor)?.stop()
+        kameraPerJendela.remove(nomor)
+        if (kameraPerJendela.isEmpty()) {
+            cameraStreaming = false
+            kameraAktifId = null
+            cameraFps = 0
+        } else {
+            kameraAktifId = kameraPerJendela.values.lastOrNull()
+            cameraStreaming = true
+        }
+        if (ada) {
             sendSemua(
-                RemoteCommand(cmd = RemoteCommands.CAMERA_FEED, value = slotAktif, text = "off")
+                RemoteCommand(cmd = RemoteCommands.CAMERA_FEED, value = nomor, text = "off")
             )
         }
     }
 
-    /** Atur letak & ukuran jendela kamera di layar TV. */
+    /** Atur letak & ukuran jendela kamera di layar TV (Iterasi 85: 5 ukuran). */
     fun aturJendelaKamera(corner: Int, size: String) {
         cameraCorner = corner.coerceIn(0, 3)
-        cameraSize = size.uppercase().take(1)
-        if (cameraSize !in listOf("S", "M", "L")) cameraSize = "M"
+        cameraSize = KameraJendela.normalisasi(size)
         sendSemua(
             RemoteCommand(
                 cmd = RemoteCommands.CAMERA_LAYOUT,

@@ -19,6 +19,7 @@ import com.tanwir.studio.data.local.entity.SlideEntity
 import com.tanwir.studio.data.local.entity.SlideLayout
 import com.tanwir.studio.data.local.entity.AgendaStatus
 import com.tanwir.studio.data.repository.BingkaiStore
+import com.tanwir.studio.domain.KameraJendela
 import com.tanwir.studio.domain.BingkaiSiaran
 import com.tanwir.studio.domain.GameActionRow
 import com.tanwir.studio.domain.GameRecap
@@ -521,6 +522,14 @@ class PlayerViewModel(
         cameraFront = !cameraFront
     }
 
+    /**
+     * Penanda "putar/jeda media slide" (Iterasi 85). Bertambah setiap operator
+     * menekan tombol di remote; [VideoLayer] menyimaknya untuk menjeda atau
+     * memutar lagi — sama seperti mengetuk gambar video di HP layar.
+     */
+    var mediaTick by mutableIntStateOf(0)
+        private set
+
     fun hideLiveOverlay() {
         overlayHideJob?.cancel()
         overlayTitle = ""
@@ -928,10 +937,12 @@ class PlayerViewModel(
             timerMillis = timerElapsed(),
             timerRunning = timerRunning,
             practice = practiceMode,
+            autoFollow = autoFollowAgenda,
             voteUrl = if (voteServerReady) publicVoteUrl else "",
             voteTotal = current?.let { VoteCodec.total(voteOverrides[it.id] ?: it.voteCounts) } ?: 0,
             overlay = overlayText,
             camera = cameraVisible,
+            cameraDepan = cameraFront,
             cameraFeed = remoteCameraActive,
             cameraCorner = remoteCameraCorner,
             cameraSize = remoteCameraSize,
@@ -1087,9 +1098,23 @@ class PlayerViewModel(
             RemoteCommands.CAMERA_LAYOUT -> {
                 if (command.value in 0..3) remoteCameraCorner = command.value
                 if (command.text.isNotBlank()) {
-                    remoteCameraSize = command.text.trim().uppercase().take(1)
+                    // Iterasi 85: ukuran kini bisa "SETENGAH"/"PENUH" — jangan
+                    // dipotong satu huruf seperti versi sebelumnya.
+                    remoteCameraSize = KameraJendela.normalisasi(command.text)
                 }
             }
+            RemoteCommands.AUTO_FOLLOW -> {
+                val target = command.valueSafe(1) > 0
+                if (autoFollowAgenda != target) toggleAutoFollow()
+            }
+            RemoteCommands.PRACTICE -> {
+                val target = command.valueSafe(1) > 0
+                if (practiceMode != target) {
+                    if (target) togglePracticeMode() else endPractice()
+                }
+            }
+            RemoteCommands.CAMERA_SWITCH -> switchCamera()
+            RemoteCommands.MEDIA_TOGGLE -> mediaTick++
             RemoteCommands.CAMERA_MIRROR -> {
                 remoteCameraMirror = command.valueSafe(1) > 0
             }

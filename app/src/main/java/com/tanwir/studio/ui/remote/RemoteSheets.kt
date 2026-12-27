@@ -63,6 +63,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.tanwir.studio.domain.KameraJendela
 import com.tanwir.studio.domain.ModeStream
 import com.tanwir.studio.domain.SumberStream
 import com.tanwir.studio.domain.KatalogBingkai
@@ -317,12 +318,22 @@ fun LembarTambahLayar(
     }
 }
 
-/** Lembar kamera: daftar kamera, kontrol per kamera, letak & ukuran jendela. */
+/**
+ * Lembar kamera multi-sumber (dirapikan ulang pada Iterasi 85 / isu #15).
+ *
+ * Keluhan lapangan: tombol kamera hanya ikon tanpa keterangan dan berjarak
+ * jauh, sehingga operator tidak tahu tombol mana mengirim kamera ke jendela
+ * mana. Aturan baru:
+ *  - setiap tombol punya **kata kerja + sasaran** ("Kirim ▸ Jendela 1"),
+ *  - tombol yang berhubungan dikumpulkan dalam satu baris rapat (jarak 6 dp),
+ *  - tiap bagian bernomor 1–4 supaya urutan kerjanya jelas,
+ *  - tanda ▸ = perintah dikirim ke HP layar, ✓ = layar menjawab.
+ */
 @Composable
 fun LembarKamera(
     vm: RemoteViewModel,
     onTutup: () -> Unit,
-    onMintaKamera: (String) -> Unit
+    onMintaKamera: (String, Int) -> Unit
 ) {
     var namaBaru by remember { mutableStateOf("") }
     var depanBaru by remember { mutableStateOf(false) }
@@ -330,76 +341,103 @@ fun LembarKamera(
     LembarRemote("Kamera multi-sumber", Neo.Green, onTutup) {
         BarisKeterangan(
             judul = "Kamera multi-sumber",
-            penjelasan = "Tambahkan beberapa kamera lalu pilih mana yang dikirim ke layar. " +
-                "Kamera HP operator dan kamera HP layar dapat tampil bersamaan sebagai dua " +
-                "jendela berbeda. Letak & ukuran jendela diatur di bawah.",
+            penjelasan = "Setiap tombol di sini mengirim perintah ke HP layar (tanda ▸) dan " +
+                "layar menjawab ✓. Satu layar punya dua jendela kamera: Jendela 1 dan " +
+                "Jendela 2 — keduanya bisa tampil bersamaan.",
             contoh = listOf(
-                "Kamera belakang untuk menyorot penceramah dari sisi ruang.",
-                "Kamera depan untuk pengumuman panitia di depan panggung.",
-                "Jendela kecil di kiri bawah bila kanan bawah sudah dipakai kamera layar.",
-                "Wi-Fi sesak: pilih Hemat Wi-Fi. Gambar lebih kecil tetapi tetap jelas di TV.",
-                "Mode selfie/cermin dipakai saat operator tampil sendiri di layar.",
-                "Dua operator, dua kamera: HP pertama pilih Jendela 1, HP kedua Jendela 2."
+                "Kamera belakang menyorot penceramah; kamera depan untuk pengumuman panitia.",
+                "Dua HP operator: HP pertama mengisi Jendela 1, HP kedua Jendela 2.",
+                "Wi-Fi sesak: pilih Hemat Wi-Fi — gambar lebih kecil, tetap jelas di TV.",
+                "Ukuran Penuh/Setengah memakai satu jendela saja."
             )
         )
+
+        // ---------------------------------------------------------- status
         if (vm.cameraStreaming) {
-            NeoDot(
-                "Mengirim ${vm.kameraList.firstOrNull { it.id == vm.kameraAktifId }?.nama ?: "kamera"} · ${vm.cameraFps} fps",
-                Neo.Green
-            )
+            NeoDot("Mengirim ${vm.cameraFps} fps · ${teksJendelaAktif(vm)}", Neo.Green)
         } else {
-            NeoDot("Belum ada kamera yang dikirim", Neo.Dim)
+            NeoDot("Belum ada kamera yang dikirim ke layar", Neo.Dim)
         }
         vm.cameraStreamError?.let { pesan ->
             Text("Kamera tidak aktif: $pesan", fontSize = 10.sp, color = Neo.Red)
         }
 
+        // ------------------------------------------------- 1. sumber kamera
+        TeksBagian("1 · Sumber kamera")
+        Text(
+            "Ketuk Kirim pada jendela yang diinginkan. Jendela 1 tampil di kiri-bawah, " +
+                "Jendela 2 di sudut seberangnya.",
+            fontSize = 9.sp,
+            color = Neo.Dim
+        )
         vm.kameraList.forEach { slot ->
-            val aktif = vm.cameraStreaming && vm.kameraAktifId == slot.id
-            Row(
-                Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Column(Modifier.weight(1f)) {
+            val jendela = vm.jendelaKamera(slot.id)
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         slot.nama,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
-                        color = if (aktif) Neo.Green else Neo.Text,
+                        color = if (jendela != null) Neo.Green else Neo.Text,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
                     )
-                    Text(
-                        if (slot.depan) "Kamera depan" else "Kamera belakang",
-                        fontSize = 9.sp,
-                        color = Neo.Dim
+                    NeoTag(
+                        teks = when (jendela) {
+                            1, 2 -> "LIVE ▸ Jendela $jendela"
+                            else -> if (slot.depan) "Depan · siaga" else "Belakang · siaga"
+                        },
+                        warna = if (jendela != null) Neo.Green else Neo.Dim,
+                        menyala = jendela != null
                     )
                 }
-                NeoPill(
-                    text = if (aktif) "Stop" else "Kirim",
-                    accent = if (aktif) Neo.Red else Neo.Green,
-                    active = aktif,
-                    onClick = { if (aktif) vm.stopKamera() else onMintaKamera(slot.id) }
-                )
-                NeoButton(
-                    onClick = { vm.ubahKamera(slot.id, slot.nama, !slot.depan) },
-                    modifier = Modifier.size(30.dp),
-                    icon = Icons.Rounded.Refresh,
-                    bulat = true,
-                    accent = Neo.Cyan
-                )
-                NeoButton(
-                    onClick = { vm.hapusKamera(slot.id) },
-                    modifier = Modifier.size(30.dp),
-                    icon = Icons.Rounded.Delete,
-                    bulat = true,
-                    accent = Neo.Red
-                )
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    NeoPill(
+                        text = "Kirim ▸ Jendela 1",
+                        modifier = Modifier.weight(1f),
+                        accent = Neo.Cyan,
+                        active = jendela == 1,
+                        onClick = { onMintaKamera(slot.id, 1) }
+                    )
+                    NeoPill(
+                        text = "Kirim ▸ Jendela 2",
+                        modifier = Modifier.weight(1f),
+                        accent = Neo.Green,
+                        active = jendela == 2,
+                        onClick = { onMintaKamera(slot.id, 2) }
+                    )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    // Tombol Stop hanya muncul bila kamera ini benar-benar
+                    // mengirim — supaya tidak ada tombol yang tidak berbuat apa-apa.
+                    if (jendela != null) {
+                        NeoPill(
+                            text = "Stop ▸ Jendela $jendela",
+                            modifier = Modifier.weight(1f),
+                            accent = Neo.Red,
+                            active = true,
+                            onClick = { vm.stopKamera(jendela) }
+                        )
+                    }
+                    NeoPill(
+                        text = if (slot.depan) "Lensa: Depan" else "Lensa: Belakang",
+                        modifier = Modifier.weight(1f),
+                        accent = Neo.Cyan,
+                        active = slot.depan,
+                        onClick = { vm.ubahKamera(slot.id, slot.nama, !slot.depan) }
+                    )
+                    NeoPill(
+                        text = "Hapus",
+                        accent = Neo.Red,
+                        active = false,
+                        onClick = { vm.hapusKamera(slot.id) }
+                    )
+                }
             }
         }
 
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             NeoField(
                 value = namaBaru,
                 onValueChange = { namaBaru = it },
@@ -413,52 +451,86 @@ fun LembarKamera(
                 onClick = { depanBaru = !depanBaru }
             )
         }
-        NeoButton(
-            onClick = {
-                vm.tambahKamera(namaBaru, depanBaru)
-                namaBaru = ""
-            },
-            modifier = Modifier.fillMaxWidth().height(44.dp),
-            icon = Icons.Rounded.Add,
-            label = "Tambah kamera",
-            accent = Neo.Green
-        )
-
-        Text("Letak jendela di layar", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Neo.Text)
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf("Kanan atas", "Kiri atas", "Kiri bawah", "Kanan bawah").forEachIndexed { idx, label ->
-                NeoPill(
-                    text = label,
-                    modifier = Modifier.weight(1f),
-                    accent = Neo.Cyan,
-                    active = vm.cameraCorner == idx,
-                    onClick = { vm.aturJendelaKamera(idx, vm.cameraSize) }
+            NeoButton(
+                onClick = {
+                    vm.tambahKamera(namaBaru, depanBaru)
+                    namaBaru = ""
+                },
+                modifier = Modifier.weight(1f).height(42.dp),
+                icon = Icons.Rounded.Add,
+                label = "Tambah kamera",
+                accent = Neo.Green
+            )
+            if (vm.cameraStreaming) {
+                NeoButton(
+                    onClick = { vm.stopKamera() },
+                    modifier = Modifier.weight(1f).height(42.dp),
+                    icon = Icons.Rounded.Close,
+                    label = "Stop semua",
+                    accent = Neo.Red
                 )
             }
         }
-        Text("Jendela kamera di layar", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Neo.Text)
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            NeoPill(
-                text = "Jendela 1",
-                modifier = Modifier.weight(1f),
-                accent = Neo.Cyan,
-                active = vm.slotKamera == 1,
-                onClick = { vm.aturSlotKamera(1) }
-            )
-            NeoPill(
-                text = "Jendela 2",
-                modifier = Modifier.weight(1f),
-                accent = Neo.Green,
-                active = vm.slotKamera == 2,
-                onClick = { vm.aturSlotKamera(2) }
-            )
-        }
+
+        // ---------------------------------------- 2. letak & ukuran jendela
+        TeksBagian("2 · Letak jendela di layar")
         Text(
-            "Dua HP operator dapat mengirim kamera ke jendela berbeda — keduanya tampil " +
-                "bersamaan di layar (kiri-bawah & kanan-atas).",
+            "Tombol di bawah langsung memindahkan jendela kamera yang sedang tampil.",
             fontSize = 9.sp,
             color = Neo.Dim
         )
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("Kanan atas", "Kiri atas", "Kiri bawah", "Kanan bawah")
+                .forEachIndexed { idx, label ->
+                    NeoPill(
+                        text = label,
+                        modifier = Modifier.weight(1f),
+                        accent = Neo.Cyan,
+                        active = vm.cameraCorner == idx,
+                        onClick = { vm.aturJendelaKamera(idx, vm.cameraSize) }
+                    )
+                }
+        }
+
+        TeksBagian("3 · Ukuran jendela")
+        // Lima pilihan ukuran (Iterasi 85 / isu #14): Kecil, Sedang, Besar,
+        // Setengah layar, dan Penuh layar.
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            KameraJendela.semua.take(3).forEach { pilihan ->
+                NeoPill(
+                    text = pilihan.label,
+                    modifier = Modifier.weight(1f),
+                    accent = Neo.Cyan,
+                    active = vm.cameraSize == pilihan.kode,
+                    onClick = { vm.aturJendelaKamera(vm.cameraCorner, pilihan.kode) }
+                )
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            KameraJendela.semua.drop(3).forEach { pilihan ->
+                NeoPill(
+                    text = pilihan.label + " layar",
+                    modifier = Modifier.weight(1f),
+                    accent = Neo.Green,
+                    active = vm.cameraSize == pilihan.kode,
+                    onClick = { vm.aturJendelaKamera(vm.cameraCorner, pilihan.kode) }
+                )
+            }
+        }
+        Text(
+            KameraJendela.semua.firstOrNull { it.kode == vm.cameraSize }?.keterangan
+                ?: "Ukuran jendela kamera.",
+            fontSize = 9.sp,
+            color = Neo.Dim
+        )
+        val peringatan = KameraJendela.peringatanDuaJendela(vm.cameraSize)
+        if (peringatan.isNotBlank() && vm.kameraPerJendela.size > 1) {
+            Text(peringatan, fontSize = 9.sp, color = Neo.Amber)
+        }
+
+        // ------------------------------------------------- 4. gambar kamera
+        TeksBagian("4 · Gambar & mutu")
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf("HEMAT" to "Hemat Wi-Fi", "NORMAL" to "Normal", "TAJAM" to "Tajam").forEach {
                 (kode, label) ->
@@ -471,7 +543,7 @@ fun LembarKamera(
                 )
             }
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Column(Modifier.weight(1f)) {
                 Text(
                     "Cermin (mode selfie)",
@@ -492,22 +564,21 @@ fun LembarKamera(
                 onClick = { vm.aturCermin(!vm.cerminKamera) }
             )
         }
-        Text("Ukuran jendela", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Neo.Text)
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf("S" to "Kecil", "M" to "Sedang", "L" to "Besar").forEach { (kode, label) ->
-                NeoPill(
-                    text = label,
-                    modifier = Modifier.weight(1f),
-                    accent = Neo.Cyan,
-                    active = vm.cameraSize == kode,
-                    onClick = { vm.aturJendelaKamera(vm.cameraCorner, kode) }
-                )
-            }
-        }
 
-        Text("Kamera milik tiap layar", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Neo.Text)
+        // ------------------------------------------- kamera milik HP layar
+        TeksBagian("5 · Kamera HP layar")
+        Text(
+            "Kamera milik HP yang tersambung ke TV. Tombol ini mengirim perintah ke layar " +
+                "(▸) untuk menyalakan atau mematikan jendela kamera penceramah di sana.",
+            fontSize = 9.sp,
+            color = Neo.Dim
+        )
         vm.layarList.forEach { layar ->
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
                 Text(
                     layar.nama,
                     fontSize = 11.sp,
@@ -517,23 +588,41 @@ fun LembarKamera(
                     overflow = TextOverflow.Ellipsis
                 )
                 NeoPill(
-                    text = if (layar.state?.camera == true) "Menyala" else "Mati",
-                    accent = Neo.Green,
+                    text = if (layar.state?.camera == true) "Mati ▸ Kamera" else "Nyala ▸ Kamera",
+                    accent = if (layar.state?.camera == true) Neo.Red else Neo.Green,
                     active = layar.state?.camera == true,
                     onClick = { vm.setKameraLayar(layar.id, layar.state?.camera != true) }
                 )
+                NeoPill(
+                    text = if (layar.state?.cameraDepan == false) "▸ Lensa depan" else "▸ Lensa belakang",
+                    accent = Neo.Cyan,
+                    active = false,
+                    onClick = { vm.sendKe(layar.id, RemoteCommand(cmd = RemoteCommands.CAMERA_SWITCH)) }
+                )
             }
         }
-        BarisKeterangan(
-            judul = "Kamera HP layar",
-            penjelasan = "Kamera ini milik HP yang tersambung ke TV. Menyalakannya membuat " +
-                "jendela kamera penceramah muncul di layar tersebut.",
-            contoh = listOf(
-                "HP layar di dekat mimbar: nyalakan agar jamaah melihat penceramah langsung.",
-                "Matikan bila kamera dipakai aplikasi lain (mis. siaran YouTube)."
-            )
-        )
     }
+}
+
+/** Baris teks judul bagian pada lembar kamera (1 · …, 2 · …). */
+@Composable
+private fun TeksBagian(teks: String) {
+    Text(
+        teks,
+        fontSize = 11.sp,
+        fontWeight = FontWeight.Bold,
+        color = Neo.Text
+    )
+}
+
+/** Ringkasan "Jendela 1: Kamera A · Jendela 2: Kamera B" untuk baris status. */
+private fun teksJendelaAktif(vm: RemoteViewModel): String {
+    val bagian = listOf(1, 2).mapNotNull { nomor ->
+        val id = vm.kameraDiJendela(nomor) ?: return@mapNotNull null
+        val nama = vm.kameraList.firstOrNull { it.id == id }?.nama ?: "kamera"
+        "Jendela $nomor: $nama"
+    }
+    return if (bagian.isEmpty()) "tidak ada jendela aktif" else bagian.joinToString(" · ")
 }
 
 /** Lembar kartu info/iklan yang tampil di atas tayangan. */
@@ -708,6 +797,14 @@ fun LembarPengaturan(vm: RemoteViewModel, layar: LayarSession?, onTutup: () -> U
             kode,
             { kode = it.filter { c -> c.isDigit() }.take(6) },
             "Kode pairing 6 digit (tampil di TV)"
+        )
+        // Iterasi 85: alasan tertulis, bukan tombol yang dihilangkan diam-diam.
+        Text(
+            "Kode baru hanya bisa dibuat dari HP layar (tombol QR pairing → Kode baru). " +
+                "Bila dibuat dari remote, HP operator lain yang sedang dipakai akan terkunci " +
+                "di tengah acara.",
+            fontSize = 9.sp,
+            color = Neo.Dim
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             NeoButton(

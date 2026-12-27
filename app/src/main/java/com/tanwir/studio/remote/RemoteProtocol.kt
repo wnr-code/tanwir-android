@@ -73,6 +73,11 @@ data class RemoteState(
     val voteUrl: String = "",
     /** True bila jendela kamera HP operator dibalik seperti cermin. */
     val cameraMirror: Boolean = false,
+    /**
+     * True bila layar mengikuti agenda acara: pindah slide otomatis mengikuti
+     * jadwal (Iterasi 85). Dulu hanya bisa diubah dari HP layar.
+     */
+    val autoFollow: Boolean = true,
     /** Logo/brand sedang tampil di layar (Iterasi 80). */
     val brand: Boolean = true,
     /** Teks sponsor yang sedang berjalan (kosong = tidak ada). */
@@ -97,11 +102,16 @@ data class RemoteState(
     val overlay: String = "",
     /** True bila kamera lokal HP layar sedang tampil. */
     val camera: Boolean = false,
+    /** True bila kamera HP layar memakai lensa depan (dipakai label tombol remote). */
+    val cameraDepan: Boolean = true,
     /** True bila HP 2 sedang mengirim gambar kamera ke layar ini. */
     val cameraFeed: Boolean = false,
     /** Sudut jendela kamera HP operator: 0 kanan atas, 1 kiri atas, 2 kiri bawah, 3 kanan bawah. */
     val cameraCorner: Int = 2,
-    /** Ukuran jendela kamera HP operator: "S", "M", atau "L". */
+    /**
+     * Ukuran jendela kamera HP operator (Iterasi 85): "S" kecil, "M" sedang,
+     * "L" besar, "T" setengah layar, "P" penuh layar.
+     */
     val cameraSize: String = "M",
     /** Volume tayangan 0..100 (-1 = belum diketahui). */
     val volume: Int = -1,
@@ -218,6 +228,23 @@ object RemoteCommands {
     const val CAMERA_LAYOUT = "camera_layout"
     /** Mencerminkan (value=1) / mengembalikan (value=0) jendela kamera HP operator. */
     const val CAMERA_MIRROR = "camera_mirror"
+    /**
+     * Ikuti agenda (Iterasi 85) — dulu hanya tombol di HP layar.
+     * value = 1 menyalakan, 0 mematikan; layar hanya mengubah bila berbeda.
+     */
+    const val AUTO_FOLLOW = "auto_follow"
+    /**
+     * Mode latihan (Iterasi 85) — layar berlatih tanpa menyimpan data acara.
+     * value = 1 mulai latihan, 0 akhiri latihan.
+     */
+    const val PRACTICE = "practice"
+    /** Ganti kamera HP layar ke lensa depan/belakang (Iterasi 85). */
+    const val CAMERA_SWITCH = "camera_switch"
+    /**
+     * Putar/jeda video atau audio pada slide yang sedang tampil (Iterasi 85).
+     * Sama dengan mengetuk gambar video di HP layar.
+     */
+    const val MEDIA_TOGGLE = "media_toggle"
     /** Menyetel volume tayangan (value = 0..100). */
     const val VOLUME_SET = "volume_set"
     /** Membisukan (value=1) / menyalakan lagi (value=0) suara tayangan. */
@@ -240,4 +267,21 @@ object RemoteCommands {
      * supaya bukti terima (`✓`) tidak bergantung pada siaran umum.
      */
     val tanpaJawaban: Set<String> = setOf(CAMERA_FRAME)
+
+    /**
+     * Seluruh perintah yang dikenali layar (Iterasi 85).
+     *
+     * Daftar ini dipakai uji paritas: setiap tombol di HP layar harus punya
+     * perintah remote (atau alasan tertulis mengapa tidak), sehingga remote
+     * tidak lagi menjadi "remote setengah".
+     */
+    val semua: List<String> = listOf(
+        PAIR, NEXT, PREV, JUMP, AUTO, AUTO_FOLLOW, PRACTICE, BLACK, RUNNING, CLOCK,
+        FILMSTRIP, EMERGENCY, EXIT, VOLUME_UP, VOLUME_DOWN, VOLUME_SET, AUDIO_MUTE,
+        SCENE_NEXT, TIMER_TOGGLE, TIMER_RESET, TIMER_SHOW, GET_STATE, SCORE,
+        WHEEL_SPIN, WHEEL_RESET, VOTE, VOTE_RESET, OVERLAY, OVERLAY_HIDE, BRAND,
+        FRAME, PLATE, STREAM, STREAM_MODE, STREAM_MUTE, STREAM_LAYOUT, SPONSOR,
+        CAMERA, CAMERA_SWITCH, CAMERA_FEED, CAMERA_FRAME, CAMERA_LAYOUT,
+        CAMERA_MIRROR, MEDIA_TOGGLE, RUNNING
+    ).distinct()
 }

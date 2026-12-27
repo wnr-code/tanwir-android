@@ -50,6 +50,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -62,6 +63,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -78,6 +80,7 @@ import com.tanwir.studio.ui.common.TombolSembunyikanPanel
 import com.tanwir.studio.ui.common.lanskapSekarang
 import com.tanwir.studio.remote.RemoteCommand
 import com.tanwir.studio.remote.RemoteCommands
+import com.tanwir.studio.util.findActivity
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -106,7 +109,9 @@ fun RemoteScreen(
     var lembar by remember { mutableStateOf("") }
     // Iterasi 65: panel kendali kanan dapat disembunyikan saat lanskap.
     val tampilPanelKanan = ingatPanelTerbuka("remote_kanan")
-    var mintaKamera by remember { mutableStateOf<String?>(null) }
+    // Permintaan kamera yang menunggu izin: id kamera + jendela tujuannya
+    // (Iterasi 85: satu HP bisa mengisi dua jendela kamera sekaligus).
+    var mintaKamera by remember { mutableStateOf<Pair<String, Int>?>(null) }
 
     val izinKamera = ContextCompat.checkSelfPermission(
         context,
@@ -116,9 +121,9 @@ fun RemoteScreen(
     val launcherKamera = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { diberi ->
-        val id = mintaKamera
+        val izin = mintaKamera
         mintaKamera = null
-        if (diberi && id != null) vm.startKamera(id, lifecycleOwner)
+        if (diberi && izin != null) vm.startKamera(izin.first, lifecycleOwner, izin.second)
     }
 
     val scanLauncher = rememberLauncherForActivityResult(
@@ -128,6 +133,25 @@ fun RemoteScreen(
         com.tanwir.studio.remote.QrPairing.parse(isi)?.let { (ip, _, kode) ->
             vm.applyDiscovered(ip, 0)
             vm.editPairCode(kode)
+        }
+    }
+
+    /**
+     * (Iterasi 85 / isu #15) Selama kamera HP operator mengirim gambar, layar HP
+     * ini TIDAK boleh mati sendiri. Tanpa ini, layar tidur setelah beberapa
+     * menit, kamera ikut berhenti, dan jendela kamera di TV membeku — persis
+     * keluhan "layar mati saat kamera live".
+     */
+    val tampilan = LocalView.current
+    DisposableEffect(vm.cameraStreaming) {
+        val jendela = tampilan.context.findActivity()?.window
+        if (vm.cameraStreaming) {
+            jendela?.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+        onDispose {
+            if (!vm.cameraStreaming) {
+                jendela?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            }
         }
     }
 
@@ -238,11 +262,11 @@ fun RemoteScreen(
         "kamera" -> LembarKamera(
             vm = vm,
             onTutup = { lembar = "" },
-            onMintaKamera = { id ->
+            onMintaKamera = { id, jendela ->
                 if (izinKamera) {
-                    vm.startKamera(id, lifecycleOwner)
+                    vm.startKamera(id, lifecycleOwner, jendela)
                 } else {
-                    mintaKamera = id
+                    mintaKamera = id to jendela
                     launcherKamera.launch(android.Manifest.permission.CAMERA)
                 }
             }
@@ -346,7 +370,7 @@ private fun KepalaRemote(
 
 /** Lencana status menyala (dipakai kepala remote & bilah bawah). */
 @Composable
-private fun NeoTag(teks: String, warna: Color, menyala: Boolean) {
+internal fun NeoTag(teks: String, warna: Color, menyala: Boolean) {
     NeoSurface(
         modifier = Modifier.height(18.dp),
         shape = CircleShape,
@@ -634,6 +658,7 @@ private fun HalamanLayar(
             verticalArrangement = Arrangement.spacedBy(d.gap)
         ) {
             BarisStatusLayar(vm = vm, layar = layar, onPengaturan = onPengaturan)
+            LegendaArah(layar.nama)
             Box(Modifier.fillMaxWidth().weight(1f)) {
             Row(
                 Modifier.fillMaxSize(),
@@ -720,6 +745,7 @@ private fun HalamanLayar(
         verticalArrangement = Arrangement.spacedBy(d.gap)
     ) {
         BarisStatusLayar(vm = vm, layar = layar, onPengaturan = onPengaturan)
+        LegendaArah(layar.nama)
         Row(
             Modifier.weight(1f).fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(d.gap)
@@ -749,6 +775,35 @@ private fun HalamanLayar(
             onPengaturan = onPengaturan,
             onKeluar = onKeluar
         )
+    }
+}
+
+/**
+ * Legenda arah (Iterasi 85).
+ *
+ * Permintaan lapangan: "semua tombol remote harus jelas arahnya". Satu baris ini
+ * menjawab tiga pertanyaan sekaligus: perintah dikirim ke layar mana (▸), apakah
+ * layar menjawab (✓), dan dari mana data di panel berasal (←).
+ */
+@Composable
+private fun LegendaArah(namaLayar: String) {
+    val d = LocalNeoDimens.current
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Text(
+            "▸ tombol ke $namaLayar",
+            fontSize = d.mikro,
+            color = Neo.Cyan,
+            maxLines = 1,
+            fontWeight = FontWeight.Bold
+        )
+        Text("·", fontSize = d.mikro, color = Neo.Dim)
+        Text("✓ jawaban layar", fontSize = d.mikro, color = Neo.Green, maxLines = 1)
+        Text("·", fontSize = d.mikro, color = Neo.Dim)
+        Text("← data dari layar", fontSize = d.mikro, color = Neo.Dim, maxLines = 1)
     }
 }
 
@@ -1067,12 +1122,16 @@ private fun PanelLive(
         judul = "Kontrol Live & Audio",
         accent = Neo.Red,
         modifier = modifier,
-        penjelasan = "Sakelar di sini berlaku saat acara sedang berjalan: teks berjalan, " +
-            "jam, daftar slide, serta putar otomatis. Tombol merah besar membuka pesan " +
-            "darurat yang menutup seluruh layar. Penggeser mengatur suara tayangan di TV.",
+        penjelasan = "Setiap tombol mengirim perintah ke layar ini (▸) dan layar menjawab ✓. " +
+            "Sakelar di sini berlaku saat acara berjalan: teks berjalan, jam, daftar slide, " +
+            "putar otomatis, ikuti agenda, putar/jeda video, dan mode latihan. Tombol merah " +
+            "besar membuka pesan darurat yang menutup seluruh layar.",
         contoh = listOf(
             "Pengumuman mendadak: tekan tombol merah, tulis pesan, tampilkan.",
             "Suara terlalu keras di masjid: geser volume ke 40% atau tekan tombol bisu.",
+            "Agenda: menyalakan/mematikan pindah slide otomatis mengikuti jadwal.",
+            "Video: sama dengan mengetuk gambar video di HP layar (jeda/putar lagi).",
+            "Latihan: layar berlatih tanpa menyimpan data acara — aman untuk gladi bersih.",
             "Saat slide papan skor/undian/voting aktif, tombol Main menyala ungu."
         )
     ) {
@@ -1144,6 +1203,48 @@ private fun PanelLive(
                             } else {
                                 onPermainan()
                             }
+                        }
+                    )
+                }
+                // Iterasi 85 — tombol yang dulu hanya ada di HP layar:
+                // ikuti agenda, putar/jeda video slide, dan mode latihan.
+                Row(horizontalArrangement = Arrangement.spacedBy(d.gap)) {
+                    NeoPill(
+                        text = "Agenda",
+                        modifier = Modifier.weight(1f),
+                        accent = Neo.Green,
+                        active = st?.autoFollow == true,
+                        onClick = {
+                            vm.sendKe(
+                                layar.id,
+                                RemoteCommand(
+                                    cmd = RemoteCommands.AUTO_FOLLOW,
+                                    value = if (st?.autoFollow == true) 0 else 1
+                                )
+                            )
+                        }
+                    )
+                    NeoPill(
+                        text = "Video",
+                        modifier = Modifier.weight(1f),
+                        accent = Neo.Cyan,
+                        onClick = {
+                            vm.sendKe(layar.id, RemoteCommand(cmd = RemoteCommands.MEDIA_TOGGLE))
+                        }
+                    )
+                    NeoPill(
+                        text = "Latihan",
+                        modifier = Modifier.weight(1f),
+                        accent = Neo.Amber,
+                        active = st?.practice == true,
+                        onClick = {
+                            vm.sendKe(
+                                layar.id,
+                                RemoteCommand(
+                                    cmd = RemoteCommands.PRACTICE,
+                                    value = if (st?.practice == true) 0 else 1
+                                )
+                            )
                         }
                     )
                 }

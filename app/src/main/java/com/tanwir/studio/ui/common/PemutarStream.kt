@@ -62,6 +62,8 @@ fun PemutarStream(
     modifier: Modifier = Modifier,
     bisu: Boolean = false,
     ulang: Boolean = true,
+    /** Bertambah = operator menekan putar/jeda dari remote (Iterasi 85). */
+    mediaTick: Int = 0,
     onGalat: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -82,6 +84,13 @@ fun PemutarStream(
                 prepare()
             }
         }.getOrNull()
+    }
+
+    // Putar/jeda dari remote: nomor ketukan bertambah → balikkan keadaan putar.
+    androidx.compose.runtime.LaunchedEffect(mediaTick) {
+        if (mediaTick <= 0) return@LaunchedEffect
+        val p = player ?: return@LaunchedEffect
+        if (p.isPlaying) p.pause() else runCatching { p.play() }
     }
 
     DisposableEffect(player) {
@@ -238,7 +247,8 @@ private fun RowLabelStream(url: String, bisu: Boolean) {
 fun StreamSlideLayer(
     slide: SlideEntity,
     modifier: Modifier = Modifier,
-    bisu: Boolean = false
+    bisu: Boolean = false,
+    mediaTick: Int = 0
 ) {
     val url = slide.mediaPath
     if (url.isBlank()) {
@@ -249,6 +259,7 @@ fun StreamSlideLayer(
         url = url,
         modifier = modifier,
         bisu = bisu,
-        ulang = slide.mediaLoop
+        ulang = slide.mediaLoop,
+        mediaTick = mediaTick
     )
 }

@@ -79,8 +79,9 @@ object PanduanLive {
             elemen = "Kamera penceramah (jendela di layar)",
             diLayar = true, diRemote = true, wajibRemote = true,
             cara = "Remote: pil kamera layar / lembar Kamera  ·  Layar: tombol kamera",
-            tips = "Sudut, ukuran, dan cermin jendela bisa diubah dari remote tanpa menyentuh HP " +
-                "yang menayangkan."
+            tips = "Sudut, ukuran (Kecil/Sedang/Besar/Setengah layar/Penuh layar), dan cermin " +
+                "jendela bisa diubah dari remote tanpa menyentuh HP yang menayangkan. Dua " +
+                "jendela kamera dapat tampil bersamaan bila ukurannya Kecil/Sedang/Besar."
         ),
         KontrolLive(
             elemen = "Bingkai siaran kamera",
@@ -101,11 +102,12 @@ object PanduanLive {
         ),
         KontrolLive(
             elemen = "Pemutar video pada slide",
-            diLayar = true, diRemote = false, wajibRemote = false,
-            cara = "Studio Slide → Media video / audio → Video, atau tempel URL streaming",
+            diLayar = true, diRemote = true, wajibRemote = true,
+            cara = "Remote: Kontrol Live → pil \"Video\"  ·  Layar: ketuk gambar video",
             tips = "Video slide langsung berjalan (autoplay) begitu slide tampil; ketuk " +
-                "gambarnya untuk jeda atau putar lagi. Bila formatnya tidak didukung HP, " +
-                "layar menyebut alasannya + tombol Coba lagi, bukan layar hitam bisu."
+                "gambarnya — atau pil Video di remote — untuk jeda atau putar lagi. Bila " +
+                "formatnya tidak didukung HP, layar menyebut alasannya + tombol Coba lagi, " +
+                "bukan layar hitam bisu."
         ),
         KontrolLive(
             elemen = "Pelat nama penceramah",
@@ -160,9 +162,17 @@ object PanduanLive {
         ),
         KontrolLive(
             elemen = "Ikuti agenda (tautan slide otomatis)",
-            diLayar = true, diRemote = false, wajibRemote = false,
-            cara = "Layar: tombol Ikuti agenda",
-            tips = "Pilihan persiapan, bukan elemen panggung — diatur sekali sebelum acara."
+            diLayar = true, diRemote = true, wajibRemote = true,
+            cara = "Remote: Kontrol Live → pil \"Agenda\"  ·  Layar: tombol Ikuti agenda",
+            tips = "Bila menyala, slide berpindah sendiri mengikuti jadwal acara. Dimatikan " +
+                "saat penceramah ingin bebas memilih slide; bisa dinyalakan lagi dari remote."
+        ),
+        KontrolLive(
+            elemen = "Mode latihan",
+            diLayar = true, diRemote = true, wajibRemote = true,
+            cara = "Remote: Kontrol Live → pil \"Latihan\"  ·  Layar: tombol Latihan",
+            tips = "Layar berlatih seperti acara sungguhan, tetapi perubahan skor, voting, dan " +
+                "rekap tidak disimpan. Berguna untuk gladi bersih tanpa mengotori data acara."
         ),
         KontrolLive(
             elemen = "Keluar dari presentasi",

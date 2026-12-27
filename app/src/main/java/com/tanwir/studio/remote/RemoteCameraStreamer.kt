@@ -32,12 +32,32 @@ class RemoteCameraStreamer(
     private val lebarMaks: Int = 480,
     /** Kualitas JPEG 0–100. */
     private val kualitasJpeg: Int = 45,
-    /** Jeda antar gambar (ms) — 180 ms ≈ 5 gambar/detik. */
-    private val jedaMs: Long = 180
+    /** Jeda awal antar gambar (ms) — 180 ms ≈ 5 gambar/detik. */
+    jedaAwalMs: Long = 180
 ) {
+
+    /**
+     * Jeda antar gambar saat ini (ms). Dapat diubah saat berjalan lewat
+     * [aturJeda]: bila Wi-Fi mulai lambat, jeda diperbesar supaya perintah lain
+     * (ganti slide, darurat) tidak mengantre di belakang gambar kamera.
+     */
+    @Volatile
+    var jedaMs: Long = jedaAwalMs.coerceIn(80L, 1200L)
+        private set
+
 
     private val executor = Executors.newSingleThreadExecutor()
     private var provider: ProcessCameraProvider? = null
+
+    /**
+     * Use case kamera milik pengirim ini (Iterasi 85).
+     *
+     * Dulu `stop()` memanggil `unbindAll()` dan `start()` juga, sehingga dua
+     * jendela kamera (dua HP atau dua lensa) saling mematikan. Sekarang setiap
+     * pengirim hanya melepas use case miliknya sendiri, dan jendela kamera kedua
+     * tetap berjalan.
+     */
+    private var analysis: ImageAnalysis? = null
     @Volatile
     private var running = false
     private var lastFrameAt = 0L
@@ -47,6 +67,11 @@ class RemoteCameraStreamer(
 
     /** Dipanggil bila kamera tidak bisa dibuka (izin ditolak, kamera dipakai aplikasi lain). */
     var onError: ((String) -> Unit)? = null
+
+    /** Ubah jarak antar gambar (ms) tanpa memulai ulang kamera. */
+    fun aturJeda(ms: Long) {
+        jedaMs = ms.coerceIn(80L, 1200L)
+    }
 
     fun start(lifecycleOwner: LifecycleOwner, useFrontCamera: Boolean = false) {
         if (running) return
@@ -71,9 +96,11 @@ class RemoteCameraStreamer(
                     .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_RGBA_8888)
                     .build()
                 analysis.setAnalyzer(executor) { image -> kirimBilaPerlu(image) }
+                this.analysis = analysis
                 val selector = if (useFrontCamera) CameraSelector.DEFAULT_FRONT_CAMERA
                 else CameraSelector.DEFAULT_BACK_CAMERA
-                cameraProvider.unbindAll()
+                // Jangan unbindAll(): itu mematikan jendela kamera lain yang
+                // sedang mengalir dari HP ini.
                 cameraProvider.bindToLifecycle(lifecycleOwner, selector, analysis)
             }.onFailure { error ->
                 running = false
@@ -112,7 +139,10 @@ class RemoteCameraStreamer(
 
     fun stop() {
         running = false
-        runCatching { provider?.unbindAll() }
+        // Hanya lepaskan use case milik pengirim ini (Iterasi 85).
+        val useCase = analysis
+        analysis = null
+        runCatching { if (useCase != null) provider?.unbind(useCase) }
         provider = null
         runCatching { executor.shutdown() }
     }

@@ -200,7 +200,9 @@ fun ExternalDisplayContent(vm: PlayerViewModel) {
             SlideCanvas(
                 slide = slide,
                 modifier = Modifier.fillMaxSize(),
-                playMedia = !vm.blackScreen && vm.emergencyText == null
+                playMedia = !vm.blackScreen && vm.emergencyText == null,
+                // Iterasi 85: video slide di TV juga bisa dijeda/diputar dari remote.
+                mediaTick = vm.mediaTick
             )
         }
 

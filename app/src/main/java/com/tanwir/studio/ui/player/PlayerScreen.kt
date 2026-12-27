@@ -373,7 +373,8 @@ fun PlayerScreen(
                     wheelAngle = vm.wheelAngle,
                     voteCountsOverride = vm.voteCountsOf(target),
                     publicVoteUrl = if (vm.voteServerReady) vm.publicVoteUrl else "",
-                    wheelSpinning = vm.wheelSpinning
+                    wheelSpinning = vm.wheelSpinning,
+                    mediaTick = vm.mediaTick
                 )
             } else {
                 Box(

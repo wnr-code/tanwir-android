@@ -54,7 +54,8 @@ fun StreamOverlay(vm: PlayerViewModel) {
                 url = url,
                 modifier = Modifier.fillMaxSize(),
                 bisu = vm.streamMuted,
-                ulang = vm.streamLoop
+                ulang = vm.streamLoop,
+                mediaTick = vm.mediaTick
             )
             LencanaStream(
                 nama = nama,
@@ -99,7 +100,8 @@ fun StreamOverlay(vm: PlayerViewModel) {
                 url = url,
                 modifier = Modifier.fillMaxSize(),
                 bisu = vm.streamMuted,
-                ulang = vm.streamLoop
+                ulang = vm.streamLoop,
+                mediaTick = vm.mediaTick
             )
             LencanaStream(
                 nama = nama,

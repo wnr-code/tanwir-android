@@ -678,7 +678,9 @@ fun SlideCanvas(
     /** Alamat halaman voting penonton; ditampilkan kecil di slide voting. */
     publicVoteUrl: String = "",
     /** True saat roda sedang berputar: nama pemenang lama disembunyikan. */
-    wheelSpinning: Boolean = false
+    wheelSpinning: Boolean = false,
+    /** Bertambah = operator menekan putar/jeda media dari remote (Iterasi 85). */
+    mediaTick: Int = 0
 ) {
     val bg = slide.bgColor.toColor()
     val bgDeep = lerp(bg, Color.Black, 0.4f)
@@ -915,9 +917,9 @@ fun SlideCanvas(
             when {
                 // Iterasi 82: materi berupa tautan siaran (HLS/DASH/MP4).
                 slide.mediaType == SlideMedia.STREAM && playMedia ->
-                    StreamSlideLayer(slide, Modifier.fillMaxSize())
+                    StreamSlideLayer(slide, Modifier.fillMaxSize(), mediaTick = mediaTick)
                 slide.mediaType == SlideMedia.VIDEO && playMedia ->
-                    VideoLayer(slide, Modifier.fillMaxSize())
+                    VideoLayer(slide, Modifier.fillMaxSize(), mediaTick = mediaTick)
                 playMedia ->
                     AudioChip(slide, Modifier.align(Alignment.BottomStart).padding(14.dp))
                 else ->
@@ -1111,7 +1113,11 @@ private fun berkasMediaAda(path: String): Boolean =
  *    ([PesanVideo]), bukan layar hitam.
  */
 @Composable
-private fun VideoLayer(slide: SlideEntity, modifier: Modifier = Modifier) {
+private fun VideoLayer(
+    slide: SlideEntity,
+    modifier: Modifier = Modifier,
+    mediaTick: Int = 0
+) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val berkasAda = remember(slide.mediaPath) { berkasMediaAda(slide.mediaPath) }
     var galat by remember(slide.mediaPath) { mutableStateOf("") }
@@ -1166,6 +1172,18 @@ private fun VideoLayer(slide: SlideEntity, modifier: Modifier = Modifier) {
         onDispose {
             runCatching { baru?.release() }
             player = null
+        }
+    }
+
+    // (Iterasi 85) Tombol "Putar/jeda" di remote menambah nomor ketukan; efek ini
+    // membalikkan keadaan putar — sama seperti mengetuk gambar video.
+    androidx.compose.runtime.LaunchedEffect(mediaTick) {
+        if (mediaTick <= 0) return@LaunchedEffect
+        val exo = player ?: return@LaunchedEffect
+        if (galat.isNotBlank()) {
+            percobaan += 1
+        } else {
+            runCatching { if (exo.isPlaying) exo.pause() else exo.play() }
         }
     }
 

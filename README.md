@@ -231,9 +231,10 @@ Aturan mudahnya: *yang menempel ke layar = HP 1, yang dipegang panitia = HP 2.*
 ./gradlew testDebugUnitTest     # jam/jadwal, voting, roda undian, protokol remote,
                                 # deteksi jenis berkas, jalur pengiriman laporan
 ```
-58 tes berjalan murni di JVM (tanpa emulator) dan otomatis dijalankan CI sebelum APK dibangun
-(jam/jadwal 7, deteksi jenis berkas 18, jalur pengiriman laporan 13, kegagalan jaringan &
-alamat lokal 9, voting & roda undian 6, protokol remote 5).
+207 tes berjalan murni di JVM (tanpa emulator) dan otomatis dijalankan CI sebelum APK dibangun
+(jam/jadwal, deteksi jenis berkas, jalur pengiriman laporan, kegagalan jaringan & alamat lokal,
+voting & roda undian, protokol remote, jejak & diagnosa sambungan, ukuran jendela kamera,
+dan paritas kendali layar ↔ remote).
 
 ## Arsitektur
 
@@ -1638,6 +1639,63 @@ celah dokumentasi & tampilan.
 7. **Uji JVM baru**: `ArchiveBackupTest` (pratinjau ZIP, penolakan zip-slip, ekspor →
    pratinjau konsisten) dan `RingkasanCadanganTest` (format ringkasan & ukuran).
 8. Versi naik ke **0.3.3 (versionCode 15)**.
+
+### Iterasi 85 — Tiga isu lapangan: layar tidak mati saat kamera live, kamera bisa digeser/diukuran, dan remote tidak lagi "setengah"
+**Laporan yang dikerjakan (issue #13, #14, #15):**
+- **#15** (OPPO CPH1945 / Android 10, app 0.10.1): *"saat kamera remote on/live, HP jangan sampai
+  mati sendiri"*; *"kamera multi-sumber: tiap tombol harus ada keterangan, jarak tombol terlalu
+  jauh"*.
+- **#14**: *"ukuran gambar kamera bisa disesuaikan dengan layar, posisinya bisa dipindah-pindah,
+  full screen, setengah layar, dan satu layar bisa 2 gambar"*.
+- **#13**: *"Remote Control yang lain tidak berfungsi"* — diagnosa 0.10.1 penuh `kirim camera_frame`
+  dan `terima: {…}`, sedangkan "jawaban layar: menunggu".
+
+1. **Layar HP operator tidak lagi mati saat kamera live (#15).** `RemoteScreen` menyalakan
+   `FLAG_KEEP_SCREEN_ON` **selama** ada kamera yang mengirim gambar, dan mematikannya lagi begitu
+   kamera berhenti. Dulu layar tidur setelah beberapa menit → kamera berhenti → jendela kamera di TV
+   membeku, tepat seperti laporan. (Layar presentasi sudah menyala terus sejak Iterasi 60.)
+2. **Satu layar, dua gambar (#14).** Pengirim kamera tidak lagi tunggal: `RemoteViewModel` menyimpan
+   `cameraStreamers` per **jendela** (1 dan 2) sehingga satu HP dapat mengisi dua jendela (mis. lensa
+   belakang → Jendela 1, lensa depan → Jendela 2) dan HP operator lain tetap bisa mengisi jendela
+   seberang. `RemoteCameraStreamer` kini hanya melepas *use case* miliknya sendiri — dulu `unbindAll()`
+   membuat jendela kamera kedua mematikan yang pertama. Kiriman gambar juga **menyesuaikan diri**:
+   bila satu kiriman memakan lebih dari 120 ms (Wi-Fi mulai sesak), jarak antar gambar diperbesar
+   sampai 420 ms supaya perintah ganti slide/darurat tidak mengantre di belakang gambar kamera —
+   inilah salah satu sebab tombol remote terasa "tidak berfungsi" pada isu #13.
+3. **Ukuran & posisi kamera benar-benar bisa diatur (#14).** `domain/KameraJendela.kt` (baru, murni &
+   teruji) menetapkan lima ukuran: **Kecil, Sedang, Besar, Setengah layar, Penuh layar**. Setengah
+   layar memenuhi separuh atas/bawah sesuai sudut yang dipilih; Penuh layar memenuhi seluruh tayangan.
+   Kode ukuran tidak lagi dipotong satu huruf (`text.take(1)`), jadi "SETENGAH"/"PENUH" benar-benar
+   sampai ke layar. Bila operator memilih dua jendela pada ukuran Setengah/Penuh, remote menuliskan
+   alasannya — bukan membiarkan gambar bertumpuk.
+4. **UI kamera multi-sumber dirapikan (#15).** `LembarKamera` disusun bernomor **1 · Sumber kamera**,
+   **2 · Letak jendela**, **3 · Ukuran jendela**, **4 · Gambar & mutu**, **5 · Kamera HP layar**.
+   Setiap tombol punya kata kerja + sasaran (*Kirim ▸ Jendela 1*, *Stop jendela*, *Lensa: Depan*,
+   *Mati ▸ Kamera*) dalam baris rapat 6 dp — tidak ada lagi tombol ikon 30 dp tanpa keterangan yang
+   berjarak jauh. Label status menyebut jendela mana diisi kamera mana, plus fps.
+5. **Remote tidak lagi "setengah" (permintaan langsung).** Tiga kendali yang dulu hanya ada di HP
+   layar kini punya perintah remote: `auto_follow` (Ikuti agenda), `practice` (Mode latihan), dan
+   `media_toggle` (putar/jeda video slide — berlaku juga di TV lewat `PresentationDisplay`).
+   `camera_switch` menambahkan ganti lensa depan/belakang kamera HP layar. `RemoteState` membawa
+   `autoFollow`, `cameraDepan`, dan ukuran baru sehingga label tombol menyesuaikan keadaan nyata.
+6. **Setiap tombol remote jelas arahnya (permintaan langsung).** Baris **legenda arah** di atas panel
+   kendali: `▸ tombol ke <nama layar> · ✓ jawaban layar · ← data dari layar`. Panel Live menyebut
+   aturan itu di keterangannya, jejak memakai kalimat Indonesia untuk perintah baru
+   (`RemoteLabels`), dan penggantian kode pairing tetap hanya dari HP layar — alasannya kini
+   **ditulis di remote**, bukan tombol yang dihilangkan diam-diam.
+7. **Paritas sebagai aturan yang bisa gagal.** `domain/ParitasKontrol.kt` memetakan setiap elemen
+   `PanduanLive` ke tombol layar + perintah remote, beserta `pengecualian` yang beralasan.
+   `ParitasKontrolTest` gagal bila: ada elemen panduan tanpa padanan, ada perintah paritas yang tidak
+   dikenal layar, ada baris tanpa perintah, atau label jejak masih berupa kode mentah.
+   `PanduanLive` sendiri bertambah bab **Mode latihan** dan dua elemen (ikuti agenda, pemutar video
+   slide) naik status menjadi *wajib bisa dari remote*.
+8. **Uji baru:** `KameraJendelaTest` (7) dan `ParitasKontrolTest` (7) → **207 uji JVM**.
+   Versi **0.11.0 (versionCode 37)**.
+9. **Jujur soal batasan.** Sandbox ini tidak punya HP fisik. Dua jendela kamera bergantung pada
+   dukungan *concurrent camera* perangkat: bila HP menolak, remote menampilkan kalimat
+   *"HP ini tidak bisa memakai dua kamera sekaligus…"* (bukan "Kamera tidak bisa dibuka"), dan satu
+   jendela tetap berjalan. Uji lapangan yang disarankan: nyalakan kamera 15 menit tanpa menyentuh HP
+   (layar harus tetap menyala), lalu pindahkan jendela ke keempat sudut dan coba kelima ukuran.
 
 ### Iterasi 84 — Arah data ditunjukkan, perintah dijawab langsung, laporan remote satu ketukan, video benar-benar autoplay
 **Laporan yang dikerjakan:** "jangan kebalik — layar malah mengirim data ke remote; di slide video tidak
