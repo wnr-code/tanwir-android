@@ -1657,9 +1657,11 @@ juga untuk sponsor acara & beranimasi; susunan harus rapi, jangan bikin bingung.
    sponsor, konsumsi & perlengkapan) bisa ditambahkan satu ketukan, lalu tinggal mengganti bagian
    `[Nama Sponsor]`.
 4. **Susunan dilapikan, bukan ditumpuk.** Kartu pengaturan kini berurutan: sakelar tampil →
-   **ringkasan satu baris** ("Bawah · Kanan ke kiri → · Sponsor Emas") → Posisi → **Arah jalan**
-   (dua kartu pilihan dengan panah + penjelasan kapan dipakai) → **Gaya panggung** (dua baris
-   berlabel "Umum" dan "Sponsor") → kecepatan/ukuran/transparansi/jeda/warna → gaya favorit.
+   **ringkasan satu baris** ("Bawah · Kanan ke kiri → · Sponsor Emas") → **Arah jalan** (dua kartu
+   pilihan dengan panah + penjelasan kapan dipakai, kini di atas Posisi karena paling sering
+   diubah) → Posisi → **Gaya panggung** (dua baris berlabel "Umum" dan "Sponsor") →
+   kecepatan/ukuran/transparansi/jeda/warna → gaya favorit acara. Setiap tombol arah juga punya
+   keterangan untuk pembaca layar ("Arah Kiri ke kanan").
    Daftar "Gaya cepat" yang lama (hanya warna, kembar dengan gaya baru) **dihapus** supaya tidak ada
    dua tempat mengatur hal yang sama.
 5. **Gaya favorit menyimpan arah & gaya** juga, jadi "Kajian Jumat" kembali utuh termasuk arah
@@ -1672,7 +1674,9 @@ juga untuk sponsor acara & beranimasi; susunan harus rapi, jangan bikin bingung.
    gaya ≥ 4,5:1**, label kapital, batas kecepatan/ukuran/opasitas, keberadaan gaya sponsor, contoh
    teks sponsor, dan ringkasan satu baris. `TextBerjalanUiTest` di emulator membuka tab Teks
    Berjalan, memilih arah Kiri ke kanan, memilih gaya Sponsor Emas, lalu memastikan arah & gaya
-   benar-benar tersimpan (bukti layar `20-teks-berjalan.png`).
+   benar-benar tersimpan (bukti layar `20-teks-berjalan.png`). Uji ini sempat gagal tiga kali
+   karena menggulir dengan sapuan besar sehingga Compose terlempar melewati bagian yang dicari —
+   sekarang memakai langkah kecil (15% tinggi layar) dan mencari tombol lewat keterangannya.
 8. Total uji: **126 JVM** dan **23 instrumentasi**. Versi naik ke **0.9.4 (versionCode 31)**.
 
 ### Iterasi 78 — Galeri tidak lagi hitam paksa, tema terang benar-benar bertema, warna diaudit
