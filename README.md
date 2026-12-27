@@ -1654,12 +1654,17 @@ celah dokumentasi & tampilan.
    (`domain/RingkasanTema.kt`, bebas Compose agar bisa diuji JVM). Uji instrumentasi
    `RingkasanTemaInstrumentasiTest` memastikan daftar nama itu tidak melenceng dari
    `AppThemes.presets` (13 tema) — tanpa itu, menambah tema baru akan menampilkan id mentah.
-5. **Uji instrumentasi chip panel berpengaruh ke tata letak**:
-   `panelMediaYangDitutupMemunculkanPilBukaPanel` menutup panel Media, membuka tab Media,
-   memastikan pil "Detail berkas" muncul, lalu mengetuknya untuk membuka panel kembali
-   (tangkapan `17` & `18`). `CadanganTampilanTest` juga mendapat uji
-   `berkas_dengan_panel_sebagian_dipulihkan_menyeluruh` yang mengembalikan data acara
-   seperti semula setelah `importAll` (karena impor mengosongkan basis data).
+5. **Uji instrumentasi baru untuk pemulihan panel sebagian**:
+   `berkas_dengan_panel_sebagian_dipulihkan_menyeluruh` (di `CadanganTampilanTest`)
+   memulihkan berkas yang hanya menyebut `media_detail`, memastikan tiga panel lain kembali
+   terbuka, lalu mengembalikan data acara seperti semula (karena `importAll` mengosongkan
+   basis data). Catatan: percobaan pertama memakai uji "pil Detail berkas muncul setelah
+   panel ditutup" — **dibatalkan** karena pil itu hanya ada pada tata letak dua panel
+   (lanskap), sedangkan memutar emulator CI sengaja dihindari sejak Iterasi 66; jalur itu
+   diverifikasi lewat `tools/uji_lanskap.sh` di HP sungguhan.
+   CI juga diperbaiki: kegagalan di tahap **konfigurasi** Gradle (bukan uji) kini
+   dilaporkan lewat anotasi "Penyebab build gagal" berisi blok *What went wrong* —
+   sebelumnya hanya tampil sebagai "BUILD FAILED in 18s" tanpa sebab.
 6. **`tools/uji_lanskap.sh --panel buka|tutup`**: memotret lanskap dengan keempat panel
    pendamping tertutup (`tanwir_panel.xml` ditulis lewat `adb push` + `run-as`).
 7. **Uji coba JDK 27 pada job rilis**: Gradle 9.9.4 sudah memenuhi syarat JDK 27 dan

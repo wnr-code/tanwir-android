@@ -107,6 +107,14 @@ jobs:
               | sort -u | head -20 | while IFS= read -r line; do
               echo "::error title=Unit test::${line:0:1200}"
             done
+            # Iterasi 74: kegagalan di tahap KONFIGURASI (mis. resolusi dependensi)
+            # tidak mengandung kata FAILED per tugas, sehingga dulu hanya tampil
+            # sebagai "BUILD FAILED in 18s" tanpa sebab. Blok "What went wrong"
+            # sekarang dilaporkan apa adanya.
+            sed -n '/\* What went wrong:/,/^\*/p' test_output.txt | head -25 \
+              | tr '\n' '|' | cut -c1-3000 | while IFS= read -r baris; do
+              echo "::error title=Penyebab build gagal::$baris"
+            done
           fi
           exit "$code"
 

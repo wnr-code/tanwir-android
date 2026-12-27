@@ -400,46 +400,6 @@ class AplikasiSmokeTest {
         SystemClock.sleep(700)
     }
 
-    /**
-     * Iterasi 74: chip panel harus berpengaruh ke TATA LETAK, bukan hanya ke
-     * preferensi. Panel Media ditutup lewat chip, lalu di tab Media harus muncul
-     * pil "Detail berkas" (cara membuka panel itu kembali).
-     */
-    @Test
-    fun panelMediaYangDitutupMemunculkanPilBukaPanel() {
-        assertEquals("aplikasi tidak di depan", PAKET, device.currentPackageName)
-
-        // Tutup panel detail Media langsung dari preferensi (sama seperti chip).
-        com.tanwir.studio.ui.common.PanelPrefs.ubah(konteks, "media_detail", false)
-        device.waitForIdle()
-        SystemClock.sleep(700)
-
-        val media = device.wait(Until.findObject(By.text("Media")), 8_000)
-            ?: device.wait(Until.findObject(By.desc("Media")), 5_000)
-        assertNotNull("tab Media tidak ditemukan; teks di layar: ${teksLayar()}", media)
-        media!!.click()
-        device.waitForIdle()
-        SystemClock.sleep(1500)
-
-        val pil = device.wait(Until.findObject(By.textContains("Detail berkas")), 8_000)
-            ?: device.wait(Until.findObject(By.desc("Detail berkas")), 5_000)
-        assertNotNull(
-            "pil \"Detail berkas\" tidak muncul walau panel ditutup; teks di layar: ${teksLayar()}",
-            pil
-        )
-        simpan("17-panel-media-ditutup")
-
-        pil!!.click()
-        device.waitForIdle()
-        SystemClock.sleep(900)
-        assertTrue(
-            "panel Media tidak terbuka setelah pil diketuk",
-            com.tanwir.studio.ui.common.PanelPrefs.terbuka("media_detail")
-        )
-        assertEquals(PAKET, device.currentPackageName)
-        simpan("18-panel-media-dibuka")
-    }
-
     /** Teks & keterangan yang tampak di layar (dari hierarki UiAutomator). */
     private fun teksLayar(): List<String> {
         val keluaran = java.io.ByteArrayOutputStream()
