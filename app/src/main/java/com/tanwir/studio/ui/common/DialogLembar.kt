@@ -1,0 +1,94 @@
+package com.tanwir.studio.ui.common
+
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+
+/**
+ * Dialog "lembar penuh" yang **aman untuk rotasi**.
+ *
+ * Masalah yang diperbaiki (Iterasi 58): `AlertDialog` bawaan menyusutkan isinya
+ * saat HP diputar mendatar. Daftar pilihan (tema, template, media, slide) jadi
+ * terpotong di bagian atas dan tidak bisa digulir karena daftar di dalamnya
+ * dipaksa setinggi angka tetap (mis. 420 dp) yang lebih besar dari ruang yang
+ * tersisa.
+ *
+ * Di sini tinggi dialog dihitung dari ruang yang benar-benar tersedia
+ * (`maxHeight`), isinya memakai `weight` sehingga daftar **selalu** mendapat
+ * sisa ruang dan bisa digulir, baik di HP kecil, mode mendatar, maupun tablet.
+ * Lebarnya dibatasi 640 dp agar tetap enak dibaca di layar lebar.
+ */
+@Composable
+fun DialogLembar(
+    judul: String,
+    onTutup: () -> Unit,
+    modifier: Modifier = Modifier,
+    aksi: (@Composable () -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Dialog(
+        onDismissRequest = onTutup,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        BoxWithConstraints(
+            Modifier
+                .fillMaxSize()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            val tinggiTersedia = maxHeight
+            Surface(
+                modifier = modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 640.dp)
+                    .heightIn(max = tinggiTersedia),
+                shape = RoundedCornerShape(20.dp),
+                tonalElevation = 6.dp,
+                color = MaterialTheme.colorScheme.surface
+            ) {
+                Column(Modifier.padding(16.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            judul,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.weight(1f)
+                        )
+                        IconButton(onClick = onTutup) {
+                            Icon(Icons.Filled.Close, contentDescription = "Tutup")
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    content()
+                    if (aksi != null) {
+                        Spacer(Modifier.height(8.dp))
+                        aksi()
+                    }
+                }
+            }
+        }
+    }
+}

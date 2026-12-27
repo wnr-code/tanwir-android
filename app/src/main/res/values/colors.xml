@@ -1,0 +1,4 @@
+<resources>
+    <!-- Latar ikon adaptif: hitam, sama dengan latar logo resmi Tanwir Studio. -->
+    <color name="ic_launcher_background">#000000</color>
+</resources>

@@ -1,0 +1,18 @@
+*.iml
+.gradle
+/local.properties
+/.idea
+.DS_Store
+/build
+/captures
+.externalNativeBuild
+.cxx
+app/build
+*.apk.idsig
+/keystore.properties
+*.jks
+*.keystore
+
+# Sisa alat Python
+__pycache__/
+*.pyc

@@ -1,1 +1,1600 @@
-# tanwir-android
+# Tanwir Studio — تنوير
+
+<p align="center">
+  <img src="brand/logo_framed.png" alt="Logo Tanwir Studio" width="280">
+</p>
+
+> **Satu Studio, Semua Tampilan.**
+
+| | |
+|---|---|
+| **Nama brand** | Tanwir Studio |
+| **Arab** | تنوير |
+| **Arti** | Pencerahan atau penerangan |
+| **Kategori** | Presentation & Multimedia Studio |
+| **Tagline** | Satu Studio, Semua Tampilan. |
+| **Paket Android** | `com.tanwir.studio` (Iterasi 59 — sebelumnya `com.tanwir.majelisdisplay`) |
+
+Aplikasi presentasi digital untuk pengajian, majelis taklim, tabligh akbar, Isra Mikraj,
+Maulid Nabi, haul, pernikahan, seminar, dan kegiatan pesantren. Konsep utamanya:
+**membuat, mengatur, dan menampilkan materi acara melalui HP ke TV atau proyektor,
+dengan pengoperasian sepenuhnya offline.**
+
+Repositori ini adalah implementasi Android (Kotlin + Jetpack Compose) dari rancangan
+produk **Tanwir Studio**, dibangun bertahap sesuai prioritas pembangunan.
+
+---
+
+## Status Implementasi
+
+### Iterasi 1 — Tahap 1 + inti tayang
+Dashboard & manajemen acara, susunan acara (drag-and-drop), 12 template bawaan +
+template pribadi, Theme Studio (12 preset), running text lengkap, presentation engine
+(fullscreen, jam Hijriah/Masehi, agenda aktif, layar hitam, layar darurat), editor
+slide terstruktur, pustaka konten Islami.
+
+### Iterasi 2 — Remote & Media (Tahap 5 & 6 inti)
+1. **Remote Control HP (Tahap 5)** — HP operator mengendalikan presentasi lewat Wi-Fi
+   lokal/hotspot: next/prev, pilih slide, mode otomatis (play/pause), teks berjalan
+   tampil/sembunyi, layar hitam, layar darurat, slide pembuka, volume media perangkat
+   layar, keluar presentasi — semuanya dengan **pratinjau status TV** dan **status koneksi**.
+2. **Dual Device Control (Tahap 5)** — server kendali berjalan di perangkat presentasi
+   (port 57823); **beberapa HP operator dapat terhubung bersamaan**, status slide
+   tersinkron ke semua operator, klien **reconnect otomatis**, dan perintah lama tidak
+   menimpa kondisi terbaru (state selalu dikirim ulang dari sumber).
+3. **Media Library (Tahap 6)** — impor gambar/logo dari penyimpanan HP (multi-pilih),
+   pratinjau, hapus, dan pilih langsung ke slide dari editor ("Dari Media Library").
+4. **Ekspor/Impor acara** — cadangan satu acara (.json) melalui SAF; impor menjadi
+   acara draft baru. Path media dikosongkan saat ekspor agar berkas portabel.
+5. **Pencarian acara** di dashboard (nama/lokasi/penyelenggara).
+6. **Pratinjau langsung teks berjalan** di tab Teks Berjalan.
+7. **Pengalaman TV & player** — intent LEANBACK_LAUNCHER (APK sama terpasang di Android
+   TV), counter "Slide n/total", filmstrip auto-scroll ke slide aktif, indikator alamat
+   IP remote di layar operator.
+
+### Iterasi 3 — Studio Objek Bebas + Pengaturan & Keamanan (Tahap 2 + 15)
+1. **Studio Objek Bebas (Tahap 2)** — tata letak slide baru `Objek Bebas`: teks & gambar
+   sebagai objek yang bisa **digeser langsung di kanvas**, dipilih, diatur posisi/lebar/
+   tinggi/**rotasi/opasitas/ukuran font/warna/perataan**, **lapisan (z-index)** naik-turun,
+   **kunci objek**, duplikat, hapus, **undo/redo penuh** (protokol gestur: satu langkah
+   per seretan/slider), **panduan Safe Area** agar teks tidak terpotong TV, auto-save.
+   Posisi & ukuran **dinormalisasi 0..1** sehingga konsisten di HD/Full HD/4K.
+   Renderer `SlideCanvas` merender objek untuk editor maupun layar presentasi.
+2. **Pengaturan & Keamanan (Tahap 15)** — layar Pengaturan: **backup & restore seluruh
+   aplikasi** (semua acara + template pribadi + pengaturan, satu berkas JSON via SAF),
+   mode terang/gelap, pintasan Theme Studio, **statistik penyimpanan** (jumlah acara/
+   slide/agenda/media & ukuran), reset tema, dan kartu Tentang.
+3. **Migrasi basis data aman** — kolom `objectsJson` ditambah lewat `Migration(1,2)`
+   (data pengguna tidak hilang saat pembaruan).
+4. **Pustaka konten Islami diperluas** — +7 konten bawaan (doa ilmu bermanfaat, doa
+   orang tua, shalawat umum, QS Al-Hujurat 10, QS Al-Baqarah 152, hadis menuntut ilmu,
+   hadis jalan ilmu menuju surga) dengan sumber; penanaman cerdas (hanya konten baru).
+5. **Dashboard** — menu atas dirapikan: ikon Theme/Media/Remote + menu titik tiga
+   (Impor acara, Pengaturan).
+
+### Iterasi 5 — QR Pairing, Auto-Discovery, External Display, Video/Audio, Grouping & Timeline, Scene Scheduler, Brand Kit
+1. **QR Pairing (P1)** — ikon QR di layar presentasi menampilkan kode QR berisi
+   `ip + port + kode pairing` sesi berjalan; HP operator cukup **memindai QR** dari layar
+   Remote ("Pindai QR") — tanpa mengetik IP maupun kode.
+2. **Auto Device Discovery (P1)** — perangkat layar mengumumkan dirinya via **broadcast UDP**
+   (port 57824); tombol "Cari Otomatis" di Remote menampilkan daftar perangkat di jaringan
+   lokal untuk diketuk. Kode pairing **tidak** ikut disebarkan — kendali tetap aman.
+3. **External Display API (P1)** — saat TV HDMI/wireless display dicolok ke HP, presentasi
+   otomatis tampil di **layar kedua** (slide, jam, agenda, teks berjalan, brand) sementara
+   layar HP menjadi **konsol operator**. TV dicolok/dilepas terdeteksi langsung (DisplayListener).
+4. **Android TV D-pad (P1)** — lengkap sejak iterasi 4 (kanan/kiri/tengah/atas/bawah).
+5. **Video & Audio Player (P1)** — slide dapat memuat **video** (autoplay, fullscreen, loop
+   opsional) dan **audio** (chip indikator) via ExoPlayer/Media3. Impor video/audio lewat
+   Media Library ("Impor Media → Video & audio"), picker khusus di editor slide.
+6. **Multi-layer: grouping objek (P2)** — mode "Pilih banyak", **Grupkan/Bongkar grup**;
+   objek satu grup digeser bersama.
+7. **Timeline animasi objek (P2)** — tiap objek punya **animasi masuk** (Lebur / Dari kiri /
+   Dari bawah / Zoom) dengan **tunda & durasi** yang bisa diatur; dijalankan saat slide tampil.
+8. **Scene Scheduler (P2)** — agenda dapat **ditautkan ke slide**; saat agenda dimulai,
+   slide tertaut otomatis tampil (mode "Ikuti agenda" di HUD, bisa dimatikan).
+9. **Brand Kit (P2)** — nama, tagline, logo, dan warna aksen organisasi tersimpan di
+   Pengaturan; tampil sebagai **chip identitas di layar presentasi** (bisa dimatikan) dan
+   **mengisi acara baru secara otomatis** (penyelenggara + logo).
+10. **Tahap 1 — Keamanan & keselamatan data**: pairing kode 6 digit + nama operator di TV,
+    backup lengkap, dan **restore atomik** (`RoomDatabase.withTransaction` — gagal di tengah
+    proses tidak merusak data), migrasi database berlapis (v1→v4).
+11. **Tahap 2 — Stabilitas**: pemulihan sesi (posisi slide tersimpan & dipulihkan saat
+    aplikasi tertutup/rotasi), layar tetap menyala, reconnect otomatis, status operator.
+12. **Tahap 3 — Media profesional**: video/audio/font Arab TTF, **validasi berkas**
+    (jenis MIME gambar/video/audio/font, batas 300 MB), kategori & pencarian media.
+
+### Iterasi 4 — Keamanan remote, Timer, D-pad TV, Transisi, Media Library penuh
+1. **Keamanan Remote (pairing kode sementara)** — perangkat layar menampilkan **kode
+   pairing 6 digit** yang diacak setiap sesi di HUD operator. HP operator wajib memasukkan
+   kode tersebut; **perintah dari klien tanpa kode yang cocok diabaikan server** (state juga
+   tidak dikirim). Kode dikirim ulang otomatis setiap kali klien reconnect — operator tidak
+   perlu memasang ulang saat Wi-Fi kredup.
+2. **Timer pemateri / sesi (Tahap 13)** — overlay besar `mm:ss` di layar TV (ikon timer di
+   HUD), mulai/jeda/reset, dan kendali penuh dari remote (Mulai/Jeda, Reset, Tampil/Sembunyi).
+3. **Dukungan D-pad Android TV (Tahap 4)** — di layar presentasi: **kanan = slide berikutnya,
+   kiri = sebelumnya, tengah/enter = tampil/sembunyikan kontrol, atas/bawah = filmstrip**.
+4. **Transisi antar-slide** — tiap slide dapat memilih transisi **Lebur (fade) / Geser /
+   Zoom / Tanpa animasi** di editor slide; dijalankan oleh presentation engine.
+5. **Media Library penuh (Tahap 6)** — metadata media dipindah ke basis data (migrasi v2→v3):
+   **kategori** (Foto/Logo/Background/Ornamen — dipilih saat impor, tebakan otomatis dari
+   nama berkas), **pencarian nama**, filter chip, dan pemindahan otomatis berkas lama ke
+   kategori yang sesuai. Picker di editor slide & studio objek ikut mendapat pencarian.
+
+| Grup fitur rancangan | Status | Catatan |
+| --- | --- | --- |
+| 1. Dashboard & manajemen acara | ✅ | + pencarian, ekspor/impor acara |
+| 2. Manajemen susunan acara | ✅ | drag-and-drop, petugas, jam/durasi, status, hitung mundur |
+| 3. Studio desain slide | ✅ (dasar) | editor terstruktur + **studio objek bebas (geser/rotasi/lapisan/undo-redo/safe area)** |
+| 4. Template presentasi | ✅ | 12 bawaan + template pribadi |
+| 5. Theme Studio | ✅ | 12 preset, terang/gelap, radius, kedalaman 3D |
+| 6. Running text | ✅ | multi-pesan, jadwal, warna, kecepatan, posisi + pratinjau langsung |
+| 7. Presentation engine | ✅ (dasar) | fullscreen, **transisi per slide**, otomatis/manual, jam & Hijriah, agenda, layar hitam, layar darurat |
+| 8. Remote control HP | ✅ | Wi-Fi lokal + **QR pairing & auto-discovery**, pratinjau status, kontrol lengkap + timer |
+| 9. Dual device control | ✅ (dasar) | multi-operator + nama operator di TV, sinkron state, reconnect otomatis, izin via kode |
+| 10. Media library | ✅ (dasar) | **gambar + video + audio + font Arab**, kategori & pencarian, validasi berkas |
+| 11. Pustaka konten Islami | 🚧 | 14 konten bawaan siap disisipkan; perluasan menyusul |
+| 12. Multi scene & layout | 🚧 | **scene scheduler (agenda→slide, ikuti otomatis)** ✅; multi-scene penuh menyusul |
+| 13. Countdown & jam | ✅ (dasar) | jam, tanggal, countdown, **timer pemateri** |
+| 14. Output display | ✅ (dasar) | cast/HDMI USB-C + launcher Android TV + **navigasi D-pad** |
+| 15. Pengaturan & keamanan | ✅ (dasar) | backup/restore penuh + **atomik** (**ZIP JSON+media**), statistik, reset, ekspor/impor acara, **Brand Kit** |
+| 16. Mode penggunaan | 🚧 | Basic searah; Advanced/Professional via Studio Objek (**grouping + keyframe visual** ✅) |
+| 17. Fitur tambahan | 🚧 | auto save ✅, undo/redo ✅, safe area ✅, live preview ✅, pemulihan sesi ✅, **crash log ✅** |
+
+Legenda: ✅ selesai · 🚧 sebagian · ⏳ belum (menyusul sesuai tahap)
+
+---
+
+## Cara Build
+
+Persyaratan: **Android Studio Rabbit (2026.2.x) atau lebih baru** dengan **JDK 25 (LTS)** — JDK 17
+masih menjadi batas bawah yang diterima AGP. Rincian pasangan versi ada di subbagian
+**Rantai versi build** di bawah ini.
+
+```bash
+# Buka di Android Studio (File > Open), atau via terminal:
+./gradlew assembleDebug
+```
+
+Hasil APK: `app/build/outputs/apk/debug/app-debug.apk`.
+
+- `minSdk` 26 (Android 8.0+), `targetSdk`/`compileSdk` 36.
+- Wrapper **Gradle 9.6.0** + **AGP 9.5.3** + **built-in Kotlin (KGP 2.2.10)** + **KSP 2.3.4** + Room 2.7.1.
+- Plugin `org.jetbrains.kotlin.android` **tidak dipakai lagi** (AGP 9 mengompilasi Kotlin sendiri);
+  plugin `kotlin.plugin.compose` dan `kotlin.plugin.serialization` tetap ada dan versinya = KGP.
+- Izin `INTERNET` hanya dipakai untuk **Remote Control via Wi-Fi lokal (socket LAN)**;
+  tidak ada data aplikasi yang dikirim ke internet. Fitur inti tetap 100% offline.
+
+### Rantai versi build (JDK ↔ Gradle ↔ AGP)
+
+Naikkan JDK **dan** Gradle **dan** AGP bersamaan, atau tidak sama sekali — ketiganya
+saling mengunci:
+
+| JDK | Status rilis | Gradle minimal untuk menjalankan | Dipakai proyek ini? |
+|---|---|---|---|
+| 17 | LTS lama | 7.3 | diterima AGP sebagai batas bawah |
+| 21 | LTS | 8.5 | — |
+| 23 | non-LTS | 8.10 | — |
+| 24 | non-LTS | 9.0 | — |
+| **25** | **LTS** | **9.1** | **ya — dipakai di CI sekarang (Gradle 9.6.0)** |
+| 27 | non-LTS | 9.8 | belum (butuh Gradle 9.8; bisa dicoba setelah 9.6 terbukti) |
+
+Status proyek (sejak Iterasi 43): **JDK 25 + Gradle 9.6.0 + AGP 9.5.3 + built-in Kotlin (KGP 2.2.10)
++ KSP 2.3.4**. AGP 9.5.x mewajibkan Gradle **9.6.0+** dan mendukung **API 37** serta JDK 17–25.
+
+**Kenapa CI tidak memakai `java-version: 'latest'`?** Alias itu ada di
+`actions/setup-java@v6` dan akan menarik JDK stabil terbaru (kini JDK 27). JDK 27 hanya
+bisa menjalankan Gradle 9.8+, sedangkan proyek ini dipatok ke Gradle 9.6.0 (default AGP 9.5.x) —
+hasilnya build gagal karena versi JDK bergeser sendiri tanpa ada perubahan kode.
+Karena itu versi JDK **dipatok** (`java-version: "21"`) dan dicetak ke log build
+(langkah "Catat versi JDK, Gradle & AGP") agar mudah diaudit.
+
+**Penjaga otomatis**: `tools/check_build_chain.py` membaca wrapper, `libs.versions.toml`, dan
+`java -version`, lalu menggagalkan build dengan pesan yang bisa ditindaklanjuti bila kombinasinya
+tidak aman — jadi kesalahan seperti "JDK 27 di atas Gradle 8.10" tidak lolos diam-diam.
+
+**Sudah dilakukan (Iterasi 43)**: AGP 8.7.3 → **9.5.3**, Gradle 8.10.2 → **9.6.0**,
+JDK 21 → **25**, Kotlin 2.0.21 → **KGP 2.2.10 bawaan AGP**, KSP 2.0.21-1.0.28 → **2.3.4**,
+Room 2.6.1 → **2.7.1**, `compileSdk`/`targetSdk` 35 → **36**.
+
+**Catatan versi ke depan**: menaikkan Gradle ke 9.8+ (untuk JDK 27) atau AGP ke 9.6+ berarti
+meninjau ulang tabel di atas; `tools/check_build_chain.py` akan menolak kombinasi yang salah.
+
+## Cara Pakai Remote Control (Dual Device)
+
+**HP 1 = perangkat LAYAR** (menempel ke TV/proyektor, membuka acara & menekan *Tayangkan*).
+**HP 2 = perangkat OPERATOR** (tidak perlu ke TV, cukup memegang kendali lewat Wi-Fi lokal).
+Aturan mudahnya: *yang menempel ke layar = HP 1, yang dipegang panitia = HP 2.*
+
+1. Di perangkat layar (HP disambung TV / Android TV / tablet): buka acara → **Mulai
+   Presentasi**. Saat kontrol terlihat, ada baris `Remote: 192.168.x.x port 57823`
+   (ikon remote di bar kedua untuk menyalakan/mematikan).
+2. Pastikan kedua perangkat berada di **jaringan Wi-Fi yang sama** (atau HP layar
+   membuat hotspot).
+3. Di HP operator: Dashboard → ikon **Remote Control** → isi IP dari langkah 1 →
+   **Sambungkan**. Status berubah "Terhubung" dan pratinjau slide muncul.
+4. HP kedua bisa menyambung ke IP yang sama secara bersamaan (operator tambahan).
+5. **Info/iklan saat live** (Iterasi 44): di HP 2 buka panel *Info/iklan di layar*, tulis
+   pengumuman, tekan **Tampilkan**. Kartu tampil di atas slide TV sementara acara tetap
+   berjalan; **Sembunyikan** untuk menghapusnya. Bisa juga dari HP 1 (ikon pengeras suara
+   di bilah kendali), plus sunting judul slide yang sedang tampil tanpa menghentikan acara.
+6. **Kamera HP 2 ke TV** (Iterasi 45): di HP 2 ketuk ikon **kamera** di kepala remote →
+   pilih kamera → **Kirim** — gambar muncul sebagai jendela kecil di TV (Wi-Fi lokal,
+   tanpa internet), bisa berdampingan dengan kartu info/iklan.
+7. **Multi-layar** (Iterasi 46): ketuk **+** di samping tab layar → isi nama & alamat layar
+   (TV lain yang membuka Layar Presentasi). Tab **Semua Layar** menampilkan matriks semua
+   layar; ketuk satu kartu untuk mengendalikan layar itu saja.
+8. **Multi-kamera** (Iterasi 46): ikon kamera di kepala remote → **Tambah kamera**, pilih
+   kamera mana yang dikirim, lalu atur **letak jendela** (4 sudut) dan **ukuran** (S/M/L).
+
+## Unit Test
+```bash
+./gradlew testDebugUnitTest     # jam/jadwal, voting, roda undian, protokol remote,
+                                # deteksi jenis berkas, jalur pengiriman laporan
+```
+58 tes berjalan murni di JVM (tanpa emulator) dan otomatis dijalankan CI sebelum APK dibangun
+(jam/jadwal 7, deteksi jenis berkas 18, jalur pengiriman laporan 13, kegagalan jaringan &
+alamat lokal 9, voting & roda undian 6, protokol remote 5).
+
+## Arsitektur
+
+- **UI**: Jetpack Compose (Material 3), satu `MainActivity`, navigasi compose.
+- **Data**: Room (offline-first), auto-save di editor.
+- **DI**: wadah dependensi sederhana (`AppContainer`).
+- **Remote**: socket TCP sederhana dengan JSON per baris (`remote/RemoteProtocol.kt`),
+  server multi-klien di perangkat layar, klien auto-reconnect di HP operator.
+- **Renderer slide**: `SlideCanvas` dipakai bersama editor & layar presentasi.
+
+```
+app/src/main/java/com/tanwir/studio/
+├── MainActivity.kt / TanwirStudioApp.kt
+├── di/AppContainer.kt
+├── data/
+│   ├── local/        (Room: AppDatabase v2 + Migration, Entities, Daos)
+│   ├── repository/   (Repositori + EventOps + Backup: acara & aplikasi penuh)
+│   └── seed/         (12 template bawaan + pustaka konten Islami)
+├── domain/           (PaletteSpec, TemplateApplier, SlideObject/ObjectCodec)
+├── remote/           (RemoteProtocol, RemoteServer, RemoteClient, RemoteCameraStreamer)
+├── util/             (waktu, Hijriah, media, jaringan lokal)
+└── ui/
+    ├── nav/          (Rute & NavHost)
+    ├── theme/        (Theme Studio)
+    ├── common/       (ReorderableList, Marquee, SlideCanvas + ObjectsLayer, dialog warna,
+    │                  BrandLogo: lambang & logo lengkap resmi)
+    ├── dashboard/    (dashboard acara + pencarian + impor)
+    ├── editor/       (editor acara, editor slide, Studio Objek Bebas, Media picker)
+    ├── detail/       (detail acara: Agenda / Slide / Teks Berjalan + ekspor)
+    ├── media/        (Media Library + picker)
+    ├── player/       (mesin presentasi fullscreen + server remote)
+    ├── remote/       (layar Remote Control operator)
+    └── settings/     (Pengaturan: backup penuh, statistik, reset)
+```
+
+Aset brand:
+
+```
+brand/logo_framed.png     logo lengkap berbingkai (dokumentasi asli)
+brand/logo_black_bg.png   logo lengkap latar hitam (bahan transparansi)
+tools/gambar_logo.py         -> lambang baru digambar dari geometri (tanpa raster):
+                                drawable-nodpi/logo_mark.webp (1024 px),
+                                mipmap-*/ic_launcher[_round|_foreground|_monochrome].png,
+                                brand/logo_baru_1024.png, brand/ikon-aplikasi-512.png
+```
+
+## Catatan Konten Islami
+
+Pustaka bawaan hanya memuat teks yang sangat umum (Al-Qur'an, hadis sahih, doa harian,
+shalawat) beserta sumbernya dan disimpan lokal. Saat menambah materi baru, perhatikan
+sumber dan lisensi masing-masing.
+
+### Iterasi 55 — Semua Ikon Memakai Logo Resmi Tanwir Studio (latar hitam)
+1. **Ikon aplikasi diganti total** dengan logo resmi yang dilampirkan pemilik proyek —
+   **logo lengkap** (emblem "T" + play + TANWIR STUDIO + تنوير + "Satu Studio, Semua
+   Tampilan." + pita "Presentation & Multimedia Studio"), bukan lagi emblem saja:
+   `ic_launcher`, `ic_launcher_round`, dan lapisan `ic_launcher_foreground` (adaptif)
+   semua dimensi (mdpi–xxxhdpi).
+2. **Latar ikon hitam** (`#000000`), sama dengan latar asli logo; `colors.xml` ikut
+   disesuaikan sehingga ikon adaptif tidak lagi berlatar navy.
+3. **Ikon tema Android 13+** ditambahkan (`ic_launcher_monochrome`): siluet emblem, jadi
+   saat pengguna memakai "ikon bertema", bentuknya tetap rapi satu warna.
+4. **Kartu brand di dalam aplikasi** (Beranda, Panduan, Tentang) kini berlatar hitam dan
+   memakai aset logo yang dibangkitkan ulang dari berkas yang sama.
+5. **Splash Android 12+** disetel: latar hitam + logo lengkap, agar tidak muncul kotak
+   putih di sekeliling logo saat aplikasi dibuka.
+6. **Aset siap toko**: `brand/ikon-aplikasi-512.png` (512×512) untuk unggahan Play Store.
+7. Semua dibangkitkan ulang oleh `tools/build_brand_assets.py` (bukan ditempel manual),
+   sehingga logo bisa diganti lagi dengan satu perintah.
+8. **Versi naik ke `0.2.6` (versionCode 8).**
+
+### Iterasi 54b — PENYEBAB UTAMA REMOTE DITEMUKAN (lambda tidak dipanggil)
+1. **Remote "tersambung" tetapi tidak pernah menerima data — ini akar masalahnya.**
+   Di `RemoteServer`, kondisi tayangan dikirim dengan
+   `stateProvider?.let { RemoteJson.encodeToString(it) }`. `let` menerima **lambdanya**,
+   bukan hasilnya, sehingga yang diserialisasi adalah objek lambda. Hasilnya:
+   `SerializationException: Serializer for subclass '...$$ExternalSyntheticLambda16' is
+   not found in the polymorphic scope of 'Function0'`.
+2. **Akibatnya berantai:** tepat setelah kode pairing cocok, layar menutup sambungan.
+   Operator melihat "tersambung" lalu putus; klien menyambung ulang dan gagal terus, dan
+   pada versi 0.2.0 exception soket di thread latar ikut menutup aplikasi — persis isu
+   #4–#9 dan keluhan "remote tidak berfungsi".
+3. **Perbaikan**: fungsi `kirimKondisi()` memanggil `stateProvider()` (dengan `invoke`),
+   dipakai di dua tempat (mode tanpa kode & setelah pairing). Bila penyandian gagal,
+   alasannya dicatat lewat `onEvent`, tidak lagi ditelan diam-diam.
+4. **Bukti dari emulator**: uji `RemoteLoopbackTest` kini menampilkan jejak lengkap —
+   `terima pair` → `pair-ok` → `kirim kondisi` → operator menerima kondisi awal dan
+   perintah `next` sampai ke layar beserta nama operator.
+5. **Versi naik ke `0.2.5` (versionCode 7).**
+
+### Iterasi 54a — Kerusakan Nyata yang Ditemukan Uji Emulator
+1. **Pengaturan (tab "Atur") bisa menutup aplikasi.** Jejak dari emulator:
+   `NullPointerException: MutableState.setValue on a null object reference` di
+   `SettingsViewModel.refresh`. Sebabnya pola lama: `init { refresh() }` berada **di atas**
+   deklarasi `by mutableStateOf`, sedangkan coroutine `Dispatchers.IO` bisa berjalan
+   sebelum konstruktor selesai — state-nya masih `null`.
+2. **Diperbaiki di sumber, bukan disembunyikan**: seluruh state `SettingsViewModel`
+   dideklarasikan sebelum blok `init`.
+3. **Pola yang sama dibersihkan di `RemoteViewModel` (3 blok `init`) dan
+   `PlayerViewModel` (2 blok)**: semua blok `init` dipindah ke **akhir kelas**, sehingga
+   seluruh properti pasti sudah terbentuk (21 + 2 state yang tadinya rawan). Ini juga
+   menutup jalur `NullPointerException` yang dulu melaporkan isu #2/#3.
+4. **Penjaga baru di linter** (`tools/check_kotlin.py`): menolak `by mutableStateOf`
+   yang dideklarasikan setelah `init {` **di kelas yang sama**. Aturannya sudah diuji:
+   sebelum perbaikan ia menandai 23 pelanggaran, sesudahnya nol.
+5. **Versi naik ke `0.2.4` (versionCode 6).**
+
+### Iterasi 54 — Aplikasi Benar-Benar Dijalankan: Uji di Emulator Android (CI)
+1. **Sebelumnya CI hanya membuktikan kode terkompilasi.** Iterasi ini menambah job
+   **"Uji jalan di emulator Android"**: emulator Android 13 (x86_64, KVM) dinyalakan di
+   runner, APK debug dipasang, lalu tes instrumentasi dijalankan — aplikasi sungguhan
+   dibuka, bukan sekadar dibangun.
+2. **Uji remote dua arah di perangkat** (`app/src/androidTest/…/RemoteLoopbackTest.kt`):
+   `RemoteServer` (layar) + `RemoteClient` (operator) dihubungkan lewat TCP
+   `127.0.0.1`, memeriksa kondisi awal terkirim, perintah `next` sampai ke layar lengkap
+   dengan nama operator, kode pairing salah dijawab `rejected` tanpa membocorkan data
+   tayangan, **layar dimatikan saat operator sedang `readLine`** (= kejadian isu #4–#9)
+   tidak mematikan aplikasi, dan operator bisa menyambung ulang.
+3. **Penjaga khusus bug isu #4–#9**: setiap tes memasang `UncaughtExceptionHandler` dan
+   GAGAL bila ada exception lolos dari thread `remote-*`. Kalau perbaikan Iterasi 52
+   bocor lagi, CI merah sebelum pengguna menemukannya.
+4. **Uji antarmuka + tangkapan layar** (`AplikasiSmokeTest.kt`): aplikasi dibuka, lima tab
+   (Studio, Media, Remote, Atur, Acara) ditekan satu per satu, dan setiap tab disimpan
+   sebagai PNG yang diunggah sebagai artefak **`tangkapan-emulator`**. Hasilnya bisa
+   dilihat langsung tanpa memasang apa pun.
+5. **Cara memakai hasilnya:** buka run CI terakhir → artefak `tangkapan-emulator`
+   (layar aplikasi) dan `hasil-uji-emulator` (laporan tes + logcat bila ada masalah).
+6. **Catatan wasmdroid:** emulator-Android-di-browser (wasmdroid) butuh tab peramban
+   dengan WebGL2 dan interaksi manusia, sedangkan agen ini bekerja tanpa peramban dan
+   tanpa KVM. Karena itu verifikasi dijalankan di emulator CI (KVM, bisa dibaca
+   log+tangkapan layarnya) — hasilnya juga bisa diperiksa siapa pun dari artefak.
+7. **Versi naik ke `0.2.3` (versionCode 5).**
+
+### Iterasi 53 — Isu Duplikat Dihentikan & Verifikasi Isu yang Sudah Masuk
+1. **Isu GitHub #4–#9 ternyata satu bug yang sama.** Semuanya memuat jejak
+   `SocketException: Socket closed` dari thread `remote-client` (dikirim berulang dari
+   dua kejadian nyata). Penyebabnya sudah dibereskan di 0.2.1; seluruh isu ganda ditutup
+   dengan penjelasan.
+2. **Isu #2 & #3 (versi 0.1.0) adalah kerusakan sungguhan**: `NullPointerException` pada
+   `PlayerViewModel.getWheelSpinning` karena blok `init` berjalan sebelum properti roda
+   undian dideklarasikan. Perbaikannya (memindahkan `init` ke akhir kelas) sudah ada di
+   kode dan masuk sejak 0.2.0 — tercatat juga di komentar kelas `PlayerViewModel`.
+3. **Catatan kerusakan diarsipkan setelah terkirim.** Dulu `crash_log.txt` menumpuk dan
+   setiap laporan baru membawa **seluruh riwayat lama**, sehingga satu kejadian menjadi
+   banyak isu. Sekarang setelah kiriman sukses isinya dipindahkan ke `crash_sent.txt`
+   dan berkas aktif dikosongkan — isu baru hanya berisi kerusakan baru.
+4. **Pengaturan menampilkan arsip**: "Catatan terakhir sudah dikirim" + tombol
+   "Salin catatan terkirim", jadi riwayat tetap bisa dibaca pengguna tanpa dikirim ulang.
+5. **Versi naik ke `0.2.2` (versionCode 4).** Nomor versi ikut terkirim pada setiap laporan
+   ("Versi: …"), sehingga isu baru bisa dipastikan berasal dari build terbaru.
+
+### Iterasi 52 — Remote Hidup Lagi, Kerusakan Palsu Dihentikan & Panduan Pemasangan
+1. **Penyebab utama "remote tidak berfungsi sama sekali" ditemukan.** Laporan isu #4 & #5
+   di repo ini memuat jejak `SocketException: Socket closed` dari thread `remote-client`.
+   Karena exception itu **tidak tertangkap** di thread latar, Android mematikan seluruh
+   proses — jadi setiap kali sambungan remote diputus/disambung ulang, aplikasi tertutup
+   sendiri dan remote terasa mati total. `RemoteClient` sekarang membungkus seluruh
+   perulangan dengan penanganan kesalahan, selalu memberi status terakhir, lalu menyambung
+   ulang otomatis tanpa mematikan aplikasi.
+2. **Kerusakan palsu tidak lagi dilaporkan.** `util/GalatJaringan.kt` mengenali kegagalan
+   sambungan yang wajar (soket ditutup, pipa putus, tugas dibatalkan). `CrashLogger` tidak
+   lagi memperlakukannya sebagai kerusakan: dicatat terpisah di `network_log.txt` dan
+   proses **tidak** dimatikan. Isu GitHub hanya berisi kerusakan sungguhan.
+3. **Alamat IP yang benar untuk remote.** `NetworkUtils` dulu mengambil alamat site-local
+   pertama — sering alamat **data seluler** (`rmnet0`, `10.x.x.x`) sehingga HP operator
+   tidak akan pernah bisa menyambung. Sekarang antarmuka Wi-Fi/hotspot
+   (`wlan*`, `ap*`, `swlan*`, `eth*`) diprioritaskan; alamat seluler/VPN diabaikan.
+4. **Pencarian layar lebih andal.** Pengumuman UDP dikirim ke broadcast jaringan nyata
+   (dihitung dari alamat IP aktif) ditambah `255.255.255.255`, dan soket dibuat saat mulai
+   (tidak lagi di konstruktor) sehingga kegagalan jaringan tidak memicu kerusakan.
+5. **Tombol "Uji sambungan"** pada lembar *Tambah layar*: memeriksa empat langkah dalam
+   bahasa awam — alamat terisi, HP terhubung Wi-Fi, layar terjangkau, kode pairing diterima,
+   data tayangan diterima. Jadi bila masih gagal, penyebabnya terlihat jelas di HP.
+6. **QR pairing diperbaiki.** Gambar QR mengikuti ukuran lembar (dulu selalu 512 px sehingga
+   bisa melebar keluar), dan bila HP layar belum punya alamat Wi-Fi, dialog menampilkan
+   petunjuk menyambungkan Wi-Fi alih-alih QR yang tidak berguna.
+7. **Sambung ulang otomatis.** Membuka halaman Remote kini menyambung ulang semua layar yang
+   tersimpan (tidak perlu menekan sambung lagi), dan port tiap layar disimpan bersama
+   pengaturan (kompatibel dengan data lama).
+8. **Panduan pemasangan APK** ditambahkan di README (rilis ≈4 MB vs debug ≈25 MB, arti pesan
+   "Aplikasi tidak terpasang", dan urutan aman: cadangkan → copot → pasang → pulihkan).
+9. **Unit test baru `JaringanTest` (9 tes; total 58 tes JVM)** untuk pengenalan kegagalan
+   jaringan wajar dan pemilihan alamat/broadcast.
+10. **Versi naik ke `0.2.1` (versionCode 3).**
+
+### Memasang APK di HP (agar tidak "susah install")
+1. **Pakai artefak rilis** `tanwir-studio-release-apk` (≈4 MB) dari GitHub Actions, bukan
+   `tanwir-studio-debug-apk` (≈25 MB, berisi alat debug sehingga pemasangan jauh lebih lama).
+2. Bila muncul **"Aplikasi tidak terpasang"**: biasanya karena APK yang lama ditandatangani
+   dengan kunci berbeda (mis. pernah memasang APK debug) atau versi terpasang lebih baru.
+   Urutan aman: **Pengaturan → Cadangan** (ekspor) → copot aplikasi lama → pasang APK baru →
+   **Pulihkan** cadangan.
+3. Jangan bergantian memasang APK debug dan rilis di HP yang sama (kunci berbeda).
+
+### Iterasi 51 — Rapikan Beranda: Filter Tidak Terpotong & Kolom Cari Ringkas
+1. **Chip filter tidak lagi terpotong.** Beranda memakai `LazyRow` untuk lima filter
+   (Semua/Draft/Siap Tayang/Selesai/Arsip), sehingga chip terakhir terpotong di tepi layar
+   — pada tangkapan layar perangkat terlihat "Selesai" terbelah dan "Arsip" tidak kelihatan
+   sama sekali. Sekarang `FlowRow`: semua chip membungkus ke baris berikutnya bila ruang
+   sempit, tetap utuh pada ukuran huruf besar (aksesibilitas) maupun layar kecil.
+2. **Kolom pencarian ringkas satu baris.** Placeholder panjang
+   ("Cari acara, lokasi, penyelenggara…") membungkus dua baris sehingga kotak pencarian
+   tampak tinggi dan berantakan. Placeholder dipendekkan ("Cari acara, lokasi…"),
+   `maxLines = 1` + elipsis, dan gaya teks `bodyMedium` agar tinggi kolom konsisten.
+   Pencarian tetap menyaring **nama, lokasi, dan penyelenggara**.
+3. **Placeholder pencarian lain ikut dijaga** (`Pustaka Konten Islami` dan `Media Library`):
+   satu baris + elipsis, sehingga tidak ada kotak isian yang meninggi tiba-tiba.
+4. **Label chip juga satu baris** (`maxLines = 1` + elipsis) agar tidak pecah dua baris
+   pada layar sempit.
+
+### Iterasi 50 — Halaman "Laporkan" Bisa Mengirim Lagi (Sampai ke Daftar Isu)
+1. **Akar masalah: kunci pengiriman tidak ikut ke APK rilis.** Job CI `release-apk`
+   membangun APK bertanda tangan **tanpa** variabel `LAPORAN_APP_ID` / `LAPORAN_APP_KEY`
+   (hanya job debug yang memilikinya). Akibatnya APK rilis yang dipasang pengguna tidak
+   punya kunci, halaman **Laporkan** selalu gagal, dan tidak ada isu yang dibuat. Kedua
+   job kini memakai kunci yang sama, dan CI **memverifikasi** `BuildConfig` benar-benar
+   memuat kunci (peringatan bila kosong, tanpa mencetak nilainya).
+2. **Secret yang membawa baris baru tidak lagi mematikan pengiriman.** Kunci dibersihkan
+   dari spasi/baris baru/tanda kutip di dua tempat: saat Gradle menulis `BuildConfig`,
+   dan saat runtime (`RelayWire.kredensial`). Sebelumnya nilai seperti `"abc\n"` membuat
+   `HttpURLConnection` menolak header sehingga setiap kiriman gagal diam-diam.
+3. **Pesan jujur, bukan "tersimpan" palsu.** Dulu kegagalan apa pun dijawab
+   "Laporan tersimpan di HP ini… Akan dikirim otomatis". Sekarang hasil kiriman
+   dibedakan menjadi **terkirim / diantrekan / belum aktif / ditolak**, masing-masing
+   dengan kalimat dan langkah lanjut yang benar.
+4. **Selalu ada jalan agar laporan sampai.** Halaman Laporkan menampilkan status
+   kesiapan pengiriman (bahasa awam) dan tombol baru **"Kirim lewat aplikasi lain
+   (WhatsApp/email)"** memakai lembar berbagi Android — laporan tetap sampai walau kanal
+   otomatis sedang bermasalah. Tombol Salin laporan tetap ada.
+5. **Cadangan cara kirim (Bearer).** Bila kanal menolak header kunci (400/401/403),
+   pengiriman dicoba sekali lagi dengan `Authorization: Bearer` memakai
+   `idempotency-key` yang sama, sehingga perbedaan kontrak relay tidak lagi berarti
+   "laporan tidak pernah masuk ke isu".
+6. **Pengaturan menampilkan status ringkas** "Pelaporan otomatis: aktif / belum aktif"
+   tanpa alamat server, kunci, atau kode galat — sesuai aturan tampilan aplikasi.
+7. **Unit test baru `RelayWireTest` (13 tes)** untuk pembersihan kunci, pemilihan alamat,
+   pembatasan judul/isi, pemetaan status, larangan istilah teknis pada semua pesan, dan
+   bentuk data laporan (`app_version`, `platform`).
+8. **Versi naik ke `0.2.0` (versionCode 2)** supaya APK baru bisa dipasang sebagai
+   pembaruan dan membawa kunci pelaporan.
+
+### Iterasi 49 — Deteksi Jenis Berkas Otomatis & Impor Media Tanpa Membeku
+1. **Ekstensi berkas tidak lagi salah (tidak ada `.bin`).** Dulu ekstensi hanya diambil
+   dari daftar MIME sempit yang **tidak memuat `image/jpeg`**, sehingga foto JPEG dari
+   kamera tersimpan sebagai `image_….bin` dan tidak bisa dipratinjau. Modul baru
+   `util/MediaDetector.kt` mengenali jenis dari **urutan prioritas**:
+   **isi berkas (magic bytes)** → **MIME** → **ekstensi nama asli**. Dikenali: JPG/JPEG,
+   PNG, WEBP, GIF, BMP, HEIC/HEIF, AVIF, MP4, MOV, MKV, WEBM, 3GP, MP3, M4A, AAC, OGG,
+   OPUS, WAV, FLAC, AMR, TTF, OTF, TTC.
+2. **Berkas dari WhatsApp/Drive/folder Unduhan tidak ditolak lagi.** Banyak aplikasi
+   melaporkan `application/octet-stream` atau MIME kosong; dulu berkas seperti itu
+   ditolak ("jenis tidak didukung"). Kini isi berkas dibaca 64 byte pertama lalu dipakai
+   sebagai bukti — dan bila isi pun tak terbaca, ekstensi nama asli masih menyelamatkan.
+   Sebaliknya MIME yang **berbohong** (mis. `video/mp4` padahal isinya PNG) dikoreksi
+   oleh isi berkas.
+3. **Impor media tidak lagi membekukan layar.** Pemeriksaan pra-impor dan penyalinan
+   berkas dulu berjalan di thread utama (video 100 MB = layar berhenti merespons).
+   Sekarang seluruh pemeriksaan/penyalinan berjalan di latar belakang lewat
+   `AppContainer.mediaImport(...)` + `precheck` berbasis coroutine, dengan penanda kecil
+   "Memeriksa & menyalin berkas…" di Media Library.
+4. **Pilihan impor bertambah "Semua berkas (otomatis)".** Pemilih `*/*` memakai deteksi
+   isi berkas, dan kategori (**Foto/Video/Audio**) ditentukan otomatis dari jenis hasil
+   deteksi — tidak lagi bergantung pada pilihan pemilih berkas yang bisa keliru.
+5. **Menu Rapikan Jenis Berkas.** Media lama yang terlanjur tersimpan `.bin`/tanpa
+   ekstensi bisa dirapikan sekali tekan: isi berkas dibaca, berkas diganti nama dengan
+   ekstensi yang benar, dan entri basis data diperbarui.
+6. **Perapian hasil audit lain** (`MediaLibraryViewModel`): entri yatim (baris DB yang
+   berkasnya sudah hilang) dibuang saat membuka galeri; hapus berkas tidak lagi
+   menghapus baris DB bila berkas gagal dihapus; pembersihan media tak terpakai
+   melaporkan jumlah yang benar-benar terhapus; ganti nama & duplikat menjaga ekstensi
+   yang benar.
+7. **Unit test baru `MediaDetectorTest` (18 tes; total 36 tes JVM)**: magic bytes (JPEG, PNG, RIFF/WEBP vs
+   WAVE, kotak `ftyp` HEIC/MOV/MP4/M4A, EBML MKV vs WEBM, ID3/FLAC/OggS/AMR, OTTO/TrueType),
+   MIME umum diabaikan, SVG ditolak, prioritas isi > MIME > nama, dan penegasan bahwa
+   ekstensi tujuan tidak pernah `bin`.
+
+### Iterasi 48 — Dua Kamera Bersamaan, Sisa Istilah Teknis Dibersihkan & Unit Test Pertama
+1. **Dua kamera operator tampil bersamaan di layar.** Gambar kamera kini dipisah per
+   **slot jendela** (`1`/`2`): di lembar kamera operator memilih *Jendela 1* atau *Jendela 2*.
+   Dua HP operator (atau satu HP + kamera layar) dapat mengisi jendela berbeda dan keduanya
+   tampil sekaligus — slot 1 di sudut pilihan operator, slot 2 otomatis di sudut seberang
+   (`ui/player/CameraPip.kt`). Penjaga 6 detik berlaku per slot; perintah lama tetap jalan
+   (`camera_feed` value 1/0).
+2. **Sisa istilah teknis relay dibersihkan dari kode Pengaturan**
+   (`ui/settings/SettingsViewModel.kt`): fungsi dan pesan berisi *App ID / App Key /
+   kredensial relay / endpoint* dihapus seluruhnya — pelaporan hanya lewat halaman
+   **Laporkan** yang berbahasa awam.
+3. **Unit test JVM pertama — 18 tes** (`app/src/test/java/...`): `TimeTest` (baca jam `HH:mm`,
+   `uraiHhMm`, jadwal teks berjalan termasuk yang melewati tengah malam, hitung mundur),
+   `GameMathTest` (voting, persentase, roda undian), dan `RemoteProtocolTest` (JSON keadaan
+   layar, perintah `camera_layout`, kompatibilitas data versi lama, penolakan kode pairing,
+   QR pairing). CI sekarang menjalankan **`./gradlew testDebugUnitTest`** sebelum build APK,
+   jadi kesalahan logika inti tertangkap lebih awal.
+4. **Bug jam ditemukan oleh tes baru dan langsung diperbaiki**: `parseHhMm` memakai SMART
+   resolver sehingga **"24:00" diterima dan diam-diam menjadi 00:00** (juga "07:30:00").
+   Sekarang format diperiksa ketat (`^([01]?\d|2[0-3]):([0-5]\d)$`) sebelum diurai, sehingga
+   nilai aneh tidak pernah masuk ke jadwal agenda/teks berjalan.
+5. **Perapian kecil hasil audit**: helper jam dipindah ke `util/Time.kt` (`uraiHhMm`) supaya
+   testable & dipakai bersama; kode mati di ViewModel pengaturan dibuang.
+
+### Iterasi 47 — Audit Remote, Pemilih Jam Tanpa Mengetik & Panduan Vektor Tambahan
+1. **Audit fungsi remote & konektor (temuan diperbaiki):**
+   - **Kode pairing salah sebelumnya tampak "terhubung"** padahal semua perintah diabaikan.
+     Sekarang layar membalas status izin (`auth = "rejected"`) → remote menampilkan
+     **KODE SALAH** merah dan tombol ⚙ membuka isian kode yang bisa langsung diperbaiki
+     (sebelumnya kode pairing tidak dapat diubah setelah layar ditambahkan).
+   - Tab layar yang sudah dihapus tidak lagi menyisakan halaman kosong (pilihan disaring
+     saat memuat dan saat menghapus).
+   - Kartu layar tanpa alamat/kode tidak lagi "diam" saat ditekan — membuka isian.
+   - Volume awal tayangan langsung terbaca (sebelumnya menampilkan "—" sampai diubah).
+   - Ikon/pil yang menyesatkan dibereskan: "Kamera HP ›" (pembuka, bukan sakelar),
+     "Jam" & "Daftar" pada navigasi, pil info membuka isian bila kartu belum tampil.
+   - ID layar dibuat unik, fungsi mati (`setAuto` berparameter, `setLayarHitam`) dibuang.
+2. **Pemilih jam tanpa mengetik** (`ui/common/JamPicker.kt`): ketuk kolom jam → kisi tombol
+   jam 00–23 dan menit kelipatan 5 + tombol **Sekarang / +15 menit / Kosongkan**.
+   Dipakai di **form agenda**, **jadwal teks berjalan**, dan **pemilih waktu acara**
+   (menggantikan `TimePicker` kecil dan isian `HH:mm` yang harus diketik).
+3. **Durasi agenda tombol cepat** (`DurasiCepat`): 10/15/20/30/45/60/90/120 menit sekali ketuk.
+4. **Usul yang langsung dikerjakan:**
+   - **Cermin kamera** (mode selfie) untuk jendela kamera HP operator (`camera_mirror`).
+   - **Mutu kamera** Hemat Wi-Fi / Normal / Tajam (±360 px/35, 480 px/45, 640 px/60) —
+     gambar & laju kirim menyesuaikan kekuatan Wi-Fi.
+   - **Darurat bisa dikirim ke semua layar** sekaligus (chip "Kirim ke semua layar").
+5. **Panduan vektor bertambah**: kartu **"Banyak kamera dalam satu layar"** dan
+   **"Voting penonton dari HP masing-masing"**, plus bagian panduan
+   **"Jam & waktu: cukup ketuk, tanpa mengetik"** dengan `HiddenInfo` & contoh.
+
+### Iterasi 46 — Remote Total: Multi-Layar, Multi-Kamera, Neumorphism & Neon Glow
+1. **Tampilan remote dibangun ulang dari nol** (`ui/remote/RemoteScreen.kt`, `RemoteSheets.kt`,
+   `NeoUi.kt`) mengikuti rancangan operator: kepala *PENGENDALI MULTI LAYAR*, tab layar,
+   panel kendali, dan bilah status bawah. **Satu layar HP dipakai penuh** — fungsi utama
+   tidak perlu digulir (ukuran otomatis mengecil di HP pendek).
+2. **Neumorphism (soft 3D)** nyata: setiap tombol/panel punya bayangan gelap lembut di
+   kanan-bawah + pantulan cahaya tipis di kiri-atas, dan "tenggelam" (mengecil + gradasi
+   terbalik) saat ditekan. **Neon glow**: garis tepi cyan menyala untuk layar/kendali aktif,
+   merah untuk daya padam & status LIVE.
+3. **Indikator berwarna beda per fungsi**: cyan = aktif/terhubung, merah = daya padam/LIVE,
+   hijau = kamera mengirim gambar, amber = pengaturan/timer, ungu = permainan & voting,
+   abu = non-aktif.
+4. **Multi-layar sungguhan**: daftar perangkat layar (`LayarSession`) dengan **sambungan
+   sendiri per layar** (`remote/RemoteClient` per layar) — satu HP dapat mengendalikan
+   Layar 1, Layar 2, Layar 3, dst. Ada tab **Semua Layar** (matriks kartu + status + tombol
+   daya/kamera per layar), tab per layar, serta **Sambungkan/Putuskan semua**. Daftar layar
+   tersimpan di HP operator.
+5. **Kendali per layar**: panel **Daya & Sumber Input** (daya padam, kamera HP layar, kamera
+   HP operator, info/iklan, timer), **Navigasi & Menu** (tombol arah + OK putar/jeda + scene),
+   **Kontrol Live & Audio** (auto, teks berjalan, jam, daftar slide, darurat, volume 0–100%
+   + bisu), dan **Fungsi Cepat** (layar hitam, tutup info, sinkron, slide 1, atur, keluar).
+6. **Multi-kamera**: daftar kamera (`KameraSlot`) bisa ditambah/dihapus, masing-masing dengan
+   pilihan kamera depan/belakang, tombol Kirim/Stop, serta **atur letak jendela (4 sudut)** dan
+   **ukuran (S/M/L)**. Perintah baru: `camera_layout`, `volume_set`, `audio_mute` — jendela
+   kamera di TV (`ui/player/CameraPip.kt`) mengikuti sudut & ukuran dari remote.
+7. **Status nyata di bilah bawah**: jam, `x/y layar` terhubung, kecepatan kamera (fps hasil
+   hitungan frame sungguhan), dan lencana **LIVE** merah saat kamera mengirim gambar.
+8. **Keterangan tersembunyi di setiap fungsi**: ikon ⓘ pada setiap panel (daya & sumber,
+   navigasi, live & audio, fungsi cepat, matriks, lembar tambah layar, kamera, info, darurat,
+   pengaturan, permainan) berisi penjelasan + contoh pemakaian.
+9. **Panduan diperbarui**: kartu vektor baru **"Satu remote, banyak layar"** dan bagian
+   panduan **"Remote cerdas: banyak layar & banyak kamera"**.
+
+### Iterasi 45 — Halaman "Laporkan" Khusus, Tanpa Istilah Teknis & Kamera HP 2 ke TV
+1. **Halaman baru `laporkan`** (`ui/report/ReportScreen.kt` + `ReportViewModel.kt`), mengikuti
+   pola halaman laporan publik: pilih **jenis masalah** (Aplikasi bermasalah / Fitur tidak
+   berjalan / Tampilan keliru / Usulan), tulis ringkasan + uraian + kontak opsional, lalu
+   **Kirim**. Ada juga **Salin laporan** untuk dikirim lewat WhatsApp/email.
+2. **Istilah teknis dihapus dari aplikasi.** Pengaturan sekarang hanya berisi kartu
+   *"Ada yang tidak berjalan?"* dengan satu tombol **Buka halaman laporan**. Bagian
+   **⚙ Pengaturan relay (pengelola)** — alamat server, App ID/App Key, tes kredensial,
+   status antrean — **dihapus seluruhnya dari UI**, termasuk dialog bug lama.
+   Konfigurasi pengiriman tetap berasal dari proses rilis otomatis (dibangun di CI), dan
+   **tidak pernah ditampilkan atau diminta dari pengguna**.
+3. **Laporan otomatis saat aplikasi bermasalah** tetap ada, kini dijelaskan sebagai sakelar
+   *"Kirim otomatis saat aplikasi bermasalah"* di halaman laporan (bukan istilah relay).
+4. **Kamera HP 2 → layar TV (fitur baru, sesuai permintaan):**
+   - HP 2 mengambil kamera (CameraX `ImageAnalysis`), mengecilkan ke maks. **480 px**,
+     JPEG kualitas 45, maks. **±5 gambar/detik** (`remote/RemoteCameraStreamer.kt`);
+   - gambar dikirim lewat sambungan Remote yang sudah ada sebagai perintah
+     `camera_frame` (base64) — **tanpa internet, tanpa server tambahan**;
+   - HP 1 menampilkannya sebagai jendela kecil di atas slide (`RemoteCameraPipOverlay`);
+     otomatis menutup bila gambar berhenti >6 detik (sambungan putus);
+   - HP 1 tetap menayangkan slide; kamera lokal HP 1 tetap tersedia terpisah.
+5. **Panduan bergambar (vektor) baru**: kartu koneksi **"Kamera HP 2 tampil di TV"** pada
+   `ui/guide/ConnectionDiagrams.kt` (digambar langsung di aplikasi — tajam di semua ukuran,
+   tanpa berkas gambar) beserta bagian panduan **"Kamera HP 2 tampil di layar TV"**.
+6. **`HiddenInfo` di bagian penggunaan baru**: kamera HP 2 (contoh pemakaian + batas 480 px),
+   halaman laporan (apa yang ikut terkirim & tidak), serta panduan "Bila ada masalah" kini
+   menunjuk halaman Laporkan.
+7. **Perbaikan pemeriksa**: aturan `encodeToString` tidak lagi salah menuduh
+   `Base64.encodeToString` sebagai pemakaian kotlinx.serialization.
+
+### Iterasi 44 — Pengaturan Ramah Pengguna, Kartu Info Saat Live & Audit Kode
+1. **Layar Pengaturan tidak lagi teknis.** Bagian relay laporan bug dirapikan menjadi
+   **"Melaporkan masalah"** dengan satu tombol besar *Laporkan masalah* + sakelar kirim
+   otomatis. Semua detail teknis (alamat server, App ID/App Key, tes kredensial, status
+   antrean) dipindah ke **⚙ Pengaturan relay (pengelola)** yang tertutup — istilah
+   `x-app-id`/`x-app-key` dan penjelasan header HTTP **dihapus dari tampilan pengguna**.
+2. **BUG NYATA DIPERBAIKI:** dialog *Laporkan bug* sebelumnya berada **di dalam**
+   `if (showAutoRestoreConfirm)`, sehingga tombol lapor bug tidak pernah membuka apa pun
+   kecuali dialog pemulihan cadangan kebetulan tampil. Dialog dipindah ke level layar.
+3. **Fitur baru — kartu info/iklan di atas tayangan saat live** (`ui/player/LiveOverlay.kt`):
+   - tampil di atas slide **tanpa menghentikan** presentasi (video/audio, timer, jam, teks
+     berjalan tetap jalan), di layar utama **dan** layar eksternal/TV;
+   - posisi: bawah, atas, kiri atas, kanan atas; hilang otomatis 10/30 detik atau manual;
+   - **empat contoh siap pakai** (infaq, kajian berikutnya, media sosial, kosong);
+   - otomatis disembunyikan saat layar hitam/pesan darurat supaya prioritas tetap jelas.
+4. **Sunting teks saat live**: dari dialog yang sama, judul & subjudul slide yang sedang
+   tampil bisa diubah dan langsung terlihat (data disimpan ke Room, alur `slides` menyegarkan
+   layar) — **tanpa** keluar dari presentasi.
+5. **Kendali dari HP 2**: perintah remote baru `overlay` dan `overlay_hide`; `RemoteState`
+   membawa `overlay` sehingga HP 2 menampilkan isi kartu yang sedang tayang.
+6. **Panduan aplikasi** menambah dua bagian: **"HP 1 & HP 2 — siapa memegang apa"** dan
+   **"Info/iklan saat acara tetap berjalan"**, masing-masing dengan `HiddenInfo` berisi contoh.
+7. **Hasil audit kode** (permintaan pengguna): tidak ada lagi `!!` berisiko, tidak ada
+   `GlobalScope`, tidak ada `catch` kosong pada alur utama; peringatan deprecation
+   (AutoMirrored, `Locale`, Room fallback) sudah bersih sejak Iterasi 43. Sisa pekerjaan
+   kualitas ada di daftar *Rencana Iterasi Berikutnya* (unit test, uji perangkat).
+8. **Jendela kamera penceramah (PiP)** — `ui/player/CameraPip.kt` memakai **CameraX 1.4.2**
+   (`camera-camera2`, `camera-lifecycle`, `camera-view`) untuk menampilkan gambar kamera
+   HP layar sebagai jendela kecil di atas slide, berdampingan dengan kartu info/iklan.
+   Izin `CAMERA` sudah ada di manifest (dipakai pemindai QR); permintaan izin dilakukan
+   saat tombol kamera ditekan. Semua langkah kamera dibungkus `runCatching` — kamera
+   tidak tersedia/ditolak tidak akan menghentikan tayangan. Bisa juga dinyalakan dari HP 2
+   (perintah remote `camera`).
+
+### Iterasi 43 — Migrasi Toolchain: AGP 9.5.3, Gradle 9.6, JDK 25 & Built-in Kotlin
+Dikerjakan **sebelum** menambah fitur (belum ada pengguna, jadi aman melakukan perubahan besar).
+
+1. **AGP 8.7.3 → 9.5.3** dan **Gradle 8.10.2 → 9.6.0** (Gradle 9.6.0 adalah minimum sekaligus
+   default untuk AGP 9.5.x). **JDK 21 → JDK 25 (LTS)** di CI.
+2. **Built-in Kotlin AGP 9**: plugin `org.jetbrains.kotlin.android` **dihapus** dari root &
+   modul; AGP mengompilasi Kotlin sendiri dengan KGP **2.2.10** bawaan. Plugin
+   `kotlin.plugin.compose` dan `kotlin.plugin.serialization` tetap dipakai dengan versi
+   yang sama dengan KGP; blok `kotlin { compilerOptions { jvmTarget } }` dihapus karena
+   `jvmTarget` kini otomatis mengikuti `compileOptions.targetCompatibility` (Java 17).
+3. **KSP 2.0.21-1.0.28 → 2.3.4**: KSP 2.2.x masih mendaftarkan sumber generated lewat
+   `kotlin.sourceSets` yang **ditolak built-in Kotlin** (`android.disallowKotlinSourceSets`).
+   Jalur 2.3.x sudah lepas dari versi Kotlin sehingga tidak perlu perancah apa pun.
+4. **Room 2.6.1 → 2.7.1**: Room versi lama belum mendukung KSP2; versi 2.7.x aman untuk
+   `room-compiler` di jalur KSP2. **DB tetap v15**, migrasi tidak berubah.
+5. **`compileSdk`/`targetSdk` 35 → 36** (AGP 9.5 memakai SDK Build Tools 36 dan mendukung
+   API sampai 37; `minSdk` tetap 26).
+6. **Keystore debug stabil**: CI sempat gagal di `:app:packageDebug` karena secret
+   `DEBUG_KEYSTORE_BASE64` (dibuat JDK lama) **tidak bisa dibaca JDK 25**. Solusi:
+   `debug-keystore.p12` (PKCS12, alias `androiddebugkey`, sandi `android`, RSA 2048,
+   SHA-256 — setara keystore debug Android Studio) **disimpan di repo** dan dipakai bila
+   secret tidak valid; secret tetap diutamakan bila masih terbaca (`keytool -list`).
+   Dibuat/dibuat ulang dengan `python3 tools/make_debug_keystore.py`. APK debug kini punya
+   tanda tangan yang sama antar-build, jadi tetap bisa dipasang sebagai pembaruan.
+7. **Diagnostik CI diperkuat**: build memakai `--stacktrace`, kegagalan mengirim anotasi
+   berupa pola error **plus potongan ekor log** (4 × 3200 karakter), dan bila kegagalan
+   berbau keystore ada satu percobaan ulang dengan keystore baru.
+8. **Bersih dari deprecation baru**: ikon pindah ke
+   `Icons.AutoMirrored.Filled.{MenuBook, List, Notes, BrandingWatermark}`,
+   `Locale("id","ID")` → `Locale.forLanguageTag("id-ID")`, dan
+   `fallbackToDestructiveMigration(dropAllTables = true)`.
+9. **Penjaga versi diperbarui** (`tools/check_build_chain.py`): tabel Gradle minimum per rilis
+   AGP (8.9 → 9.5) sehingga kombinasi salah langsung ditolak sebelum kompilasi.
+
+### Iterasi 42 — Rantai Versi Build Diperbarui (JDK 21 LTS + GitHub Actions Modern)
+1. **JDK build naik ke 21 (LTS)** dari JDK 17 di kedua job CI: JDK 21 adalah versi LTS
+   terbaru yang masih didukung Gradle 8.10.2 (dukungan JDK 17–23) dan AGP 8.7.3, tanpa
+   perlu mengganti Gradle/AGP.
+2. **`actions/setup-java` v4 → v6** (v1–v4 resmi deprecated oleh GitHub). Versi JDK tetap
+   **dipatok** ke `"21"`, bukan `latest`, agar build tidak berubah sendiri saat JDK baru rilis.
+3. **Langkah diagnostik baru di CI**: "Catat versi JDK, Gradle & AGP" mencetak
+   `java -version`, `JAVA_HOME`, `./gradlew --version`, versi AGP/Kotlin, dan
+   `distributionUrl` wrapper ke log — sehingga kegagalan versi langsung terlihat.
+4. **Dokumentasi "Rantai versi build"** ditambahkan ke README: tabel JDK ↔ Gradle ↔ AGP,
+   alasan menolak `java-version: 'latest'`, dan jalur peningkatan bertahap ke AGP 9 +
+   Gradle 9.8 + JDK 25.
+5. **Penjaga versi baru `tools/check_build_chain.py`**: membaca versi Gradle dari wrapper,
+   AGP dari `libs.versions.toml`, dan JDK dari `java -version`, lalu **menggagalkan CI dengan
+   pesan jelas** bila kombinasinya tidak aman (mis. JDK 27 di atas Gradle 8.10, atau AGP 8.x di
+   atas Gradle 9.x). Dijalankan di ketiga job, sebelum kompilasi.
+6. **Tidak diubah**: Gradle 8.10.2, AGP 8.7.3, Kotlin 2.0.21, `compileSdk` 35,
+   `minSdk` 26, dan seluruh kode aplikasi — iterasi ini murni infrastruktur build.
+
+### Iterasi 41 — Logo Resmi & Nama Final "Tanwir Studio"
+1. **Logo resmi dipakai di dalam aplikasi**: berkas lampiran pemilik proyek diolah menjadi
+   **dua aset transparan** — `drawable-nodpi/logo_mark.webp` (lambang "T" saja) dan
+   `drawable-nodpi/logo_lockup.webp` (lambang + nama + tulisan Arab + tagline). Latar hitam
+   dijadikan transparan lewat perhitungan kecerahan + pembersihan bintik kompresi.
+2. **Ikon APK baru (adaptive icon)**: lapisan depan `ic_launcher_foreground` di semua kerapatan
+   berisi lambang di dalam area aman, latar `ic_launcher_background` = navy `#0B1D3A` (senada
+   logo). Ikon lama untuk perangkat sebelum Android 8 juga dibuat ulang: `ic_launcher.png`
+   (persegi sudut membulat) dan `ic_launcher_round.png` (bulat).
+3. **Komponen logo** (`ui/common/BrandLogo.kt`): `BrandMark` (lambang), `BrandHeaderRow`
+   (lambang + nama + tagline), `BrandLockupCard` (logo lengkap di atas kartu navy — dipakai bila
+   tema terang agar logo tetap terbaca), `BrandMarkBadge` (lambang berbingkai). Logo tidak pernah
+   ditempel langsung di atas latar terang karena aset resmi dibuat untuk latar gelap.
+4. **Diterapkan**: Beranda (kepala layar), panduan memulai (langkah awal), **Pengaturan → Tentang**
+   (kartu logo lengkap), dan **Panduan** (bagian "Tentang Tanwir Studio" + kalimat pembuka).
+5. **Nama final "Tanwir Studio"**: `domain/Brand.kt` (`NAME`), `strings.xml`
+   (`app_name` = *Tanwir Studio*), seluruh layar, panduan, README; **migrasi DB v15** mengganti
+   nilai bawaan lama `Studio Tanwir` → `Tanwir Studio` tanpa menimpa nama yang sudah diubah
+   pengguna. Nama paket `com.tanwir.studio` tetap.
+6. **Aset dapat dibangun ulang**: berkas sumber disimpan di `brand/` (`logo_framed.png`,
+   `logo_black_bg.png`) dan `python3 tools/build_brand_assets.py` menghasilkan seluruh ukuran
+   ikon (48/72/96/144/192 px) + lapisan adaptif (108/162/216/324/432 px).
+7. **Batas jujur**: logo diolah dari gambar raster (belum ada berkas vektor/SVG), sehingga
+   tepi lambang masih menyisakan tipis pendar warna dari citra asli pada pembesaran besar, dan
+   belum ada lapisan `monochrome` (ikon tema Material You) karena butuh bentuk vektor bersih.
+
+### Iterasi 40 — Identitas Brand (versi awal)
+1. **Satu sumber kebenaran** (`domain/Brand.kt`): nama brand (versi awal *Studio Tanwir*,
+   dibakukan menjadi **Tanwir Studio** pada iterasi 41), tulisan Arab
+   **تنوير**, arti *Pencerahan atau penerangan*, kategori *Presentation & Multimedia Studio*,
+   tagline **Satu Studio, Semua Tampilan.** — dipakai seragam di seluruh aplikasi.
+2. **Diterapkan di**: label aplikasi (`app_name` = Studio Tanwir), judul Beranda + tagline,
+   Tentang (nama + Arab + arti + kategori + tagline), header panduan memulai, footer Panduan,
+   ciri nama perangkat pada Remote, tanda tangan ringkasan yang dibagikan, dan pesan uji relay.
+3. **Brand Kit bawaan** = Studio Tanwir / Satu Studio, Semua Tampilan; **migrasi DB v14** mengisi
+   kolom brand yang masih kosong pada instalasi lama (tidak menimpa isian pengguna).
+4. **Progres panduan diperbaiki**: langkah "Rapikan tampilan & brand" tidak lagi otomatis
+   selesai karena nilai bawaan — dihitung selesai bila logo dipasang atau identitas diubah.
+5. Nama paket Android **tidak diubah** agar APK baru tetap terpasang sebagai pembaruan.
+
+### Iterasi 39 — Panduan Ramah Pengguna & "Info Tersembunyi" di Setiap Bagian
+1. **Panduan bebas konten developer**: seluruh butir teknis (CI, keystore, secret, header relay,
+   idempotency-key, kode galat HTTP, job rilis) **dihapus dari Panduan di aplikasi** dan hanya
+   tinggal di README ini. Panduan kini berisi 13 bagian berbahasa pengguna: alur kerja, mengenal
+   layar utama, cara koneksi bergambar, saat acara berjalan, **pesan darurat**, undian/voting,
+   ringkasan & rekap, tampilan & tema, media, cadangan, pemasangan & pembaruan, serta "bila ada
+   masalah".
+2. **Komponen baru `HiddenInfo`**: satu baris "ℹ Info & contoh" yang dibuka-tutup, berisi
+   penjelasan singkat + daftar contoh nyata. Ringkas saat tidak dibuka, lengkap saat dibutuhkan —
+   tanpa internet dan tanpa mengganggu layar.
+3. **Diterapkan di bagian-bagian utama**:
+   - **Pesan darurat** (dialog layar presentasi) — penjelasan + 4 contoh pesan siap pakai;
+   - **Media** — batas penyimpanan + contoh format berkas;
+   - **Remote** — syarat Wi-Fi + solusi QR tidak terbaca;
+   - **Studio** — cara memakai template + contoh kategori;
+   - **Pengaturan**: laporan kerusakan, laporan bug, batas media, voting;
+   - **Panduan**: alur kerja, koneksi, darurat, permainan, rekap, tema, cadangan, pelaporan.
+4. **Prinsip ke depan**: setiap bagian baru wajib menyertakan `HiddenInfo` (apa gunanya + contoh),
+   dan konten developer tetap di README — bukan di layar pengguna.
+
+### Iterasi 38 — Perbaikan Crash Relay, Pemisahan Pelaporan, FAB Media & Penjelasan Darurat
+1. **CRASH NYATA DIPERBAIKI** (issue relay #2 & #3): `NullPointerException` di
+   `PlayerViewModel.getWheelSpinning()` saat layar presentasi dibuka — blok `init` berada
+   **sebelum** deklarasi state Compose (`wheelSpinning`), sehingga coroutine `slides.collect`
+   membaca field delegasi yang masih `null`. Blok `init` dipindahkan ke **akhir kelas** agar
+   seluruh properti terinisialisasi lebih dulu. Efeknya: **layar presentasi tidak lagi menutup
+   aplikasi**.
+2. **Pelaporan dipisah** di Pengaturan: grup **"Laporan kerusakan (offline)"** (catatan crash
+   lokal, salin/hapus) dan grup **"Laporan bug ke relay (internet)"** (App ID/Key, kirim manual,
+   tes kredensial, antrean). Tidak lagi tercampur dengan pengaturan tampilan.
+3. **FAB impor media diperbaiki**: menu dropdown yang bisa terpotong/keluar layar diganti
+   **dialog pilihan** ("Gambar / foto", "Video & audio"), dan **jarak FAB terlalu tinggi**
+   diperbaiki — pengangkatan 78 dp dihapus karena NavHost sudah menyisakan ruang.
+4. **Ruang navigasi adaptif**: padding bawah NavHost kini = **76 dp + inset navigasi sistem**
+   (`WindowInsets.navigationBars`), sehingga FAB tidak tertutup kapsul di perangkat dengan
+   tombol navigasi 3 tombol.
+5. **Pesan darurat dijelaskan**: dialog kini menerangkan gunanya (pengumuman mendesak menutupi
+   slide), contoh pemakaian, dan perilaku (video/audio jeda, timer tetap jalan, tekan lagi untuk
+   kembali ke slide).
+
+### Iterasi 37 — Kartu Progres "Panduan Memulai" Berbasis Data Nyata
+1. **Progres otomatis** (`ui/onboarding/SetupProgress.kt`): sembilan langkah dihitung dari data
+   sebenarnya — jumlah acara, agenda, slide, media, dan nama brand di Brand Kit — ditambah empat
+   penanda lokal (pernah menayangkan, pernah membuka remote, pernah memakai undian/voting/skor,
+   pernah mengekspor rekap). **Tidak ada centang manual** yang bisa "bohong".
+2. **Kartu di Beranda**: "Panduan memulai · n dari 9 langkah selesai", bilah progres, langkah
+   berikutnya beserta petunjuknya, tombol **Buka langkah ini** (langsung ke layar yang relevan:
+   Acara/Media/Remote/Pengaturan) dan **Lihat semua** untuk daftar lengkap ✓/○.
+3. **Sembunyikan** kapan saja (tersimpan lokal) dan otomatis hilang saat 9/9 selesai;
+   **Putar ulang panduan** di Pengaturan juga memunculkan kembali kartunya.
+4. **Penanda diperbarui otomatis** saat pengguna benar-benar memakai fitur: membuka layar
+   presentasi, membuka remote, mencatat aksi permainan (di luar mode latihan), dan mengekspor CSV.
+5. Panduan (GuideScreen) dan README diperbarui.
+
+### Iterasi 36 — Panduan Memulai 9 Langkah Saat Pertama Dibuka
+1. **Wizard penyambutan** (`ui/onboarding/OnboardingScreen.kt`) tampil **otomatis sekali** pada
+   pemasangan pertama, menutup seluruh layar termasuk navigasi melayang:
+   - **1** Buat acara · **2** Susun agenda & timer · **3** Pilih & susun slide · **4** Rapikan
+     tampilan & brand · **5** Siapkan media · **6** Tayangkan di layar · **7** Kendalikan dari HP
+     (remote Wi-Fi) · **8** Undian, voting & skor (termasuk mode latihan) · **9** Tutup acara &
+     simpan rekap (bagikan/CSV/cadangan).
+2. Setiap langkah berisi **ringkasan**, **tindakan konkret bernomor**, dan **letak menunya**
+   ("Menu: Beranda → Acara Baru"), plus bilah kemajuan, tombol **Sebelumnya/Lanjut**,
+   **Lewati**, dan **Mulai pakai aplikasi** di langkah terakhir.
+3. **Penanda lokal** (`first_run` SharedPreferences) — tidak menambah tabel/migrasi; panduan
+   hanya muncul sekali per pemasangan, dan **tidak** muncul pada pembaruan APK biasa.
+4. **Putar ulang** kapan saja: Pengaturan → Tentang → "Putar ulang panduan memulai" (muncul lagi
+   saat aplikasi dibuka berikutnya). Berguna untuk melatih operator baru.
+5. Panduan (GuideScreen) diperbarui dengan ringkasan 9 langkah tersebut.
+
+### Iterasi 35 — Pemasangan APK yang Bisa Diperbarui & Diagnosis Versi
+1. **Tanda tangan debug stabil (opsional)**: bila secret **`DEBUG_KEYSTORE_BASE64`** diisi, CI
+   memulihkan `~/.android/debug.keystore` yang sama di setiap build sehingga APK baru bisa
+   **dipasang sebagai pembaruan** di atas APK lama. Tanpa secret, setiap build memakai keystore
+   acak milik runner → pemasangan pembaruan gagal (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`) dan
+   pengguna harus menghapus aplikasi lama dulu.
+2. **Job `release-apk` (opsional)**: bila secret `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`,
+   `KEY_ALIAS`, `KEY_PASSWORD` diisi, CI membangun **APK rilis bertanda tangan** (R8 +
+   shrinkResources) yang jauh lebih kecil dan cocok untuk distribusi. Bila belum diisi, job
+   tetap **hijau** (langkah dilewati, ada pesan jelas).
+3. **Info versi sebenarnya** di Pengaturan → Tentang: `VERSION_NAME`, `VERSION_CODE`, jenis build
+   (debug/rilis), dan nama paket — memudahkan memastikan APK mana yang terpasang.
+4. **Petunjuk pemasangan** langsung di aplikasi dan panduan: hapus versi lama, izinkan sumber
+   tidak dikenal, Play Protect, ruang ≥ 300 MB, ekstrak ZIP artifact, serta waktu pasang
+   1–2 menit untuk APK debug ±20 MB.
+5. **Panduan membuat kunci debug stabil** (sekali saja):
+   ```bash
+   keytool -genkeypair -v -keystore debug.keystore -storepass android -keypass android \
+     -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
+     -dname "CN=Android Debug,O=Android,C=US"
+   base64 -w0 debug.keystore   # tempel hasilnya ke secret DEBUG_KEYSTORE_BASE64
+   ```
+
+### Iterasi 34 — Kredensial Relay dari GitHub Actions + Tes Kredensial
+1. **Kunci dari CI**: `app/build.gradle.kts` membaca `LAPORAN_APP_ID` / `LAPORAN_APP_KEY` dari
+   Gradle property **atau environment** dan menuliskannya ke `BuildConfig.REPORT_APP_ID` /
+   `BuildConfig.REPORT_APP_KEY` (`buildConfig = true`). Workflow `ci.yml` meneruskan keduanya
+   dari `secrets` pada langkah build, tanpa pernah mencetak nilainya ke log.
+2. **Isi otomatis, manual tetap menang**: saat aplikasi pertama dibuka, kredensial build dipakai
+   **hanya bila** isian pengguna masih kosong — nilai yang pernah diisi manual tidak ditimpa.
+3. **Petunjuk di Pengaturan**: menampilkan App ID bawaan build (App Key tidak pernah
+   ditampilkan) atau memberi tahu bila build tanpa kredensial.
+4. **Tombol "Tes kredensial"**: mengirim satu laporan uji kecil untuk memastikan pasangan kunci
+   benar; hasilnya "Kredensial benar — …" atau "Kredensial gagal: …" (401/403 tidak diantrekan).
+5. **Build lokal** tetap bisa memakai kunci tanpa menyentuh Git:
+   `./gradlew assembleDebug -PLAPORAN_APP_ID=… -PLAPORAN_APP_KEY=…`.
+6. Panduan diperbarui: kredensial dari CI, tes kredensial, dan arti galat 401/403.
+
+### Iterasi 33 — Relay Tahan Gagal: Ulang Otomatis, Antrean Offline & Balasan Toleran
+1. **Percobaan ulang** (`MAX_TRIES = 3`): kegagalan sementara (tanpa internet, timeout,
+   HTTP 408/425/429/5xx) dicoba ulang dengan jeda 1,2 s lalu 2,4 s — memakai
+   **`idempotency-key` yang sama** sehingga relay membuang duplikat.
+2. **Antrean offline** (`PendingReports`, maks 20 laporan): laporan yang tetap gagal karena
+   masalah sementara disimpan di `pending_reports.json`, lalu dikirim ulang **otomatis saat
+   aplikasi dibuka** dan lewat tombol **"Kirim ulang"**. Kegagalan konfigurasi (fitur mati,
+   App ID/Key kosong, isi kosong) **tidak** diantrekan agar tidak menumpuk sia-sia.
+3. **Balasan relay toleran**: `{id}` / `{error}` sederhana maupun terbungkus
+   `{ok,data:{id}}`, serta `message`/`detail` sebagai pesan galat — semua dibaca, jadi
+   perbedaan kecil pada bentuk respons relay tidak memutus alur.
+4. **Indikator antrean** di Pengaturan: "n laporan menunggu dikirim" + tombol kirim ulang,
+   serta status hasil ("n laporan tertunda terkirim").
+5. **Metadata `user-agent`** disertakan (`TanwirMajelisDisplay/<versi>`) untuk memudahkan
+   penyaringan di sisi relay.
+6. Panduan diperbarui: perilaku ulang-otomatis, antrean, dan arti jumlah laporan tertunda.
+
+### Iterasi 32 — Laporan Bug & Kerusakan Lewat Relay
+1. **Relay laporan** (`data/report/BugReportRelay.kt`): POST JSON ke
+   `https://laporan.appwnr.workers.dev/api/v1/report` dengan header **`x-app-id`**,
+   **`x-app-key`**, dan **`idempotency-key`** (UUID per kiriman, sehingga percobaan ulang tidak
+   membuat laporan ganda). Badan laporan: `type`, `title`, `description`, `app_version`,
+   `platform: android`, `metadata` (model perangkat, versi Android, sumber laporan).
+2. **Kredensial tidak ditanam di kode**: App ID & App Key diisi pengguna di
+   **Pengaturan → Relay laporan bug**, disimpan lokal (DB perangkat). Tanpa kredensial,
+   tombol kirim menolak dengan pesan jelas.
+3. **Kirim laporan kerusakan** satu ketukan: isi `crash_log.txt` dikirim apa adanya;
+   sukses menampilkan `id` dari relay, gagal menampilkan pesan `error` dari server
+   (atau `HTTP <kode>`).
+4. **Kirim otomatis** (dapat dimatikan): saat aplikasi dibuka lagi setelah berhenti mendadak,
+   laporan dikirim **sekali** — penanda `sent_millis` mencegah pengiriman berulang untuk
+   laporan yang sama, tetapi laporan baru tetap terkirim.
+5. **Laporan bug manual**: dialog "Laporkan bug / fitur tidak berfungsi" (judul + uraian
+   langkah/pesan galat) untuk kasus fitur tidak bekerja tanpa crash.
+6. **Offline-first dijaga**: seluruh kegagalan jaringan hanya menghasilkan pesan status;
+   tidak ada exception yang dilempar ke UI. Privasi: hanya teks laporan + info perangkat,
+   **tanpa** data acara, nama jamaah, atau isi media.
+7. **DB v13**: kolom `reportEnabled`, `reportEndpoint`, `reportAppId`, `reportAppKey`,
+   `reportAutoSend` pada `app_settings` (migrasi 12 → 13).
+8. Panduan diperbarui: cara mengisi relay, apa yang dikirim, dan batas privasi.
+
+### Iterasi 31 — Pengerasan Anti-Crash & Pemulihan Setelah Berhenti Mendadak
+1. **Deteksi berhenti mendadak**: `CrashLogger` kini mencatat laporan sekaligus menyimpan
+   penanda "sudah dilihat". Bila sesi sebelumnya berakhir karena kerusakan, dashboard menampilkan
+   kartu pemulihan (merah lembut) berisi penjelasan bahwa data aman, tombol **Lihat laporan**
+   (menuju Pengaturan → Laporan Kerusakan) dan **Tutup**.
+2. **Pemutar media tahan berkas hilang**: `VideoLayer`/`AudioChip` memeriksa jalur berkas dan
+   keberadaan file sebelum membangun ExoPlayer; pembuatan pemutar dibungkus `runCatching`, dan
+   `release()` aman. Berkas yang dipindah/dihapus di luar aplikasi tidak lagi menjadi sumber
+   crash — slide tetap tampil dengan latar saja.
+3. **Indeks slide dijepit**: daftar slide bisa menyusut dari layar lain saat presentasi berjalan.
+   `PlayerViewModel` menjepit indeks ke `lastIndex`, sehingga kanvas, remote, dan rekap tidak
+   menunjuk slide yang sudah tidak ada.
+4. **Tidak ada lagi `!!`**: penyimpan otomatis teks berjalan memakai `snapshotFlow { draft }
+   .filterNotNull()`, menggantikan `draft!!`.
+5. **Suara tidak sah tidak melempar**: `VoteCodec.addVote` mengabaikan indeks negatif (dulu bisa
+   `IndexOutOfBoundsException`).
+6. **Bagikan ringkasan aman**: `startActivity` pilihan berbagi dibungkus `runCatching` + Toast
+   bila perangkat tidak punya aplikasi tujuan.
+7. **Kunci filmstrip remote** memakai `index` (bukan `id`) sehingga data ganda dari JSON tidak
+   memicu "key already used".
+8. Panduan diperbarui: pemulihan setelah crash & perilaku media yang hilang.
+
+### Iterasi 30 — Navigasi Melayang Modern & Grafik Berentang
+1. **Navigasi melayang (floating pill)**: kapsul membulat dengan sudut 30 dp, bayangan lembut,
+   dan pil penanda tujuan aktif yang melebar halus. Isinya **Acara · Studio · Media · Remote ·
+   Atur**. Muncul dengan animasi naik-memudar, aman terhadap garis gestur
+   (`navigationBarsPadding`), dan **hanya tampil di layar tingkat atas** — presentasi, editor,
+   dan player tetap bersih tanpa gangguan.
+2. **Satu kerangka navigasi**: `NavigationBar` lama di dashboard diganti kapsul bersama
+   (`FloatingNavBar.kt`), sehingga perpindahan antar layar utama konsisten dan tidak menumpuk
+   tumpukan kembali (`popUpTo(DASHBOARD) { saveState } + restoreState`).
+3. **Anti tumpang-tindih**: tombol mengambang dashboard & pustaka media dinaikkan 78 dp agar
+   tidak tertutup kapsul; konten NavHost diberi ruang bawah 86 dp saat kapsul tampil.
+4. **Lebar aman untuk layar kecil**: ukuran pil & padding diringkas sehingga kelima tujuan tetap
+   muat di layar 320 dp tanpa label terpotong.
+5. **Grafik berentang**: chip **15 m / 30 m / 60 m** pada grafik "suara per menit" di dialog
+   ringkasan player maupun dialog rekap acara.
+6. Panduan diperbarui: isi navigasi melayang dan pilihan rentang grafik.
+
+### Iterasi 29 — Grafik Partisipasi, Ringkasan di CSV & Pengingat Ekspor
+1. **Grafik batang per menit** (`SparklineBars`, digambar langsung dengan Canvas, tanpa file
+   gambar): memperlihatkan irama 30 menit terakhir di dialog ringkasan player maupun dialog
+   rekap acara — langsung terlihat kapan penonton paling aktif memindai QR.
+2. **Blok RINGKASAN di CSV**: setelah tabel utama, file berisi total suara, porsi suara dari
+   HP penonton (`N (x%)`), suara panggung & remote, putaran roda, reset suara, perubahan skor,
+   dan menit aktivitas — panitia tidak perlu menghitung manual.
+3. **Pengingat ekspor**: bila rekap sesi belum diekspor, dialog ringkasan menampilkan
+   peringatan dan tombol keluar berubah menjadi **"Keluar tanpa ekspor"** (tetap bisa ditekan,
+   tanpa memaksa).
+4. Data grafik & ringkasan memakai sumber yang sama (`GameRecap.votesPerMinute` & `stats`),
+   jadi angka di layar dan di CSV konsisten.
+5. Panduan diperbarui: arti grafik, isi blok RINGKASAN, dan pengingat ekspor.
+
+### Iterasi 28 — Selesai Latihan, Statistik Partisipasi & Rekap per Rentang Waktu
+1. **"Selesai latihan" satu ketukan**: lencana MODE LATIHAN kini bisa diketuk → dialog
+   konfirmasi. Selesai latihan membuang seluruh nilai latihan (skor/roda/suara), mengembalikan
+   layar ke slide 1, dan mengaktifkan penyimpanan normal lagi. Data acara tetap tidak tersentuh.
+2. **Statistik partisipasi** di dialog ringkasan (player) dan dialog rekap (halaman acara):
+   - jumlah suara masuk dengan pembagian **penonton web / panggung / remote operator**,
+   - jumlah putaran roda, reset suara, dan perubahan skor,
+   - menit aktivitas permainan serta **porsi suara dari HP penonton (%)**.
+3. **Rekap per rentang waktu**: chip **Semua waktu / 10 / 30 / 60 menit** menyaring jejak aksi;
+   baris hasil (undian & papan skor) tetap tampil karena mencerminkan keadaan terakhir.
+4. Logika penyaring & statistik dipisah di `domain/GameRecap.kt` (`RecapRange`, `GameStats`,
+   `filterRange`, `stats`) sehingga angka di dialog dan CSV selalu sejalan.
+5. Panduan diperbarui: cara menutup latihan, arti statistik, dan penyaring waktu.
+
+### Iterasi 27 — Mode Latihan, Rekap Berpenyaring & Jejak Aksi Ikut Dicadangkan
+1. **Mode latihan (gladi bersih)**: ikon topi di bar kontrol presentasi. Saat aktif, semua
+   hasil permainan (skor, roda, suara) hanya hidup di memori — **tidak disimpan**, tidak masuk
+   jejak aksi, dan data acara asli tidak berubah. Lencana oranye **MODE LATIHAN · hasil tidak
+   disimpan** tampil di layar, dan remote operator menampilkan penanda **Latihan**.
+2. **Rekap berpenyaring**: dialog rekap (halaman acara maupun ringkasan di player) kini punya
+   chip **Semua / Hasil / Jejak aksi / Undian / Voting / Papan skor**; ekspor CSV tetap memuat
+   seluruh baris agar laporan tidak terpotong oleh penyaring tampilan.
+3. **Jejak aksi ikut dicadangkan**: `game_actions` masuk `EventBackup` (JSON per acara) dan
+   `FullBackup` (cadangan seluruh aplikasi, JSON & ZIP) — riwayat operator ikut berpindah saat
+   acara dipulihkan ke perangkat lain.
+4. **Tampilan latihan konsisten**: kanvas slide, panel operator, dan state remote memakai nilai
+   latihan (`displaySlide`), sehingga apa yang dilihat panitia sama dengan yang tampil di TV.
+5. Panduan diperbarui: mode latihan, penyaring rekap, dan cadangan jejak aksi.
+
+### Iterasi 26 — Jejak Aksi Operator & Ringkasan Siap Dibagikan
+1. **Jejak aksi permainan** (tabel `game_actions`, migrasi DB **v11 → v12**): setiap putaran
+   roda, ulangan undian, tambahan suara (layar, remote, halaman penonton), reset suara, dan
+   perubahan skor dicatat lengkap dengan **pelaku & waktu** (maks 300 aksi terbaru per acara).
+2. **Nama operator remote ikut tercatat**: server remote menempelkan nama operator (dari
+   pairing) ke setiap perintah, sehingga rekap menunjukkan siapa yang menekan tombol.
+3. **CSV bertambah kolom**: *Waktu* (HH:mm aksi) dan *Operator/Pelaku*, plus baris bertipe
+   **Aksi** di bagian bawah rekap — panitia bisa menelusuri urutan kejadian di panggung.
+4. **Ringkasan acara siap dibagikan**: ikon grafik di layar presentasi kini punya tombol
+   **Bagikan ringkasan** (teks ke WhatsApp/catatan) berisi durasi tayang, jumlah slide,
+   agenda, dan hasil/jejak aksi.
+5. **Keluar dari presentasi lewat ringkasan**: tombol keluar menampilkan ringkasan lebih dulu
+   dengan pilihan **Keluar**, **Bagikan**, **Ekspor CSV**, atau **Tetap tayang** — tidak ada
+   lagi keluar tidak sengaja.
+6. **Remote operator** mendapat tombol **Ulangi** pada panel roda undian (perintah
+   `wheel_reset`), sepadan dengan tombol di layar.
+7. Jejak aksi ikut terhapus bersama acara (dan saat seluruh data dikosongkan), jadi tidak
+   ada data menggantung.
+
+### Iterasi 25 — Ringkasan Sesi, Port Voting, CSV Bertanggal
+1. **Ringkasan acara di layar presentasi**: ikon grafik di bar kontrol membuka durasi tayang,
+   posisi slide, jumlah butir agenda, serta hasil permainan (undian/voting/papan skor) —
+   tanpa perlu keluar ke halaman acara. Tombol **Ekspor CSV** tersedia langsung dari dialog.
+2. **Port & sakelar halaman voting** di Pengaturan → *Jaringan & voting*: halaman penonton
+   bisa dimatikan, dan port bisa diganti (1024–65535) bila bentrok dengan aplikasi lain.
+   Player otomatis menjalankan ulang server saat pengaturan berubah; alamat baru langsung
+   ditampilkan pada kartu pengaturan.
+3. **Migrasi DB v10 → v11**: kolom `app_settings.voteServerEnabled` dan `votePort`
+   (default aktif & 8081) — data lama aman.
+4. **CSV bertanggal**: kolom **Waktu Ekspor** (`yyyy-MM-dd HH:mm`) di setiap rekap agar
+   laporan panitia punya jejak waktu.
+5. Format CSV tetap BOM UTF-8 + sel dikutip aman (rapi di Excel/Sheets).
+
+Catatan: rekap **belum** mencatat nama operator (data operator hanya ada di sesi presentasi,
+tidak disimpan permanen) — ini kandidat iterasi berikutnya bila dibutuhkan.
+
+### Iterasi 24 — Rekap Hasil, Ekspor CSV & Pengaturan Berkelompok
+1. **Rekap hasil permainan** (menu ⋮ di halaman acara → "Rekap hasil permainan…"):
+   pemenang undian, jumlah peserta, suara tiap pilihan voting beserta persentase, dan skor
+   akhir papan skor — semua dihitung lokal dari slide acara.
+2. **Ekspor CSV** lewat pemilih berkas Android (`rekap-<nama-acara>.csv`): berisi BOM UTF-8
+   dan sel yang dikutip aman, jadi langsung rapi saat dibuka di Excel/Google Sheets.
+3. **Tombol "Ulangi" pada roda undian** di panel operator: mengosongkan pemenang lama lalu
+   memutar roda lagi dalam satu ketukan (tidak perlu menyunting slide).
+4. **Halaman Pengaturan dikelompokkan**: *Tampilan & identitas* (tema, Brand Kit),
+   *Data & penyimpanan* (batas media, backup/restore, cadangan otomatis, laporan kerusakan,
+   reset), dan *Tentang aplikasi* — tidak lagi terasa seperti satu daftar panjang.
+5. **Panduan** menambahkan langkah rekap + ekspor CSV dan penjelasan tombol Ulangi.
+6. Logika rekap dipisah di `domain/GameRecap.kt` (murni, tanpa UI) sehingga format CSV dan
+   hitungan persentase konsisten dengan yang tampil di layar.
+
+### Iterasi 23 — Perbaikan Bug Permainan & Voting
+1. **Roda undian kini selalu menunjuk pemenang yang benar.** Sudut roda diselaraskan dengan
+   nama pemenang tersimpan (`WheelMath.angleFor`) setiap slide roda dibuka, setelah aplikasi
+   dibuka ulang, dan setelah roda berhenti — dulu penunjuk bisa menempel di segmen lain
+   sementara teks pemenang sudah tersimpan.
+2. **Nama pemenang lama tidak lagi tampil saat roda berputar** — diganti teks "Memutar
+   roda…" agar tidak terlihat seperti hasil baru.
+3. **Total & persentase suara hanya menghitung pilihan yang tampil** (`VoteCodec.totalFor`),
+   sehingga angka tidak "bocor" dari daftar pilihan lama yang pernah dihapus.
+4. **Suara tidak hilang saat bersamaan**: ketukan di layar, remote operator, dan halaman web
+   penonton yang datang hampir bersamaan kini dilindungi kunci (`synchronized`).
+5. **Halaman voting tidak membuka server di thread UI** (Android melarang operasi jaringan di
+   main thread). Port dibuka di thread latar dengan laporan hasil; tombol QR mencoba
+   membuka ulang bila port sempat dipakai aplikasi lain.
+6. **Penonton bisa memilih lagi setelah Reset**: status "sudah memilih" kini mengikuti server,
+   bukan tersangkut di memori browser.
+7. **Alamat voting kosong bila Wi-Fi belum tersambung** — dialog menjelaskan bedanya
+   "server gagal dibuka" vs "Wi-Fi belum tersambung", bukan menampilkan `127.0.0.1`.
+8. **Panel operator roda** menonaktifkan tombol Putar dan memberi petunjuk bila slide belum
+   berisi nama peserta.
+9. **Chip Brand Kit** tidak lagi tertimpa panel operator/filmstrip.
+
+### Iterasi 22 — Voting Penonton dari HP Masing-Masing (Lokal)
+Penonton kini bisa memilih sendiri, bukan hanya operator yang menekan tombol.
+1. **Halaman voting di jaringan lokal**: saat Layar Presentasi dibuka, perangkat layar
+   menjalankan server HTTP kecil di **port 8081** (tanpa dependensi baru, tanpa internet).
+   Penonton membuka `http://<ip-hp-presentasi>:8081` di browser HP — tidak perlu memasang
+   aplikasi.
+2. **QR di layar**: tombol **QR penonton** di panel operator menampilkan QR + alamat; alamat
+   yang sama juga tercetak kecil di slide voting agar terbaca dari kursi penonton.
+3. **Satu perangkat satu suara**: token acak disimpan di browser penonton (`localStorage`);
+   server menolak suara kedua dengan pesan "Suara Anda sudah tercatat". **Reset suara**
+   mengosongkan hitungan sekaligus izin memilih.
+4. **Hasil langsung**: halaman menampilkan bilah persen + jumlah suara, memperbarui tiap
+   2 detik; layar TV ikut berubah seketika karena suara masuk lewat jalur yang sama dengan
+   tombol operator.
+5. **Remote operator** menampilkan alamat voting + tombol **QR penonton**, sehingga panitia
+   bisa membagikan QR dari HP operator tanpa menyentuh layar utama.
+6. **Panduan** mendapat seksi "Voting publik dari HP penonton" termasuk pemecahan masalah
+   (Wi-Fi berbeda, AP isolation, port terpakai).
+
+Batas yang tetap dijaga: halaman ini **hanya untuk Wi-Fi lokal** (bukan voting internet),
+**tanpa** autentikasi penonton, dan Tanwir tetap **belum** menyiarkan langsung ke
+YouTube/Facebook (RTMP).
+
+### Iterasi 21 — Tata Letak Dijernihkan (Anti-Bingung)
+Fokus: satu hal di satu tempat, tidak ada tombol ganda, dan panel operator tidak
+mengacaukan tampilan yang ditonton jamaah.
+1. **Panel permainan pindah ke bar bawah layar presentasi** — skor, roda, dan voting kini
+   satu kartu ringkas bertanda **OPERATOR** di bawah (di atas filmstrip), bukan lagi
+   bertumpuk dengan jam, agenda, dan timer di kiri atas. Panel ini **hanya muncul saat
+   kontrol ditampilkan**, jadi tampilan TV/proyektor tetap bersih saat presentasi berjalan.
+2. **Remote Control diberi strip status** di bawah judul: *Terhubung · Slide 3/12 ·
+   Roda undian · Layar hitam* — operator tahu posisi kendali tanpa menggulir.
+3. **Remote Control dikelompokkan** dengan label pemisah: **Layar TV** (pratinjau),
+   **Pindah slide**, **Permainan di layar** (papan skor / roda / voting — otomatis sesuai
+   slide aktif), **Kendali siaran**, dan **Bila perlu** (layar darurat).
+4. **Dasbor tanpa tombol ganda**: bilah atas hanya berisi **Panduan** + menu
+   (Remote Control, Theme Studio, Impor acara) karena Studio, Media, dan Pengaturan sudah
+   ada di navigasi bawah. Daftar acara kini berjudul **"Acara saya"** dengan jumlah acara.
+5. **Editor slide**: pilihan tata letak dipisah menjadi **"Tata letak dasar"** dan
+   **"Permainan & live (bisa dijalankan dari remote)"**, sehingga roda undian dan voting
+   tidak tercampur dengan pilihan Judul/Teks/Arab.
+6. **Panduan** mendapat **"Alur kerja 5 langkah"** (buat → susun → sambungkan → jalankan →
+   kendalikan) dan seksi **"Permainan di panggung"**; jumlah template bawaan tidak lagi
+   disebut angka lama yang menyesatkan.
+
+### Iterasi 20 — Roda Undian (Lucky Wheel) & Voting Penonton
+Dua fitur permainan yang sebelumnya kosong kini berjalan penuh, **offline** dan bisa
+dikendalikan dari HP presentasi maupun remote operator.
+1. **Roda undian (layout `WHEEL`)**: roda 8 warna berpenunjuk tetap di atas, daftar peserta
+   diambil dari isi slide (satu nama per baris). Ketuk **Putar** — roda berputar 4–6 putaran
+   dengan perlambatan halus (±2,6 detik), lalu nama pemenang otomatis muncul besar di layar,
+   terkirim ke TV, dan **tersimpan di slide** (`source`), jadi tahan aplikasi ditutup.
+2. **Voting penonton (layout `VOTE`)**: pertanyaan + hingga 6 pilihan (A, B, C, …). Setiap
+   ketukan menambah satu suara; bilah hasil, persentase, dan jumlah suara tampil langsung di
+   TV. Hitungan disimpan offline di slide (kolom `voteCounts`), dengan tombol **Reset suara**
+   untuk memulai sesi baru.
+3. **Kendali dari remote operator**: panel **Roda undian** (tombol putar + status "Roda
+   berputar…" + nama pemenang) dan panel **Voting penonton** (tombol +1 per pilihan, bilah
+   hasil, reset) muncul otomatis saat slide aktif berlayout roda/voting. Perintah protokol
+   baru: `wheel_spin`, `vote`, `vote_reset`.
+4. **Editor slide**: chip tata letak **Roda undian** & **Voting**, bidang peserta/pilihan,
+   bidang pemenang, serta info hitungan suara + reset — semua penyuntingan tanpa koneksi.
+5. **Migrasi DB v9 → v10**: kolom `slides.voteCounts` (CSV) ditambahkan, aman untuk data lama
+   (default kosong). Cadangan acara ikut menyimpan hasil undian & suara.
+6. **Template bawaan baru**: *Undian Berhadiah* dan *Voting Penonton* (kategori baru
+   "Undian & Voting" di Tanwir Live Studio) — panitia bisa langsung pakai tanpa menyusun slide.
+7. Matematika roda & pengodean suara diuji terpisah di `domain/GameMath.kt`
+   (`WheelMath`, `VoteCodec`) sehingga hasil putaran dan hitungan suara konsisten.
+
+### Iterasi 19 — Penyempurnaan Interaksi & Konsistensi
+1. **Umpan balik haptic** pada tombol timbul, kartu yang bisa diketuk, dan tombol ikon
+   (getaran ringan `TextHandleMove`; tanpa izin tambahan) — aksi terasa seperti tombol fisik.
+2. **Target sentuh 48 dp** untuk seluruh tombol (SoftButton & SoftIconButton) sesuai panduan
+   aksesibilitas Android — nyaman ditekan di HP.
+3. **Animasi transisi**:
+   - antar layar: masuk dari kanan + memudar, kembali dengan arah sebaliknya (180–220 ms);
+   - antar tab Agenda/Slide/Teks Berjalan: fade + geser halus;
+   - daftar acara: item muncul/hilang beranimasi (`animateItem`).
+4. **Mode gelap dipoles**: gradasi permukaan tombol/kartu menyesuaikan kecerahan
+   (highlight 8% pada gelap, 16% pada terang) agar tidak pudar atau berkabut.
+5. **Bilah sistem mengikuti tema aplikasi**: warna ikon status bar & navigation bar
+   dihitung dari tema Tanwir (bukan tema sistem), termasuk saat mode gelap dipaksa.
+6. **Panduan** mendapat bagian "Tampilan & tema (Soft Tactile 3D)".
+7. **Kendali skor dari remote**: HP operator kini bisa menambah/mengurangi skor papan skor
+   (protokol `score` + angka skor terkirim ke remote), jadi game show bisa dijalankan
+   tanpa menyentuh HP presentasi.
+8. **Pengaman hapus**: dialog hapus acara menawarkan **Arsipkan** (data tersimpan,
+   bisa dikembalikan) selain hapus permanen.
+9. **Pratinjau tema langsung** di Theme Studio: setiap kartu tema menampilkan permukaan,
+   contoh teks, dan tombol timbul dengan palet tersebut, plus penanda "Tema resmi".
+
+### Iterasi 18 — Tema Resmi "Soft Tactile 3D" + Panduan Koneksi Bergambar
+1. **Soft Tactile 3D menjadi tema default resmi Tanwir** (preset pertama, aktif saat
+   aplikasi dibuka). Palet: Soft White `#F7F8F4`, Ivory Sage `#E7EDE3`, Emerald
+   `#1E7A57`, Deep Forest `#16241C`, aksen emas dari Brand Kit. Radius 22 dp, kedalaman 9 dp.
+   Instalasi lama yang masih memakai tema default lama (emerald) ikut dipindahkan lewat
+   **migrasi DB v8 → v9** — tema pilihan pengguna sendiri tidak pernah ditimpa.
+2. **Komponen tombol timbul 3D** (`SoftButton`, `SoftCard`, `SoftIconButton`, `SoftBadge`):
+   permukaan bergradasi + bayangan lembut, dan **turun saat ditekan** (pressed state) seperti
+   tombol fisik. `PrimaryButton`/`SecondaryButton`/`SectionCard` di seluruh aplikasi otomatis
+   memakai gaya ini, sehingga Dashboard, Studio Objek, Player, Remote, Media Library,
+   Pengaturan, dan Live Studio konsisten.
+3. **Tata letak dirapikan**: jarak ganda di daftar acara dibuang (padding hanya dari daftar),
+   kartu acara & kartu "lanjutkan acara terakhir" memakai `SoftCard` dengan klik penuh.
+4. **Panduan koneksi bergambar** (dibuat vektor di aplikasi, tajam di semua layar & offline):
+   - **HP → TV lewat HDMI** (adaptor USB-C)
+   - **Layar eksternal** (TV berisi slide, HP jadi konsol)
+   - **Nirkabel Cast / Miracast**
+   - **Remote operator lewat QR + kode 6 digit**
+   - **Overlay siaran ke OBS** (window/virtual camera)
+   - **Android TV / TV Box dengan D-pad**
+   Setiap gambar menampilkan perangkat asal → penghubung → perangkat tujuan dengan animasi
+   aliran, langkah bernomor, dan info tersembunyi.
+5. Ditambahkan bagian **"Catatan penting soal siaran langsung"** di panduan: Tanwir menyiapkan
+   tampilan siaran, pengiriman ke platform dilakukan OBS/platform.
+
+### Iterasi 17 — Tanwir Live Studio (Live Kajian, Webinar, Game, Overlay)
+1. **Hub "Tanwir Live Studio"** (ikon TV di dashboard + item menu): kategori
+   **Live Kajian, Webinar, Game & Quiz, Game Show, Broadcast Overlay** dengan pratinjau
+   hidup 16:9 (slide berganti otomatis, bisa dijeda) dan tombol *Buat acara dengan template ini*
+   → template langsung terpilih di form acara.
+2. **4 layout live/game baru** (skema DB **v8**, migrasi 7→8):
+   - **QR** — tautan siaran/grup/formulir menjadi QR besar di layar (dibuat offline).
+   - **Hitung Mundur** — sisa hari/jam/menit/detik menuju waktu target, real-time.
+   - **Papan Skor** — dua tim + skor besar; operator bisa menambah/mengurangi skor
+     **langsung dari layar player** saat acara berlangsung.
+   - **Kuis** — pertanyaan + 4 pilihan (A–D) dengan kunci jawaban yang disorot.
+3. **Template baru (21 → 33)**: Islamic Live, YouTube Live, Facebook Live,
+   Webinar Panel (Zoom/Meet), Quiz Islami, Tebak Ayat, Cerdas Cermat,
+   Game Show Scoreboard, Countdown & Aturan Lomba, Broadcast Overlay (OBS),
+   Lower Third Pro, QR & Info Sosial.
+4. **Fitur live yang sudah berjalan** dan kini terdokumentasi di layar: lower third,
+   running text, timer pemateri, agenda live, QR display, brand kit, multi scene,
+   papan skor, hitung mundur, kuis.
+5. **Posisi jujur soal streaming** (ditampilkan di Studio + README): Tanwir membuat
+   **tampilan siaran** yang dapat ditangkap OBS (Virtual Camera / window capture) atau
+   dipasang ke TV lewat **layar eksternal**. Pengiriman video ke YouTube/Facebook
+   dilakukan OBS/platform — Tanwir **belum** menyiarkan langsung sendiri.
+   Rencana lanjutan: integrasi streaming langsung (RTMP) sebagai tahap terpisah.
+
+### Iterasi 16 — Perbaikan "Tambah Font Gagal" + 3 Font Baru
+Penyebab nyata ditemukan dan diperbaiki semua:
+1. **Batas font ikut batas media besar** — pada HP yang ruang bebasnya lebih kecil dari
+   cadangan sistem (2 GB), batas per-berkas menjadi **0**, sehingga *semua* impor font
+   ditolak ("Ruang penyimpanan tidak cukup"). Kini font punya jalur batas sendiri
+   (`fontLimitBytes` = min(100 MB, ½ ruang bebas)) — tetap tidak menghabiskan cadangan sistem.
+2. **MIME tidak dikenali** — banyak pemilih dokumen Android melaporkan `.ttf/.otf` sebagai
+   `application/octet-stream`/`application/vnd.ms-opentype`. Deteksi kini memakai MIME **dan**
+   nama berkas (`FontFile.looksLikeFontName`), dengan daftar MIME font yang jauh lebih lengkap.
+3. **Berkas tersimpan dengan ekstensi salah** (`.bin`) sehingga tidak dikenali sebagai font.
+   Ekstensi kini diambil dari nama aslinya.
+4. **Validasi isi berkas** (magic bytes `0x00010000`/`OTTO`/`true`/`ttcf`) — berkas rusak atau
+   halaman galat HTML tidak lagi tersimpan sebagai "font"; WOFF/WOFF2 ditolak dengan pesan jelas.
+5. **Unduhan font memakai 3 cermin** (jsDelivr → GitHub raw → cermin jsDelivr kedua) dengan
+   pindah otomatis bila satu diblokir/lambat — relevan untuk jaringan yang memblokir GitHub raw.
+6. **Panel font lebih informatif**: progres %, status gagal + tombol **Coba lagi** tanpa menutup
+   panel, tombol **Unduh semua**, serta pemilih berkas `.ttf/.otf` dari HP yang menerima semua
+   jenis berkas (`*/*`) lalu divalidasi isinya.
+7. **3 font Arab baru**: Katibeh, Aref Ruqaa, Harmattan → total **11 font unduhan** + 6 bawaan.
+
+### Iterasi 15 — Galeri Template + Pratinjau Hidup, Bottom Sheet, Font Unduhan
+1. **21 template acara** (naik dari 13): gaya tampilan (Emerald, Luxury Gold, Modern
+   Minimal, Classic Islamic, Modern Neon, Elegant, Pesantren, Seminar, Live Broadcast),
+   momen keislaman (Ramadan, Isra Mikraj, Maulid), **Haul Akbar, Tabligh Akbar,
+   Walimah & Resepsi, Aqiqah & Syukuran, Khataman Al-Qur'an, Haflah & Wisuda Santri,
+   Milad Majelis, Tahlil & Doa Bersama**. Template baru otomatis muncul di instalasi lama
+   (seed bertahap per-id; template kustom pengguna tidak pernah ditimpa).
+2. **Galeri template dengan pratinjau hidup** (bottom sheet): kartu template, filter
+   kategori, pratinjau besar 16:9 yang **berganti slide otomatis** memakai mesin render
+   yang sama dengan layar presentasi, bisa dijeda, plus jumlah slide & agenda.
+3. **Bottom sheet di seluruh alur penting**: pemilih tata letak slide (kartu ikon 2 kolom),
+   galeri template, dan pemilih font — menggantikan dialog sempit yang berdesakan.
+4. **Info tersembunyi per fungsi**: setiap kontrol penting punya tombol "Info" mungil (ⓘ)
+   yang membuka 1–2 kalimat penjelasan, sehingga layar tetap bersih.
+5. **Tata letak dirapikan**: komponen `FormGroup` (panel lembut + judul + info) dengan
+   jarak konsisten 18/10 dp dipakai di form acara; header bagian seragam (`SectionHeader`).
+6. **Font: 6 pilihan bawaan** (Ikut Tema, Sans, Serif/Naskh, Monospace, Cursive, Condensed)
+   + **8 font unduhan dalam aplikasi** dari Google Fonts (Amiri, Scheherazade New, Lateef,
+   Noto Naskh, Reem Kufi, Noto Kufi, El Messiri, Cairo) dengan progres unduh, status
+   terpasang, hapus font, dan opsi TTF/OTF dari HP. Setelah diunduh → 100% offline, dan
+   font ikut terpakai di semua layout (judul, teks, Arab, kutipan, lower third siaran).
+
+### Iterasi 14 — Paket Siaran Live ala TV Berita
+1. **Layout "Siaran (Lower Third)"** — slide baru ala berita TV: bar aksen + kicker
+   "LIVE • …" + judul topik + nama pembicara di **kiri-bawah layar**, latar panel
+   semi-transparan — pas untuk menampilkan identitas pemateri saat acara berjalan.
+2. **Template "Live Broadcast (Lower Third)"** — template acara khusus siaran langsung:
+   slide judul, lower-third topik/pemateri, lower-third sesi tanya-jawab, dan doa penutup.
+3. **Layar darurat bergaya breaking news** — overlay darurat kini punya **bar merah
+   "SIARAN DARURAT"** di bawah layar dengan pesan **berjalan (marquee)**, tetap tampil
+   penuh di layar utama & layar eksternal.
+4. Pratinjau remote merender lower-third; label layout konsisten di daftar slide & remote.
+5. Pengingat: **running text** multi-pesan (arah/kecepatan/ukuran/warna/posisi/opasitas/
+   penjadwalan) sudah tersedia sejak awal — kombinasi ticker + lower third menghasilkan
+   tampilan siaran berita pada acara langsung.
+
+### Iterasi 13 — CI GitHub Actions (kompilasi nyata + APK artefak)
+1. **Workflow CI** (`.github/workflows/ci.yml`) berjalan pada setiap push & pull request:
+   - **Job 1 — pemeriksaan statis**: `tools/check_kotlin.py` (struktur + linter semantik).
+   - **Job 2 — build nyata**: JDK 17 (Temurin), validasi wrapper Gradle, cache
+     dependensi, lalu **`./gradlew assembleDebug`** dengan Android SDK di runner.
+2. **APK debug diunggah sebagai artefak** setiap build (retensi 14 hari) — bisa diunduh
+   langsung dari tab Actions untuk dicoba di HP tanpa perlu build lokal.
+3. **Status: HIJAU** ✅ — kompilasi nyata berhasil (`tanwir-studio-debug-apk`,
+   ±21,8 MB). Error Gradle otomatis dilaporkan sebagai anotasi check-run.
+4. **~18 bug laten ditangkap & diperbaiki** oleh kompilasi nyata (semua tersisa dari
+   iterasi sebelumnya): paket `Lifecycle`/`SavedStateRegistry`/`Shapes` yang salah,
+   `setViewTree*Owner` (API extension, bukan objek), benturan setter JVM
+   (`setX` vs `var x private set`), snapshot undo/redo `List<Any>`, signature
+   `PropertySlider`, dan ±12 import hilang.
+
+### Iterasi 12 — Perburuan Bug (linter diperluas + audit logika)
+1. **Linter diperluas** — sekarang juga memverifikasi unit (`dp`/`sp`), `roundToInt`,
+   `ContentScale`, `File`, `StatFs`, `Uri`, gestur (`detectTapGestures`,
+   `detectHorizontalDragGestures`), `onSizeChanged`, `CircleShape`, `graphicsLayer`,
+   `clip`, `AsyncImage` (Coil), dan `LinearProgressIndicator`.
+2. **Bug nyata ditemukan & diperbaiki**:
+   - `AsyncImage` di Studio Objek dipakai **tanpa import Coil** (render gambar objek
+     tidak akan terkompilasi).
+   - **Seretan keyframe bisa melompat**: base waktu dibaca dari closure usang saat
+     drag berulang — kini dibaca dari holder state yang selalu segar.
+   - **`Animatable(0)` bertipe Int** di jalur keyframe player — overload satu argumen
+     untuk Int tidak dijamin; diamankan ke Float + `roundToInt` (import ditambahkan).
+3. **Audit yang bersih**: wrapper objek terkunci `key(id+slideKey)` → animasi & keyframe
+   replay per slide; call-site `QrPairing.payload`, `ComposablePresentation`,
+   `SlidePreviewBox(playMedia)`, `vm.delete(item){}` semuanya cocok dengan definisi;
+   `rememberNowMillis` terdefinisi & ter-import; `SettingsRepository.observe()` dan
+   `getSnapshot()` valid; entity/migrasi v7 selaras.
+
+### Iterasi 11 — Audit Menyeluruh & Linter Statis (kualitas kode)
+1. **Linter semantik `tools/check_kotlin.py`** — pemeriksa statis buatan sendiri yang
+   kini menjadi **gerbang wajib sebelum commit**: keseimbangan kurung, import ganda,
+   simbol/extension dipakai tanpa import, ikon Compose tanpa import, dan pola runtime
+   umum (collectAsStateWithLifecycle, getValue/setValue, Toast, tween, dll.).
+2. **8 cacat laten ditemukan & diperbaiki** sebelum sempat gagal kompilasi:
+   `evaluateAt` (Common), `AutoBackup` (SettingsViewModel), `Icons.Filled.Image`
+   (Common), `collectAsStateWithLifecycle` (RunningTextTab), `decodeFromString`
+   (SlideObjects), **`EventTemplateEntity`** (Repositories — cacat lintas-iterasi),
+   dan lainnya.
+3. **Risiko lama tertutup**: dependency `material-icons-extended` terverifikasi ada
+   di `libs.versions.toml` + `app/build.gradle.kts` (dipakai ikon-ikon pustaka besar).
+4. **Dokumentasi pengembang** (bagian bawah README): cara build debug/release,
+   struktur paket, port & protokol remote, dan riwayat migrasi basis data.
+
+### Iterasi 10 — Penyempurnaan Akhir: Scene di Remote/TV, Animasi Grup, Statistik
+1. **Kendali scene dari remote (Tahap 7)** — kartu timer di Remote kini menampilkan
+   **scene aktif** dan tombol **"Scene berikutnya"** (perintah `scene_next`): lompat
+   langsung ke slide dengan label scene berbeda — pergantian bagian acara satu ketukan.
+2. **Scene tampil di TV** — layar eksternal menampilkan chip "Scene: …" di bawah kartu
+   agenda aktif, konsisten dengan remote.
+3. **Animasi grup (Tahap 4)** — tombol **"Salin animasi & keyframe ke grup"**: seluruh
+   anggota grup ikut animasi masuk dan keyframe pemimpinnya, **posisi relatif dijaga**
+   (keyframe digeser sesuai selisih posisi anggota).
+4. **Statistik lengkap** — Pengaturan kini juga menampilkan jumlah **pustaka Islami**
+   dan **template tersimpan**.
+
+### Iterasi 9 — Cadangan Otomatis Harian, Kategori Kustom, Pencarian Pustaka, Transisi Scene, Panduan
+1. **Cadangan otomatis harian (Tahap 1)** — sakelar di Pengaturan: saat aplikasi dibuka,
+   salinan lengkap disimpan ke penyimpanan internal (maks 3 terbaru, interval 24 jam).
+   Tersedia tombol **Pulihkan Cadangan Terakhir** (dengan konfirmasi) — keselamatan data
+   tanpa internet.
+2. **Kategori media kustom (Tahap 6)** — chip **"Lainnya…"** di Media Library membuat
+   kategori sendiri (mis. "Alat Panggung"); kategori kustom yang sudah ada ikut tampil
+   sebagai chip filter.
+3. **Pencarian Pustaka Islami (Tahap 6)** — dialog pustaka kini punya kotak pencarian
+   (judul, kategori, latin, terjemah) dengan pesan "tidak ada yang cocok".
+4. **Transisi antar-scene (Tahap 7/4)** — saat slide berikutnya punya **label scene
+   berbeda**, pemutar memakai transisi khusus pergantian scene (lebur + zoom halus),
+   mengesampingkan transisi per slide — penanda visual antar bagian acara.
+5. **Panduan penggunaan offline** — layar **Panduan** (ikon buku di dasbor & menu):
+   mulai cepat, tayang ke TV, pairing remote, batas media adaptif, cadangan, dan
+   kendali saat acara berjalan — operator baru bisa belajar tanpa internet.
+
+### Iterasi 8 — Cadangan ZIP (media lengkap), Crash Log, Keyframe Visual, R8
+1. **Cadangan ZIP lengkap** — satu berkas ZIP berisi `backup.json` (seluruh basis data,
+   kini termasuk metadata media) **+ seluruh berkas media** (gambar/video/audio/font) —
+   pindah perangkat tanpa kehilangan media, tetap 100% offline.
+2. **Restore ZIP aman & adaptif** — berkas diekstrak dulu ke penampungan sementara,
+   **ruang diperiksa dengan batas adaptif** (cadangan sistem dijaga) SEBELUM diterapkan,
+   basis data dipulihkan **atomik**, baru berkas dipindahkan ke folder media. Metadata
+   media digabung tanpa menggandakan berkas yang sudah ada.
+3. **Garis waktu keyframe visual** — panel keyframe kini punya **rel dengan titik yang
+   bisa diseret** untuk mengubah waktu keyframe; ketuk rel untuk melompat ke waktu
+   pratinjau; penanda garis menunjukkan posisi pratinjau; urutan dirapikan otomatis
+   setelah seretan selesai (masuk undo).
+4. **Laporan Kerusakan (crash log) offline** — uncaught exception dicatat ke berkas
+   internal (maks ~200 KB); di Pengaturan ada kartu "Laporan Kerusakan" dengan tombol
+   **Salin** (bagikan ke pengembang) dan **Hapus** — tanpa layanan cloud apa pun.
+5. **Build release diperkuat (Tahap 8)** — **R8 minify + shrink resources** diaktifkan
+   dengan aturan proguard untuk kotlinx.serialization/zxing (protokol remote, backup,
+   dan objek slide tetap aman saat diobfusksi).
+
+### Iterasi 7 — Adaptive Media Limit (batas mengikuti ruang HP, bukan angka tetap)
+1. **Batas impor adaptif** — per berkas dihitung dari ruang HP: **ruang bisa dipakai =
+   ruang bebas − cadangan sistem**. Mode **Otomatis**: satu berkas maksimal ½ ruang bisa
+   dipakai, dibatasi batas keamanan yang dapat dikonfigurasi (bawaan 4 GB — video bisa GB
+   di HP besar). Mode **Manual**: pengguna menetapkan sendiri batas per berkas.
+2. **Ruang cadangan sistem selalu dijaga** — impor tidak akan pernah menghabiskan cadangan;
+   pemeriksaan dilakukan **sebelum** impor (ukuran berkas via penyedia konten) **dan saat**
+   penyalinan (berkas yang melewati batas dihentikan di tengah jalan & dihapus, tidak
+   meninggalkan sampah).
+3. **Pemeriksaan pra-impor dengan peringatan** — sebelum proses dimulai, setiap berkas
+   diperiksa (jenis, ukuran, batas). Berkas yang tidak lolos ditampilkan dengan alasannya;
+   pengguna bisa **"Impor yang Lolos"** atau batal.
+4. **Font Arab** — validasi format (MIME font) + cap ukuran khusus 100 MB.
+5. **Indikator & peringatan** — bilah penggunaan penyimpanan + angka (kapasitas, bebas,
+   cadangan, bisa dipakai, media, batas per berkas) di Pengaturan; peringatan **"⚠ Hampir
+   penuh"** di Media Library & Pengaturan bila ruang bisa dipakai < 500 MB.
+6. **Hapus media tidak terpakai** — mendeteksi berkas yang **tidak** dirujuk slide (gambar,
+   objek, video, audio, font), logo acara, atau Brand Kit, lalu menghapusnya dengan
+   konfirmasi (jumlah + ukuran dibebaskan).
+7. **Proteksi media terpakai** — penghapusan satu berkas **ditolak dengan alasan** bila
+   masih dipakai slide/acara/brand.
+8. **Pengaturan batas** di layar Pengaturan: mode, batas manual, batas maksimum keamanan,
+   dan besar cadangan sistem (MB) — semuanya tersimpan & langsung berlaku.
+
+### Iterasi 6 — Keyframe, Scene Manager, Pratinjau Remote Realistis, Manajemen Media, Rilis
+1. **Keyframe animasi (Tahap 4/P2)** — tiap objek punya **garis waktu keyframe** (0–15 s):
+   geser slider waktu, atur posisi/rotasi/opasitas, tambahkan keyframe; di layar presentasi
+   objek **bergerak mengikuti interpolasi** antar keyframe (menggantikan animIn).
+2. **Scene manager dasar (Tahap 7/P2)** — tiap slide bisa diberi **label scene**
+   ("Opening", "Tausiyah", "Doa"); label tampil di daftar slide dan di remote.
+   Gabungan scene + tautan agenda = pergantian tampilan otomatis.
+3. **Grup lanjutan** — tombol **"Terapkan gaya teks ke seluruh grup"** (warna, ukuran,
+   tebal/miring, perataan ikut disamakan).
+4. **Pratinjau remote realistis (Tahap 2)** — RemoteSlide kini membawa warna & isi
+   ringkas slide asli; pratinjau di HP operator dirender sebagai **mini-slide 16:9**
+   sesuai warna latar/aksen/teks dan tata letak slide berjalan + label scene.
+5. **Manajemen media (Tahap 3)** — **Ganti Nama** dan **Duplikat** berkas langsung dari
+   dialog pratinjau Media Library.
+6. **Pratinjau video/audio di editor (Tahap 3)** — tombol **"Mainkan media"** di editor
+   slide memutar video/audio langsung pada pratinjau.
+7. **Pustaka Islami diperluas** — +5 konten (doa sebelum/sesudah makan, doa naik kendaraan,
+   QS Hud:112, doa keluarga sakinah QS Al-Furqan:74) — total 19 konten bersumber.
+8. **Tahap 8 — rilis** — konfigurasi **signing release**: buat `keystore.properties`
+   (di luar Git) → `./gradlew assembleRelease` menghasilkan APK bertanda tangan.
+   `keystore.properties`, `*.jks`, `*.keystore` dikecualikan dari Git.
+
+## Untuk Pengembang
+
+**Build** — butuh Android Studio Rabbit (AGP 9.5.3, Gradle 9.6.0, built-in Kotlin/KGP 2.2.10, JDK 25 LTS):
+- Debug: `./gradlew assembleDebug`
+- Release: buat `keystore.properties` di akar repo (di luar Git):
+  `storeFile=…`, `storePassword=…`, `keyAlias=…`, `keyPassword=…`, lalu
+  `./gradlew assembleRelease` (R8 + shrink resources aktif).
+- Pemeriksaan statis (dipakai sebelum setiap commit): `python3 tools/check_kotlin.py`
+- Pemeriksaan rantai versi JDK/Gradle/AGP (dijalankan juga oleh CI):
+  `python3 tools/check_build_chain.py`
+- Keystore debug stabil ada di `debug-keystore.p12` (PKCS12, alias `androiddebugkey`,
+  sandi `android` — sama seperti keystore debug bawaan Android Studio). Dibuat ulang dengan
+  `python3 tools/make_debug_keystore.py`. Keystore **rilis** tetap tidak boleh masuk Git.
+
+**Struktur paket** (`app/src/main/java/com/tanwir/studio/`):
+- `data/local` — Entities, Daos, AppDatabase (**v7**, migrasi berlapis v1→v7)
+- `data/repository` — 9 repositori + EventOps + BackupManager
+- `data/seed` — 12 template bawaan + 19 konten Islami
+- `domain` — SlideObjects (objek bebas + keyframe), palet/template, util warna
+- `remote` — QrPairing (payload `tanwir-studio://pair`), Discovery (UDP),
+  RemoteProtocol (JSON TCP), RemoteServer/RemoteClient
+- `ui` — dashboard, detail (agenda/slide/teks berjalan), editor (slide & studio objek),
+  player (presentasi + layar eksternal), remote, settings, media, theme, guide, nav, common
+- `util` — MediaStorage & StoragePolicy (batas adaptif), ArchiveBackup, AutoBackup,
+  CrashLogger, NetworkUtils, Format, HijriDateFormatter
+- `di` — AppContainer (graph dependensi manual)
+
+**Port & protokol**:
+- **57823/TCP** — server remote di perangkat layar; perintah JSON
+  (`{"cmd":"next","code":"123456","who":"Operator"}`), PAIR gate per klien.
+- **57824/UDP** — broadcast discovery tiap 2 detik (tanpa kode pairing).
+- QR pairing membawa `tanwir-studio://pair?ip=<ip>&port=<port>&code=<kode6digit>`.
+
+**Konvensi penting**: posisi/ukuran objek dinormalisasi 0..1 terhadap kanvas;
+auto-save = `LaunchedEffect` + `snapshotFlow` + debounce; undo/redo via tumpukan
+snapshot per gesture; semua protokol/backup memakai kotlinx.serialization;
+batas media dihitung dari ruang HP (cadangan sistem dijaga, lihat `StoragePolicy`).
+
+## Rencana Iterasi Berikutnya
+
+1. **Tahap 8 — uji rilis** — build `assembleRelease` bertanda tangan dengan R8 aktif,
+   uji kebocoran memori (ExoPlayer di slide video), dan distribusi APK.
+2. **Tahap 2 — uji lapangan** — HDMI, rotasi, screen-off, koneksi putus, dan performa
+   di perangkat kelas bawah.
+3. **Tahap 4 — penyempurnaan keyframe** — keyframe opacity/rotasi langsung dari garis
+   waktu, keyframe grup, dan transisi antar-scene khusus.
+4. **Tahap 6 — media lanjutan** — kategori kustom, pencarian konten Islami, dan mode
+   gelap penuh untuk TV.
+5. **Penyempurnaan kamera** — pilih kamera depan/belakang dari HP 2, ukuran/posisi jendela,
+   mode cermin, dan peningkatan kualitas saat Wi-Fi lega.
+6. **Unit test JVM pertama** — uji migrasi Room, `StoragePolicy`, `HijriDateFormatter`,
+   dan codec slide agar CI punya job test nyata.
+
+### Iterasi 56 — Wajah baru: logo tajam, ikon modern, splash premium, panduan berilustrasi
+1. **Logo digambar ulang, tidak lagi "ditempel" sebagai raster besar.** Ikon aplikasi
+   kembali ke **emblem saja** (emblem + play) di latar hitam — pada 48 dp tulisan
+   "TANWIR STUDIO" memang tidak terbaca, jadi nama brand kini **tipografi** di dalam
+   aplikasi (`TanwirWordmark`): TANWIR tebal + garis aksen + STUDIO + Arab تنوير +
+   tagline, bukan gambar. `logo_lockup.webp` dihapus supaya tidak ada aset buram sisa.
+2. **Ikon aplikasi semua ukuran** (mdpi–xxxhdpi, bulat, adaptif, monokrom) dibangkitkan
+   ulang dari `image/logo.png` dengan margin aman 10–20 % sehingga tidak terpotong
+   masker peluncur maupun ikon bertema.
+3. **Splash screen premium** (`ui/common/SplashScreen.kt`): pendar emas+biru, dua busur
+   orbit berputar, lambang masuk dengan pegas, kilau melintas, wordmark bertingkat,
+   titik memuat; selesai sendiri 1,9 detik atau diketuk. Seluruhnya Canvas + teks
+   (tanpa animasi GIF/video), jadi ringan dan tajam di semua kerapatan layar.
+4. **Navigasi bawah modern** (`FloatingNavBar.kt`): pil aktif bergradasi, ikon `Outlined`
+   → `Rounded` saat aktif, ikon membesar dengan pegas, label melebar, haptik. Tinggi
+   bar menyesuaikan orientasi (58 dp lanskap / 76 dp tegak) agar layar mendatar tidak
+   kehabisan ruang.
+5. **Bug gulir saat auto-rotasi diperbaiki**: `MainActivity` memakai `configChanges`
+   (orientasi, ukuran layar, uiMode, fontScale, keyboard) + `adjustResize`, sehingga
+   rotasi tidak lagi membuat ulang seluruh layar dan posisi gulir tidak "terkunci".
+6. **Panduan berilustrasi vektor** (`ui/guide/IlustrasiPanduan.kt`): 12 animasi Canvas
+   (acara, agenda, slide, media, remote, timer, undian, skor, laporan, kamera, running
+   text, cadangan) dipasang di halaman Panduan **dan** di 9 langkah panduan awal,
+   sehingga tiap langkah memperlihatkan hasilnya di layar, bukan hanya teks.
+7. **Bagian baru "Tampil tanpa proyektor — cukup 3 HP"**: susunan HP 1 layar, HP 2
+   remote, HP 3 kamera, semuanya lewat Wi-Fi lokal tanpa internet.
+8. **Running text didesain ulang** (`MarqueeBanner`): kapsul bersudut membulat dengan
+   gradasi latar pilihan pengguna, garis tepi aksen, chip "INFO", tepi kiri/kanan
+   memudar, teks SemiBold berjarak huruf halus, dan jeda antar pesan tetap dihormati.
+9. Versi naik ke **0.2.7 (versionCode 9)**.
+
+### Iterasi 57 — Remote yang benar-benar terkendali (jawaban atas isu #10, #11, #12)
+1. **Bukti terima perintah.** Setiap tombol remote kini membawa nomor urut
+   (`RemoteCommand.seq`); layar mengembalikan nomor itu (`RemoteState.seq`) setelah
+   perintahnya dijalankan. Banner di bawah tab layar menampilkan hasilnya:
+   `Slide berikutnya ✓ diterima layar · 24 ms`, atau
+   `Perintah terakhir belum dijawab layar` bila 2,5 detik tanpa jawaban.
+   Jadi tombol tidak pernah lagi terasa "data palsu".
+2. **Saklar yang dulu tidak menyiarkan keadaan diperbaiki.** `toggleFilmstrip()`
+   (saklar "Daftar"), `toggleAutoFollow()`, dan `toggleBrand()` tidak memanggil
+   `notifyState()`, sehingga layar mengikuti tetapi HP operator tidak pernah tahu —
+   inilah "saklar on/off tidak berpungsi" pada laporan. Kini semuanya menyiarkan.
+3. **Status sambungan jujur.** Dulu `terhubung` bernilai benar begitu soket tersambung,
+   walau layar belum pernah menjawab (panel penuh angka bawaan). Sekarang ada
+   `siap` = data pertama sudah diterima, dan banner menjelaskan keadaan sebenarnya
+   (belum tersambung / menyambung / menunggu data / siap).
+4. **Tombol saat belum tersambung tidak diam.** `sendKe()` mencatat alasan
+   ("alamat layar belum diisi", "kode pairing salah", dst.) sehingga terlihat di
+   banner, bukan hilang tanpa jejak.
+5. **Layar presentasi memberi umpan balik visual.** Setiap perintah remote memunculkan
+   pemberitahuan singkat di atas layar (mis. `Budi: Slide berikutnya`, 2,5 detik),
+   plus jumlah operator yang tersambung di HUD.
+6. **Lembar Diagnosa kendali** (tombol ⓘ di banner): keadaan, alamat, port, perintah
+   terakhir, waktu jawaban, isi slide, dan 12 jejak sambungan terakhir — dengan tombol
+   **Salin diagnosa** dan **Uji koneksi**.
+7. **Bagian kamera dirapikan** (keluhan "bagian dalam layar/kamera tidak rapih"):
+   jendela kamera operator dihitung dari lebar layar (34 %/46 %/62 %, batas 48 % bila
+   dua jendela), rasio tinggi 16:10, jarak tepi 14 dp, dan label
+   "Kamera 1"/"Kamera 2". Padding lama 250 dp di atas **dan** bawah dihapus karena
+   memampatkan jendela keluar layar di mode mendatar.
+8. **Pintasan papan tunjuk** untuk keyboard eksternal / DeX / Chromebook:
+   ←/→ ganti slide, spasi maju, **B** layar hitam, **T** timer, **F** daftar slide,
+   **C** jam, **M** bisukan suara, **Esc** sembunyikan panel.
+9. **Tombol M / pembisuan** kini benar-benar mengatur volume media perangkat
+   (`toggleMute()`), bukan hanya mengubah penanda di layar.
+10. **Uji baru**: `RemoteAckTest` (7 unit test JVM untuk nomor urut, bukti terima, dan
+    batas waktu) serta satu uji loopback perangkat yang memastikan layar menjawab
+    perintah dengan nomor urut yang sama.
+11. Versi naik ke **0.2.8 (versionCode 10)**.
+
+### Iterasi 58 — Lambang baru, galeri yang bisa memutar, dan pemilih yang aman saat rotasi
+1. **Lambang baru digambar dari nol** (`tools/gambar_logo.py`): bingkai bidik (viewfinder)
+   emas dengan monogram **T** di tengah dan satu titik biru yang mengisi sudut dalam huruf
+   T. Empat siku bingkai = empat peran studio (layar, remote, kamera, rekap); huruf T =
+   Tanwir. Logo lama dari berkas unggahan **tidak dipakai lagi** — termasuk berkas
+   `logo_black_bg.png`/`logo_framed.png` (hanya tersimpan sebagai arsip, tidak dirujuk kode).
+2. **Satu geometri, dua wujud.** `BrandLogo.kt` menggambar lambang yang sama sebagai
+   **vektor Compose** (bisa sebesar apa pun tanpa pecah), sedangkan skrip Python membuat
+   berkas untuk ikon peluncur & splash Android 12+. Karena keduanya memakai koordinat yang
+   sama, ikon di launcher dan lambang di dalam aplikasi selalu identik.
+3. **Semua tempat ikut berubah**: ikon peluncur (mdpi–xxxhdpi, bulat, adaptif, monokrom),
+   splash Compose (`SplashScreen.kt`), splash sistem (`values-v31/themes.xml`), kartu brand
+   di Beranda/Panduan/Pengaturan/Tentang, dan panduan awal.
+4. **Pratinjau media benar-benar memutar** (`ui/media/MediaPreview.kt`): video dengan
+   ExoPlayer (putar/jeda, geser waktu, ulangi), audio dengan panggung khusus + gelombang
+   bergerak, gambar tampil penuh. Berlaku di **galeri** dan di **semua pemilih media**
+   (dialog pilih gambar, pilih video/audio) — jadi hasil impor bisa dites sebelum dipakai.
+5. **Media Library dirapikan & responsif**: kartu bersudut membulat bergradasi, lencana
+   jenis berkas (GAMBAR/VIDEO/AUDIO), jumlah kolom mengikuti lebar layar (2 kolom di HP
+   kecil, lebih banyak di tablet/lanskap). Manajemen (ganti nama, duplikat, hapus) pindah ke
+   dalam jendela pratinjau.
+6. **Dialog pilihan aman saat HP diputar** (`ui/common/DialogLembar.kt`): `AlertDialog`
+   menyusutkan isinya di mode mendatar sehingga daftar terpotong di bagian atas dan tidak
+   bisa digulir. Dialog baru menghitung tinggi dari ruang tersedia, daftarnya memakai
+   `weight` (selalu bisa digulir), lebar dibatasi 640 dp untuk tablet. Dipakai oleh pemilih
+   media; dialog Ringkasan acara & pemilih jam juga dibuat adaptif terhadap tinggi layar.
+7. **Gaya cepat running text** (`GayaRunningText`): lima padanan siap pakai — Emas–Hitam,
+   Kajian (biru), Darurat (merah), Info (hijau), Bersih (putih) — satu ketukan menyetel
+   warna, opasitas, kecepatan, dan ukuran huruf.
+8. **Ikon Beranda memakai set Rounded** (16 ikon) agar konsisten dengan navigasi bawah.
+9. Versi naik ke **0.2.9 (versionCode 11)**.
+
+### Iterasi 59 — Identitas paket baru: `com.tanwir.studio`
+1. **Nama paket Kotlin & applicationId diganti** dari `com.tanwir.majelisdisplay`
+   menjadi **`com.tanwir.studio`**. Semua sumber dipindah ke
+   `app/src/main/java/com/tanwir/studio/` (main, test, androidTest) dan seluruh
+   `import`, `namespace`, `applicationId`, aturan R8 (`proguard-rules.pro`), serta
+   pemeriksa statis (`tools/check_kotlin.py`) ikut disesuaikan.
+2. **Kelas aplikasi berganti nama**: `MajelisDisplayApp` → **`TanwirStudioApp`**
+   (termasuk rujukan di `AndroidManifest.xml`).
+3. **Identitas lain disamakan**: nama proyek Gradle `Tanwir Studio`, nama alur CI
+   `CI Tanwir Studio`, nama artefak `tanwir-studio-release-apk` /
+   `tanwir-studio-debug-apk`, dan skema QR pairing `tanwir-studio://pair`.
+   Skema lama `majelis-display://pair` **tetap diterima** di `QrPairing.parse()`
+   supaya QR dari APK sebelumnya tidak langsung ditolak.
+4. **Nama basis data** menjadi `tanwir_studio.db` (sebelumnya `majelis_display.db`).
+5. **Konsekuensi yang harus diketahui**: karena `applicationId` berubah, Android
+   menganggap ini **aplikasi baru**. Pemasangan tidak menimpa aplikasi lama dan
+   **data lama tidak terbawa otomatis** (acara, media, pengaturan). Aplikasi versi
+   lama tetap bisa dibuka untuk mengekspor rekap/CSV lalu diimpor ulang.
+   Setelah yakin, aplikasi lama boleh dihapus — keduanya bisa hidup berdampingan
+   karena identitasnya berbeda.
+6. Versi naik ke **0.3.0 (versionCode 12)** — nomor minor dinaikkan karena
+   identitas paket berubah (bukan sekadar perbaikan).
+
+### Iterasi 60 — Penyempurnaan kecil yang terasa
+1. **Dialog "Terapkan template" pindah ke `DialogLembar`**: daftar template memakai
+   `weight` sehingga tetap bisa digulir saat HP diputar mendatar (sebelumnya batas
+   360 dp membuat daftar terpotong dan tidak bisa digulir — persis keluhan rotasi).
+2. **Ikon set Rounded diperluas** ke Media Library, pemilih media, Studio, Pengaturan,
+   dan tab Slide (Total ±13 ikon baru; Beranda sudah lebih dulu di Iterasi 58), supaya
+   tampilan sejalan dengan navigasi bawah.
+3. **Panduan ditambah bagian "Pindah HP atau setelah pasang versi baru"** berilustrasi:
+   langkah ekspor ZIP (media lengkap) → pulihkan di perangkat/versi baru, termasuk
+   penjelasan skenario dua aplikasi berdampingan setelah identitas paket berganti.
+4. Versi naik ke **0.3.1 (versionCode 13)**.
+
+Catatan: alat pindah data (ekspor JSON, ekspor ZIP berisi media, dan pemulihan) sudah
+tersedia sejak iterasi sebelumnya di Pengaturan → Cadangan; Iterasi 60 hanya menutup
+celah dokumentasi & tampilan.
+
+### Iterasi 61 — Sebelum memulihkan, lihat dulu isinya
+1. **Ringkasan isi berkas cadangan** (`SettingsViewModel.periksaCadangan`): saat memilih
+   berkas JSON untuk dipulihkan, aplikasi membaca berkasnya dulu **tanpa** mengubah data,
+   lalu menampilkan mis. `Isi berkas: 3 acara · 24 slide · 12 agenda · 8 media`.
+   Jadi tidak ada lagi pemulihan "gelap" yang menimpa data tanpa tahu isinya.
+2. **Ikon Rounded diperluas** ke layar tayang (Player), detail acara, tab agenda, dan
+   editor slide (±17 ikon) — menyambung sapuan Iterasi 58 & 60.
+3. **Catatan linter**: state `ringkasPulihkan` sengaja diletakkan sebelum blok `init`
+   (pemeriksa statis menolak state Compose yang dideklarasikan setelah `init` karena
+   memicu `NullPointerException` saat aplikasi dibuka).
+4. Versi naik ke **0.3.2 (versionCode 14)**.

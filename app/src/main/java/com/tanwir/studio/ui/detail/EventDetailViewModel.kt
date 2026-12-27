@@ -1,0 +1,332 @@
+package com.tanwir.studio.ui.detail
+
+import android.net.Uri
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.tanwir.studio.data.local.entity.AgendaItemEntity
+import com.tanwir.studio.data.local.entity.AgendaStatus
+import com.tanwir.studio.data.local.entity.EventEntity
+import com.tanwir.studio.data.local.entity.EventTemplateEntity
+import com.tanwir.studio.data.local.entity.IslamicContentEntity
+import com.tanwir.studio.data.local.entity.RunningTextConfigEntity
+import com.tanwir.studio.data.local.entity.RunningTextMessageEntity
+import com.tanwir.studio.data.local.entity.SlideEntity
+import com.tanwir.studio.data.local.entity.SlideLayout
+import com.tanwir.studio.ui.onboarding.StepFlags
+import com.tanwir.studio.di.AppContainer
+import com.tanwir.studio.domain.PaletteSpec
+import com.tanwir.studio.domain.TemplateAgendaItem
+import com.tanwir.studio.domain.TemplateApplier
+import com.tanwir.studio.data.local.entity.GameActionEntity
+import com.tanwir.studio.domain.GameActionRow
+import com.tanwir.studio.domain.GameRecap
+import com.tanwir.studio.domain.GameStats
+import com.tanwir.studio.domain.RecapRow
+import com.tanwir.studio.domain.TemplateSlide
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import kotlinx.serialization.encodeToString
+
+class EventDetailViewModel(
+    private val container: AppContainer,
+    val eventId: Long
+) : ViewModel() {
+
+    val event: StateFlow<EventEntity?> = container.eventRepo.observeById(eventId)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    val agenda: StateFlow<List<AgendaItemEntity>> = container.agendaRepo.observeByEvent(eventId)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val slides: StateFlow<List<SlideEntity>> = container.slideRepo.observeByEvent(eventId)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val runningConfig: StateFlow<RunningTextConfigEntity> =
+        container.runningTextRepo.observeConfig(eventId)
+            .stateIn(
+                viewModelScope,
+                SharingStarted.WhileSubscribed(5_000),
+                RunningTextConfigEntity(eventId = eventId)
+            )
+
+    val messages: StateFlow<List<RunningTextMessageEntity>> =
+        container.runningTextRepo.observeMessages(eventId)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val templates: StateFlow<List<EventTemplateEntity>> = container.templateRepo.observeAll()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val islamicContent: StateFlow<List<IslamicContentEntity>> =
+        container.contentRepo.observeAll()
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    init {
+        viewModelScope.launch {
+            container.settingsRepo.setLastEvent(eventId)
+            container.runningTextRepo.ensureConfig(eventId)
+        }
+    }
+
+    // ------------------------------------------------------------------ agenda
+
+    fun saveAgenda(item: AgendaItemEntity) = viewModelScope.launch {
+        container.agendaRepo.upsert(item)
+    }
+
+    fun addAgenda(title: String, officer: String, durationMinutes: Int, startText: String) =
+        viewModelScope.launch {
+            val nextIndex = agenda.value.size
+            container.agendaRepo.upsert(
+                AgendaItemEntity(
+                    eventId = eventId,
+                    title = title,
+                    officer = officer,
+                    durationMinutes = durationMinutes,
+                    startText = startText,
+                    orderIndex = nextIndex
+                )
+            )
+        }
+
+    fun deleteAgenda(item: AgendaItemEntity) = viewModelScope.launch {
+        container.agendaRepo.delete(item)
+    }
+
+    fun moveAgenda(fromIndex: Int, toIndex: Int) {
+        val current = agenda.value.toMutableList()
+        if (fromIndex !in current.indices || toIndex !in current.indices) return
+        val moved = current.removeAt(fromIndex)
+        current.add(toIndex, moved)
+        viewModelScope.launch {
+            current.forEachIndexed { index, item ->
+                container.agendaRepo.updateOrder(item.id, index)
+            }
+        }
+    }
+
+    fun setAgendaStatus(id: Long, status: String) = viewModelScope.launch {
+        container.agendaRepo.updateStatus(id, status)
+    }
+
+    fun startAgenda(item: AgendaItemEntity) = viewModelScope.launch {
+        agenda.value
+            .filter { it.status == AgendaStatus.ACTIVE && it.id != item.id }
+            .forEach { container.agendaRepo.updateStatus(it.id, AgendaStatus.DONE) }
+        container.agendaRepo.updateStatus(item.id, AgendaStatus.ACTIVE)
+    }
+
+    fun resetAgendaStatuses() = viewModelScope.launch {
+        container.agendaRepo.updateStatusByEvent(eventId, AgendaStatus.PENDING)
+    }
+
+    // ------------------------------------------------------------------- slide
+
+    private suspend fun currentPalette(): PaletteSpec {
+        val template = container.templateRepo.get(event.value?.templateId ?: "")
+        return template?.let { container.templateRepo.decodePalette(it) }
+            ?: container.templateRepo.decodePalette(
+                container.templateRepo.get("islamic-emerald") ?: return defaultPalette()
+            )
+    }
+
+    private fun defaultPalette() = PaletteSpec(
+        bg1 = "#0A1712", bg2 = "#123C2C", accent = "#34B27B",
+        onBg = "#F1F7F3", onAccent = "#05231A", muted = "#A3C0B2"
+    )
+
+    fun addSlide(layout: String, onCreated: (Long) -> Unit) = viewModelScope.launch {
+        val palette = currentPalette()
+        val order = slides.value.size
+        val id = container.slideRepo.save(
+            SlideEntity(
+                eventId = eventId,
+                orderIndex = order,
+                layout = layout,
+                bgColor = palette.bg1,
+                textColor = palette.onBg,
+                accentColor = palette.accent
+            )
+        )
+        onCreated(id)
+    }
+
+    fun insertFromContent(content: IslamicContentEntity, onCreated: (Long) -> Unit) =
+        viewModelScope.launch {
+            val palette = currentPalette()
+            val order = slides.value.size
+            val id = container.slideRepo.save(
+                SlideEntity(
+                    eventId = eventId,
+                    orderIndex = order,
+                    layout = SlideLayout.ARABIC,
+                    title = content.title,
+                    arabic = content.arabic,
+                    latin = content.latin,
+                    translation = content.translation,
+                    source = content.source,
+                    bgColor = palette.bg1,
+                    textColor = palette.onBg,
+                    accentColor = palette.accent
+                )
+            )
+            onCreated(id)
+        }
+
+    fun duplicateSlide(slide: SlideEntity) = viewModelScope.launch {
+        val order = slides.value.size
+        container.slideRepo.save(slide.copy(id = 0, orderIndex = order))
+    }
+
+    fun deleteSlide(slide: SlideEntity) = viewModelScope.launch {
+        container.slideRepo.delete(slide)
+    }
+
+    fun moveSlide(fromIndex: Int, toIndex: Int) {
+        val current = slides.value.toMutableList()
+        if (fromIndex !in current.indices || toIndex !in current.indices) return
+        val moved = current.removeAt(fromIndex)
+        current.add(toIndex, moved)
+        viewModelScope.launch {
+            current.forEachIndexed { index, item ->
+                container.slideRepo.updateOrder(item.id, index)
+            }
+        }
+    }
+
+    // ------------------------------------------------------------ teks berjalan
+
+    suspend fun loadRunningConfig(): RunningTextConfigEntity =
+        container.runningTextRepo.getConfigOrDefault(eventId)
+
+    fun saveRunningConfig(config: RunningTextConfigEntity) = viewModelScope.launch {
+        container.runningTextRepo.upsertConfig(config)
+    }
+
+    fun addMessage(text: String, enabled: Boolean, scheduleStart: String, scheduleEnd: String) =
+        viewModelScope.launch {
+            container.runningTextRepo.upsertMessage(
+                RunningTextMessageEntity(
+                    eventId = eventId,
+                    text = text,
+                    enabled = enabled,
+                    scheduleStart = scheduleStart,
+                    scheduleEnd = scheduleEnd
+                )
+            )
+        }
+
+    fun updateMessage(message: RunningTextMessageEntity) = viewModelScope.launch {
+        container.runningTextRepo.upsertMessage(message)
+    }
+
+    fun deleteMessage(message: RunningTextMessageEntity) = viewModelScope.launch {
+        container.runningTextRepo.deleteMessage(message)
+    }
+
+    fun setAllMessagesEnabled(enabled: Boolean) = viewModelScope.launch {
+        messages.value.forEach { container.runningTextRepo.upsertMessage(it.copy(enabled = enabled)) }
+    }
+
+    // -------------------------------------------------------------- opsi acara
+
+    fun setStatus(status: String) = viewModelScope.launch {
+        container.eventRepo.setStatus(eventId, status)
+    }
+
+    fun setArchived(archived: Boolean) = viewModelScope.launch {
+        container.eventRepo.setArchived(eventId, archived)
+    }
+
+    fun applyTemplate(templateId: String) = viewModelScope.launch {
+        val template = container.templateRepo.get(templateId) ?: return@launch
+        container.agendaRepo.deleteByEvent(eventId)
+        container.slideRepo.deleteByEvent(eventId)
+        TemplateApplier.agendaOf(container.templateRepo, template, eventId)
+            .forEach { container.agendaRepo.upsert(it) }
+        TemplateApplier.slidesOf(container.templateRepo, template, eventId)
+            .forEach { container.slideRepo.save(it) }
+    }
+
+    fun saveAsTemplate(name: String) = viewModelScope.launch {
+        val current = event.value ?: return@launch
+        val palette = currentPalette()
+        container.templateRepo.saveCustom(
+            name = name.ifBlank { current.name },
+            category = current.location.ifBlank { "Template pribadi" },
+            palette = palette,
+            agenda = agenda.value.map {
+                TemplateAgendaItem(it.title, it.officer, it.durationMinutes)
+            },
+            slides = slides.value.map {
+                TemplateSlide(
+                    layout = it.layout,
+                    title = it.title,
+                    subtitle = it.subtitle,
+                    arabic = it.arabic,
+                    latin = it.latin,
+                    translation = it.translation,
+                    body = it.body,
+                    source = it.source
+                )
+            }
+        )
+    }
+
+    /** Jejak aksi permainan (pelaku + waktu) untuk rekap. */
+    val actions: StateFlow<List<GameActionEntity>> =
+        container.gameActionRepo.observeByEvent(eventId)
+            .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /** Baris rekap hasil permainan (undian, voting, papan skor) + jejak aksi. */
+    private fun actionRows(): List<GameActionRow> = actions.value.map { action ->
+        GameActionRow(action.atMillis, action.actor, action.action, action.detail, action.slideNumber)
+    }
+
+    fun recapRows(): List<RecapRow> = GameRecap.build(slides.value, actionRows())
+
+    /** Statistik ringkas acara (partisipasi & aktivitas permainan). */
+    fun stats(): GameStats = GameRecap.stats(actionRows())
+
+    /** Irama partisipasi: jumlah suara per menit untuk [minutes] menit terakhir. */
+    fun votesPerMinute(minutes: Int = 30): List<Int> =
+        GameRecap.votesPerMinute(actionRows(), minutes)
+
+    /** Ekspor rekap hasil permainan sebagai CSV (bisa dibuka di Excel/Sheets). */
+    fun exportRecap(uri: Uri, onResult: (Boolean) -> Unit) = viewModelScope.launch {
+        val rows = recapRows()
+        val ok = runCatching {
+            val name = event.value?.name ?: "Acara"
+            val csv = GameRecap.toCsv(name, rows, stats = stats())
+            container.appContext.contentResolver.openOutputStream(uri)
+                ?.bufferedWriter()?.use { writer -> writer.write(csv) }
+                ?: error("gagal membuka berkas keluaran")
+            true
+        }.getOrDefault(false)
+        if (ok) StepFlags.mark(container.appContext, StepFlags.RECAP)
+        onResult(ok)
+    }
+
+    fun deleteEvent(onDone: () -> Unit) = viewModelScope.launch {
+        val current = event.value ?: return@launch
+        container.eventOps.deleteCascade(current)
+        onDone()
+    }
+
+    /**
+     * Ekspor acara (beserta agenda, slide, teks berjalan) ke berkas JSON.
+     */
+    fun exportTo(uri: Uri, onResult: (Boolean) -> Unit) = viewModelScope.launch {
+        val ok = runCatching {
+            val backup = container.eventOps.export(eventId) ?: error("acara tidak ditemukan")
+            container.appContext.contentResolver.openOutputStream(uri)
+                ?.bufferedWriter()?.use { writer ->
+                    writer.write(container.json.encodeToString(backup))
+                } ?: error("gagal membuka berkas keluaran")
+            true
+        }.getOrDefault(false)
+        onResult(ok)
+    }
+}
