@@ -50,7 +50,11 @@ data class NavigasiBackup(
             "BAWAH" -> "bawah"
             else -> "kanan"
         }
-        val terbuka = panelSah().count { it.value }
+        // Iterasi 74 (perbaikan bug): kunci yang TIDAK ada di berkas dianggap
+        // terbuka — sama seperti `PanelPrefs.terbuka(kunci, bawaan = true)` dan
+        // `RingkasanPanel`. Sebelumnya peta panel kosong dilaporkan "0/4 panel
+        // terbuka", bertentangan dengan keadaan sebenarnya di HP pengguna.
+        val terbuka = KunciNav.PANEL_DIKENAL.count { panelSah()[it] != false }
         val tersembunyi = panelTersembunyi()
         val ekor = if (tersembunyi.isEmpty()) "" else " (${tersembunyi.joinToString(", ")} ✕)"
         return "Navigasi $nama • dock ${if (dockTerbuka) "terbuka" else "tersembunyi"} • " +

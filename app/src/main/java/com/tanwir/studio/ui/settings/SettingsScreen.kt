@@ -926,7 +926,10 @@ fun SettingsScreen(
                     } else if (vm.ringkasPulihkan.isNotBlank()) {
                         Spacer(Modifier.height(8.dp))
                         Text(
-                            "Isi berkas: ${vm.ringkasPulihkan}",
+                            // Iterasi 74: ringkasan sudah menjelaskan dirinya sendiri
+                            // ("3 acara · …", "Berkas cadangan ini tidak berisi data"),
+                            // jadi awalan "Isi berkas:" hanya membuat kalimat ganda.
+                            vm.ringkasPulihkan,
                             style = MaterialTheme.typography.bodySmall,
                             color = if (vm.ringkasSiapPulihkan) MaterialTheme.colorScheme.primary
                             else MaterialTheme.colorScheme.error

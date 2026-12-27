@@ -29,7 +29,12 @@ object RingkasanCadangan {
          * (Iterasi 68): "Navigasi kanan • dock terbuka • 2/4 panel terbuka".
          * Ditampilkan pada baris kedua (Iterasi 69).
          */
-        val tampilan: String? = null
+        val tampilan: String? = null,
+        /**
+         * Tema & mode gelap yang ikut dipulihkan (Iterasi 74):
+         * "Soft Tactile 3D · mode ikut sistem".
+         */
+        val tema: String? = null
     )
 
     /**
@@ -52,7 +57,11 @@ object RingkasanCadangan {
         // Iterasi 69: pengaturan tampilan dipisah ke baris kedua agar kalimatnya
         // tidak menjadi satu baris panjang yang terpotong di layar 360 dp.
         val tampilan = isi.tampilan?.trim()
-        return if (tampilan.isNullOrBlank()) data else "$data\nTampilan: $tampilan"
+        val tema = isi.tema?.trim()
+        var hasil = data
+        if (!tampilan.isNullOrBlank()) hasil += "\nTampilan: $tampilan"
+        if (!tema.isNullOrBlank()) hasil += "\nTema: $tema"
+        return hasil
     }
 
     /**

@@ -35,11 +35,16 @@ class NavPrefsStore(private val context: Context) {
             .putString(KunciNav.POSISI, nav.posisiSah())
             .putBoolean(KunciNav.TERBUKA, nav.dockTerbuka)
             .apply()
+        // Iterasi 74 (perbaikan bug): dulu hanya kunci yang ADA di berkas yang
+        // ditulis, sehingga berkas yang sebagian (mis. hanya "media_detail")
+        // menghasilkan campuran nilai lama + baru — berbeda dari ringkasan yang
+        // ditampilkan sebelum menekan Pulihkan. Sekarang keempat kunci selalu
+        // ditulis; kunci yang tidak ada di berkas kembali ke bawaan (terbuka).
         val panelBaru = nav.panelSah()
-        if (panelBaru.isNotEmpty()) {
-            panelBaru.forEach { (kunci, nilai) ->
-                panel().edit().putBoolean(kunci, nilai).apply()
-            }
+        val suntingan = panel().edit()
+        KunciNav.PANEL_DIKENAL.forEach { kunci ->
+            suntingan.putBoolean(kunci, panelBaru[kunci] ?: true)
         }
+        suntingan.apply()
     }
 }

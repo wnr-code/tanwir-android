@@ -140,4 +140,49 @@ class CadanganTampilanTest {
             tersimpan.all { it in KunciNav.PANEL_DIKENAL }
         )
     }
+
+    /**
+     * Iterasi 74 (perbaikan bug): berkas cadangan yang hanya menyebut SATU panel
+     * dulu membuat tiga panel lain mempertahankan nilai lama HP — berbeda dari
+     * ringkasan yang ditampilkan sebelum menekan Pulihkan. Sekarang semuanya
+     * ditulis: panel yang tidak disebut kembali ke bawaan (terbuka).
+     */
+    @Test
+    fun berkas_dengan_panel_sebagian_dipulihkan_menyeluruh() = runBlocking {
+        // Keadaan awal: tiga panel ditutup (seolah-olah dari HP lama).
+        PanelPrefs.ubah(konteks, "beranda_ringkas", false)
+        PanelPrefs.ubah(konteks, "studio_daftar", false)
+        PanelPrefs.ubah(konteks, "remote_kanan", false)
+
+        // Simpan keadaan data sekarang; importAll MENGOSONGKAN basis data, jadi
+        // data dikembalikan di akhir agar uji lain tidak kehilangan acaranya.
+        val dataAwal = container.backupManager.exportAll()
+
+        // Berkas hanya menyebut Media — dan Media memang ditutup.
+        val sebagian = com.tanwir.studio.domain.NavigasiBackup(
+            posisi = "KANAN",
+            dockTerbuka = true,
+            panel = mapOf("media_detail" to false)
+        )
+        assertEquals(
+            "Navigasi kanan • dock terbuka • 3/4 panel terbuka (Media ✕)",
+            sebagian.ringkas()
+        )
+        container.backupManager.importAll(
+            com.tanwir.studio.data.repository.FullBackup(navigasi = sebagian)
+        )
+        PanelPrefs.muatUlang(konteks)
+
+        assertFalse("Media seharusnya tertutup", PanelPrefs.terbuka("media_detail"))
+        for (kunci in listOf("beranda_ringkas", "studio_daftar", "remote_kanan")) {
+            assertTrue(
+                "panel $kunci seharusnya kembali terbuka seperti tertulis di ringkasan",
+                PanelPrefs.terbuka(kunci)
+            )
+        }
+
+        // Kembalikan data seperti sebelum uji ini menimpa basis data.
+        container.backupManager.importAll(dataAwal)
+        PanelPrefs.muatUlang(konteks)
+    }
 }

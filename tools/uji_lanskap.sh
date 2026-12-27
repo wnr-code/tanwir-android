@@ -12,11 +12,14 @@
 #   bash tools/uji_lanskap.sh --posisi kiri            # navigasi kiri
 #   bash tools/uji_lanskap.sh --posisi bawah           # kapsul bawah
 #   bash tools/uji_lanskap.sh --posisi kanan --tersembunyi
+#   bash tools/uji_lanskap.sh --panel tutup --posisi kiri
 #   bash tools/uji_lanskap.sh --posisi bawah --folder /tmp/uji
 #
 # Opsi:
 #   --posisi kanan|kiri|bawah   Menulis preferensi navigasi sebelum aplikasi dibuka.
 #   --tersembunyi               Menyembunyikan dock (menyisakan pegangan kecil).
+#   --panel buka|tutup          Membuka/menutup keempat panel pendamping
+#                               (Beranda, Studio, Media, Remote).
 #   --folder <dir>              Folder hasil tangkapan (bawaan: ./tangkapan-lanskap).
 #
 # Penulisan preferensi memakai `run-as`, jadi hanya bekerja pada build **debug**
@@ -35,6 +38,7 @@ PAKET="com.tanwir.studio"
 FOLDER="tangkapan-lanskap"
 POSISI=""
 TERSEMBUNYI=0
+PANEL=""
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -47,6 +51,14 @@ while [ $# -gt 0 ]; do
       shift 2
       ;;
     --tersembunyi) TERSEMBUNYI=1; shift ;;
+    --panel)
+      PANEL="$(echo "${2:-}" | tr '[:upper:]' '[:lower:]')"
+      case "$PANEL" in
+        buka|tutup) ;;
+        *) echo "--panel harus buka atau tutup." >&2; exit 2 ;;
+      esac
+      shift 2
+      ;;
     --folder) FOLDER="${2:-}"; shift 2 ;;
     -h|--help) sed -n '2,40p' "$0"; exit 0 ;;
     *) FOLDER="$1"; shift ;;
@@ -110,6 +122,36 @@ tulis_prefs_nav() {
   rm -f "$sementara"
 }
 
+tulis_prefs_panel() {
+  local nilai="$1"
+  local sementara
+  sementara="$(mktemp)"
+  {
+    echo "<?xml version='1.0' encoding='utf-8' standalone='yes' ?>"
+    echo "<map>"
+    for kunci in beranda_ringkas studio_daftar media_detail remote_kanan; do
+      echo "    <boolean name=\"$kunci\" value=\"$nilai\" />"
+    done
+    echo "</map>"
+  } > "$sementara"
+
+  adb shell am force-stop "$PAKET" >/dev/null 2>&1 || true
+  adb push "$sementara" /data/local/tmp/tanwir_panel.xml >/dev/null 2>&1 || {
+    echo "  ! gagal menyalin preferensi panel (build rilis?). Dilewati."
+    rm -f "$sementara"
+    return 0
+  }
+  if adb shell run-as "$PAKET" sh -c \
+      "mkdir -p shared_prefs && cp /data/local/tmp/tanwir_panel.xml shared_prefs/tanwir_panel.xml" \
+      >/dev/null 2>&1; then
+    echo "  preferensi panel ditulis: semua panel = $nilai"
+  else
+    echo "  ! run-as gagal (build rilis?). Preferensi panel tidak diubah."
+  fi
+  adb shell rm -f /data/local/tmp/tanwir_panel.xml >/dev/null 2>&1 || true
+  rm -f "$sementara"
+}
+
 bukaLagi() {
   adb shell monkey -p "$PAKET" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 || true
   sleep 4
@@ -118,6 +160,11 @@ bukaLagi() {
 if [ -n "$POSISI" ]; then
   echo "0/6 Menyiapkan posisi navigasi $POSISI…"
   tulis_prefs_nav "$POSISI" "$([ "$TERSEMBUNYI" -eq 1 ] && echo false || echo true)"
+fi
+
+if [ -n "$PANEL" ]; then
+  echo "0/6 Menyiapkan panel pendamping ($PANEL)…"
+  tulis_prefs_panel "$([ "$PANEL" = "tutup" ] && echo false || echo true)"
 fi
 
 echo "1/6 Membuka $PAKET…"
@@ -137,7 +184,10 @@ echo "   Ketuk tab Studio sendiri di HP, lalu tekan Enter."
 read -r -p "   Tekan Enter untuk mengambil tangkapan Studio… " _
 ambil "03-lanskap-studio"
 
-if [ -n "$POSISI" ] && [ "$TERSEMBUNYI" -eq 1 ]; then
+if [ -n "$PANEL" ] && [ "$PANEL" = "tutup" ]; then
+  echo "5/6 Lanskap dengan panel pendamping tertutup…"
+  ambil "04-lanskap-panel-tertutup"
+elif [ -n "$POSISI" ] && [ "$TERSEMBUNYI" -eq 1 ]; then
   echo "5/6 Pegangan navigasi yang tersembunyi di lanskap…"
   ambil "04-lanskap-pegangan"
 else

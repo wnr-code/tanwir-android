@@ -59,7 +59,8 @@ class NavigasiBackupTest {
         val teks = nav.ringkas()
         assertTrue(teks, teks.contains("Navigasi kiri"))
         assertTrue(teks, teks.contains("tersembunyi"))
-        assertTrue(teks, teks.contains("1/${KunciNav.PANEL_DIKENAL.size}"))
+        // Iterasi 74: hanya Media yang ditutup → 3 dari 4 terbuka.
+        assertTrue(teks, teks.contains("3/${KunciNav.PANEL_DIKENAL.size}"))
         // Iterasi 73: pratinjau menyebut panel mana yang tersembunyi.
         assertTrue(teks, teks.contains("(Media ✕)"))
     }
@@ -105,9 +106,11 @@ class NavigasiBackupTest {
     )
 
     @Test
-    fun ringkasan_panel_kosong_dihitung_nol() {
+    fun panel_tanpa_keterangan_dianggap_terbuka() {
+        // Perbaikan Iterasi 74: peta panel kosong bukan berarti "0/4", melainkan
+        // tidak ada yang disembunyikan (bawaan aplikasi = terbuka).
         val nav = NavigasiBackup(posisi = "BAWAH", dockTerbuka = false, panel = emptyMap())
-        assertEquals("Navigasi bawah • dock tersembunyi • 0/4 panel terbuka", nav.ringkas())
+        assertEquals("Navigasi bawah • dock tersembunyi • 4/4 panel terbuka", nav.ringkas())
     }
 
     @Test
@@ -118,7 +121,7 @@ class NavigasiBackupTest {
             panel = mapOf("beranda_ringkas" to true, "lying" to true, "media_detail" to false)
         )
         assertEquals(
-            "Navigasi kiri • dock terbuka • 1/4 panel terbuka (Media ✕)",
+            "Navigasi kiri • dock terbuka • 3/4 panel terbuka (Media ✕)",
             nav.ringkas()
         )
     }

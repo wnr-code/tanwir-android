@@ -1635,6 +1635,40 @@ celah dokumentasi & tampilan.
    pratinjau konsisten) dan `RingkasanCadanganTest` (format ringkasan & ukuran).
 8. Versi naik ke **0.3.3 (versionCode 15)**.
 
+### Iterasi 74 — Audit bug: pemulihan panel sebagian, ringkasan menyesatkan, tema di pratinjau
+1. **Bug: pemulihan panel sebagian menghasilkan keadaan campuran.** `NavPrefsStore.pulihkan()`
+   dulu hanya menulis kunci panel yang ADA di berkas. Berkas yang hanya menyebut
+   `media_detail` membuat tiga panel lain mempertahankan nilai lama HP — berbeda dari
+   ringkasan `3/4 panel terbuka (Media ✕)` yang dibaca pengguna sebelum menekan Pulihkan.
+   Sekarang keempat kunci selalu ditulis; kunci yang tidak ada kembali ke bawaan (terbuka).
+2. **Bug: peta panel kosong dilaporkan "0/4 panel terbuka".** `NavigasiBackup.ringkas()`
+   menghitung `panelSah().count { it.value }`, sehingga berkas yang tidak menyebut panel
+   sama sekali tampak seperti "semua panel tertutup" — bertentangan dengan perilaku
+   aplikasi (`PanelPrefs.terbuka` dan `RingkasanPanel` menganggap kunci yang tidak ada = terbuka).
+   Kini dihitung `PANEL_DIKENAL.count { panelSah()[it] != false }`.
+3. **Bug tampilan: kalimat ganda di dialog pemulihan.** Teks dialog diawali `"Isi berkas: "`
+   padahal ringkasannya sudah berupa kalimat penuh — hasilnya
+   "Isi berkas: Berkas cadangan ini tidak berisi data". Awalan itu dihapus.
+4. **Pratinjau kini menyebut tema & mode gelap**: berkas cadangan juga memuat
+   `SettingsEntity`, jadi baris ketiga berbunyi `Tema: Islamic Emerald · mode gelap`
+   (`domain/RingkasanTema.kt`, bebas Compose agar bisa diuji JVM). Uji instrumentasi
+   `RingkasanTemaInstrumentasiTest` memastikan daftar nama itu tidak melenceng dari
+   `AppThemes.presets` (13 tema) — tanpa itu, menambah tema baru akan menampilkan id mentah.
+5. **Uji instrumentasi chip panel berpengaruh ke tata letak**:
+   `panelMediaYangDitutupMemunculkanPilBukaPanel` menutup panel Media, membuka tab Media,
+   memastikan pil "Detail berkas" muncul, lalu mengetuknya untuk membuka panel kembali
+   (tangkapan `17` & `18`). `CadanganTampilanTest` juga mendapat uji
+   `berkas_dengan_panel_sebagian_dipulihkan_menyeluruh` yang mengembalikan data acara
+   seperti semula setelah `importAll` (karena impor mengosongkan basis data).
+6. **`tools/uji_lanskap.sh --panel buka|tutup`**: memotret lanskap dengan keempat panel
+   pendamping tertutup (`tanwir_panel.xml` ditulis lewat `adb push` + `run-as`).
+7. **Uji coba JDK 27 pada job rilis**: Gradle 9.9.4 sudah memenuhi syarat JDK 27 dan
+   `check_build_chain.py --strict` menerimanya; AGP 9.5.3 baru dinyatakan mendukung JDK 17–25,
+   jadi job rilis dipakai untuk membuktikan/menyanggahnya tanpa mempertaruhkan job utama.
+8. **Uji JVM bertambah 8** (4 `RingkasanTemaTest`, 1 baris tema, penyesuaian 3 uji panel) →
+   total **110 unit test**; instrumentasi **16**.
+9. Versi naik ke **0.8.5 (versionCode 26)**.
+
 ### Iterasi 73 — Panel bisa diatur dari Pengaturan, pratinjau lebih jelas, Gradle 9.9.4
 1. **Chip panel yang bisa diketuk**: baris keadaan panel (Iterasi 72) kini berupa empat
    `FilterChip` — `Beranda ✓`, `Studio ✓`, `Media ✕`, `Remote ✓` — yang langsung

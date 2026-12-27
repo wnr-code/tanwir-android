@@ -112,4 +112,21 @@ class RingkasanCadanganTest {
             teks
         )
     }
+
+    @Test
+    fun tampilan_dan_tema_masing_masing_satu_baris() {
+        val teks = RingkasanCadangan.teks(
+            RingkasanCadangan.Isi(
+                acara = 3,
+                tampilan = "Navigasi kanan • dock terbuka • 4/4 panel terbuka",
+                tema = "Islamic Emerald · mode gelap"
+            )
+        )
+        assertEquals(
+            "3 acara\n" +
+                "Tampilan: Navigasi kanan • dock terbuka • 4/4 panel terbuka\n" +
+                "Tema: Islamic Emerald · mode gelap",
+            teks
+        )
+    }
 }

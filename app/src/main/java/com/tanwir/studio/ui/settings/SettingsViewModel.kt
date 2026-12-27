@@ -27,6 +27,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import com.tanwir.studio.domain.NavigasiBackup
+import com.tanwir.studio.domain.RingkasanTema
 import com.tanwir.studio.ui.common.PanelPrefs
 import com.tanwir.studio.ui.nav.NavDockPrefs
 
@@ -316,7 +317,12 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
                 byteZip = byteZip,
                 // Iterasi 68: pratinjau juga menyebut pengaturan tampilan yang
                 // akan ikut dipulihkan (posisi navigasi + panel tersembunyi).
-                tampilan = NavigasiBackup.ringkasAtauLama(backup.navigasi)
+                tampilan = NavigasiBackup.ringkasAtauLama(backup.navigasi),
+                // Iterasi 74: berkas juga membawa tema & mode gelap.
+                tema = RingkasanTema.teks(
+                    backup.settings?.appThemeId,
+                    backup.settings?.darkMode
+                )
             )
         )
 
