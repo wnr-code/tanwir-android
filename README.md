@@ -1633,6 +1633,22 @@ celah dokumentasi & tampilan.
    pratinjau konsisten) dan `RingkasanCadanganTest` (format ringkasan & ukuran).
 8. Versi naik ke **0.3.3 (versionCode 15)**.
 
+### Iterasi 70 — Akar masalah artefak tangkapan layar CI yang selalu kosong
+1. **Penyebab ditemukan, bukan sekadar ditambal.** Artefak `tangkapan-emulator` selama ini
+   hanya ±1 KB. Anotasi baru di CI menunjukkan jawabannya: `run-as: unknown package:
+   com.tanwir.studio` — AGP **menghapus** aplikasi setelah `connectedDebugAndroidTest`,
+   jadi folder `files/tangkapan` sudah tidak ada saat CI mencoba mengambilnya.
+2. **Perbaikan**: uji dijalankan dengan
+   `-Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true` (cara yang sama dipakai
+   nowinandroid & fdroidclient), sehingga aplikasi tetap terpasang sesudah uji.
+3. **Pengambilan dibuat tahan berubah**: seluruh folder diambil sebagai satu aliran
+   `tar` (`adb exec-out run-as com.tanwir.studio tar -cf - files/tangkapan`), bukan daftar
+   nama tetap — dua belas tangkapan (termasuk `08`…`12` dari Iterasi 67–69) ikut otomatis.
+4. **Tidak lagi gagal senyap**: CI melaporkan anotasi "Isi folder tangkapan" dan
+   "Jumlah tangkapan: N berkas". Bila folder tetap kosong, CI memasang APK dan memotret
+   layar aplikasi yang berjalan (`01-layar-hidup.png`) sebagai bukti minimal.
+5. Versi tetap **0.8.1 (versionCode 22)** — perubahan hanya pada alur CI.
+
 ### Iterasi 69 — Aksesibilitas navigasi, uji geser nyata, dan skrip lanskap
 1. **Pegangan navigasi kini ramah pembaca layar.** `PeganganNav` dan
    `PeganganNavBawah` punya `contentDescription` ("Buka navigasi"), `stateDescription`

@@ -445,7 +445,11 @@ jobs:
 
           # 4. Uji instrumentasi
           set +e
-          ./gradlew --no-daemon connectedDebugAndroidTest --stacktrace > uji.log 2>&1
+          # leaveApksInstalledAfterRun: tanpa ini, AGP MENGHAPUS aplikasi setelah
+          # uji — akibatnya `run-as com.tanwir.studio` menjawab "unknown package"
+          # dan folder tangkapan layar selalu kosong (ditemukan di Iterasi 70).
+          ./gradlew --no-daemon connectedDebugAndroidTest --stacktrace \
+            -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true > uji.log 2>&1
           code=$?
           tail -n 60 uji.log
           # Android/media bisa dibaca `adb pull`; Android/data tidak (penyimpanan terbatas).
