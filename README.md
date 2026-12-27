@@ -1647,10 +1647,12 @@ juga bisa disembunyikan, dan keadaan panel diingat antar sesi.
    dibuka lagi — sampai ditekan pil "Tampilkan".
 4. **Ringkasan Beranda mengikuti acara terakhir dibuka** (`sorotId`), bukan selalu acara
    teratas daftar.
-5. **Uji emulator lanskap**: `AplikasiSmokeTest.lanskapTetapBisaDipakaiDanKembaliTegak`
-   memutar perangkat ke lanskap, membuka Studio dari rel samping, lalu kembali tegak —
-   sekaligus menyimpan tangkapan layar `08-lanskap`, `09-lanskap-studio`, `10-kembali-tegak`
-   sebagai artefak CI.
+5. **Uji emulator navigasi**: `AplikasiSmokeTest.navigasiBisaDisembunyikanDanDibuka`
+   menekan ✕ pada dock, memastikan pegangan "Buka navigasi" muncul, lalu membukanya lagi
+   (tangkapan `08-navigasi-tersembunyi`, `09-navigasi-terbuka`).
+   Catatan jujur: percobaan menguji dengan **memutar perangkat** ke lanskap dibatalkan —
+   di emulator headless CI rotasi membuat `system_server` macet sehingga tiga uji
+   berikutnya tidak bisa membuka aplikasi. Uji lanskap sungguhan masih dilakukan manual.
 6. Versi naik ke **0.6.0 (versionCode 19)**.
 
 ### Iterasi 65 — Navigasi dock samping & dua panel yang bisa di-hide
