@@ -25,7 +25,8 @@ class RingkasanPanelTest {
             mapOf("beranda_ringkas" to true, "media_detail" to false, "remote_kanan" to false)
         )
         assertEquals("Beranda ✓ · Studio ✓ · Media ✕ · Remote ✕", teks)
-        assertEquals(2, RingkasanPanel.jumlahTerbuka(mapOf("media_detail" to false)))
+        // Hanya Media yang ditutup; tiga panel lain tetap terbuka (nilai bawaan).
+        assertEquals(3, RingkasanPanel.jumlahTerbuka(mapOf("media_detail" to false)))
     }
 
     @Test
