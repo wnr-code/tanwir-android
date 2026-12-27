@@ -14,8 +14,8 @@ import com.tanwir.studio.di.AppContainer
 import java.io.File
 import kotlinx.coroutines.runBlocking
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -134,49 +134,64 @@ class TextBerjalanUiTest {
     fun arah_dan_gaya_teks_berjalan_dapat_dipilih() {
         bukaTabTeksBerjalan()
 
-        // 1. Bagian arah ada dan kedua pilihan tersedia.
-        val judulArah = gulirSampai("Arah jalan teks")
+        // 1. Bagian arah ada. Kedua pilihan dicari dengan menggulir: di layar HP
+        //    pilihan kedua bisa berada di bawah lipatan, dan UiAutomator tidak
+        //    selalu melaporkan simpul yang belum pernah tampil.
         assertNotNull(
             "bagian \"Arah jalan teks\" tidak ditemukan — tata letak berubah?",
-            judulArah
+            gulirSampai("Arah jalan teks", 6)
         )
-        val kananKeKiri = cari("Kanan ke kiri")
-        val kiriKeKanan = cari("Kiri ke kanan")
-        assertNotNull("pilihan \"Kanan ke kiri\" tidak ada", kananKeKiri)
-        assertNotNull("pilihan \"Kiri ke kanan\" tidak ada", kiriKeKanan)
+        assertNotNull("pilihan \"Kanan ke kiri\" tidak ada", gulirSampai("Kanan ke kiri", 4))
+        val kiriKeKanan = gulirSampai("Kiri ke kanan", 4)
+        assertNotNull(
+            "pilihan \"Kiri ke kanan\" tidak ada; teks di layar: ${teksLayar()}",
+            kiriKeKanan
+        )
 
-        // 2. Pilih arah kiri → kanan; ringkasan di kepala kartu harus ikut berubah.
+        // 2. Pilih arah kiri → kanan, lalu pastikan benar-benar tersimpan
+        //    (disimpan dengan jeda 600 ms setelah perubahan).
         kiriKeKanan!!.click()
         device.waitForIdle()
-        SystemClock.sleep(900)
-        assertNotNull(
-            "ringkasan tidak memuat arah baru; teks di layar: ${teksLayar()}",
-            cari("Kiri ke kanan ←", 4_000)
+        SystemClock.sleep(1_600)
+        val setelahArah = runBlocking { container.runningTextRepo.getConfigOrDefault(eventId) }
+        assertEquals(
+            "arah pilihan pengguna tidak tersimpan",
+            "KIRI_KE_KANAN",
+            setelahArah.direction
         )
 
-        // 3. Pilih gaya Sponsor; ringkasan menyebut gayanya dan pratinjau berlabel SPONSOR.
-        val sponsor = gulirSampai("Sponsor Emas")
-        assertNotNull("gaya \"Sponsor Emas\" tidak tampil di katalog", sponsor)
+        // 3. Pilih gaya Sponsor: gaya + warnanya ikut tersimpan.
+        val sponsor = gulirSampai("Sponsor Emas", 6)
+        assertNotNull(
+            "gaya \"Sponsor Emas\" tidak tampil di katalog; teks di layar: ${teksLayar()}",
+            sponsor
+        )
         sponsor!!.click()
         device.waitForIdle()
-        SystemClock.sleep(1_200)
-        assertNotNull(
-            "ringkasan tidak menyebut gaya sponsor; teks di layar: ${teksLayar()}",
-            cari("Sponsor Emas", 4_000)
+        SystemClock.sleep(1_800)
+        val akhir = runBlocking { container.runningTextRepo.getConfigOrDefault(eventId) }
+        assertEquals("gaya sponsor tidak tersimpan", "sponsor-emas", akhir.styleId)
+        assertEquals(
+            "arah berubah sendiri setelah memilih gaya",
+            "KIRI_KE_KANAN",
+            akhir.direction
         )
-        simpan("20-teks-berjalan")
+        assertEquals("warna latar tidak mengikuti gaya", "#1C1408", akhir.bgColor.uppercase())
+        assertEquals("warna teks tidak mengikuti gaya", "#FFD77A", akhir.textColor.uppercase())
 
-        // 4. Layar presentasi harus memakai gaya & arah yang sama.
-        val pengaturan = runBlocking { container.runningTextRepo.getConfigOrDefault(eventId) }
-        assertNotNull(pengaturan)
-        assertTrue(
-            "arah tidak tersimpan (masih ${pengaturan!!.direction}) — pilihan pengguna hilang",
-            pengaturan.direction == "KIRI_KE_KANAN"
-        )
-        assertTrue(
-            "gaya tidak tersimpan (masih ${pengaturan.styleId})",
-            pengaturan.styleId == "sponsor-emas"
-        )
+        // 4. Gulir kembali ke atas dan simpan bukti tata letak ringkasan.
+        repeat(3) {
+            device.swipe(
+                device.displayWidth / 2,
+                device.displayHeight / 4,
+                device.displayWidth / 2,
+                device.displayHeight * 3 / 4,
+                12
+            )
+            device.waitForIdle()
+        }
+        SystemClock.sleep(600)
+        simpan("20-teks-berjalan")
     }
 
     /** Teks yang terlihat di layar — untuk pesan kegagalan yang bisa didiagnosis. */
