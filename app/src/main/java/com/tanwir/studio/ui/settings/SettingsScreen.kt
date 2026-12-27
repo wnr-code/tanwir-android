@@ -961,7 +961,7 @@ fun SettingsScreen(
                                     Toast.makeText(
                                         context,
                                         if (count != null) "$count acara dipulihkan + media"
-                                        else "Berkas ZIP tidak valid / ruang tidak cukup",
+                                        else "Pemulihan gagal: ${vm.galatPulihkan ?: "berkas ZIP tidak valid"}",
                                         Toast.LENGTH_LONG
                                     ).show()
                                 }
@@ -970,7 +970,7 @@ fun SettingsScreen(
                                     Toast.makeText(
                                         context,
                                         if (count != null) "$count acara dipulihkan"
-                                        else "Berkas cadangan tidak valid",
+                                        else "Pemulihan gagal: ${vm.galatPulihkan ?: "berkas cadangan tidak valid"}",
                                         Toast.LENGTH_SHORT
                                     ).show()
                                 }

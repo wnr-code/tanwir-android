@@ -1405,12 +1405,15 @@ Penyebab nyata ditemukan dan diperbaiki semua:
   `bash tools/uji_lanskap.sh --posisi kiri --tersembunyi` (opsi `--posisi`, `--folder`)
 - Pemeriksaan rantai versi JDK/Gradle/AGP (dijalankan juga oleh CI):
   `python3 tools/check_build_chain.py`
+- Pemeriksaan rantai migrasi Room (dijalankan juga oleh CI):
+  `python3 tools/check_migrasi.py`
 - Keystore debug stabil ada di `debug-keystore.p12` (PKCS12, alias `androiddebugkey`,
   sandi `android` — sama seperti keystore debug bawaan Android Studio). Dibuat ulang dengan
   `python3 tools/make_debug_keystore.py`. Keystore **rilis** tetap tidak boleh masuk Git.
 
 **Struktur paket** (`app/src/main/java/com/tanwir/studio/`):
-- `data/local` — Entities, Daos, AppDatabase (**v7**, migrasi berlapis v1→v7)
+- `data/local` — Entities, Daos, AppDatabase (**v16**, migrasi berlapis v1→v16,
+  dijaga `tools/check_migrasi.py`)
 - `data/repository` — 9 repositori + EventOps + BackupManager
 - `data/seed` — 12 template bawaan + 19 konten Islami
 - `domain` — SlideObjects (objek bebas + keyframe), palet/template, util warna
@@ -1633,6 +1636,30 @@ celah dokumentasi & tampilan.
 7. **Uji JVM baru**: `ArchiveBackupTest` (pratinjau ZIP, penolakan zip-slip, ekspor →
    pratinjau konsisten) dan `RingkasanCadanganTest` (format ringkasan & ukuran).
 8. Versi naik ke **0.3.3 (versionCode 15)**.
+
+### Iterasi 76 — Penjaga rantai migrasi, impor ZIP yang lebih aman, I/O keluar dari komposisi
+1. **Penjaga baru `tools/check_migrasi.py`** (dijalankan di job pemeriksaan statis): membaca
+   `AppDatabase.kt` dan memastikan rantai `MIGRATIONS` utuh 1→16 tanpa lompatan, duplikat, atau
+   kelas yang lupa didaftarkan. Kesalahan seperti ini **tidak** menggagalkan kompilasi — Room baru
+   menolaknya saat HP pengguna lama membuka aplikasi, dan `fallbackToDestructiveMigration` bisa
+   menghapus data. Diuji dengan sengaja menghapus `Migrasi14Ke15` dari daftar: penjaga langsung
+   melaporkan "versi tanpa migrasi: [15]" dan keluar dengan kode 1.
+2. **Impor ZIP dibalik urutannya (perbaikan)**: berkas media dipindahkan **dulu**, baru basis data
+   diganti. Bila penyalinan media gagal, data acara tetap utuh (tidak ada slide yang menunjuk
+   berkas hilang); bila impor basis data gagal setelah media tersalin, sisanya hanya "media tidak
+   terpakai" yang bisa dibersihkan dari Media Library — bukan data rusak.
+3. **Pesan kegagalan pemulihan tidak lagi ditelan**: `SettingsViewModel.galatPulihkan` menyimpan
+   sebab sebenarnya (mis. "Ruang tidak cukup untuk berkas media (3,2 GB > 1,4 GB bisa dipakai)"),
+   dan Toast berbunyi `Pemulihan gagal: <sebab>` alih-alih "berkas tidak valid" untuk semua kasus.
+4. **Pembacaan preferensi keluar dari komposisi**: `MainActivity.onCreate` memuat
+   `NavDockPrefs` & `PanelPrefs` **sebelum** `setContent`, jadi bingkai pertama tidak lagi
+   melakukan pembacaan berkas dari dalam composable.
+5. **Dokumen usang diperbaiki**: README menyebut `AppDatabase` **v7** padahal sudah **v16**.
+6. **Uji instrumentasi baru**: `chipPanelMenampilkanHasilPemulihanCadangan` menulis preferensi
+   seperti hasil `importAll` (Studio & Remote tertutup), membuka Pengaturan, lalu memastikan chip
+   berbunyi `Studio ✕`, `Remote ✕`, dan `Beranda ✓` (tangkapan `19`). Instrumentasi **19** uji;
+   JVM tetap **108**.
+7. Versi naik ke **0.9.1 (versionCode 28)**.
 
 ### Iterasi 75 — JDK 27 di seluruh CI, preferensi tampilan ditulis setelah transaksi, satu formatter panel
 1. **Seluruh CI naik ke JDK 27** (static-check, build+unit test, rilis, androidTest, emulator).

@@ -70,6 +70,17 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     var busy by mutableStateOf(false)
 
     /**
+     * Iterasi 76: pesan kegagalan pemulihan terakhir (null = tidak ada).
+     *
+     * Dulu semua kegagalan impor ditelan `runCatching{}.getOrNull()` dan layar
+     * hanya bisa berkata "berkas tidak valid" — padahal sebabnya bisa "ruang tidak
+     * cukup", "gagal menyalin media", atau "ZIP rusak". Sekarang sebabnya dibawa
+     * ke UI apa adanya.
+     */
+    var galatPulihkan by mutableStateOf<String?>(null)
+        private set
+
+    /**
      * Ringkasan isi berkas cadangan JSON (ditampilkan sebelum memulihkan).
      * Diletakkan sebelum blok `init` — state Compose wajib sudah terbentuk saat
      * `init` berjalan, kalau tidak aplikasi bisa tertutup (NPE delegasi null).
@@ -333,17 +344,19 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     /** Pulihkan seluruh data dari berkas; mengembalikan jumlah acara (null = gagal). */
     fun importAll(uri: Uri, onResult: (Int?) -> Unit) = viewModelScope.launch {
         busy = true
-        val count = runCatching {
+        galatPulihkan = null
+        val hasil = runCatching {
             val text = withContext(Dispatchers.IO) {
                 container.appContext.contentResolver.openInputStream(uri)
                     ?.bufferedReader()?.use { it.readText() }
-            } ?: error("berkas kosong")
+            } ?: error("berkas kosong atau tidak bisa dibaca")
             val backup = container.json.decodeFromString<FullBackup>(text)
             container.backupManager.importAll(backup).also { segarkanNavigasi() }
-        }.getOrNull()
+        }
+        galatPulihkan = hasil.exceptionOrNull()?.message
         busy = false
         refresh()
-        onResult(count)
+        onResult(hasil.getOrNull())
     }
 
     // ------------------------------------------------ backup ZIP + media
@@ -378,7 +391,8 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
      */
     fun importZip(uri: Uri, onResult: (Int?) -> Unit) = viewModelScope.launch {
         busy = true
-        val count = runCatching {
+        galatPulihkan = null
+        val hasil = runCatching {
             withContext(Dispatchers.IO) {
                 val staging = File(
                     container.appContext.cacheDir,
@@ -406,23 +420,28 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
                         )
                     }
 
-                    // Pulihkan basis data secara atomik, baru pindahkan media.
-                    val events = container.backupManager.importAll(
-                        container.json.decodeFromString<FullBackup>(restore.json)
-                    ).also { segarkanNavigasi() }
+                    // Iterasi 76 (perbaikan urutan): berkas media dipindahkan DULU,
+                    // baru basis data diganti. Alasannya: bila penyalinan media gagal,
+                    // data acara masih utuh (tidak ada slide yang menunjuk berkas
+                    // hilang). Sebaliknya, bila impor basis data gagal setelah media
+                    // tersalin, sisa berkasnya hanya "media tidak terpakai" yang bisa
+                    // dibersihkan dari Media Library.
                     ArchiveBackup.restoreStaged(
                         restore.stagedFiles,
                         MediaStorage.mediaDir(container.appContext)
                     )
-                    events
+                    container.backupManager.importAll(
+                        container.json.decodeFromString<FullBackup>(restore.json)
+                    ).also { segarkanNavigasi() }
                 } finally {
                     ArchiveBackup.deleteRecursive(staging)
                 }
             }
-        }.getOrNull()
+        }
+        galatPulihkan = hasil.exceptionOrNull()?.message
         busy = false
         refresh()
-        onResult(count)
+        onResult(hasil.getOrNull())
     }
 
     // ------------------------------------------------ laporan kerusakan

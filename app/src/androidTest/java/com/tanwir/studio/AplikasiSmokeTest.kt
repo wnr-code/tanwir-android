@@ -400,6 +400,52 @@ class AplikasiSmokeTest {
         SystemClock.sleep(700)
     }
 
+    /**
+     * Iterasi 76: chip panel harus menampilkan hasil pemulihan cadangan, bukan hanya
+     * perubahan yang dibuat dari chip itu sendiri. Preferensi ditulis seperti hasil
+     * `importAll` (Studio & Remote tertutup), lalu layar Pengaturan diperiksa.
+     */
+    @Test
+    fun chipPanelMenampilkanHasilPemulihanCadangan() {
+        assertEquals("aplikasi tidak di depan", PAKET, device.currentPackageName)
+
+        com.tanwir.studio.ui.common.PanelPrefs.ubah(konteks, "studio_daftar", false)
+        com.tanwir.studio.ui.common.PanelPrefs.ubah(konteks, "remote_kanan", false)
+        device.waitForIdle()
+        SystemClock.sleep(700)
+
+        val atur = device.wait(Until.findObject(By.text("Atur")), 8_000)
+            ?: device.wait(Until.findObject(By.desc("Atur")), 5_000)
+        assertNotNull("tab Atur tidak ditemukan; teks di layar: ${teksLayar()}", atur)
+        atur!!.click()
+        device.waitForIdle()
+        SystemClock.sleep(1200)
+
+        var chip = device.wait(Until.findObject(By.text("Studio ✕")), 4_000)
+        var percobaan = 0
+        while (chip == null && percobaan < 3) {
+            gulirKeBawah()
+            chip = device.wait(Until.findObject(By.text("Studio ✕")), 4_000)
+            percobaan++
+        }
+        assertNotNull(
+            "chip \"Studio ✕\" tidak tampil setelah pemulihan; teks di layar: ${teksLayar()}",
+            chip
+        )
+        assertNotNull(
+            "chip \"Remote ✕\" tidak tampil setelah pemulihan; teks di layar: ${teksLayar()}",
+            device.wait(Until.findObject(By.text("Remote ✕")), 4_000)
+        )
+        assertNotNull(
+            "panel Beranda seharusnya tetap ✓; teks di layar: ${teksLayar()}",
+            device.wait(Until.findObject(By.text("Beranda ✓")), 4_000)
+        )
+        simpan("19-chip-hasil-pulih")
+
+        // Kembalikan keadaan supaya uji lain tidak terpengaruh.
+        com.tanwir.studio.ui.common.PanelPrefs.kembalikanBawaan(konteks)
+    }
+
     /** Teks & keterangan yang tampak di layar (dari hierarki UiAutomator). */
     private fun teksLayar(): List<String> {
         val keluaran = java.io.ByteArrayOutputStream()

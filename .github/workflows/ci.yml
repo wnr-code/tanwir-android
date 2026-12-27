@@ -20,6 +20,12 @@ jobs:
       - name: Jalankan checker struktural & semantik
         run: python3 tools/check_kotlin.py
 
+      # Iterasi 76: rantai migrasi Room diperiksa di sini karena kesalahan di
+      # daftar MIGRATIONS tidak menggagalkan kompilasi — hanya merusak HP pengguna
+      # lama (bahkan bisa memicu fallbackToDestructiveMigration).
+      - name: Periksa rantai migrasi Room
+        run: python3 tools/check_migrasi.py
+
       # Job ini tidak menjalankan Gradle, dan `java` bawaan runner bisa lebih
       # lama dari yang dipakai build — jadi pemeriksaan JDK dilewati.
       - name: Periksa kecocokan versi Gradle & AGP
