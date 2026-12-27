@@ -163,6 +163,7 @@ class PlayerViewModel(
     var clockVisible by mutableStateOf(true)
         private set
     var runningVisible by mutableStateOf(true)
+        private set
 
     /**
      * Iterasi 80: teks sponsor yang dipaksa tampil dari remote (null = tidak ada).
@@ -170,7 +171,6 @@ class PlayerViewModel(
      * sponsor seketika tanpa mengubah daftar pesan, lalu menghentikannya lagi.
      */
     var sponsorText by mutableStateOf<String?>(null)
-        private set
         private set
     var remoteEnabled by mutableStateOf(true)
         private set
