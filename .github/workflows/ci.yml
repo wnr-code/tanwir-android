@@ -99,8 +99,21 @@ jobs:
       - name: Unit test JVM (logika inti)
         run: |
           set +e
-          ./gradlew --no-daemon testDebugUnitTest --stacktrace > test_output.txt 2>&1
+          jalankan_uji() {
+            ./gradlew --no-daemon testDebugUnitTest --stacktrace > test_output.txt 2>&1
+          }
+          jalankan_uji
           code=$?
+          # Iterasi 74: kegagalan 17-18 detik TANPA satu pun uji dijalankan ternyata
+          # berasal dari resolusi plugin/dependensi (mis. "Plugin [id: 'org.jetbrains.
+          # kotlin.plugin.compose' ...] was not found"), bukan dari kode. Kegagalan
+          # seperti itu dicoba ulang sekali supaya CI tidak merah karena jaringan.
+          if [ "$code" -ne 0 ] && grep -qE "Could not resolve|was not found in any of the following sources|Could not GET|Connection reset" test_output.txt; then
+            echo "::warning title=Unit test::masalah resolusi dependensi — mencoba ulang sekali"
+            sleep 15
+            jalankan_uji
+            code=$?
+          fi
           tail -n 40 test_output.txt
           if [ "$code" -ne 0 ]; then
             grep -E "FAILED|^e: |error:|There were failing tests" test_output.txt \
