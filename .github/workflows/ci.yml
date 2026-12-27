@@ -452,22 +452,37 @@ jobs:
           # Tangkapan layar hasil uji ada di penyimpanan internal aplikasi; diambil
           # lewat `run-as` (adb pull tidak bisa membaca Android/data pada Android 11+).
           mkdir -p tangkapan
-          "$ADB" shell run-as com.tanwir.studio ls -l files/tangkapan \
+          # Diagnosa (Iterasi 70): sebelumnya folder ini bisa kosong tanpa sebab
+          # yang terlihat di log. Sekarang isinya dilaporkan sebagai anotasi.
+          "$ADB" shell run-as com.tanwir.studio ls -l files/tangkapan 2>&1 | head -40 \
             | tr '\n' '|' | cut -c1-3000 | while IFS= read -r baris; do
             echo "::notice title=Isi folder tangkapan::$baris"
           done
-          # Ambil satu per satu: `adb exec-out ... cat` tidak merusak berkas biner.
-          for nama in 01-beranda 02-studio 03-media 04-remote 05-atur 06-acara 07-remote-tambah-layar; do
+          # Ambil SELURUH folder sebagai satu aliran tar: tidak lagi bergantung
+          # pada daftar nama tetap, jadi berkas uji baru ikut terbawa otomatis.
+          "$ADB" exec-out run-as com.tanwir.studio tar -cf - files/tangkapan > tangkapan.tar 2>/dev/null || true
+          if [ -s tangkapan.tar ]; then
+            tar -xf tangkapan.tar -C tangkapan --strip-components=2 2>/dev/null || true
+          fi
+          rm -f tangkapan.tar
+          echo "::notice title=Jumlah tangkapan::$(ls -1 tangkapan 2>/dev/null | wc -l) berkas"
+          # Daftar tetap sebagai jaring kedua bila tar tidak tersedia di image.
+          for nama in 01-beranda 02-studio 03-media 04-remote 05-atur 06-acara \
+                     07-remote-tambah-layar 08-navigasi-tersembunyi 09-navigasi-terbuka \
+                     10-pegangan 11-digeser-terbuka 12-tampilan-bawaan; do
+            [ -f "tangkapan/$nama.png" ] && continue
             "$ADB" exec-out run-as com.tanwir.studio cat "files/tangkapan/$nama.png" \
               > "tangkapan/$nama.png" 2>/dev/null || true
             if [ ! -s "tangkapan/$nama.png" ]; then rm -f "tangkapan/$nama.png"; fi
           done
-          # Cadangan: pasang APK lagi lalu potret layar aplikasi yang berjalan.
-          if [ ! -f tangkapan/01-beranda.png ]; then
+          # Cadangan terakhir: hidupkan aplikasi lalu potret layar, supaya artefak
+          # tidak pernah kosong meski pengambilan dari penyimpanan gagal.
+          if [ -z "$(ls -A tangkapan 2>/dev/null)" ]; then
             "$ADB" install -r app/build/outputs/apk/debug/*.apk > /dev/null 2>&1 || true
             "$ADB" shell am start -n com.tanwir.studio/.MainActivity > /dev/null 2>&1 || true
-            sleep 10
+            sleep 12
             "$ADB" exec-out screencap -p > tangkapan/01-layar-hidup.png 2>/dev/null || true
+            [ -s tangkapan/01-layar-hidup.png ] || rm -f tangkapan/01-layar-hidup.png
           fi
           ls -l tangkapan || true
           # Kirim dua layar sebagai anotasi (gambar kecil base64) supaya bisa
