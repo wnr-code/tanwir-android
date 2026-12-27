@@ -45,7 +45,7 @@ object PanduanLive {
         KontrolLive(
             elemen = "Teks berjalan",
             diLayar = true, diRemote = true, wajibRemote = true,
-            cara = "Remote: Pengaturan layar → pil \\\"Teks jalan\\\"  ·  Layar: tombol Teks berjalan",
+            cara = "Remote: Pengaturan layar → pil \"Teks jalan\"  ·  Layar: tombol Teks berjalan",
             tips = "Arah dan gaya teks diatur di tab Teks Berjalan pada acara; remote hanya " +
                 "menyalakan atau mematikannya agar tidak salah ketuk saat live."
         ),
@@ -59,20 +59,20 @@ object PanduanLive {
         KontrolLive(
             elemen = "Jam & tanggal di layar",
             diLayar = true, diRemote = true, wajibRemote = true,
-            cara = "Remote: Pengaturan layar → pil \\\"Jam\\\"  ·  Layar: tombol jam",
+            cara = "Remote: Pengaturan layar → pil \"Jam\"  ·  Layar: tombol jam",
             tips = "Kartu jam memuat tanggal Masehi dan Hijriah; matikan bila slide sudah memuat " +
                 "waktu sendiri."
         ),
         KontrolLive(
             elemen = "Daftar slide (filmstrip)",
             diLayar = true, diRemote = true, wajibRemote = true,
-            cara = "Remote: Pengaturan layar → pil \\\"Daftar slide\\\"",
+            cara = "Remote: Pengaturan layar → pil \"Daftar slide\"",
             tips = "Hanya terlihat di HP penyorot; mematikannya membuat layar TV lebih bersih."
         ),
         KontrolLive(
             elemen = "Logo / Brand Kit",
             diLayar = true, diRemote = true, wajibRemote = true,
-            cara = "Remote: Pengaturan layar → pil \\\"Logo\\\"  ·  Layar: tombol Brand Kit",
+            cara = "Remote: Pengaturan layar → pil \"Logo\"  ·  Layar: tombol Brand Kit",
             tips = "Matikan bila logo sudah ada di backdrop panggung agar tidak dobel."
         ),
         KontrolLive(
@@ -99,7 +99,7 @@ object PanduanLive {
             elemen = "Layar darurat",
             diLayar = true, diRemote = true, wajibRemote = true,
             cara = "Remote: lembar Darurat  ·  Layar: tombol Mode darurat",
-            tips = "Menutup seluruh layar dengan pesan besar (mis. \\\"Mohon tenang\\\"). Satu ketukan " +
+            tips = "Menutup seluruh layar dengan pesan besar (mis. \"Mohon tenang\"). Satu ketukan " +
                 "lagi mengembalikan tayangan seperti semula."
         ),
         KontrolLive(

@@ -62,7 +62,7 @@ class PanduanLiveTest {
         listOf("teks berjalan", "teks sponsor", "logo / brand kit", "kamera hp operator")
             .forEach { wajib ->
                 assertTrue(
-                    "elemen \\"$wajib\\" tidak ada di daftar kontrol live",
+                    "elemen \"$wajib\" tidak ada di daftar kontrol live",
                     nama.any { it.contains(wajib) }
                 )
             }
