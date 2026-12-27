@@ -68,6 +68,7 @@ import coil.compose.AsyncImage
 import com.tanwir.studio.data.local.entity.MediaCategory
 import com.tanwir.studio.data.local.entity.MediaItemEntity
 import com.tanwir.studio.ui.common.PilTampilkanPanel
+import com.tanwir.studio.ui.common.ingatPanelTerbuka
 import com.tanwir.studio.ui.common.TombolSembunyikanPanel
 import com.tanwir.studio.ui.common.TopBarRingkas
 import com.tanwir.studio.ui.common.duaPanelAktif
@@ -103,7 +104,7 @@ fun MediaLibraryScreen(
     val lanskap = lanskapSekarang()
     val duaPanel = duaPanelAktif()
     // Panel detail berkas dapat disembunyikan (Iterasi 65).
-    var tampilDetail by rememberSaveable { mutableStateOf(true) }
+    val tampilDetail = ingatPanelTerbuka("media_detail")
     var dipilih by remember { mutableStateOf<MediaItemEntity?>(null) }
     val konteks = androidx.compose.ui.platform.LocalContext.current
 
@@ -373,10 +374,10 @@ fun MediaLibraryScreen(
                             terpilihId = dipilih?.id,
                             onKlik = { dipilih = it },
                             modifier = Modifier
-                                .weight(if (tampilDetail) 0.6f else 1f)
+                                .weight(if (tampilDetail.value) 0.6f else 1f)
                                 .fillMaxHeight()
                         )
-                        if (tampilDetail) {
+                        if (tampilDetail.value) {
                             Box(Modifier.weight(0.4f).fillMaxHeight()) {
                                 PanelDetailMedia(
                                     item = dipilih ?: items.firstOrNull(),
@@ -387,17 +388,17 @@ fun MediaLibraryScreen(
                                 // Iterasi 65: panel detail bisa disembunyikan
                                 // agar kisi berkas memakai seluruh lebar.
                                 TombolSembunyikanPanel(
-                                    onClick = { tampilDetail = false },
+                                    onClick = { tampilDetail.value = false },
                                     deskripsi = "Sembunyikan detail berkas",
                                     modifier = Modifier.align(Alignment.TopEnd).padding(4.dp)
                                 )
                             }
                         }
                     }
-                    if (!tampilDetail) {
+                    if (!tampilDetail.value) {
                         PilTampilkanPanel(
                             teks = "Detail berkas",
-                            onClick = { tampilDetail = true },
+                            onClick = { tampilDetail.value = true },
                             modifier = Modifier
                                 .align(Alignment.BottomEnd)
                                 .padding(12.dp)

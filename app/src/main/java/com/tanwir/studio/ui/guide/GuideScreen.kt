@@ -99,6 +99,7 @@ fun GuideScreen(onBack: () -> Unit) {
                 Bullet("Navigasi melayang tegak di tepi kanan: Acara · Studio · Media · Remote · Atur.")
                 Bullet("Dock navigasi bisa disembunyikan (tombol ✕) — yang tersisa hanya pegangan tipis di tepi; ketuk pegangan untuk membukanya lagi.")
                 Bullet("Tombol panah pada dock memindahkannya ke kiri atau ke kanan; pilihan itu diingat aplikasi, termasuk saat HP dimiringkan (rel samping ikut pindah).")
+                Bullet("Pengaturan → Navigasi → Posisi navigasi: pilih Kanan, Kiri, atau Bawah (kapsul ringkas). Di lanskap navigasi selalu di samping agar layar tidak termakan.")
                 Bullet("Saat HP dimiringkan, navigasi otomatis pindah menjadi rel di tepi kiri (lebar 78 dp) supaya tinggi layar sepenuhnya untuk isi.")
                 Bullet("Di lanskap, bar judul dipangkas menjadi satu baris 44 dp — tombol yang dulu di header (menu ⋮, Panduan, + Acara Baru) tetap ada di baris itu.")
                 Bullet("Tombol Impor Media juga pindah ke bar judul di lanskap, jadi tidak lagi menutupi kotak pencarian.")
@@ -124,6 +125,7 @@ fun GuideScreen(onBack: () -> Unit) {
                 Bullet("Daftar semua layar pada tab \"Semua Layar\" tersusun tiga kolom saat mendatar, sehingga semua TV terlihat tanpa menggulir.")
                 Bullet("Bila HP dipegang tegak atau layarnya sempit, tampilan kembali satu kolom — tidak ada tombol yang dipaksa mengecil.")
                 Bullet("Setiap panel pendamping punya tombol ✕ untuk disembunyikan: ringkasan acara di Beranda, daftar template di Studio, detail berkas di Media, dan kendali lain di Remote. Pil kecil di pojok memunculkannya kembali.")
+                Bullet("Rel navigasi lanskap juga punya tombol ✕ — menyisakan pegangan tipis di tepi. Pilihan panel tersembunyi diingat, jadi bila Anda menutup daftar template, ia tetap tertutup saat aplikasi dibuka lagi.")
             }
             Section("Gaya teks berjalan favorit per acara", JenisIlustrasi.RUNNING) {
                 Bullet("Atur teks berjalan sampai terasa pas (warna, ukuran, kecepatan, posisi), lalu tekan \"Simpan gaya\" dan beri nama, mis. \"Kajian Jumat\".")

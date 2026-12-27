@@ -73,6 +73,8 @@ import com.tanwir.studio.ui.common.SectionCard
 import com.tanwir.studio.util.MediaStorage
 import com.tanwir.studio.util.MediaImport
 import com.tanwir.studio.util.StoragePolicy
+import com.tanwir.studio.ui.nav.NavDockPrefs
+import com.tanwir.studio.ui.nav.PosisiNav
 import com.tanwir.studio.ui.common.TopBarRingkas
 import com.tanwir.studio.ui.common.lanskapSekarang
 
@@ -204,6 +206,44 @@ fun SettingsScreen(
                 .padding(horizontal = 16.dp)
                 .verticalScroll(rememberScrollState())
         ) {
+            SettingsGroup("Navigasi")
+            SectionCard("Posisi navigasi") {
+                Text(
+                    "Pilih tempat navigasi utama: melayang di tepi kanan, tepi kiri, " +
+                        "atau kapsul di bawah. Di lanskap, navigasi selalu di samping " +
+                        "agar tinggi layar tidak termakan.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(8.dp))
+                val posisiSekarang = NavDockPrefs.posisi.value
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = posisiSekarang == PosisiNav.KANAN,
+                        onClick = { NavDockPrefs.setPosisi(context, PosisiNav.KANAN) },
+                        label = { Text("Kanan") }
+                    )
+                    FilterChip(
+                        selected = posisiSekarang == PosisiNav.KIRI,
+                        onClick = { NavDockPrefs.setPosisi(context, PosisiNav.KIRI) },
+                        label = { Text("Kiri") }
+                    )
+                    FilterChip(
+                        selected = posisiSekarang == PosisiNav.BAWAH,
+                        onClick = { NavDockPrefs.setPosisi(context, PosisiNav.BAWAH) },
+                        label = { Text("Bawah") }
+                    )
+                }
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "Pilihan ini tersimpan di HP ini (ikut terbawa saat aplikasi ditutup) " +
+                        "dan bisa diubah kapan saja lewat tombol panah pada dock.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Spacer(Modifier.height(4.dp))
+
             SettingsGroup("Tampilan & identitas")
             SectionCard("Tampilan") {
                 Row(

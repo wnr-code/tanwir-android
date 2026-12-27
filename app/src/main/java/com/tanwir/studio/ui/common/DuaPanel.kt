@@ -1,6 +1,11 @@
 package com.tanwir.studio.ui.common
 
+import android.content.Context
 import android.content.res.Configuration
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -20,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -106,3 +112,27 @@ fun PilTampilkanPanel(
         }
     }
 }
+
+/**
+ * Mengingat apakah sebuah panel pendamping sedang ditampilkan (Iterasi 66).
+ *
+ * Sebelumnya keadaan ini hanya bertahan sampai aplikasi ditutup. Sekarang
+ * disimpan di `SharedPreferences` berkas `tanwir_panel`, jadi bila pengguna
+ * menyembunyikan daftar template Studio, keadaan itu tetap berlaku saat
+ * aplikasi dibuka lagi — sampai ia menekan pil "Tampilkan" lagi.
+ */
+@Composable
+fun ingatPanelTerbuka(kunci: String, bawaan: Boolean = true): MutableState<Boolean> {
+    val context = LocalContext.current
+    val state = remember(kunci) {
+        mutableStateOf(prefsPanel(context).getBoolean(kunci, bawaan))
+    }
+    val nilai = state.value
+    LaunchedEffect(kunci, nilai) {
+        prefsPanel(context).edit().putBoolean(kunci, nilai).apply()
+    }
+    return state
+}
+
+private fun prefsPanel(context: Context) =
+    context.getSharedPreferences("tanwir_panel", Context.MODE_PRIVATE)

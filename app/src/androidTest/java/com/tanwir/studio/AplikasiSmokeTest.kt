@@ -47,6 +47,8 @@ class AplikasiSmokeTest {
         // navigasi melayang — pada uji otomatis panduan itu dilewati, karena
         // yang diuji adalah layar utama, bukan panduannya.
         FirstRunGuide.markDone(konteks)
+        // Uji lanskap membekukan rotasi; lepaskan lagi agar uji lain mulai tegak.
+        runCatching { device.setOrientationNatural(); device.unfreezeRotation() }
         device.pressHome()
         SystemClock.sleep(500)
 
@@ -126,6 +128,60 @@ class AplikasiSmokeTest {
             simpan("07-remote-tambah-layar")
             assertEquals(PAKET, device.currentPackageName)
         }
+    }
+
+    /**
+     * Iterasi 66: memutar HP ke lanskap harus tetap bisa dipakai, dan kembali ke
+     * tegak tidak boleh membuat aplikasi mati. Tangkapan layar ikut diunggah
+     * sebagai artefak agar tata letak lanskap bisa diperiksa manusia.
+     */
+    @Test
+    fun lanskapTetapBisaDipakaiDanKembaliTegak() {
+        assertEquals("aplikasi tidak di depan", PAKET, device.currentPackageName)
+
+        val studioTegak = device.wait(Until.findObject(By.desc("Studio")), 10_000)
+            ?: device.wait(Until.findObject(By.text("Studio")), 5_000)
+        assertNotNull(
+            "navigasi tidak ditemukan di posisi tegak; teks di layar: ${teksLayar()}",
+            studioTegak
+        )
+
+        // Putar ke lanskap: rel samping harus tetap menyediakan tujuan utama.
+        device.setOrientationLeft()
+        device.waitForIdle()
+        SystemClock.sleep(1_500)
+        assertEquals(
+            "aplikasi tidak di depan setelah diputar ke lanskap",
+            PAKET,
+            device.currentPackageName
+        )
+        assertTrue("layar kosong di lanskap", device.findObjects(By.pkg(PAKET)).isNotEmpty())
+        simpan("08-lanskap")
+
+        val studioLanskap = device.wait(Until.findObject(By.desc("Studio")), 8_000)
+            ?: device.wait(Until.findObject(By.text("Studio")), 5_000)
+        assertNotNull(
+            "rel samping tidak menyediakan Studio; teks di layar: ${teksLayar()}",
+            studioLanskap
+        )
+        studioLanskap!!.click()
+        device.waitForIdle()
+        SystemClock.sleep(1_200)
+        assertEquals(PAKET, device.currentPackageName)
+        simpan("09-lanskap-studio")
+
+        // Kembali tegak: aplikasi tetap hidup dan navigasi kembali muncul.
+        device.setOrientationNatural()
+        device.unfreezeRotation()
+        device.waitForIdle()
+        SystemClock.sleep(1_500)
+        assertEquals(PAKET, device.currentPackageName)
+        assertNotNull(
+            "navigasi tidak kembali setelah diputar ke tegak; teks di layar: ${teksLayar()}",
+            device.wait(Until.findObject(By.desc("Acara")), 8_000)
+                ?: device.wait(Until.findObject(By.text("Acara")), 5_000)
+        )
+        simpan("10-kembali-tegak")
     }
 
     /** Teks & keterangan yang tampak di layar (dari hierarki UiAutomator). */

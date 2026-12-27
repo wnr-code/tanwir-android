@@ -3,9 +3,9 @@ package com.tanwir.studio.ui.nav
 import android.content.Context
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -15,14 +15,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
@@ -34,11 +35,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
@@ -47,52 +50,106 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * Sisi tempat navigasi melayang berada (Iterasi 65).
+ * Posisi navigasi yang bisa dipilih pengguna (Iterasi 65–66).
  *
- * Pengguna meminta navigasi tegak **melayang di tepi kanan** seperti panel tepi
- * Android terbaru, bisa disembunyikan, dan bisa dipindah ke kiri. Pilihannya
- * diingat antar sesi memakai `SharedPreferences` (tidak perlu migrasi Room).
+ * - [KANAN] / [KIRI]: dock tegak melayang di tepi (tegak) atau rel samping (lanskap).
+ * - [BAWAH]: kapsul mendatar di bawah — hanya dipakai saat tegak; di lanskap
+ *   navigasi selalu di samping karena tinggi layar sangat terbatas.
  */
-enum class SisiNav { KIRI, KANAN }
+enum class PosisiNav { KANAN, KIRI, BAWAH }
 
+/**
+ * Penyimpan pengaturan navigasi.
+ *
+ * Sejak Iterasi 66 nilainya disimpan sebagai **state Compose** sekaligus ke
+ * `SharedPreferences`, sehingga perubahan dari layar Pengaturan langsung
+ * terlihat di seluruh aplikasi tanpa perlu restart. Kunci berkas:
+ * `tanwir_nav_dock` (posisi + keadaan dock terbuka/sembunyi).
+ */
 object NavDockPrefs {
     private const val BERKAS = "tanwir_nav_dock"
-    private const val KUNCI_SISI = "sisi"
+    private const val KUNCI_POSISI = "posisi"
     private const val KUNCI_TERBUKA = "terbuka"
 
-    private fun prefs(context: Context) =
+    private var dimuat = false
+
+    /** Dibaca oleh composable mana pun; perubahan memicu recomposition. */
+    val posisi = mutableStateOf(PosisiNav.KANAN)
+    val dockTerbuka = mutableStateOf(true)
+
+    fun muat(context: Context) {
+        if (dimuat) return
+        val p = context.getSharedPreferences(BERKAS, Context.MODE_PRIVATE)
+        val teks = p.getString(KUNCI_POSISI, PosisiNav.KANAN.name)
+        posisi.value = runCatching { PosisiNav.valueOf(teks ?: PosisiNav.KANAN.name) }
+            .getOrDefault(PosisiNav.KANAN)
+        dockTerbuka.value = p.getBoolean(KUNCI_TERBUKA, true)
+        dimuat = true
+    }
+
+    fun setPosisi(context: Context, nilai: PosisiNav) {
+        posisi.value = nilai
         context.getSharedPreferences(BERKAS, Context.MODE_PRIVATE)
-
-    fun sisi(context: Context): SisiNav {
-        val nilai = prefs(context).getString(KUNCI_SISI, SisiNav.KANAN.name)
-        return runCatching { SisiNav.valueOf(nilai ?: SisiNav.KANAN.name) }
-            .getOrDefault(SisiNav.KANAN)
+            .edit().putString(KUNCI_POSISI, nilai.name).apply()
     }
 
-    fun simpanSisi(context: Context, sisi: SisiNav) {
-        prefs(context).edit().putString(KUNCI_SISI, sisi.name).apply()
+    fun setDockTerbuka(context: Context, nilai: Boolean) {
+        dockTerbuka.value = nilai
+        context.getSharedPreferences(BERKAS, Context.MODE_PRIVATE)
+            .edit().putBoolean(KUNCI_TERBUKA, nilai).apply()
     }
 
-    /** Apakah dock terakhir ditinggalkan dalam keadaan terbuka. */
-    fun terbuka(context: Context): Boolean = prefs(context).getBoolean(KUNCI_TERBUKA, true)
+    /** Sisi tepi yang dipakai rel lanskap (pilihan BAWAH tetap memakai kanan). */
+    fun sisiEfektif(nilai: PosisiNav): PosisiNav =
+        if (nilai == PosisiNav.KIRI) PosisiNav.KIRI else PosisiNav.KANAN
+}
 
-    fun simpanTerbuka(context: Context, terbuka: Boolean) {
-        prefs(context).edit().putBoolean(KUNCI_TERBUKA, terbuka).apply()
+/**
+ * Pegangan tipis yang tersisa saat navigasi disembunyikan. Satu ketukan
+ * membukanya kembali — inilah bentuk "hide" khas panel tepi Android terbaru.
+ */
+@Composable
+fun PeganganNav(
+    onClick: () -> Unit,
+    deskripsi: String,
+    modifier: Modifier = Modifier
+) {
+    val haptik = LocalHapticFeedback.current
+    Surface(
+        modifier = modifier
+            .height(64.dp)
+            .width(16.dp)
+            .clickable {
+                haptik.performHapticFeedback(HapticFeedbackType.LongPress)
+                onClick()
+            },
+        shape = RoundedCornerShape(10.dp),
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
+        shadowElevation = 10.dp,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.30f))
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                Icons.Rounded.DragHandle,
+                contentDescription = deskripsi,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(14.dp)
+            )
+        }
     }
 }
 
 /**
- * Navigasi **dock tegak melayang** untuk posisi tegak (Iterasi 65).
+ * Dock navigasi **tegak melayang** (Iterasi 65–66).
  *
- * Bentuknya: kapsul tegak 56 dp di tepi layar, berisi lima tujuan (ikon + label
- * kecil), tombol pindah sisi, dan tombol sembunyikan. Setelah disembunyikan,
- * yang tersisa hanya pegangan tipis 14×64 dp di tepi — sekali ketuk, dock
- * terbuka lagi. Isi konten tidak bergeser karena dock mengapung di atasnya.
+ * Kapsul tegak 54 dp di tepi kanan/kiri berisi lima tujuan, ditambah dua tombol
+ * kecil: **pindah sisi** (kiri ⇄ kanan) dan **sembunyikan** (✕). Bila
+ * disembunyikan, komponen ini hanya menggambar [PeganganNav] di tepi.
  */
 @Composable
 fun NavDockTegak(
     currentRoute: String?,
-    sisi: SisiNav,
+    posisi: PosisiNav,
     terbuka: Boolean,
     onTerbuka: (Boolean) -> Unit,
     onSelect: (String) -> Unit,
@@ -182,9 +239,9 @@ fun NavDockTegak(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         DockAksi(
-                            ikon = if (sisi == SisiNav.KANAN) Icons.Rounded.KeyboardArrowLeft
+                            ikon = if (posisi == PosisiNav.KANAN) Icons.Rounded.KeyboardArrowLeft
                             else Icons.Rounded.KeyboardArrowRight,
-                            deskripsi = if (sisi == SisiNav.KANAN) "Pindah navigasi ke kiri"
+                            deskripsi = if (posisi == PosisiNav.KANAN) "Pindah navigasi ke kiri"
                             else "Pindah navigasi ke kanan",
                             onClick = {
                                 haptik.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -205,29 +262,86 @@ fun NavDockTegak(
         }
 
         if (!terbuka) {
-            // Pegangan sempit: menandakan navigasi masih ada tanpa menutupi isi.
-            Surface(
-                modifier = Modifier
-                    .height(64.dp)
-                    .width(16.dp)
-                    .clickable {
-                        haptik.performHapticFeedback(HapticFeedbackType.LongPress)
-                        onTerbuka(true)
-                    },
-                shape = RoundedCornerShape(10.dp),
-                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
-                shadowElevation = 10.dp,
-                border = BorderStroke(
-                    1.dp,
-                    MaterialTheme.colorScheme.primary.copy(alpha = 0.30f)
+            PeganganNav(
+                onClick = { onTerbuka(true) },
+                deskripsi = "Buka navigasi"
+            )
+        }
+    }
+}
+
+/**
+ * Navigasi **kapsul bawah** (pilihan [PosisiNav.BAWAH]).
+ *
+ * Tetap ringkas (56 dp, bukan 76 dp seperti versi lama) karena sekarang hanya
+ * dipakai bila pengguna memang memilih navigasi di bawah.
+ */
+@Composable
+fun NavBawahBar(
+    currentRoute: String?,
+    onSelect: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val haptik = LocalHapticFeedback.current
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp)
+            .navigationBarsPadding()
+            .padding(bottom = 8.dp),
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.97f),
+        shadowElevation = 16.dp,
+        border = BorderStroke(
+            1.dp,
+            Brush.verticalGradient(
+                listOf(
+                    MaterialTheme.colorScheme.primary.copy(alpha = 0.34f),
+                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.26f)
                 )
-            ) {
-                Box(contentAlignment = Alignment.Center) {
+            )
+        )
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            topLevelDestinations.forEach { destination ->
+                val selected = currentRoute == destination.route
+                Column(
+                    modifier = Modifier
+                        .width(62.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .clickable(enabled = !selected) {
+                            haptik.performHapticFeedback(HapticFeedbackType.LongPress)
+                            onSelect(destination.route)
+                        }
+                        .background(
+                            if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+                            else Color.Transparent
+                        )
+                        .padding(vertical = 4.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
                     Icon(
-                        Icons.Rounded.DragHandle,
-                        contentDescription = "Buka navigasi",
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(14.dp)
+                        imageVector = if (selected) destination.iconAktif else destination.icon,
+                        contentDescription = destination.label,
+                        tint = if (selected) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(21.dp)
+                    )
+                    Spacer(Modifier.height(1.dp))
+                    Text(
+                        destination.label,
+                        fontSize = 9.sp,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                        color = if (selected) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
@@ -237,7 +351,7 @@ fun NavDockTegak(
 
 @Composable
 private fun DockAksi(
-    ikon: androidx.compose.ui.graphics.vector.ImageVector,
+    ikon: ImageVector,
     deskripsi: String,
     onClick: () -> Unit
 ) {

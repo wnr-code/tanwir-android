@@ -73,6 +73,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.tanwir.studio.data.local.entity.SlideLayout
 import com.tanwir.studio.ui.common.duaPanelAktif
 import com.tanwir.studio.ui.common.PilTampilkanPanel
+import com.tanwir.studio.ui.common.ingatPanelTerbuka
 import com.tanwir.studio.ui.common.TombolSembunyikanPanel
 import com.tanwir.studio.ui.common.lanskapSekarang
 import com.tanwir.studio.remote.RemoteCommand
@@ -104,7 +105,7 @@ fun RemoteScreen(
     val lifecycleOwner = LocalLifecycleOwner.current
     var lembar by remember { mutableStateOf("") }
     // Iterasi 65: panel kendali kanan dapat disembunyikan saat lanskap.
-    var tampilPanelKanan by rememberSaveable { mutableStateOf(true) }
+    val tampilPanelKanan = ingatPanelTerbuka("remote_kanan")
     var mintaKamera by remember { mutableStateOf<String?>(null) }
 
     val izinKamera = ContextCompat.checkSelfPermission(
@@ -194,8 +195,8 @@ fun RemoteScreen(
                             HalamanLayar(
                                 vm = vm,
                                 layar = layar,
-                                tampilPanelKanan = tampilPanelKanan,
-                                onTogglePanelKanan = { tampilPanelKanan = !tampilPanelKanan },
+                                tampilPanelKanan = tampilPanelKanan.value,
+                                onTogglePanelKanan = { tampilPanelKanan.value = !tampilPanelKanan.value },
                                 onKamera = { lembar = "kamera" },
                                 onInfo = { lembar = "info" },
                                 onDarurat = { lembar = "darurat" },

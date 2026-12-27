@@ -1632,6 +1632,27 @@ celah dokumentasi & tampilan.
    pratinjau konsisten) dan `RingkasanCadanganTest` (format ringkasan & ukuran).
 8. Versi naik ke **0.3.3 (versionCode 15)**.
 
+### Iterasi 66 — Penyempurnaan navigasi & ingatan panel
+Tindak lanjut Iterasi 65: semua pilihan navigasi kini bisa diatur dari Pengaturan, rel lanskap
+juga bisa disembunyikan, dan keadaan panel diingat antar sesi.
+1. **Posisi navigasi dapat dipilih** di **Pengaturan → Navigasi → Posisi navigasi**:
+   **Kanan** (bawaan), **Kiri**, atau **Bawah** (kapsul ringkas 56 dp). Pilihan disimpan
+   sebagai state global + `SharedPreferences`, jadi berlaku seketika tanpa menutup aplikasi
+   dan tetap diingat setelah aplikasi ditutup. Di lanskap navigasi selalu di samping
+   (pilihan Bawah memakai sisi kanan) agar tinggi layar tidak termakan kapsul.
+2. **Rel lanskap bisa disembunyikan**: tombol ✕ di ujung rel menyisakan pegangan tipis di
+   tepi; ketuk pegangan untuk memunculkannya lagi. Isi layar otomatis melebar penuh.
+3. **Keadaan panel diingat** (`ui/common/DuaPanel.kt` → `ingatPanelTerbuka`): panel yang
+   Anda sembunyikan di Beranda, Studio, Media, atau Remote tetap tersembunyi saat aplikasi
+   dibuka lagi — sampai ditekan pil "Tampilkan".
+4. **Ringkasan Beranda mengikuti acara terakhir dibuka** (`sorotId`), bukan selalu acara
+   teratas daftar.
+5. **Uji emulator lanskap**: `AplikasiSmokeTest.lanskapTetapBisaDipakaiDanKembaliTegak`
+   memutar perangkat ke lanskap, membuka Studio dari rel samping, lalu kembali tegak —
+   sekaligus menyimpan tangkapan layar `08-lanskap`, `09-lanskap-studio`, `10-kembali-tegak`
+   sebagai artefak CI.
+6. Versi naik ke **0.6.0 (versionCode 19)**.
+
 ### Iterasi 65 — Navigasi dock samping & dua panel yang bisa di-hide
 Permintaan pengguna: semua HP harus bisa menyesuaikan diri; di lanskap dua panel dengan
 fitur **hide**; di tegak navigasi **melayang di tepi** seperti panel tepi Android terbaru,

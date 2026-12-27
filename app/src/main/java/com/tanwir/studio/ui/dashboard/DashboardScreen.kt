@@ -76,6 +76,7 @@ import com.tanwir.studio.ui.common.ConfirmDialog
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import com.tanwir.studio.ui.common.PilTampilkanPanel
+import com.tanwir.studio.ui.common.ingatPanelTerbuka
 import com.tanwir.studio.ui.common.PrimaryButton
 import com.tanwir.studio.ui.common.SecondaryButton
 import com.tanwir.studio.ui.common.SoftCard
@@ -141,7 +142,9 @@ fun DashboardScreen(
     val lanskap = lanskapSekarang()
     val duaPanel = duaPanelAktif()
     // Iterasi 65: di lanskap, panel ringkasan acara dapat disembunyikan.
-    var tampilRingkasan by rememberSaveable { mutableStateOf(true) }
+    val tampilRingkasan = ingatPanelTerbuka("beranda_ringkas")
+    // Iterasi 66: panel ringkasan mengikuti kartu yang terakhir dibuka.
+    var sorotId by rememberSaveable { mutableStateOf(-1L) }
     val aksiKepala: @Composable () -> Unit = {
         // Hanya pintasan yang belum ada di navigasi bawah, agar tidak ada tombol
         // ganda yang membingungkan.
@@ -452,7 +455,10 @@ fun DashboardScreen(
                     androidx.compose.foundation.layout.Box(Modifier.animateItem()) {
                     EventCard(
                         event = event,
-                        onOpen = { onOpenEvent(event.id) },
+                        onOpen = {
+                            sorotId = event.id
+                            onOpenEvent(event.id)
+                        },
                         onEdit = { onEditEvent(event.id) },
                         onDuplicate = { vm.duplicateEvent(event) },
                         onArchive = { vm.setArchived(event, true) },
@@ -503,26 +509,27 @@ fun DashboardScreen(
             ) {
                 Column(
                     Modifier
-                        .weight(if (tampilRingkasan) 0.6f else 1f)
+                        .weight(if (tampilRingkasan.value) 0.6f else 1f)
                         .fillMaxHeight()
                 ) {
                     kartuPemulihan()
                     pencarianDanFilter()
                     daftarAcara(Modifier.weight(1f))
                 }
-                if (tampilRingkasan) {
+                if (tampilRingkasan.value) {
                     Column(Modifier.weight(0.4f).fillMaxHeight()) {
                         Row(
                             Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.End
                         ) {
                             TombolSembunyikanPanel(
-                                onClick = { tampilRingkasan = false },
+                                onClick = { tampilRingkasan.value = false },
                                 deskripsi = "Sembunyikan ringkasan acara"
                             )
                         }
                         RingkasanAcara(
-                            event = uiState.events.firstOrNull(),
+                            event = uiState.events.firstOrNull { it.id == sorotId }
+                                ?: uiState.events.firstOrNull(),
                             onOpen = { id -> onOpenEvent(id) },
                             onEdit = { id -> onEditEvent(id) },
                             onPlay = { id -> onOpenPlayer(id) }
@@ -530,11 +537,11 @@ fun DashboardScreen(
                     }
                 }
             }
-            if (!tampilRingkasan) {
+            if (!tampilRingkasan.value) {
                 Box(Modifier.fillMaxSize().padding(padding)) {
                     PilTampilkanPanel(
                         teks = "Ringkasan acara",
-                        onClick = { tampilRingkasan = true },
+                        onClick = { tampilRingkasan.value = true },
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
                             .padding(12.dp)

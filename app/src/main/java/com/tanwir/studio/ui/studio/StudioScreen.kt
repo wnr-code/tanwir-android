@@ -66,6 +66,7 @@ import com.tanwir.studio.ui.common.HiddenInfo
 import com.tanwir.studio.ui.common.InfoHint
 import com.tanwir.studio.ui.common.PrimaryButton
 import com.tanwir.studio.ui.common.PilTampilkanPanel
+import com.tanwir.studio.ui.common.ingatPanelTerbuka
 import com.tanwir.studio.ui.common.TombolSembunyikanPanel
 import com.tanwir.studio.ui.common.TopBarRingkas
 import com.tanwir.studio.ui.common.lanskapSekarang
@@ -286,7 +287,7 @@ fun StudioScreen(
     val lanskap = lanskapSekarang()
     // Iterasi 65: panel daftar template bisa disembunyikan agar pratinjau
     // memakai seluruh lebar (dua panel dengan fitur hide).
-    var tampilDaftar by rememberSaveable { mutableStateOf(true) }
+    val tampilDaftar = ingatPanelTerbuka("studio_daftar")
 
     Scaffold(
         topBar = {
@@ -317,21 +318,21 @@ fun StudioScreen(
                 ) {
                     Column(
                         Modifier
-                            .weight(if (tampilDaftar) 0.52f else 1f)
+                            .weight(if (tampilDaftar.value) 0.52f else 1f)
                             .fillMaxHeight()
                     ) {
                         pratinjauStudio(Modifier.fillMaxWidth())
                         Spacer(Modifier.weight(1f))
                         tombolBuat()
                     }
-                    if (tampilDaftar) {
+                    if (tampilDaftar.value) {
                         Column(Modifier.weight(0.48f).fillMaxHeight()) {
                             Row(
                                 Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.End
                             ) {
                                 TombolSembunyikanPanel(
-                                    onClick = { tampilDaftar = false },
+                                    onClick = { tampilDaftar.value = false },
                                     deskripsi = "Sembunyikan daftar template"
                                 )
                             }
@@ -340,10 +341,10 @@ fun StudioScreen(
                         }
                     }
                 }
-                if (!tampilDaftar) {
+                if (!tampilDaftar.value) {
                     PilTampilkanPanel(
                         teks = "Daftar template",
-                        onClick = { tampilDaftar = true },
+                        onClick = { tampilDaftar.value = true },
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
                             .padding(12.dp)
