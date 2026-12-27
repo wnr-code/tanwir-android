@@ -1639,6 +1639,52 @@ celah dokumentasi & tampilan.
    pratinjau konsisten) dan `RingkasanCadanganTest` (format ringkasan & ukuran).
 8. Versi naik ke **0.3.3 (versionCode 15)**.
 
+### Iterasi 84 — Arah data ditunjukkan, perintah dijawab langsung, laporan remote satu ketukan, video benar-benar autoplay
+**Laporan yang dikerjakan:** "jangan kebalik — layar malah mengirim data ke remote; di slide video tidak
+autoplay, diklik pun tidak bisa diputar; manfaatkan lapor otomatis ke GitHub untuk bagian remote"
+(diagnosa: operator AEP → layar AEP, "perintah terakhir: Putar otomatis", "jawaban layar: menunggu",
+jejak berisi 39 baris `terima: {...}` dan satu `kirim get_state`).
+1. **Akar kesan "kebalik".** Protokolnya memang dua arah, tetapi **jejak diagnosa lama mencatat baris
+   JSON mentah setiap kali layar bicara** (setiap ±3 detik). Empat puluh baris terakhir jadi penuh
+   `terima: {...}`, sementara `→ Putar otomatis` tenggelam. Operator menyimpulkan tombolnya tidak
+   pernah mengirim apa pun. Sekarang `remote/JejakSambungan.kt` (murni, teruji) mencatat **arah**:
+   `→` perintah HP operator ke layar, `←` data layar ke HP operator, `✓` bukti terima, `!` kegagalan;
+   baris yang berulang diringkas `(×12)`; denyut tidak memenuhi jejak; dan selalu ada hitungan
+   *"perintah terkirim N · dijawab M · data dari layar K"*.
+2. **Bukti terima tidak lagi bergantung siaran umum.** Setelah menjalankan perintah, server kini
+   mengirim keadaan **langsung ke pengirim** (`kirimKondisi(client)`), di samping siaran biasa. Jadi
+   `Jawaban layar: menunggu` hanya muncul kalau perintahnya memang tidak sampai — bukan karena
+   siarannya kebetulan diringkas.
+3. **Siaran kembar dibuang, denyut tetap.** `RemoteServer.broadcast` melewati keadaan yang **sama
+   persis** (dulu bisa membanjiri HP operator), sedangkan denyut 3 detik memakai `paksa = true`
+   supaya bukti "layar masih hidup" tetap mengalir.
+4. **Satu port, satu server.** `RemoteServer.start()` menghentikan server lama yang masih memegang
+   port 57823. Sebelumnya, aplikasi layar yang dibuka ulang bisa meninggalkan server "hantu" yang
+   tetap melayani operator: sambungan hidup, data mengalir, tetapi tombol tidak menyentuh layar yang
+   terlihat. `RemoteState` juga membawa penanda `sesi`; bila berganti, diagnosa menulis
+   *"sesi layar berganti — aplikasi layar dibuka ulang"*.
+5. **Laporan remote satu ketukan (permintaan langsung).** Lembar *Diagnosa kendali* kini punya tombol
+   **Kirim laporan** yang memakai jalur lapor yang sudah ada (`BugReportRelay` → relay → GitHub issue),
+   lengkap dengan antrean bila tidak ada internet, plus tombol **Salin** yang menghasilkan teks
+   **identik** (`remote/DiagnosaRemote.kt`: identitas, keadaan, sesi layar, arah data, jejak) dan
+   kalimat **saran langkah berikutnya** — bukan istilah teknis.
+6. **Video slide akhirnya bisa diputar & dijelaskan.** `VideoLayer` di `ui/common/Common.kt` sekarang:
+   autoplay ditegaskan lagi saat pemutar `READY` (sebagian perangkat mengabaikan `playWhenReady`),
+   **ketuk gambar = jeda/putar**, kegagalan ditampilkan sebagai kalimat + tombol **Coba lagi**
+   (`domain/PesanVideo.kt` menerjemahkan kode galat Media3: format tidak didukung → ubah ke MP4/H.264,
+   berkas hilang → pilih ulang, jaringan/tautan → periksa jaringan), dan berkas yang hilang disebut
+   namanya. Tidak ada lagi layar hitam tanpa penjelasan.
+7. **Panduan & keterangan.** Dua bab baru: *"Video slide: autoplay, ketuk untuk jeda, dan alasan bila
+   gagal"* dan *"Satu ketukan: laporan remote langsung ke pengembang"*. `PanduanLive` diperbarui
+   (pemutar video: autoplay + ketuk untuk jeda + alasan bila format tidak didukung).
+8. **Uji baru:** `JejakSambunganTest` (9), `DiagnosaRemoteTest` (6), `PesanVideoTest` (5), plus satu
+   uji `RemoteCommands.tanpaJawaban` → **192 uji JVM**. Versi **0.10.2 (versionCode 36)**.
+9. **Jujur soal batasan.** Sandbox ini tidak punya HP fisik, jadi arah sambungan di jaringan rumah
+   tetap harus dibuktikan di perangkat. Karena itu jejak baru sengaja dibuat sebagai **bukti**, bukan
+   klaim: bila tombol masih tidak bekerja, laporan satu ketukan dari HP operator akan memuat baris
+   `→` (terkirim), `✓` (dijawab), `←` (data diterima), `!` (gagal), dan sesi layar — cukup untuk
+   menunjuk persis di mana sambungannya putus.
+
 ### Iterasi 83 — Remote benar-benar bekerja: kode pairing tetap, sambungan tahan putus, status tidak menipu
 **Laporan yang dikerjakan:** "sambungan sering menyambung ulang dan layar berulang kali minta data
 layar; di HP operator Xiaomi semua tombol remote tidak bereaksi, padahal banner menulis *siap

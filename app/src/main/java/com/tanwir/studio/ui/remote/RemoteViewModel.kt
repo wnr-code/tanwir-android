@@ -15,6 +15,9 @@ import com.tanwir.studio.remote.DiscoveryInfo
 import com.tanwir.studio.remote.DiscoveryListener
 import com.tanwir.studio.remote.RemoteCameraStreamer
 import com.tanwir.studio.remote.AckTracker
+import com.tanwir.studio.data.report.BugReportRelay
+import com.tanwir.studio.remote.DiagnosaRemote
+import com.tanwir.studio.remote.IsiDiagnosa
 import com.tanwir.studio.remote.KeadaanSambungan
 import com.tanwir.studio.remote.PapanSambungan
 import com.tanwir.studio.remote.RemoteClient
@@ -130,8 +133,28 @@ class LayarSession(
     fun pesanStatus(): com.tanwir.studio.remote.PesanSambungan =
         PapanSambungan.pesan(keadaan())
 
-    /** Jejak sambungan terakhir (bahasa awam) untuk lembar diagnosa. */
-    val jejak = androidx.compose.runtime.mutableStateListOf<String>()
+    /**
+     * Jejak sambungan ber-arah (Iterasi 84). Dulu jejak hanya berisi baris
+     * mentah data dari layar, sehingga operator menyimpulkan "layar malah
+     * mengirim data ke remote". Sekarang arahnya tertulis (→ / ←) dan perintah
+     * operator tidak tenggelam.
+     */
+    private val jejakSambungan = com.tanwir.studio.remote.JejakSambungan()
+
+    /** Salinan jejak untuk UI (terlama → terbaru) — diganti utuh, aman dari thread lain. */
+    var jejak by mutableStateOf<List<String>>(emptyList())
+        private set
+
+    /** Ringkasan arah data: "perintah terkirim N · dijawab M · data dari layar K". */
+    fun ringkasanArah(): String = jejakSambungan.ringkasan()
+
+    /** Penanda sesi aplikasi layar terakhir yang pernah menjawab. */
+    var sesiLayar by mutableStateOf("")
+        private set
+
+    /** True bila layar menjawab dari sesi yang berbeda (aplikasi layar dibuka ulang). */
+    var sesiBerganti by mutableStateOf(false)
+        private set
 
     /** True bila kode pairing ditolak layar. */
     val kodeSalah: Boolean get() = pesanAuth == "rejected"
@@ -165,11 +188,8 @@ class LayarSession(
         if (!client.send(bernomor)) {
             ackHilang = true
             galat = PapanSambungan.alasanTidakTerkirim(keadaan())
-            // Gambar kamera (5/detik) tidak dicatat: jejak diagnosa akan penuh
-            // oleh pesan yang sama dan justru menyembunyikan masalah sebenarnya.
-            if (perluAck) {
-                catatJejak("perintah ${RemoteLabels.nama(command.cmd)} tidak terkirim: $galat")
-            }
+            // Baris jejak "tidak terkirim" ditulis oleh client.onGagalKirim, jadi
+            // tidak diulang di sini (dulu jejak penuh pesan kembar).
         } else if (galat.isNotBlank() && status == "connected") {
             galat = ""
         }
@@ -193,8 +213,13 @@ class LayarSession(
     }
 
     private fun catatJejak(teks: String) {
-        jejak.add(teks)
-        while (jejak.size > 40) jejak.removeAt(0)
+        jejakSambungan.catatan(teks)
+        segarkanJejak()
+    }
+
+    /** Salin isi jejak ber-arah ke state UI (satu penugasan utuh). */
+    private fun segarkanJejak() {
+        jejak = jejakSambungan.hasil()
     }
 
     /** Ringkasan tampilan layar: "Slide 3/12 · Judul". */
@@ -229,12 +254,53 @@ class LayarSession(
             siap = true
             // Data tayangan hanya dikirim layar bila operator berwenang.
             if (pesanAuth.isNotBlank()) pesanAuth = ""
+            // Jejak: sebutkan isinya (slide ke berapa), bukan JSON mentah.
+            val isi = if (baru.total > 0) "keadaan #${baru.seq} · slide ${baru.index + 1}/${baru.total}"
+            else "keadaan #${baru.seq} · layar tanpa acara"
+            jejakSambungan.dariLayar(isi)
+            // Sesi layar: penanda aplikasi layar saat ini. Berganti = layar
+            // dibuka ulang, sehingga sambungan lama bisa jadi "hidup tapi tuli".
+            if (baru.sesi.isNotBlank()) {
+                if (sesiLayar.isNotBlank() && sesiLayar != baru.sesi) {
+                    sesiBerganti = true
+                    jejakSambungan.catatan("sesi layar berganti ($sesiLayar → ${baru.sesi})")
+                }
+                sesiLayar = baru.sesi
+            }
+            segarkanJejak()
             if (ack.jawab(baru.seq, android.os.SystemClock.elapsedRealtime())) {
                 ackMs = ack.jawabMs
                 ackHilang = false
+                jejakSambungan.jawaban(ackMs)
+                segarkanJejak()
             }
         }
         client.onEvent = { teks -> catatJejak(teks) }
+        // Bukti arah: baris ini hanya muncul bila tulisan benar-benar sampai ke
+        // soket — inilah yang membedakan "tombol tidak mengirim" dari
+        // "perintah terkirim tetapi layar tidak menjawab".
+        client.onKirim = { cmd, denyut ->
+            when {
+                denyut || cmd == com.tanwir.studio.remote.RemoteCommands.GET_STATE ->
+                    jejakSambungan.denyut(true)
+                cmd == com.tanwir.studio.remote.RemoteCommands.PAIR ->
+                    jejakSambungan.catatan("mengirim kode pairing")
+                // Gambar kamera ±5/detik: kalau dihitung, jejak dan angka
+                // "perintah terkirim" jadi menyesatkan.
+                cmd == com.tanwir.studio.remote.RemoteCommands.CAMERA_FRAME -> Unit
+                else -> jejakSambungan.keLayar(RemoteLabels.nama(cmd))
+            }
+            segarkanJejak()
+        }
+        client.onGagalKirim = { cmd, denyut, alasan ->
+            when {
+                denyut || cmd == com.tanwir.studio.remote.RemoteCommands.GET_STATE ->
+                    jejakSambungan.denyut(false)
+                cmd == com.tanwir.studio.remote.RemoteCommands.CAMERA_FRAME -> Unit
+                else -> jejakSambungan.gagal(RemoteLabels.nama(cmd), alasan)
+            }
+            segarkanJejak()
+        }
         client.onAuth = { kode ->
             pesanAuth = kode
             status = "denied"
@@ -688,6 +754,103 @@ class RemoteViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     // --------------------------------------------------------------- perintah
+    // ------------------------------------------------- laporan diagnosa (i84)
+    /** True saat laporan remote sedang dikirim (tombol dinonaktifkan). */
+    var laporanBusy by mutableStateOf(false)
+        private set
+
+    /** Pesan apa adanya dari jalur pengiriman laporan (terkirim/diantrekan/belum aktif). */
+    var laporanStatus by mutableStateOf("")
+        private set
+
+    /** Keadaan singkat layar — dipakai lembar diagnosa & isi laporan. */
+    fun keadaanRingkas(layar: LayarSession?): String = when {
+        layar == null -> "belum ada layar"
+        layar.kodeSalah -> "kode pairing salah"
+        layar.status == "connecting" -> "menyambung"
+        !layar.terhubung -> "belum tersambung"
+        !layar.siap -> "tersambung, menunggu data"
+        !layar.segar -> "tersambung, layar diam"
+        else -> "siap dikendalikan"
+    }
+
+    /**
+     * Isi diagnosa yang bisa disalin **dan** dikirim (satu bentuk, dua tombol).
+     *
+     * Iterasi 84: pengguna meminta laporan remote memakai jalur lapor otomatis
+     * yang sudah ada, jadi teksnya disusun di [DiagnosaRemote] (murni & teruji)
+     * dan dikirim lewat [BugReportRelay] — jalur yang sama dengan halaman
+     * "Laporkan", lengkap dengan antrean bila tidak ada internet.
+     */
+    fun isiDiagnosa(layar: LayarSession?, catatan: String = ""): IsiDiagnosa {
+        val data = layar?.state
+        return IsiDiagnosa(
+            versi = runCatching {
+                container.appContext.packageManager
+                    .getPackageInfo(container.appContext.packageName, 0).versionName
+            }.getOrNull() ?: "",
+            operator = layar?.operator?.ifBlank { operatorName } ?: operatorName,
+            namaLayar = layar?.nama.orEmpty(),
+            alamat = layar?.host.orEmpty(),
+            port = layar?.port ?: REMOTE_PORT,
+            keadaan = keadaanRingkas(layar),
+            perintahTerakhir = layar?.ackCmd.orEmpty(),
+            jawabanLayar = when {
+                layar == null -> "-"
+                layar.ackMs >= 0L -> "${layar.ackMs} ms"
+                layar.ackHilang -> "tidak dijawab (2,5 detik)"
+                else -> "menunggu"
+            },
+            dataSlide = when {
+                data == null -> "belum diterima"
+                data.total > 0 -> "slide ${data.index + 1} dari ${data.total}"
+                else -> "layar belum memuat acara"
+            },
+            sesiLayar = layar?.sesiLayar.orEmpty(),
+            sesiBerganti = layar?.sesiBerganti == true,
+            hitungan = layar?.ringkasanArah().orEmpty(),
+            jejak = layar?.jejak.orEmpty(),
+            catatanPengguna = catatan
+        )
+    }
+
+    /** Teks laporan (untuk tombol Salin). */
+    fun teksDiagnosa(layar: LayarSession?, catatan: String = ""): String =
+        DiagnosaRemote.teks(isiDiagnosa(layar, catatan))
+
+    /** Saran langkah berikutnya untuk operator (bukan istilah teknis). */
+    fun saranDiagnosa(layar: LayarSession?): String = DiagnosaRemote.saran(isiDiagnosa(layar))
+
+    /**
+     * Kirim diagnosa remote ke jalur laporan otomatis (GitHub lewat relay).
+     *
+     * Bila tidak ada internet, laporan **diantrekan** oleh jalur yang sama —
+     * jadi tidak ada laporan yang hilang, dan operator diberi tahu apa adanya.
+     */
+    fun laporkanDiagnosa(layar: LayarSession?, catatan: String = "") {
+        if (laporanBusy) return
+        laporanBusy = true
+        laporanStatus = "Mengirim laporan…"
+        viewModelScope.launch {
+            val isi = isiDiagnosa(layar, catatan)
+            val hasil = BugReportRelay.kirim(
+                context = container.appContext,
+                settings = container.settingsRepo.getSnapshot(),
+                title = DiagnosaRemote.judul(isi),
+                description = DiagnosaRemote.teks(isi),
+                metadata = mapOf(
+                    "source" to "remote-diagnosa",
+                    "layar" to isi.namaLayar,
+                    "keadaan" to isi.keadaan,
+                    "port" to isi.port.toString(),
+                    "sesi" to isi.sesiLayar
+                )
+            )
+            laporanBusy = false
+            laporanStatus = hasil.pesan
+        }
+    }
+
     /**
      * Periksa bukti terima + kesegaran data untuk SEMUA layar (Iterasi 83).
      *

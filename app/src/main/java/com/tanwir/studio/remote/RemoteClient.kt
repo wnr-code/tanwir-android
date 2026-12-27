@@ -63,6 +63,19 @@ class RemoteClient {
     /** Jejak peristiwa sambungan untuk diagnosa (uji perangkat & penelusuran). */
     var onEvent: ((String) -> Unit)? = null
 
+    /**
+     * Dipanggil setiap baris **berhasil ditulis** ke layar (Iterasi 84).
+     *
+     * `denyut = true` untuk permintaan keadaan berkala. Pemisahan ini membuat
+     * jejak diagnosa bisa menunjukkan arah data yang sebenarnya: perintah
+     * operator (→) terpisah dari denyut, dan tidak lagi tenggelam oleh banjir
+     * data keadaan dari layar.
+     */
+    var onKirim: ((cmd: String, denyut: Boolean) -> Unit)? = null
+
+    /** Dipanggil bila penulisan gagal (sambungan menulis sudah mati). */
+    var onGagalKirim: ((cmd: String, denyut: Boolean, alasan: String) -> Unit)? = null
+
     /** True bila soket siap menerima perintah. */
     val siapKirim: Boolean get() = running && writer != null
 
@@ -82,7 +95,7 @@ class RemoteClient {
         while (running && gen == generasi.get()) {
             runCatching { Thread.sleep(4_000) }
             if (!running || gen != generasi.get()) break
-            sendInternal(RemoteCommand(cmd = RemoteCommands.GET_STATE), gen)
+            sendInternal(RemoteCommand(cmd = RemoteCommands.GET_STATE), gen, denyut = true)
         }
     }
 
@@ -144,7 +157,6 @@ class RemoteClient {
                         continue
                     }
                     terakhirTerima = System.currentTimeMillis()
-                    onEvent?.invoke("terima: ${line.take(80)}")
                     if (line.isBlank()) continue
                     runCatching { RemoteJson.decodeFromString<RemoteState>(line) }
                         .onFailure { galat ->
@@ -196,18 +208,24 @@ class RemoteClient {
      */
     fun send(command: RemoteCommand): Boolean = sendInternal(command, generasi.get())
 
-    private fun sendInternal(command: RemoteCommand, gen: Int): Boolean {
+    private fun sendInternal(command: RemoteCommand, gen: Int, denyut: Boolean = false): Boolean {
         synchronized(sendLock) {
-            if (!running || gen != generasi.get()) return false
-            val w = writer ?: return false
+            if (!running || gen != generasi.get()) {
+                onGagalKirim?.invoke(command.cmd, denyut, "sambungan sudah dihentikan")
+                return false
+            }
+            val w = writer ?: run {
+                onGagalKirim?.invoke(command.cmd, denyut, "belum tersambung ke layar")
+                return false
+            }
             return runCatching {
                 w.write(RemoteJson.encodeToString(command))
                 w.write("\n")
                 w.flush()
-                onEvent?.invoke("kirim ${command.cmd}")
+                onKirim?.invoke(command.cmd, denyut)
                 true
             }.getOrElse { gagal ->
-                onEvent?.invoke("gagal kirim ${command.cmd}: ${gagal.message}")
+                onGagalKirim?.invoke(command.cmd, denyut, gagal.message ?: "sambungan menulis gagal")
                 runCatching { socket?.close() }
                 false
             }

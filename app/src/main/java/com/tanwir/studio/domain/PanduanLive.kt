@@ -103,8 +103,9 @@ object PanduanLive {
             elemen = "Pemutar video pada slide",
             diLayar = true, diRemote = false, wajibRemote = false,
             cara = "Studio Slide → Media video / audio → Video, atau tempel URL streaming",
-            tips = "Video slide berjalan otomatis begitu slide tampil; putar berulang bisa " +
-                "dinyalakan. Slide berikutnya menghentikan video sebelumnya dengan rapi."
+            tips = "Video slide langsung berjalan (autoplay) begitu slide tampil; ketuk " +
+                "gambarnya untuk jeda atau putar lagi. Bila formatnya tidak didukung HP, " +
+                "layar menyebut alasannya + tombol Coba lagi, bukan layar hitam bisu."
         ),
         KontrolLive(
             elemen = "Pelat nama penceramah",

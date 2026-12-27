@@ -121,7 +121,16 @@ data class RemoteState(
     /** Operator yang mengirim perintah terakhir (kosong bila dari layar sendiri). */
     val lastWho: String = "",
     /** Jumlah operator yang sedang tersambung ke layar ini. */
-    val operators: Int = 0
+    val operators: Int = 0,
+    /**
+     * Penanda sesi aplikasi layar (Iterasi 84), mis. "7f3a".
+     *
+     * Berganti = aplikasi layar ditutup/dibuka ulang (server baru). Ini bukti
+     * penting saat tombol remote tidak bereaksi: operator bisa melihat bahwa
+     * ia sedang memegang sambungan ke sesi yang sudah mati, atau bahwa layar
+     * menjawab dari sesi yang berbeda.
+     */
+    val sesi: String = ""
 )
 
 val RemoteJson: Json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
@@ -221,4 +230,14 @@ object RemoteCommands {
      * terus dan getar tiap perintah berubah menjadi getar tanpa henti.
      */
     val tanpaNotice: Set<String> = setOf(GET_STATE, PAIR, CAMERA_FRAME)
+
+    /**
+     * Perintah yang **tidak perlu** dijawab dengan keadaan layar (Iterasi 84).
+     *
+     * Gambar kamera datang ±5 kali per detik; kalau setiap gambar dijawab
+     * keadaan penuh, Wi-Fi dipakai dua kali lipat dan HP operator menerima
+     * puluhan keadaan yang tidak berubah. Perintah lain tetap dijawab langsung
+     * supaya bukti terima (`✓`) tidak bergantung pada siaran umum.
+     */
+    val tanpaJawaban: Set<String> = setOf(CAMERA_FRAME)
 }

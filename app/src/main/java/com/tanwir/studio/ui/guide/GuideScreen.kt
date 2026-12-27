@@ -223,6 +223,39 @@ fun GuideScreen(onBack: () -> Unit) {
                         "tanpa mengubah volume slide."
                 )
             }
+            Section("Video slide: autoplay, ketuk untuk jeda, dan alasan bila gagal", JenisIlustrasi.SLIDE) {
+                Bullet(
+                    "Video pada slide berjalan sendiri begitu slide tampil. Ketuk gambarnya " +
+                        "sekali untuk menjeda, ketuk lagi untuk memutar — tidak perlu kontrol " +
+                        "pemutar yang menutupi tayangan."
+                )
+                Bullet(
+                    "Bila video tidak muncul, layar menyebut alasannya: format tidak didukung " +
+                        "(ubah ke MP4/H.264), berkas terhapus, atau tautan jaringan bermasalah. " +
+                        "Ada tombol \"Coba lagi\" — bukan layar hitam tanpa penjelasan."
+                )
+                Bullet(
+                    "Di editor slide, gunakan tombol \"Mainkan media\" untuk memeriksa hasilnya " +
+                        "sebelum acara; pratinjau memakai pemutar yang sama dengan tayangan."
+                )
+            }
+            Section("Satu ketukan: laporan remote langsung ke pengembang", JenisIlustrasi.REMOTE) {
+                Bullet(
+                    "Di HP operator: buka Diagnosa kendali → \"Kirim laporan\". Isinya keadaan " +
+                        "sambungan, arah data (→ perintah ke layar, ← data dari layar), sesi layar, " +
+                        "dan jejak terakhir — persis yang dibutuhkan untuk menelusuri tombol yang " +
+                        "tidak bekerja."
+                )
+                Bullet(
+                    "Laporan memakai jalur lapor yang sama dengan halaman Laporkan: bila tidak ada " +
+                        "internet, laporan disimpan dan dikirim otomatis saat internet kembali. " +
+                        "Tidak ada data pribadi penonton yang ikut terkirim."
+                )
+                Bullet(
+                    "Bila ingin mengirim sendiri lewat WhatsApp, tekan \"Salin\" — teksnya sama " +
+                        "persis dengan yang dikirim otomatis."
+                )
+            }
             Section("Remote putus-nyambung & kode pairing", JenisIlustrasi.REMOTE) {
                 Bullet(
                     "Kode pairing sekarang tersimpan di HP layar. Dulu kode dibuat baru setiap " +

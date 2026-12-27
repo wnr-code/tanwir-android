@@ -18,6 +18,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -1095,51 +1096,184 @@ private fun berkasMediaAda(path: String): Boolean =
     path.startsWith("http://", true) || path.startsWith("https://", true) ||
         File(path).exists()
 
+/**
+ * Pemutar video slide (Iterasi 84).
+ *
+ * Keluhan: "video tidak autoplay, diklik pun tidak bisa diputar". Versi Iterasi
+ * 82 sudah memanggil `play()`, tetapi bila pemutar gagal (format tidak didukung,
+ * berkas hilang, tautan mati) komponen ini **diam saja** — layar hitam tanpa
+ * penjelasan, dan tidak ada cara memulai ulang karena kontrol pemutar
+ * dimatikan. Sekarang:
+ *  - autoplay tetap dijalankan saat komposisi pertama **dan** dipaksa lagi
+ *    begitu gambar siap (beberapa perangkat mengabaikan `playWhenReady`);
+ *  - ketukan pada video = jeda/putar ulang atau "coba lagi" setelah galat;
+ *  - setiap kegagalan ditampilkan sebagai kalimat + jalan keluar
+ *    ([PesanVideo]), bukan layar hitam.
+ */
 @Composable
 private fun VideoLayer(slide: SlideEntity, modifier: Modifier = Modifier) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    var player by remember { mutableStateOf<ExoPlayer?>(null) }
-    // Kunci efek memakai id slide: dua slide berbeda boleh memakai berkas yang
-    // sama, dan pemutar harus dibangun ulang saat pindah slide.
-    DisposableEffect(slide.id, slide.mediaPath, slide.mediaLoop) {
-        // Berkas bisa terhapus/dipindah di luar aplikasi; jangan sampai pemutar
-        // dibangun untuk jalur kosong (sumber lemparan di perangkat tertentu).
-        if (slide.mediaPath.isBlank() || !berkasMediaAda(slide.mediaPath)) {
+    val berkasAda = remember(slide.mediaPath) { berkasMediaAda(slide.mediaPath) }
+    var galat by remember(slide.mediaPath) { mutableStateOf("") }
+    var sedangMemuat by remember(slide.mediaPath) { mutableStateOf(true) }
+    var percobaan by remember(slide.mediaPath) { mutableIntStateOf(0) }
+    var player by remember(slide.mediaPath) { mutableStateOf<ExoPlayer?>(null) }
+
+    // Kunci efek memakai id slide + jalur + nomor percobaan: pindah slide,
+    // ganti berkas, atau tekan "coba lagi" membangun pemutar baru.
+    DisposableEffect(slide.id, slide.mediaPath, slide.mediaLoop, percobaan) {
+        if (slide.mediaPath.isBlank() || !berkasAda) {
             player = null
             return@DisposableEffect onDispose { }
         }
-        val newPlayer = runCatching {
+        galat = ""
+        sedangMemuat = true
+        val baru = runCatching {
             ExoPlayer.Builder(context).build().apply {
                 setMediaItem(MediaItem.fromUri(uriMedia(slide.mediaPath)))
                 repeatMode =
                     if (slide.mediaLoop) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
-                // Iterasi 82 — perbaikan "video tidak bisa diputar di template":
-                // dulu pemutar hanya disiapkan (prepare) tanpa pernah dimainkan,
-                // sehingga video tampak beku/hitam. Sekarang langsung autoplay.
+                addListener(object : Player.Listener {
+                    override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+                        galat = com.tanwir.studio.domain.PesanVideo.alasan(error.errorCodeName)
+                        sedangMemuat = false
+                    }
+
+                    override fun onPlaybackStateChanged(playbackState: Int) {
+                        sedangMemuat = playbackState == Player.STATE_IDLE ||
+                            playbackState == Player.STATE_BUFFERING
+                        // Sebagian perangkat (dan permukaan gambar yang baru
+                        // terpasang) mengabaikan playWhenReady awal: pastikan
+                        // video benar-benar berjalan begitu siap.
+                        if (playbackState == Player.STATE_READY && !isPlaying && playWhenReady) {
+                            runCatching { play() }
+                        }
+                    }
+                })
+                // Iterasi 82: autoplay (dulu hanya prepare tanpa play).
                 playWhenReady = true
                 prepare()
                 play()
             }
-        }.getOrNull()
-        player = newPlayer
+        }.getOrElse { gagal ->
+            galat = com.tanwir.studio.domain.PesanVideo.alasan(
+                (gagal as? androidx.media3.common.PlaybackException)?.errorCodeName.orEmpty()
+            )
+            sedangMemuat = false
+            null
+        }
+        player = baru
         onDispose {
-            runCatching { newPlayer?.release() }
+            runCatching { baru?.release() }
             player = null
         }
     }
-    player?.let { exo ->
-        AndroidView(
-            factory = { ctx ->
-                PlayerView(ctx).apply {
-                    this.player = exo
-                    useController = false
-                    setShowBuffering(PlayerView.SHOW_BUFFERING_NEVER)
-                }
-            },
-            update = { view -> view.player = exo },
-            modifier = modifier
-        )
+
+    Box(modifier) {
+        player?.let { exo ->
+            AndroidView(
+                factory = { ctx ->
+                    PlayerView(ctx).apply {
+                        this.player = exo
+                        useController = false
+                        setShowBuffering(PlayerView.SHOW_BUFFERING_NEVER)
+                        // Latar hitam bawaan tetap, tetapi tayangan tidak boleh
+                        // mati sendiri saat layar dibiarkan lama.
+                        keepScreenOn = true
+                    }
+                },
+                update = { view -> view.player = exo },
+                modifier = Modifier.fillMaxSize()
+            )
+            // Ketukan di mana saja pada video = jeda/putar. Tanpa kontrol
+            // pemutar, operator tidak punya jalan lain (keluhan "diklik pun
+            // tidak bisa diputar").
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) {
+                        if (galat.isNotBlank()) {
+                            percobaan += 1
+                        } else {
+                            runCatching {
+                                if (exo.isPlaying) exo.pause() else exo.play()
+                            }
+                        }
+                    }
+            )
+        }
+
+        when {
+            !berkasAda -> KartuMasalahVideo(
+                teks = com.tanwir.studio.domain.PesanVideo.berkasHilang(
+                    slide.mediaPath.substringAfterLast('/')
+                )
+            )
+            galat.isNotBlank() -> KartuMasalahVideo(
+                teks = galat,
+                aksi = "Coba lagi",
+                onAksi = { percobaan += 1 }
+            )
+            sedangMemuat && player != null -> LabelKecilVideo(
+                com.tanwir.studio.domain.PesanVideo.MEMUAT,
+                Modifier.align(Alignment.BottomEnd).padding(10.dp)
+            )
+            player != null -> LabelKecilVideo(
+                com.tanwir.studio.domain.PesanVideo.KETUK_JEDA,
+                Modifier.align(Alignment.BottomEnd).padding(10.dp)
+            )
+        }
     }
+}
+
+/** Kalimat kegagalan video + tombol tindakan (tidak pernah layar hitam bisu). */
+@Composable
+private fun KartuMasalahVideo(teks: String, aksi: String = "", onAksi: (() -> Unit)? = null) {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Column(
+            Modifier
+                .background(Color.Black.copy(alpha = 0.72f), RoundedCornerShape(12.dp))
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                teks,
+                color = Color.White,
+                fontSize = 12.sp,
+                textAlign = TextAlign.Center
+            )
+            if (aksi.isNotBlank() && onAksi != null) {
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    aksi,
+                    color = Color.White,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(Color.White.copy(alpha = 0.18f))
+                        .clickable { onAksi() }
+                        .padding(horizontal = 12.dp, vertical = 5.dp)
+                )
+            }
+        }
+    }
+}
+
+/** Label kecil di sudut video (memuat / petunjuk ketuk). */
+@Composable
+private fun LabelKecilVideo(teks: String, modifier: Modifier = Modifier) {
+    Text(
+        teks,
+        color = Color.White.copy(alpha = 0.85f),
+        fontSize = 10.sp,
+        modifier = modifier
+            .background(Color.Black.copy(alpha = 0.45f), RoundedCornerShape(50))
+            .padding(horizontal = 8.dp, vertical = 3.dp)
+    )
 }
 
 @Composable

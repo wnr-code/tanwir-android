@@ -1389,43 +1389,37 @@ private fun LembarDiagnosa(
     onTutup: () -> Unit
 ) {
     val context = LocalContext.current
-    val baris = mutableListOf<Pair<String, String>>()
-    baris += "Operator" to vm.operatorName.ifBlank { "(belum diisi)" }
-    baris += "Layar" to (layar?.nama ?: "belum dipilih")
-    baris += "Alamat" to (layar?.host?.ifBlank { "(kosong)" } ?: "(kosong)")
-    baris += "Port" to (layar?.port?.toString() ?: "-")
-    baris += "Keadaan" to when {
-        layar == null -> "belum ada layar"
-        layar.kodeSalah -> "kode pairing salah"
-        layar.status == "connecting" -> "menyambung"
-        !layar.terhubung -> "belum tersambung"
-        !layar.siap -> "tersambung, menunggu data"
-        else -> "siap dikendalikan"
-    }
-    baris += "Perintah terakhir" to (layar?.ackCmd?.ifBlank { "(belum ada)" } ?: "(belum ada)")
-    baris += "Jawaban layar" to when {
-        layar == null -> "-"
-        layar.ackMs >= 0L -> "${layar.ackMs} ms"
-        layar.ackHilang -> "tidak dijawab (2,5 detik)"
-        else -> "menunggu"
-    }
-    val dataLayar = layar?.state
-    baris += "Data slide" to when {
-        dataLayar == null -> "belum diterima"
-        dataLayar.total > 0 -> "slide ${dataLayar.index + 1} dari ${dataLayar.total}"
-        else -> "layar belum memuat acara"
-    }
-    val jejak = layar?.jejak?.toList() ?: emptyList()
+    // Iterasi 84: isi diagnosa disusun di satu tempat (DiagnosaRemote) supaya
+    // tombol Salin dan tombol Kirim laporan menghasilkan teks yang sama persis.
+    val isi = vm.isiDiagnosa(layar)
+    val baris = listOf(
+        "Operator" to isi.operator.ifBlank { "(belum diisi)" },
+        "Layar" to isi.namaLayar.ifBlank { "belum dipilih" },
+        "Alamat" to isi.alamat.ifBlank { "(kosong)" },
+        "Port" to isi.port.toString(),
+        "Keadaan" to isi.keadaan,
+        "Sesi layar" to (isi.sesiLayar.ifBlank { "(belum ada)" } +
+            (if (isi.sesiBerganti) " · berganti" else "")),
+        "Perintah terakhir" to isi.perintahTerakhir.ifBlank { "(belum ada)" },
+        "Jawaban layar" to isi.jawabanLayar,
+        "Data slide" to isi.dataSlide,
+        "Arah data" to isi.hitungan.ifBlank { "(belum ada kegiatan)" }
+    )
+    val jejak = isi.jejak
+    val saran = vm.saranDiagnosa(layar)
 
     LembarRemote("Diagnosa kendali", Neo.Cyan, onTutup) {
         BarisKeterangan(
             judul = "Apa ini?",
-            penjelasan = "Ringkasan keadaan sambungan remote ke layar. Kalau ada tombol yang " +
-                "tidak bekerja, salin isi halaman ini — semua penyebabnya sudah tercatat di sini.",
+            penjelasan = "Ringkasan dua arah sambungan: perintah yang dikirim HP ini ke layar (→) " +
+                "dan data yang dikirim layar ke HP ini (←). Kalau ada tombol yang tidak bekerja, " +
+                "jejak ini menunjukkan arah mana yang putus — bisa disalin atau dikirim langsung " +
+                "sebagai laporan.",
             contoh = listOf(
-                "\"Belum tersambung\" = periksa alamat layar & Wi-Fi yang sama.",
-                "\"Kode pairing salah\" = kode 6 digit di layar berubah setiap tayangan dibuka.",
-                "\"Tidak dijawab\" padahal siap = layar sedang sibuk/mati; tekan sambung ulang."
+                "\"→ Putar otomatis\" tanpa \"✓ dijawab\" = perintah terkirim, layar belum menjawab.",
+                "\"! tidak terkirim\" = sambungan menulis sudah mati; tekan Sambung ulang.",
+                "\"Kode pairing salah\" = kode 6 digit di layar berbeda; pindai QR layar lagi.",
+                "Sesi layar berganti = aplikasi layar dibuka ulang; sambungan lama sudah tuli."
             )
         )
         baris.forEach { (kunci, nilai) ->
@@ -1434,34 +1428,45 @@ private fun LembarDiagnosa(
                 Text(nilai, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Neo.Text)
             }
         }
+        Spacer(Modifier.height(4.dp))
+        NeoDot(saran, Neo.Amber)
         Spacer(Modifier.height(6.dp))
         NeoSheetTitle("Jejak terakhir")
         if (jejak.isEmpty()) {
             NeoDot("Belum ada jejak", Neo.Dim)
         } else {
-            jejak.takeLast(12).forEach { t ->
+            jejak.takeLast(14).forEach { t ->
                 Text("• $t", fontSize = 9.sp, color = Neo.Dim)
             }
         }
+        if (vm.laporanStatus.isNotBlank()) {
+            Spacer(Modifier.height(4.dp))
+            NeoDot(vm.laporanStatus, if (vm.laporanBusy) Neo.Amber else Neo.Green)
+        }
         Spacer(Modifier.height(6.dp))
+        // Baris pertama: laporan. Baris kedua: tindakan cepat di tempat.
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             NeoPill(
-                text = "Salin diagnosa",
+                text = if (vm.laporanBusy) "Mengirim…" else "Kirim laporan",
+                accent = Neo.Green,
+                onClick = { if (!vm.laporanBusy) vm.laporkanDiagnosa(layar) }
+            )
+            NeoPill(
+                text = "Salin",
                 accent = Neo.Cyan,
                 onClick = {
-                    val teks = buildString {
-                        appendLine("Diagnosa remote ${Brand.NAME} ${BuildConfig.VERSION_NAME}")
-                        baris.forEach { (k, v) -> appendLine("$k: $v") }
-                        appendLine("Jejak:")
-                        jejak.forEach { appendLine("- $it") }
-                    }
                     runCatching {
                         val cm = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE)
                             as android.content.ClipboardManager
-                        cm.setPrimaryClip(android.content.ClipData.newPlainText("diagnosa", teks))
+                        cm.setPrimaryClip(
+                            android.content.ClipData.newPlainText("diagnosa", vm.teksDiagnosa(layar))
+                        )
                     }
                 }
             )
+        }
+        Spacer(Modifier.height(6.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             NeoPill(
                 text = "Uji koneksi",
                 accent = Neo.Green,

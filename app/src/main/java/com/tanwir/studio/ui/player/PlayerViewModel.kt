@@ -950,6 +950,9 @@ class PlayerViewModel(
             muted = audioMuted,
             filmstrip = filmstripVisible,
             seq = seqPerintah,
+            // Penanda sesi server layar: bukti bagi operator apakah ia sedang
+            // tersambung ke aplikasi layar yang sama (Iterasi 84).
+            sesi = server.sesi,
             lastCmd = perintahTerakhir,
             lastWho = perintahDari,
             operators = operators.size,

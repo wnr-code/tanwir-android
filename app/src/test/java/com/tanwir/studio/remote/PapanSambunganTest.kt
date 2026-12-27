@@ -173,4 +173,13 @@ class PapanSambunganTest {
         assertFalse(RemoteCommands.tanpaNotice.contains(RemoteCommands.NEXT))
         assertFalse(RemoteCommands.tanpaNotice.contains(RemoteCommands.STREAM))
     }
+
+    @Test
+    fun gambar_kamera_tidak_perlu_dijawab_keadaan_penuh() {
+        // 5 gambar/detik: menjawabnya dengan keadaan penuh akan menggandakan
+        // lalu lintas Wi-Fi dan membanjiri jejak operator.
+        assertTrue(RemoteCommands.tanpaJawaban.contains(RemoteCommands.CAMERA_FRAME))
+        assertFalse(RemoteCommands.tanpaJawaban.contains(RemoteCommands.NEXT))
+        assertFalse(RemoteCommands.tanpaJawaban.contains(RemoteCommands.AUTO))
+    }
 }

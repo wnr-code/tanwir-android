@@ -29,6 +29,9 @@ class RemoteServer(
      * (Iterasi 83: kode disimpan per perangkat supaya remote yang sudah
      * dipasangkan tidak putus setiap kali tayangan dibuka ulang).
      */
+    /** Penanda sesi server ini (ikut dikirim ke operator sebagai `RemoteState.sesi`). */
+    val sesi: String = java.util.UUID.randomUUID().toString().take(4)
+
     @Volatile
     var pairCode: String = pairCode
         private set
@@ -74,6 +77,17 @@ class RemoteServer(
     }
 
     private val clients = CopyOnWriteArrayList<Client>()
+
+    /** Keadaan terakhir yang disiarkan (untuk membuang siaran kembar). */
+    private var terakhirSiaran: RemoteState? = null
+    private val siaranKunci = Any()
+
+    private companion object {
+        /** Server yang sedang memegang port. */
+        @Volatile
+        var pemilik: RemoteServer? = null
+        val PEMILIK = Any()
+    }
     private var serverSocket: ServerSocket? = null
 
     @Volatile
@@ -95,6 +109,20 @@ class RemoteServer(
 
     fun start() {
         if (running) return
+        // Satu port hanya boleh dimiliki satu server (Iterasi 84).
+        //
+        // Tanpa ini, aplikasi layar yang dibuka ulang (atau dua layar untuk acara
+        // berbeda) bisa meninggalkan server lama yang masih memegang port 57823.
+        // Operator lalu tersambung ke server lama yang tidak tampil di layar —
+        // sambungan hidup, data mengalir, tetapi tidak ada tombol yang berefek.
+        synchronized(PEMILIK) {
+            val sebelumnya = pemilik
+            if (sebelumnya != null && sebelumnya !== this && sebelumnya.running) {
+                sebelumnya.onEvent?.invoke("digantikan layar baru")
+                sebelumnya.stop()
+            }
+            pemilik = this
+        }
         running = true
         thread(isDaemon = true, name = "remote-server") { acceptLoop() }
         thread(isDaemon = true, name = "remote-denyut") { denyutLoop() }
@@ -114,7 +142,9 @@ class RemoteServer(
             runCatching { Thread.sleep(3_000) }
             if (!running) break
             val state = runCatching { stateProvider?.invoke() }.getOrNull() ?: continue
-            broadcast(state)
+            // Denyut tetap dikirim walau isinya belum berubah: inilah bukti
+            // "layar masih hidup" bagi HP operator.
+            broadcast(state, paksa = true)
         }
     }
 
@@ -151,9 +181,21 @@ class RemoteServer(
         }
     }
 
-    /** Mengirim kondisi terkini ke semua operator berwenang yang terhubung. */
-    fun broadcast(state: RemoteState) {
+    /**
+     * Mengirim kondisi terkini ke semua operator berwenang yang terhubung.
+     *
+     * @param paksa true untuk denyut berkala (harus tetap dikirim walau isinya
+     *   sama). Tanpa paksa, keadaan yang **sama persis** tidak dikirim ulang:
+     * dulu layar bisa membanjiri HP operator dengan keadaan kembar (jejak penuh,
+     * kuota Wi-Fi terpakai, dan perintah operator jadi sulit dilacak).
+     */
+    fun broadcast(state: RemoteState, paksa: Boolean = false) {
         if (!running) return
+        synchronized(siaranKunci) {
+            val kembar = !paksa && state == terakhirSiaran
+            terakhirSiaran = state
+            if (kembar) return
+        }
         val line = RemoteJson.encodeToString(state)
         clients.forEach { client ->
             if (client.paired) {
@@ -167,6 +209,8 @@ class RemoteServer(
 
     fun stop() {
         running = false
+        synchronized(PEMILIK) { if (pemilik === this) pemilik = null }
+        synchronized(siaranKunci) { terakhirSiaran = null }
         runCatching { serverSocket?.close() }
         serverSocket = null
         clients.forEach { it.close() }
@@ -255,6 +299,10 @@ class RemoteServer(
                 onCommand?.invoke(
                     if (client.operator.isBlank()) command else command.copy(who = client.operator)
                 )
+                // Jawaban langsung ke pengirim (Iterasi 84): bukti terima tidak
+                // boleh bergantung pada siaran umum yang mungkin diringkas.
+                // Gambar kamera dikecualikan agar tidak menggandakan lalu lintas.
+                if (command.cmd !in RemoteCommands.tanpaJawaban) kirimKondisi(client)
             }
         }.onFailure { galat ->
             // Dulu ditelan diam-diam: klien melihat "tersambung" tetapi tidak pernah
