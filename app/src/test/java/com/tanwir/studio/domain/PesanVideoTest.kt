@@ -33,6 +33,20 @@ class PesanVideoTest {
         assertTrue(PesanVideo.alasan("ERROR_CODE_TIMEOUT").contains("jaringan"))
     }
 
+    /**
+     * Kode jaringan Media3 juga memakai awalan IO_ (mis.
+     * ERROR_CODE_IO_NETWORK_CONNECTION_FAILED). Dulu aturan "berkas tidak
+     * terbaca" menang, sehingga pesan jaringan salah alamat.
+     */
+    @Test
+    fun kode_jaringan_berawalan_io_tidak_dianggap_berkas_hilang() {
+        assertTrue(
+            PesanVideo.alasan("ERROR_CODE_IO_NETWORK_CONNECTION_FAILED").contains("jaringan")
+        )
+        assertTrue(PesanVideo.alasan("ERROR_CODE_IO_BAD_HTTP_STATUS").contains("jaringan"))
+        assertTrue(PesanVideo.alasan("ERROR_CODE_IO_FILE_NOT_FOUND").contains("pilih ulang"))
+    }
+
     @Test
     fun kode_tak_dikenal_tetap_memberi_aksi() {
         assertTrue(PesanVideo.alasan("").contains("mencoba lagi"))

@@ -25,15 +25,19 @@ object PesanVideo {
         val kode = namaKode.uppercase()
         return when {
             kode.isBlank() -> "Video gagal diputar — tekan untuk mencoba lagi"
+            // Jaringan diperiksa lebih dulu: kode Media3 untuk masalah jaringan
+            // juga memakai awalan IO_ (mis. ERROR_CODE_IO_NETWORK_CONNECTION_FAILED),
+            // jadi tidak boleh tertangkap aturan "berkas tidak terbaca".
+            kode.contains("NETWORK") || kode.contains("TIMEOUT") ||
+                kode.contains("BAD_HTTP") || kode.contains("HTTP_STATUS") ->
+                "Video dari tautan gagal dimuat — periksa jaringan, lalu tekan untuk mencoba lagi"
             kode.contains("UNSUPPORTED") || kode.contains("PARSING_CONTAINER") ||
                 kode.contains("DECODER_INIT") || kode.contains("DECODING") ||
                 kode.contains("DECODER_QUERY") ->
                 "Format video ini tidak didukung HP ini — ubah ke MP4 (H.264) lalu pilih lagi"
-            kode.contains("FILE_NOT_FOUND") || kode.contains("IO_") ||
-                kode.contains("CONTENT_NOT_FOUND") ->
+            kode.contains("FILE_NOT_FOUND") || kode.contains("CONTENT_NOT_FOUND") ||
+                kode.contains("IO_UNSPECIFIED") ->
                 "Berkas video tidak bisa dibaca (terhapus atau dipindah) — pilih ulang berkasnya"
-            kode.contains("NETWORK") || kode.contains("TIMEOUT") ->
-                "Video dari tautan gagal dimuat — periksa jaringan, lalu tekan untuk mencoba lagi"
             kode.contains("DRM") ->
                 "Video ini dilindungi layanan lain sehingga tidak bisa diputar di sini"
             kode.contains("LIVE") || kode.contains("BEHIND") ->

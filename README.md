@@ -1677,8 +1677,8 @@ jejak berisi 39 baris `terima: {...}` dan satu `kirim get_state`).
 7. **Panduan & keterangan.** Dua bab baru: *"Video slide: autoplay, ketuk untuk jeda, dan alasan bila
    gagal"* dan *"Satu ketukan: laporan remote langsung ke pengembang"*. `PanduanLive` diperbarui
    (pemutar video: autoplay + ketuk untuk jeda + alasan bila format tidak didukung).
-8. **Uji baru:** `JejakSambunganTest` (9), `DiagnosaRemoteTest` (6), `PesanVideoTest` (5), plus satu
-   uji `RemoteCommands.tanpaJawaban` → **192 uji JVM**. Versi **0.10.2 (versionCode 36)**.
+8. **Uji baru:** `JejakSambunganTest` (9), `DiagnosaRemoteTest` (6), `PesanVideoTest` (5), plus dua
+   uji aturan (tanpaJawaban & urutan pesan jaringan) → **193 uji JVM**. Versi **0.10.2 (versionCode 36)**.
 9. **Jujur soal batasan.** Sandbox ini tidak punya HP fisik, jadi arah sambungan di jaringan rumah
    tetap harus dibuktikan di perangkat. Karena itu jejak baru sengaja dibuat sebagai **bukti**, bukan
    klaim: bila tombol masih tidak bekerja, laporan satu ketukan dari HP operator akan memuat baris
