@@ -54,9 +54,10 @@ data class NavigasiBackup(
         // terbuka — sama seperti `PanelPrefs.terbuka(kunci, bawaan = true)` dan
         // `RingkasanPanel`. Sebelumnya peta panel kosong dilaporkan "0/4 panel
         // terbuka", bertentangan dengan keadaan sebenarnya di HP pengguna.
-        val terbuka = KunciNav.PANEL_DIKENAL.count { panelSah()[it] != false }
-        val tersembunyi = panelTersembunyi()
-        val ekor = if (tersembunyi.isEmpty()) "" else " (${tersembunyi.joinToString(", ")} ✕)"
+        // Iterasi 75: hitungan & daftar panel diserahkan ke RingkasanPanel supaya
+        // baris Pengaturan dan pratinjau cadangan memakai satu penulisan saja.
+        val terbuka = RingkasanPanel.jumlahTerbuka(panelSah())
+        val ekor = RingkasanPanel.ekorTersembunyi(panelSah())
         return "Navigasi $nama • dock ${if (dockTerbuka) "terbuka" else "tersembunyi"} • " +
             "$terbuka/${KunciNav.PANEL_DIKENAL.size} panel terbuka$ekor"
     }
@@ -66,8 +67,7 @@ data class NavigasiBackup(
      * (Iterasi 73) — supaya pratinjau berkas menyebut *panel mana*, bukan hanya
      * jumlahnya.
      */
-    fun panelTersembunyi(): List<String> =
-        KunciNav.PANEL_DIKENAL.filter { panelSah()[it] == false }.map { RingkasanPanel.label(it) }
+    fun panelTersembunyi(): List<String> = RingkasanPanel.tersembunyi(panelSah())
 
     companion object {
         /**

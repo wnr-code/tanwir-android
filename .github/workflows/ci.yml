@@ -33,14 +33,14 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # JDK 25 (LTS) = LTS terbaru yang didukung Gradle 9.6.0 (JDK 17-25) dan
-      # AGP 9.5.3 (minimum JDK 17). Tetap DIPATOK, bukan `latest`: alias itu
-      # menunjuk JDK 27 yang menuntut Gradle 9.8. Rincian: README "Rantai versi build".
-      - name: Set up JDK 25 (LTS)
+      # JDK 27 DIPATOK (bukan `latest`) sejak Iterasi 75: sudah terbukti membangun
+      # APK rilis pada Iterasi 74 dan Gradle 9.9.4 memenuhinya (JDK 27 butuh Gradle
+      # 9.8+). Rincian: README "Rantai versi build".
+      - name: Set up JDK 27 (LTS terbaru)
         uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: "25"
+          java-version: "27"
 
       - name: Validasi Gradle Wrapper
         uses: gradle/actions/wrapper-validation@v6
@@ -229,11 +229,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # Uji coba Iterasi 74: job RILIS mencoba JDK 27. Gradle sudah 9.9.4 (JDK 27
-      # butuh Gradle 9.8+) dan tools/check_build_chain.py menerima pasangan ini,
-      # tetapi AGP 9.5.3 baru dinyatakan mendukung JDK 17-25 — jadi justru inilah
-      # yang perlu dibuktikan pada build sungguhan, bukan pada job utama.
-      - name: Set up JDK 27 (uji coba rantai versi)
+      # Job rilis memakai JDK 27 yang sama dengan job lain (Iterasi 75).
+      - name: Set up JDK 27 (LTS terbaru)
         uses: actions/setup-java@v6
         with:
           distribution: temurin
@@ -322,11 +319,13 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Set up JDK 25 (LTS)
+      # JDK 27 dipatok sama seperti job lain (Iterasi 75) agar seluruh rantai
+      # diuji dengan versi yang sama.
+      - name: Set up JDK 27 (LTS terbaru)
         uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: "25"
+          java-version: "27"
 
       - name: Setup Gradle (cache dependensi)
         uses: gradle/actions/setup-gradle@v6
@@ -373,11 +372,13 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Set up JDK 25 (LTS)
+      # JDK 27 dipatok sama seperti job lain (Iterasi 75) agar seluruh rantai
+      # diuji dengan versi yang sama.
+      - name: Set up JDK 27 (LTS terbaru)
         uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: "25"
+          java-version: "27"
 
       - name: Setup Gradle (cache dependensi)
         uses: gradle/actions/setup-gradle@v6

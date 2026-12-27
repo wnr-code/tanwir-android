@@ -146,8 +146,8 @@ Legenda: ✅ selesai · 🚧 sebagian · ⏳ belum (menyusul sesuai tahap)
 
 ## Cara Build
 
-Persyaratan: **Android Studio Rabbit (2026.2.x) atau lebih baru** dengan **JDK 25 (LTS)** — JDK 17
-masih menjadi batas bawah yang diterima AGP. Rincian pasangan versi ada di subbagian
+Persyaratan: **Android Studio Rabbit (2026.2.x) atau lebih baru** dengan **JDK 27** (dipakai CI
+sejak Iterasi 75) — JDK 17 masih menjadi batas bawah yang diterima AGP. Rincian pasangan versi ada di subbagian
 **Rantai versi build** di bawah ini.
 
 ```bash
@@ -175,16 +175,16 @@ saling mengunci:
 | 21 | LTS | 8.5 | — |
 | 23 | non-LTS | 8.10 | — |
 | 24 | non-LTS | 9.0 | — |
-| **25** | **LTS** | **9.1** | **ya — dipakai di CI sekarang (Gradle 9.9.4)** |
-| 27 | non-LTS | 9.8 | belum dipakai — Gradle 9.9.4 sudah memenuhi syaratnya, tinggal diuji |
+| 25 | LTS | 9.1 | masih didukung (cadangan bila JDK 27 bermasalah) |
+| **27** | non-LTS | 9.8 | **ya — dipakai seluruh CI sejak Iterasi 75 (Gradle 9.9.4)** |
 
-Status proyek (Gradle diperbarui di Iterasi 73): **JDK 25 + Gradle 9.9.4 + AGP 9.5.3 + built-in Kotlin (KGP 2.2.10)
+Status proyek (JDK dinaikkan di Iterasi 75): **JDK 27 + Gradle 9.9.4 + AGP 9.5.3 + built-in Kotlin (KGP 2.2.10)
 + KSP 2.3.4**. AGP 9.5.x mewajibkan Gradle **9.6.0+** dan mendukung **API 37** serta JDK 17–25.
 
 **Kenapa CI tidak memakai `java-version: 'latest'`?** Alias itu ada di
 `actions/setup-java@v6` dan akan menarik JDK stabil terbaru (kini JDK 27). JDK 27 hanya
-bisa menjalankan Gradle 9.8+, sedangkan proyek ini dipatok ke Gradle 9.9.4 — supaya tidak ada
-yang bergeser sendiri di luar kendali, versi JDK **dipatok** (`java-version: "25"`) dan dicetak ke log build
+bisa menjalankan Gradle 9.9.4, dan sejak Iterasi 75 seluruh CI memang memakai JDK 27 — supaya
+tidak ada yang bergeser sendiri di luar kendali, versi JDK **dipatok** (`java-version: "27"`) dan dicetak ke log build
 (langkah "Catat versi JDK, Gradle & AGP") agar mudah diaudit.
 
 **Penjaga otomatis**: `tools/check_build_chain.py` membaca wrapper, `libs.versions.toml`, dan
@@ -195,10 +195,9 @@ tidak aman — jadi kesalahan seperti "JDK 27 di atas Gradle 8.10" tidak lolos d
 JDK 21 → **25**, Kotlin 2.0.21 → **KGP 2.2.10 bawaan AGP**, KSP 2.0.21-1.0.28 → **2.3.4**,
 Room 2.6.1 → **2.7.1**, `compileSdk`/`targetSdk` 35 → **36**.
 
-**Catatan versi ke depan**: Gradle sudah di **9.9.4** (Iterasi 73) karena anotasi CI menandai
-9.6.0 "out of date". Menaikkan JDK ke 27 kini hanya perlu diuji (syarat Gradle 9.8+ sudah
-terpenuhi), sedangkan AGP 9.6+ tetap harus meninjau ulang tabel di atas;
-`tools/check_build_chain.py` akan menolak kombinasi yang salah.
+**Catatan versi ke depan**: Gradle di **9.9.4** (Iterasi 73) dan JDK di **27** (Iterasi 75) —
+keduanya sudah terbukti membangun APK rilis bertanda tangan di CI. AGP 9.6+ tetap harus
+meninjau ulang tabel di atas; `tools/check_build_chain.py` akan menolak kombinasi yang salah.
 
 ## Cara Pakai Remote Control (Dual Device)
 
@@ -1396,7 +1395,7 @@ Penyebab nyata ditemukan dan diperbaiki semua:
 
 ## Untuk Pengembang
 
-**Build** — butuh Android Studio Rabbit (AGP 9.5.3, Gradle 9.9.4, built-in Kotlin/KGP 2.2.10, JDK 25 LTS):
+**Build** — butuh Android Studio Rabbit (AGP 9.5.3, Gradle 9.9.4, built-in Kotlin/KGP 2.2.10, JDK 27):
 - Debug: `./gradlew assembleDebug`
 - Release: buat `keystore.properties` di akar repo (di luar Git):
   `storeFile=…`, `storePassword=…`, `keyAlias=…`, `keyPassword=…`, lalu
@@ -1634,6 +1633,29 @@ celah dokumentasi & tampilan.
 7. **Uji JVM baru**: `ArchiveBackupTest` (pratinjau ZIP, penolakan zip-slip, ekspor →
    pratinjau konsisten) dan `RingkasanCadanganTest` (format ringkasan & ukuran).
 8. Versi naik ke **0.3.3 (versionCode 15)**.
+
+### Iterasi 75 — JDK 27 di seluruh CI, preferensi tampilan ditulis setelah transaksi, satu formatter panel
+1. **Seluruh CI naik ke JDK 27** (static-check, build+unit test, rilis, androidTest, emulator).
+   Job rilis sudah membuktikannya pada Iterasi 74 (APK rilis bertanda tangan terbangun di JDK 27),
+   jadi sekarang dipakai seragam; tabel "Rantai versi build" menandai **JDK 27 + Gradle 9.9.4**
+   sebagai pasangan resmi dan JDK 25 sebagai cadangan.
+2. **Bug: preferensi tampilan ditulis di dalam transaksi Room.** `BackupManager.importAll`
+   memanggil `navPrefs.pulihkan()` di dalam `db.withTransaction { … }`. Bila transaksi gagal
+   setelah titik itu, posisi navigasi & panel sudah terlanjur berubah sementara data acara batal
+   dipulihkan — pengguna melihat tata letak "berubah setengah". Sekarang penulisan preferensi
+   dilakukan setelah transaksi benar-benar sukses.
+3. **Satu formatter panel** (`RingkasanPanel.tersembunyi` / `ekorTersembunyi` / `jumlahTerbuka`)
+   dipakai bersama oleh baris Pengaturan **dan** pratinjau cadangan, sehingga keduanya tidak bisa
+   lagi menuliskan daftar panel dengan gaya berbeda.
+4. **Uji ujung-ke-ujung berkas ZIP nyata** (`CadanganZipTest`): tampilan diatur (navigasi kiri,
+   dock tersembunyi, panel Media ditutup) + tema diubah, lalu
+   `exportAll → JSON → ArchiveBackup.exportToZip` ke berkas, dibaca ulang dengan `previewZip`
+   (jalur yang sama dengan dialog pratinjau), dan ringkasan yang disusun dari hasil baca harus
+   memuat `Tampilan: Navigasi kiri • dock tersembunyi … (Media ✕)` dan `Tema: Luxury Gold · mode gelap`.
+   Tema & panel dikembalikan di `@After` agar uji lain tidak terpengaruh.
+5. **Uji JVM bertambah 1** (`daftar_tersembunyi_dan_akhirannya_dipakai_bersama`) → total
+   **108 unit test**; instrumentasi **17**.
+6. Versi naik ke **0.9.0 (versionCode 27)** karena rantai build resmi berpindah ke JDK 27.
 
 ### Iterasi 74 — Audit bug: pemulihan panel sebagian, ringkasan menyesatkan, tema di pratinjau
 1. **Bug: pemulihan panel sebagian menghasilkan keadaan campuran.** `NavPrefsStore.pulihkan()`

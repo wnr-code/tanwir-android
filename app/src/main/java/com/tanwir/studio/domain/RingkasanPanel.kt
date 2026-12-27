@@ -38,6 +38,20 @@ object RingkasanPanel {
     fun jumlahTerbuka(terbuka: Map<String, Boolean>): Int =
         KunciNav.PANEL_DIKENAL.count { buka(terbuka, it) }
 
+    /**
+     * Nama panel yang disembunyikan, urut sesuai [KunciNav.PANEL_DIKENAL].
+     * Dipakai bersama oleh baris Pengaturan **dan** pratinjau cadangan
+     * (`NavigasiBackup`) agar keduanya tidak pernah berbeda penulisan.
+     */
+    fun tersembunyi(terbuka: Map<String, Boolean>): List<String> =
+        KunciNav.PANEL_DIKENAL.filter { terbuka[it] == false }.map { label(it) }
+
+    /** Akhiran ringkas untuk pratinjau: " (Media, Remote ✕)" atau kosong. */
+    fun ekorTersembunyi(terbuka: Map<String, Boolean>): String {
+        val nama = tersembunyi(terbuka)
+        return if (nama.isEmpty()) "" else " (${nama.joinToString(", ")} ✕)"
+    }
+
     private fun buka(nilai: Map<String, Boolean>, kunci: String): Boolean =
         nilai[kunci] ?: true
 }

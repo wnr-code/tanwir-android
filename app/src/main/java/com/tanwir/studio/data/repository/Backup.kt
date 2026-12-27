@@ -144,9 +144,14 @@ class BackupManager(
         backup.media.forEach { item ->
             if (item.path !in mediaRepo.allPaths()) mediaRepo.upsert(item)
         }
-        // Pengaturan tampilan (posisi navigasi + panel) tidak ada di Room, jadi
-        // ditulis setelah transaksi data utama selesai.
-        backup.navigasi?.let { navPrefs?.pulihkan(it) }
         backup.events.size
+    }.also { jumlah ->
+        // Iterasi 75 (perbaikan bug): preferensi tampilan TIDAK ditulis di dalam
+        // transaksi. Dulu bila transaksi gagal setelah baris ini, posisi navigasi
+        // dan panel sudah terlanjur berubah sementara data acara batal dipulihkan —
+        // pengguna melihat tata letak "berubah setengah". Sekarang ditulis hanya
+        // setelah transaksi benar-benar sukses.
+        backup.navigasi?.let { navPrefs?.pulihkan(it) }
+        jumlah
     }
 }

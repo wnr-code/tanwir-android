@@ -38,4 +38,17 @@ class RingkasanPanelTest {
         assertEquals("kunci_liar", RingkasanPanel.label("kunci_liar"))
         assertEquals("Beranda", RingkasanPanel.label("beranda_ringkas"))
     }
+
+    @Test
+    fun daftar_tersembunyi_dan_akhirannya_dipakai_bersama() {
+        val peta = mapOf("media_detail" to false, "remote_kanan" to false)
+        assertEquals(listOf("Media", "Remote"), RingkasanPanel.tersembunyi(peta))
+        assertEquals(" (Media, Remote ✕)", RingkasanPanel.ekorTersembunyi(peta))
+        assertEquals("", RingkasanPanel.ekorTersembunyi(emptyMap()))
+        // Semua tertutup: urutannya tetap Beranda → Studio → Media → Remote.
+        assertEquals(
+            " (Beranda, Studio, Media, Remote ✕)",
+            RingkasanPanel.ekorTersembunyi(KunciNav.PANEL_DIKENAL.associateWith { false })
+        )
+    }
 }
