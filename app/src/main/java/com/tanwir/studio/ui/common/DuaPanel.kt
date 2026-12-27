@@ -26,6 +26,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.tanwir.studio.domain.KunciNav
+import com.tanwir.studio.domain.RingkasanPanel
 
 /**
  * Apakah layar ini pantas memakai **tata letak dua panel** (Iterasi 62).
@@ -138,6 +139,13 @@ object PanelPrefs {
     }
 
     fun terbuka(kunci: String, bawaan: Boolean = true): Boolean = nilai[kunci] ?: bawaan
+
+    /**
+     * Keadaan keempat panel sebagai satu baris (Iterasi 72), dibaca dari peta
+     * state bersama sehingga teks di Pengaturan ikut berubah saat panel di-hide.
+     */
+    fun ringkas(): String =
+        RingkasanPanel.teks(KunciNav.PANEL_DIKENAL.associateWith { terbuka(it) })
 
     /** Menampilkan kembali seluruh panel pendamping (dipakai tombol atur ulang). */
     fun kembalikanBawaan(context: Context) {

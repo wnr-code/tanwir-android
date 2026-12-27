@@ -54,4 +54,14 @@ data class NavigasiBackup(
         return "Navigasi $nama • dock ${if (dockTerbuka) "terbuka" else "tersembunyi"} • " +
             "$terbuka/${KunciNav.PANEL_DIKENAL.size} panel terbuka"
     }
+
+    companion object {
+        /**
+         * Iterasi 72: berkas cadangan sebelum 0.7.0 belum punya bagian `navigasi`.
+         * Pratinjau tetap menyebut keadaannya supaya pengguna tidak mengira
+         * pengaturan tampilannya hilang atau ikut terhapus.
+         */
+        fun ringkasAtauLama(navigasi: NavigasiBackup?): String =
+            navigasi?.ringkas() ?: "tidak tercatat (berkas lama)"
+    }
 }

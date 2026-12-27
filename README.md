@@ -1634,6 +1634,30 @@ celah dokumentasi & tampilan.
    pratinjau konsisten) dan `RingkasanCadanganTest` (format ringkasan & ukuran).
 8. Versi naik ke **0.3.3 (versionCode 15)**.
 
+### Iterasi 72 — Keadaan panel terlihat, berkas lama dijelaskan, CI dipensiunkan dari Node 20
+1. **Pengaturan menyebut keadaan panel**: di bawah pilihan posisi navigasi kini ada baris
+   `Panel pendamping: Beranda ✓ · Studio ✓ · Media ✕ · Remote ✓` (Iterasi 72,
+   `domain/RingkasanPanel.kt`). Sebelumnya pengguna hanya melihat posisi navigasi, padahal
+   panel yang disembunyikan juga ikut tercadang — sumber kebingungan "kok panel saya hilang
+   di HP baru". Baris ini dibaca dari peta state bersama, jadi langsung berubah saat panel
+   di-hide atau dipulihkan dari cadangan.
+2. **Berkas cadangan lama dijelaskan, bukan dibiarkan kosong**: `NavigasiBackup.ringkasAtauLama()`
+   membuat pratinjau berkas sebelum 0.7.0 menampilkan
+   `Tampilan: tidak tercatat (berkas lama)` — pengguna tahu pengaturan tampilan memang tidak
+   ada di berkas itu, bukan rusak.
+3. **Uji posisi dock yang sesungguhnya**: instrumentasi
+   `posisiNavigasiMenentukanSisiDock` mengubah posisi ke `KIRI` lalu `KANAN` dan memeriksa
+   `visibleBounds` tombol ✕ — di paruh kiri, lalu di paruh kanan layar. Tangkapan
+   `13-dock-kiri` & `14-dock-kanan` ikut diunggah.
+4. **Uji ujung-ke-ujung diperluas**: `CadanganTampilanTest` kini juga memeriksa baris
+   `PanelPrefs.ringkas()` setelah pemulihan (`Media ✕`, `Studio ✕`, `Beranda ✓`).
+5. **CI naik versi aksi**: `actions/checkout@v7`, `actions/setup-python@v7`,
+   `actions/upload-artifact@v7`, `gradle/actions/*@v6` (sebelumnya v4/v5 yang berjalan di
+   Node 20 — setiap job mencetak peringatan pensiun). `actions/setup-java@v6` tetap.
+6. **Uji JVM bertambah 4** (`RingkasanPanelTest` 3 uji + `ringkasAtauLama` di
+   `NavigasiBackupTest`) → total **100 unit test**; instrumentasi **13**.
+7. Versi naik ke **0.8.3 (versionCode 24)**.
+
 ### Iterasi 71 — Bukti uji lebih terlihat, cadangan diuji ujung-ke-ujung
 1. **Anotasi gambar diperluas**: CI sekarang mengecilkan `08-navigasi-tersembunyi`,
    `11-digeser-terbuka`, dan `12-tampilan-bawaan` (selain Beranda & Remote), sehingga

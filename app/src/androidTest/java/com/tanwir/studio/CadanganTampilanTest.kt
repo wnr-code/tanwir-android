@@ -105,6 +105,11 @@ class CadanganTampilanTest {
         assertFalse("panel Studio tidak kembali tertutup", PanelPrefs.terbuka("studio_daftar"))
         assertFalse("panel Media tidak kembali tertutup", PanelPrefs.terbuka("media_detail"))
         assertTrue("panel Beranda seharusnya tetap terbuka", PanelPrefs.terbuka("beranda_ringkas"))
+        // Iterasi 72: baris keadaan di Pengaturan ikut menggambarkan hasil pemulihan.
+        val barisPanel = PanelPrefs.ringkas()
+        assertTrue("baris panel tidak menyebut Media ✕: $barisPanel", barisPanel.contains("Media ✕"))
+        assertTrue("baris panel tidak menyebut Studio ✕: $barisPanel", barisPanel.contains("Studio ✕"))
+        assertTrue("baris panel tidak menyebut Beranda ✓: $barisPanel", barisPanel.contains("Beranda ✓"))
         assertEquals("jumlah acara berubah setelah pemulihan", berkas.events.size, jumlahAcara)
     }
 

@@ -13,8 +13,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: Jalankan checker struktural & semantik
@@ -31,7 +31,7 @@ jobs:
     needs: static-check
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # JDK 25 (LTS) = LTS terbaru yang didukung Gradle 9.6.0 (JDK 17-25) dan
       # AGP 9.5.3 (minimum JDK 17). Tetap DIPATOK, bukan `latest`: alias itu
@@ -43,10 +43,10 @@ jobs:
           java-version: "25"
 
       - name: Validasi Gradle Wrapper
-        uses: gradle/actions/wrapper-validation@v4
+        uses: gradle/actions/wrapper-validation@v6
 
       - name: Setup Gradle (cache dependensi)
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6
 
       - name: Pastikan gradlew dapat dieksekusi
         run: chmod +x gradlew
@@ -187,7 +187,7 @@ jobs:
           exit 0
 
       - name: Unggah artefak APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: tanwir-studio-debug-apk
           path: app/build/outputs/apk/debug/*.apk
@@ -206,7 +206,7 @@ jobs:
       KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
       KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # JDK 25 (LTS) = LTS terbaru yang didukung Gradle 9.6.0 (JDK 17-25) dan
       # AGP 9.5.3 (minimum JDK 17). Tetap DIPATOK, bukan `latest`: alias itu
@@ -218,7 +218,7 @@ jobs:
           java-version: "25"
 
       - name: Setup Gradle (cache dependensi)
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6
 
       - name: Periksa kecocokan JDK, Gradle & AGP
         run: python3 tools/check_build_chain.py --strict
@@ -279,7 +279,7 @@ jobs:
 
       - name: Unggah APK rilis
         if: env.KEYSTORE_BASE64 != ''
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: tanwir-studio-release-apk
           path: app/build/outputs/apk/release/*.apk
@@ -298,7 +298,7 @@ jobs:
     needs: static-check
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Set up JDK 25 (LTS)
         uses: actions/setup-java@v6
@@ -307,7 +307,7 @@ jobs:
           java-version: "25"
 
       - name: Setup Gradle (cache dependensi)
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6
 
       - name: Pastikan gradlew dapat dieksekusi
         run: chmod +x gradlew
@@ -329,7 +329,7 @@ jobs:
 
       - name: Unggah log kompilasi
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: androidtest-log
           path: androidtest.log
@@ -349,7 +349,7 @@ jobs:
     needs: androidtest-compile
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Set up JDK 25 (LTS)
         uses: actions/setup-java@v6
@@ -358,7 +358,7 @@ jobs:
           java-version: "25"
 
       - name: Setup Gradle (cache dependensi)
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6
 
       - name: Pastikan gradlew dapat dieksekusi
         run: chmod +x gradlew
@@ -521,7 +521,7 @@ jobs:
 
       - name: Unggah tangkapan layar aplikasi
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: tangkapan-emulator
           path: tangkapan
@@ -530,7 +530,7 @@ jobs:
 
       - name: Unggah hasil uji, log, dan laporan
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: hasil-uji-emulator
           path: |

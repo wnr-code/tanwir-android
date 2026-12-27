@@ -117,4 +117,14 @@ class NavigasiBackupTest {
         )
         assertEquals("Navigasi kiri • dock terbuka • 1/4 panel terbuka", nav.ringkas())
     }
+
+    @Test
+    fun berkas_lama_dinyatakan_tidak_tercatat() {
+        assertEquals(
+            "tidak tercatat (berkas lama)",
+            NavigasiBackup.ringkasAtauLama(null)
+        )
+        val nav = NavigasiBackup(posisi = "KIRI", dockTerbuka = true)
+        assertEquals(nav.ringkas(), NavigasiBackup.ringkasAtauLama(nav))
+    }
 }

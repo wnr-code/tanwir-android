@@ -243,6 +243,14 @@ fun SettingsScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(2.dp))
+                // Iterasi 72: sebutkan panel mana yang sedang tersembunyi — inilah
+                // bagian tampilan yang ikut tercadang dan ikut dipulihkan.
+                Text(
+                    "Panel pendamping: ${PanelPrefs.ringkas()}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
                 TextButton(
                     onClick = {
                         NavDockPrefs.setPosisi(context, PosisiNav.KANAN)

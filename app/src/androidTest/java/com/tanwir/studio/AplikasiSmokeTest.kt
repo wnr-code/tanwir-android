@@ -296,6 +296,48 @@ class AplikasiSmokeTest {
         simpan("12-tampilan-bawaan")
     }
 
+    /**
+     * Iterasi 72: pilihan posisi navigasi harus benar-benar memindahkan dock,
+     * bukan hanya mengubah nilai di preferensi. Diperiksa lewat `visibleBounds`:
+     * sisi kiri layar untuk KIRI, sisi kanan untuk KANAN.
+     */
+    @Test
+    fun posisiNavigasiMenentukanSisiDock() {
+        assertEquals("aplikasi tidak di depan", PAKET, device.currentPackageName)
+
+        com.tanwir.studio.ui.nav.NavDockPrefs.setDockTerbuka(konteks, true)
+        com.tanwir.studio.ui.nav.NavDockPrefs.setPosisi(
+            konteks,
+            com.tanwir.studio.ui.nav.PosisiNav.KIRI
+        )
+        device.waitForIdle()
+        SystemClock.sleep(1000)
+
+        val dockKiri = device.wait(Until.findObject(By.desc("Sembunyikan navigasi")), 8_000)
+        assertNotNull("dock tidak muncul saat posisi KIRI; teks di layar: ${teksLayar()}", dockKiri)
+        assertTrue(
+            "dock KIRI tidak berada di paruh kiri layar: ${dockKiri!!.visibleBounds}",
+            dockKiri.visibleBounds.centerX() < device.displayWidth / 2
+        )
+        simpan("13-dock-kiri")
+
+        com.tanwir.studio.ui.nav.NavDockPrefs.setPosisi(
+            konteks,
+            com.tanwir.studio.ui.nav.PosisiNav.KANAN
+        )
+        device.waitForIdle()
+        SystemClock.sleep(1000)
+
+        val dockKanan = device.wait(Until.findObject(By.desc("Sembunyikan navigasi")), 8_000)
+        assertNotNull("dock tidak muncul saat posisi KANAN; teks di layar: ${teksLayar()}", dockKanan)
+        assertTrue(
+            "dock KANAN tidak berada di paruh kanan layar: ${dockKanan!!.visibleBounds}",
+            dockKanan.visibleBounds.centerX() > device.displayWidth / 2
+        )
+        assertEquals(PAKET, device.currentPackageName)
+        simpan("14-dock-kanan")
+    }
+
     /** Teks & keterangan yang tampak di layar (dari hierarki UiAutomator). */
     private fun teksLayar(): List<String> {
         val keluaran = java.io.ByteArrayOutputStream()
