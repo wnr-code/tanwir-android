@@ -1639,6 +1639,45 @@ celah dokumentasi & tampilan.
    pratinjau konsisten) dan `RingkasanCadanganTest` (format ringkasan & ukuran).
 8. Versi naik ke **0.3.3 (versionCode 15)**.
 
+### Iterasi 80 — Siaran "dibingkai grafis", semua lapisan bisa diubah saat live, panduan & bantuan tersembunyi
+**Pertanyaan yang dijawab:** "apakah semua template sudah overlay? apakah ada kontrol saat live untuk
+semua elemen? beri keterangan tersembunyi dan panduan; jangan ada delay saat live."
+1. **Sorotan penceramah bergaya siaran.** Jendela kamera penceramah kini punya **pelat nama (lower
+   third)** otomatis: penanda `LIVE`, nama penceramah dari butir agenda yang sedang berjalan
+   (cadangan: judul sesi), dan nama acara — semuanya dari data acara, bukan diketik saat tayang.
+   Jadi proyektor menampilkan penceramah yang sudah "dibingkai" grafis, tanpa OBS. Bingkai kamera,
+   logo, jam, dan teks berjalan tetap lapisan terpisah yang bisa dimatikan satu per satu.
+2. **Dua lapisan yang sebelumnya tidak bisa dikendalikan dari remote sekarang bisa:**
+   - `brand` → **Logo / Brand Kit** (nyala/mati dari HP operator),
+   - `sponsor` → **Teks sponsor berjalan**: pilih contoh siap pakai atau tulis sendiri, tampil
+     dengan gaya *Sponsor Emas* (label SPONSOR) dan **menimpa** pesan berjalan selama aktif tanpa
+     mengubah daftar pesan acara; "Hentikan" mengembalikan seperti semula.
+   Tiga pembungkus yang dulu ada tetapi tak terpakai (`setTeksBerjalan`, `setJam`, `setDaftarSlide`)
+   kini benar-benar tampil sebagai pil di **Remote → Pengaturan layar → Tampilan di layar**
+   (Jam, Daftar slide, Teks jalan, **Logo**), ditambah blok **Teks sponsor**.
+3. **Audit "semua elemen" dijadikan data + uji.** `domain/PanduanLive.kt` mendaftar 18 elemen
+   panggung beserta jalur kendalinya (HP layar / Remote) dan keterangannya. `PanduanLiveTest`
+   (6 uji JVM) **gagal** bila ada elemen wajib yang hanya bisa diubah dari HP penyorot — jadi
+   klaim "semua bisa dikontrol saat live" punya bukti, bukan sekadar janji.
+4. **Keterangan tersembunyi.** Tombol **"?"** di bar kontrol layar presentasi membuka daftar
+   lapisan + tips (baru terlihat saat diketuk, jadi tidak mengotori tayangan). Lembar remote
+   memakai pola yang sama (`BarisKeterangan`) untuk Lapisan layar dan Teks sponsor.
+5. **Panduan pengguna bertambah bab "Siaran langsung: semua lapisan bisa diubah tanpa berhenti"**,
+   isinya dibangun dari `PanduanLive` yang sama — dokumentasi tidak bisa tertinggal dari kode.
+6. **Tanpa delay saat live (prioritas pengguna).** Layar presentasi dulu membaca jam **tiap detik**
+   di tingkat atas komposisi: seluruh pohon layar (kanvas slide, video, kamera) disusun ulang 60×
+   per menit. Sekarang:
+   - `JamLayar` punya ticker sendiri, jadi hanya teks jam yang disegarkan;
+   - penyaring jadwal pesan memakai `rememberMenitMillis()` — bangun **sekali per menit**, tepat
+     setelah menit berganti (dulu 60× lebih sering).
+7. Uji: **132 JVM** (+6 `PanduanLiveTest`) dan **23 instrumentasi**. Versi **0.9.5 (versionCode 32)**.
+
+**Jawaban ringkas "apakah semua template sudah overlay":** template acara menentukan palet dan isi
+slide; *overlay* (kamera + pelat nama, logo, jam, teks berjalan/sponsor, kartu info, layar darurat,
+timer, filmstrip, voting/skor) adalah lapisan di atasnya dan sekarang **semua bisa diubah saat
+live** dari HP layar maupun Remote. Yang belum ada: paket "gaya bingkai siaran" per template
+(mis. bingkai emas vs minimal) — kandidat Iterasi 81.
+
 ### Iterasi 79 — Teks berjalan: arah dipilih pengguna, 10 gaya panggung termasuk sponsor
 **Permintaan yang dikerjakan:** "teks berjalan harus ada aturan jalan dari kiri ke kanan atau kanan
 ke kiri, bisa dipilih pengguna; desain templatenya harus banyak pilihan dengan gaya berbeda, sediakan

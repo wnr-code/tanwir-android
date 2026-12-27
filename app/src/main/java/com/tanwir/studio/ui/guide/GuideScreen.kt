@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.tanwir.studio.domain.PanduanLive
 import com.tanwir.studio.ui.common.HiddenInfo
 import com.tanwir.studio.domain.Brand
 import com.tanwir.studio.ui.common.BrandLockupCard
@@ -140,6 +141,51 @@ fun GuideScreen(onBack: () -> Unit) {
                 Bullet("Gaya favorit ikut tersimpan di berkas cadangan (JSON maupun ZIP).")
                 Bullet("Tombol \"Salin dari acara lain\" memindahkan satu gaya dari acara lain tanpa mengetik ulang — berguna untuk acara rutin yang gayanya sama.")
                 Bullet("Tombol \"Bagikan gaya\" menyimpan gaya acara ini sebagai berkas .json kecil; penerima menekan \"Impor gaya\" untuk menggabungkannya ke acaranya (nama sama diperbarui, batas 12 tetap dijaga).")
+            }
+            Section("Siaran langsung: semua lapisan bisa diubah tanpa berhenti") {
+                Bullet(
+                    "Selama presentasi, setiap lapisan di layar (jam, daftar slide, teks berjalan, " +
+                        "teks sponsor, logo, kamera, kartu info, layar darurat, layar hitam, timer) " +
+                        "bisa dinyalakan atau dimatikan — slide, video, dan suara tetap berjalan."
+                )
+                Bullet(
+                    "Tombol bantuan \"?\" di bar kontrol layar presentasi menampilkan daftar lapisan " +
+                        "beserta tipsnya. Tabel di bawah ini isi yang sama, dari data yang sama."
+                )
+                Bullet("Rincian tiap elemen dan cara mengubahnya:")
+                PanduanLive.semua.forEach { kontrol ->
+                    val dari = when {
+                        kontrol.diLayar && kontrol.diRemote -> "HP layar & Remote"
+                        kontrol.diRemote -> "Remote"
+                        else -> "HP layar"
+                    }
+                    Text(
+                        "• ${kontrol.elemen} — $dari",
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        "   ${kontrol.cara}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        "   ${kontrol.tips}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(6.dp))
+                }
+                Bullet(
+                    "Teks sponsor: buka Remote → Pengaturan layar → \"Atur\" pada baris Teks sponsor. " +
+                        "Contoh siap pakai bisa langsung dipilih, lalu tekan Tampilkan; teks berjalan " +
+                        "acara kembali seperti semula setelah \"Hentikan\"."
+                )
+                Bullet(
+                    "Agar tayangan tidak tersendat: jam di layar punya pembaru sendiri, jadi " +
+                        "penyorot hanya menyusun ulang teks jam sekali tiap detik — bukan seluruh layar. " +
+                        "Jadwal pesan berjalan diperiksa sekali per menit."
+                )
             }
             Section("Kalau tombol remote terasa tidak bekerja", JenisIlustrasi.REMOTE) {
                 Bullet("Lihat banner di bawah tab layar: hijau = siap dikendalikan, kuning = masih menyambung, merah = belum tersambung.")

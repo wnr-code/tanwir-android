@@ -32,6 +32,8 @@ object RemoteLabels {
         RemoteCommands.WHEEL_RESET -> "Roda undian diulang"
         RemoteCommands.VOTE -> "Suara voting"
         RemoteCommands.VOTE_RESET -> "Voting dikosongkan"
+        RemoteCommands.BRAND -> "Logo acara"
+        RemoteCommands.SPONSOR -> "Teks sponsor"
         RemoteCommands.OVERLAY -> "Kartu info"
         RemoteCommands.OVERLAY_HIDE -> "Kartu info ditutup"
         RemoteCommands.CAMERA -> "Kamera HP layar"

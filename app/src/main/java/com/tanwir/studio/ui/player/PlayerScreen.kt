@@ -132,7 +132,8 @@ import com.tanwir.studio.ui.common.SoftIconButton
 import com.tanwir.studio.ui.common.SparklineBars
 import com.tanwir.studio.ui.common.SlideCanvas
 import com.tanwir.studio.ui.common.HiddenInfo
-import com.tanwir.studio.ui.common.rememberNowMillis
+import com.tanwir.studio.ui.common.TombolBantuan
+import com.tanwir.studio.ui.common.rememberMenitMillis
 import com.tanwir.studio.util.Format
 import com.tanwir.studio.util.HijriDateFormatter
 import com.tanwir.studio.util.NetworkUtils
@@ -162,7 +163,9 @@ fun PlayerScreen(
     val config by vm.runningConfig.collectAsStateWithLifecycle()
     val messages by vm.messages.collectAsStateWithLifecycle()
 
-    val now = rememberNowMillis()
+    // Iterasi 80: hanya menit yang dipakai untuk menyaring jadwal pesan, jadi
+    // layar tidak lagi disusun ulang tiap detik. Jam punya tickernya sendiri.
+    val menit = rememberMenitMillis()
     val slide = slides.getOrNull(vm.index)
     val activeAgenda = agenda.firstOrNull { it.status == AgendaStatus.ACTIVE }
     val nextAgenda = agenda.firstOrNull { it.status == AgendaStatus.PENDING }
@@ -180,11 +183,20 @@ fun PlayerScreen(
     }
     val brand by vm.brandSettings.collectAsStateWithLifecycle()
 
-    val localTime = Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault()).toLocalTime()
+    val localTime = Instant.ofEpochMilli(menit).atZone(ZoneId.systemDefault()).toLocalTime()
     val activeMessages = remember(messages, localTime) {
         messages
             .filter { it.enabled && isWithinSchedule(it.scheduleStart, it.scheduleEnd, localTime) }
             .map { it.text }
+    }
+    // Iterasi 80: teks sponsor dari remote menimpa daftar pesan selama aktif, dan
+    // memakai gaya Sponsor Emas (label SPONSOR) agar tidak tertukar dengan info acara.
+    val sponsorAktif = vm.sponsorText
+    val pesanTampil = remember(activeMessages, sponsorAktif) {
+        sponsorAktif?.let { listOf(it) } ?: activeMessages
+    }
+    val gayaTeks = remember(sponsorAktif, config.styleId) {
+        KatalogTextBerjalan.cari(if (sponsorAktif != null) "sponsor-emas" else config.styleId)
     }
 
     // Layar tetap menyala & imersif (fullscreen) selama presentasi.
@@ -414,42 +426,15 @@ fun PlayerScreen(
         }
 
         // Kartu jam digital + tanggal Masehi & Hijriah (+ hitung mundur).
+        // Ticker jam ada di dalam JamLayar, bukan di sini (Iterasi 80).
         if (vm.clockVisible && !overlayBlocked) {
-            Column(
-                Modifier
+            JamLayar(
+                modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(16.dp)
-                    .background(Color.Black.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
-                horizontalAlignment = Alignment.End
-            ) {
-                Text(
-                    Format.timeShort(now),
-                    color = Color.White,
-                    fontSize = 30.sp,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    Format.dateShort(now) + " M",
-                    color = Color.White.copy(alpha = 0.8f),
-                    fontSize = 12.sp
-                )
-                val hijri = HijriDateFormatter.format(
-                    Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault()).toLocalDate()
-                )
-                if (hijri.isNotBlank()) {
-                    Text(hijri, color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp)
-                }
-                val currentEvent = event
-                if (currentEvent != null && now < currentEvent.dateTimeEpochMillis) {
-                    Text(
-                        "Mulai " + formatCountdown(currentEvent.dateTimeEpochMillis - now),
-                        color = AccentTint,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-            }
+                    .padding(16.dp),
+                ukuranJam = 30.sp,
+                hitungMundurKe = event?.dateTimeEpochMillis
+            )
         }
 
         // Kartu kiri atas: agenda berlangsung/berikutnya + timer sesi (pemateri).
@@ -536,9 +521,9 @@ fun PlayerScreen(
                     onJump = { vm.jump(it) }
                 )
             }
-            if (vm.runningVisible && activeMessages.isNotEmpty() && !marqueeOnTop) {
+            if (vm.runningVisible && pesanTampil.isNotEmpty() && !marqueeOnTop) {
                 MarqueeBanner(
-                    messages = activeMessages,
+                    messages = pesanTampil,
                     speedLevel = config.speedLevel,
                     textSizeSp = config.textSizeSp,
                     textColorHex = config.textColor,
@@ -546,7 +531,7 @@ fun PlayerScreen(
                     opacityPercent = config.opacityPercent,
                     gapSeconds = config.gapSeconds,
                     direction = config.direction,
-                    gaya = KatalogTextBerjalan.cari(config.styleId),
+                    gaya = gayaTeks,
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -554,7 +539,7 @@ fun PlayerScreen(
         }
 
         // Teks berjalan (posisi atas) di bawah bar kontrol.
-        if (vm.runningVisible && activeMessages.isNotEmpty() && marqueeOnTop && !overlayBlocked) {
+        if (vm.runningVisible && pesanTampil.isNotEmpty() && marqueeOnTop && !overlayBlocked) {
             Column(
                 Modifier
                     .align(Alignment.TopCenter)
@@ -562,7 +547,7 @@ fun PlayerScreen(
                     .padding(top = if (vm.controlsVisible) 124.dp else 4.dp)
             ) {
                 MarqueeBanner(
-                    messages = activeMessages,
+                    messages = pesanTampil,
                     speedLevel = config.speedLevel,
                     textSizeSp = config.textSizeSp,
                     textColorHex = config.textColor,
@@ -570,7 +555,7 @@ fun PlayerScreen(
                     opacityPercent = config.opacityPercent,
                     gapSeconds = config.gapSeconds,
                     direction = config.direction,
-                    gaya = KatalogTextBerjalan.cari(config.styleId),
+                    gaya = gayaTeks,
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -650,6 +635,8 @@ fun PlayerScreen(
                             else Color.White.copy(alpha = 0.8f)
                         )
                     }
+                    // Keterangan tersembunyi: daftar lapisan & tombol (Iterasi 80).
+                    TombolBantuan(tint = Color.White.copy(alpha = 0.85f))
                     IconButton(onClick = { showSummary = true }) {
                         Icon(
                             Icons.Rounded.Insights,

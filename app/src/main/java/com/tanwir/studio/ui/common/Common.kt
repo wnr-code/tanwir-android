@@ -121,6 +121,30 @@ fun rememberNowMillis(): Long {
     return now
 }
 
+/**
+ * Seperti [rememberNowMillis], tetapi hanya berubah **sekali per menit** dan
+ * bangun tepat setelah menit berganti (bukan tiap detik).
+ *
+ * Iterasi 80 — perbaikan kelancaran siaran langsung: layar presentasi dulu membaca
+ * jam tiap detik di tingkat atas komposisi, sehingga seluruh pohon layar (kanvas
+ * slide, video, kamera) ikut disusun ulang 60 kali per menit. Jadwal pesan berjalan
+ * hanya butuh ketelitian menit, jadi cukup satu kali per menit.
+ */
+@Composable
+fun rememberMenitMillis(): Long {
+    var menit by remember {
+        mutableLongStateOf(System.currentTimeMillis() / 60_000L * 60_000L)
+    }
+    LaunchedEffect(Unit) {
+        while (true) {
+            val sisa = 60_000L - (System.currentTimeMillis() % 60_000L)
+            delay(sisa + 30L)
+            menit = System.currentTimeMillis() / 60_000L * 60_000L
+        }
+    }
+    return menit
+}
+
 @Composable
 fun CountdownText(targetMillis: Long, modifier: Modifier = Modifier, prefix: String = "Dimulai") {
     val now = rememberNowMillis()

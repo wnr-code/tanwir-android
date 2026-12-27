@@ -53,7 +53,7 @@ import com.tanwir.studio.data.local.entity.RunningTextPosition
 import com.tanwir.studio.domain.toColor
 import com.tanwir.studio.ui.common.MarqueeBanner
 import com.tanwir.studio.ui.common.SlideCanvas
-import com.tanwir.studio.ui.common.rememberNowMillis
+import com.tanwir.studio.ui.common.rememberMenitMillis
 import com.tanwir.studio.util.Format
 import com.tanwir.studio.util.HijriDateFormatter
 import com.tanwir.studio.util.isWithinSchedule
@@ -170,15 +170,25 @@ fun ExternalDisplayContent(vm: PlayerViewModel) {
     val messages by vm.messages.collectAsStateWithLifecycle()
     val brand by vm.brandSettings.collectAsStateWithLifecycle()
 
-    val now = rememberNowMillis()
+    // Iterasi 80: penyaring jadwal cukup per menit; jam punya ticker sendiri.
+    val menit = rememberMenitMillis()
     val slide = slides.getOrNull(vm.index) ?: slides.firstOrNull()
     val activeAgenda = agenda.firstOrNull { it.status == AgendaStatus.ACTIVE }
 
-    val localTime = Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault()).toLocalTime()
+    val localTime = Instant.ofEpochMilli(menit).atZone(ZoneId.systemDefault()).toLocalTime()
     val activeMessages = remember(messages, localTime) {
         messages
             .filter { it.enabled && isWithinSchedule(it.scheduleStart, it.scheduleEnd, localTime) }
             .map { it.text }
+    }
+    // Iterasi 80: teks sponsor dari remote menimpa daftar pesan selama aktif, dan
+    // memakai gaya Sponsor Emas (label SPONSOR) agar tidak tertukar dengan info acara.
+    val sponsorAktif = vm.sponsorText
+    val pesanTampil = remember(activeMessages, sponsorAktif) {
+        sponsorAktif?.let { listOf(it) } ?: activeMessages
+    }
+    val gayaTeks = remember(sponsorAktif, config.styleId) {
+        KatalogTextBerjalan.cari(if (sponsorAktif != null) "sponsor-emas" else config.styleId)
     }
 
     Box(
@@ -200,28 +210,13 @@ fun ExternalDisplayContent(vm: PlayerViewModel) {
         LiveOverlayLayer(vm)
 
         if (vm.clockVisible && !overlayBlocked) {
-            Column(
-                Modifier
+            JamLayar(
+                modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(16.dp)
-                    .background(Color.Black.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
-                horizontalAlignment = Alignment.End
-            ) {
-                Text(
-                    Format.timeShort(now),
-                    color = Color.White,
-                    fontSize = 28.sp,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    Format.dateShort(now) + " M • " + HijriDateFormatter.format(
-                        Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault()).toLocalDate()
-                    ),
-                    color = Color.White.copy(alpha = 0.8f),
-                    fontSize = 12.sp
-                )
-            }
+                    .padding(16.dp),
+                ukuranJam = 28.sp,
+                ringkas = true
+            )
         }
 
         if (activeAgenda != null && !overlayBlocked) {
@@ -251,7 +246,7 @@ fun ExternalDisplayContent(vm: PlayerViewModel) {
             }
         }
 
-        if (vm.runningVisible && activeMessages.isNotEmpty() && !overlayBlocked) {
+        if (vm.runningVisible && pesanTampil.isNotEmpty() && !overlayBlocked) {
             Column(
                 Modifier
                     .align(
@@ -261,7 +256,7 @@ fun ExternalDisplayContent(vm: PlayerViewModel) {
                     .fillMaxWidth()
             ) {
                 MarqueeBanner(
-                    messages = activeMessages,
+                    messages = pesanTampil,
                     speedLevel = config.speedLevel,
                     textSizeSp = config.textSizeSp,
                     textColorHex = config.textColor,
@@ -269,7 +264,7 @@ fun ExternalDisplayContent(vm: PlayerViewModel) {
                     opacityPercent = config.opacityPercent,
                     gapSeconds = config.gapSeconds,
                     direction = config.direction,
-                    gaya = KatalogTextBerjalan.cari(config.styleId),
+                    gaya = gayaTeks,
                     modifier = Modifier.fillMaxWidth()
                 )
             }

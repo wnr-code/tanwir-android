@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Campaign
 import androidx.compose.material.icons.rounded.Casino
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
@@ -61,6 +62,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tanwir.studio.data.local.entity.SlideLayout
 import com.tanwir.studio.domain.VoteCodec
 import com.tanwir.studio.remote.QrCodeImage
+import com.tanwir.studio.domain.ContohTeksSponsor
 import com.tanwir.studio.remote.RemoteCommand
 import com.tanwir.studio.remote.RemoteCommands
 
@@ -721,6 +723,17 @@ fun LembarPengaturan(vm: RemoteViewModel, layar: LayarSession?, onTutup: () -> U
         }
 
         Text("Tampilan di layar", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Neo.Text)
+        BarisKeterangan(
+            judul = "Lapisan yang bisa diubah saat live",
+            penjelasan = "Setiap lapisan bisa dinyalakan atau dimatikan tanpa menghentikan acara — " +
+                "slide, video, dan suara tetap berjalan.",
+            contoh = listOf(
+                "Jam & tanggal Hijriah di sudut kanan atas.",
+                "Daftar slide (hanya terlihat di HP penyorot).",
+                "Teks berjalan dan teks sponsor di bagian bawah layar.",
+                "Logo/Brand Kit — matikan bila logo sudah ada di backdrop panggung."
+            )
+        )
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             NeoPill(
                 text = "Jam",
@@ -736,6 +749,8 @@ fun LembarPengaturan(vm: RemoteViewModel, layar: LayarSession?, onTutup: () -> U
                 active = st?.filmstrip == true,
                 onClick = { vm.sendKe(layar.id, RemoteCommand(cmd = RemoteCommands.FILMSTRIP)) }
             )
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             NeoPill(
                 text = "Teks jalan",
                 modifier = Modifier.weight(1f),
@@ -751,6 +766,96 @@ fun LembarPengaturan(vm: RemoteViewModel, layar: LayarSession?, onTutup: () -> U
                     )
                 }
             )
+            NeoPill(
+                text = "Logo",
+                modifier = Modifier.weight(1f),
+                accent = Neo.Purple,
+                active = st?.brand == true,
+                onClick = { vm.sendKe(layar.id, RemoteCommand(cmd = RemoteCommands.BRAND)) }
+            )
+        }
+
+        // ---- Teks sponsor (Iterasi 80) ----
+        var sponsorBuka by remember { mutableStateOf(false) }
+        var sponsorTeks by remember { mutableStateOf("") }
+        val sponsorAktif = st?.sponsor.orEmpty()
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                Icons.Rounded.Campaign,
+                contentDescription = null,
+                tint = if (sponsorAktif.isNotBlank()) Neo.Amber else Neo.Dim,
+                modifier = Modifier.size(16.dp)
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                if (sponsorAktif.isBlank()) "Teks sponsor: tidak ada"
+                else "Teks sponsor: $sponsorAktif",
+                fontSize = 11.sp,
+                color = Neo.Text,
+                maxLines = 2,
+                modifier = Modifier.weight(1f)
+            )
+            NeoPill(
+                text = if (sponsorBuka) "Tutup" else "Atur",
+                accent = Neo.Amber,
+                active = sponsorBuka,
+                onClick = { sponsorBuka = !sponsorBuka }
+            )
+        }
+        if (sponsorBuka) {
+            BarisKeterangan(
+                judul = "Teks sponsor berjalan",
+                penjelasan = "Tampil dengan gaya Sponsor Emas (label SPONSOR) dan menimpa pesan " +
+                    "berjalan lain selama aktif. Daftar pesan acara tidak berubah, jadi setelah " +
+                    "dihentikan teks berjalan kembali seperti semula.",
+                contoh = listOf(
+                    "Terima kasih kepada seluruh donatur acara ini.",
+                    "Sponsor utama: [Nama Sponsor].",
+                    "Dukung acara berikutnya — hubungi panitia."
+                )
+            )
+            ContohTeksSponsor.daftar.take(3).forEachIndexed { index, teks ->
+                NeoPill(
+                    text = ContohTeksSponsor.judul[index],
+                    modifier = Modifier.fillMaxWidth(),
+                    accent = Neo.Amber,
+                    onClick = { sponsorTeks = teks }
+                )
+                Spacer(Modifier.height(4.dp))
+            }
+            NeoField(
+                sponsorTeks,
+                { sponsorTeks = it.take(200) },
+                "Tulis teks sponsor (boleh nama sponsor saja)",
+                minLines = 2,
+                singleLine = false
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                NeoButton(
+                    onClick = {
+                        vm.sendKe(
+                            layar.id,
+                            RemoteCommand(cmd = RemoteCommands.SPONSOR, text = sponsorTeks)
+                        )
+                        sponsorBuka = false
+                    },
+                    modifier = Modifier.weight(1f).height(42.dp),
+                    icon = Icons.Rounded.PlayArrow,
+                    label = "Tampilkan",
+                    accent = Neo.Green,
+                    enabled = sponsorTeks.isNotBlank()
+                )
+                NeoButton(
+                    onClick = {
+                        vm.sendKe(layar.id, RemoteCommand(cmd = RemoteCommands.SPONSOR, text = ""))
+                        sponsorTeks = ""
+                    },
+                    modifier = Modifier.weight(1f).height(42.dp),
+                    icon = Icons.Rounded.Close,
+                    label = "Hentikan",
+                    accent = Neo.Red
+                )
+            }
         }
 
         Row(verticalAlignment = Alignment.CenterVertically) {

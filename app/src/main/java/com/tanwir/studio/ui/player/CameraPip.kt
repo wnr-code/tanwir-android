@@ -23,12 +23,16 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.tanwir.studio.data.local.entity.AgendaStatus
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -73,7 +77,17 @@ fun CameraPipOverlay(vm: PlayerViewModel) {
         } else {
             0.dp
         }
-        Column(
+        // Nama penceramah diambil dari butir agenda yang sedang berjalan, dengan
+        // cadangan nama acara — inilah "pelat nama" gaya siaran (Iterasi 80).
+        val agenda by vm.agenda.collectAsStateWithLifecycle()
+        val acara by vm.event.collectAsStateWithLifecycle()
+        val sedang = agenda.firstOrNull { it.status == AgendaStatus.ACTIVE }
+        val namaPenceramah = sedang?.officer?.takeIf { it.isNotBlank() }
+            ?: sedang?.title?.takeIf { it.isNotBlank() }
+        val keterangan = sedang?.title?.takeIf { it.isNotBlank() && it != namaPenceramah }
+            ?: acara?.name.orEmpty()
+
+        Box(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(end = 14.dp, bottom = 14.dp + ruangBawah)
@@ -81,15 +95,16 @@ fun CameraPipOverlay(vm: PlayerViewModel) {
                 .height(tinggi)
                 .clip(RoundedCornerShape(18.dp))
                 .background(Color(0xF20B1D3A))
-                .border(2.dp, Color(0xFFFFC24B), RoundedCornerShape(18.dp)),
-            horizontalAlignment = Alignment.CenterHorizontally
+                .border(2.dp, Color(0xFFFFC24B), RoundedCornerShape(18.dp))
         ) {
             if (!izinAda) {
                 Text(
                     "Izinkan kamera\nuntuk menampilkan\npenceramah",
                     color = Color.White,
                     fontSize = 13.sp,
-                    modifier = Modifier.padding(16.dp)
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .padding(16.dp)
                 )
             } else {
                 CameraPreview(
@@ -97,6 +112,15 @@ fun CameraPipOverlay(vm: PlayerViewModel) {
                     modifier = Modifier
                         .fillMaxSize()
                         .clip(RoundedCornerShape(16.dp))
+                )
+            }
+            if (namaPenceramah != null || keterangan.isNotBlank()) {
+                PelatNamaKamera(
+                    nama = namaPenceramah.orEmpty(),
+                    keterangan = keterangan,
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(6.dp)
                 )
             }
         }
@@ -247,4 +271,64 @@ private fun CameraPreview(useFrontCamera: Boolean, modifier: Modifier = Modifier
     }
 
     AndroidView(factory = { previewView }, modifier = modifier)
+}
+
+/**
+ * Pelat nama gaya siaran (lower third) di dalam jendela kamera (Iterasi 80).
+ *
+ * Tujuannya menjawab permintaan "sorotan penceramah otomatis dibingkai grafis
+ * siaran yang rapi, tanpa OBS": nama penceramah dari agenda berjalan, judul
+ * sesi/acara, dan penanda LIVE — semuanya mengikuti data acara, bukan diketik
+ * ulang saat tayang.
+ */
+@Composable
+private fun PelatNamaKamera(
+    nama: String,
+    keterangan: String,
+    modifier: Modifier = Modifier
+) {
+    val aksen = Color(0xFFFFC24B)
+    Column(
+        modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(Color.Black.copy(alpha = 0.68f))
+            .padding(horizontal = 8.dp, vertical = 5.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier
+                    .height(9.dp)
+                    .width(2.5.dp)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(aksen)
+            )
+            Spacer(Modifier.width(5.dp))
+            Text(
+                "LIVE",
+                color = aksen,
+                fontSize = 8.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.sp
+            )
+        }
+        if (nama.isNotBlank()) {
+            Text(
+                nama,
+                color = Color.White,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        if (keterangan.isNotBlank()) {
+            Text(
+                keterangan,
+                color = Color.White.copy(alpha = 0.78f),
+                fontSize = 9.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
 }

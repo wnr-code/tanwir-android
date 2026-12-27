@@ -163,6 +163,14 @@ class PlayerViewModel(
     var clockVisible by mutableStateOf(true)
         private set
     var runningVisible by mutableStateOf(true)
+
+    /**
+     * Iterasi 80: teks sponsor yang dipaksa tampil dari remote (null = tidak ada).
+     * Dipisah dari daftar pesan acara supaya panitia bisa menayangkan ucapan
+     * sponsor seketika tanpa mengubah daftar pesan, lalu menghentikannya lagi.
+     */
+    var sponsorText by mutableStateOf<String?>(null)
+        private set
         private set
     var remoteEnabled by mutableStateOf(true)
         private set
@@ -765,6 +773,8 @@ class PlayerViewModel(
             cameraCorner = remoteCameraCorner,
             cameraSize = remoteCameraSize,
             cameraMirror = remoteCameraMirror,
+            brand = brandVisible,
+            sponsor = sponsorText.orEmpty(),
             volume = audioVolume,
             muted = audioMuted,
             filmstrip = filmstripVisible,
@@ -820,6 +830,13 @@ class PlayerViewModel(
             RemoteCommands.RUNNING -> {
                 val target = command.valueSafe(1) > 0
                 if (runningVisible != target) toggleRunning()
+            }
+            RemoteCommands.BRAND -> if (brandVisible != command.valueSafe(1) > 0) toggleBrand()
+            RemoteCommands.SPONSOR -> {
+                val isi = command.text.trim().take(200)
+                sponsorText = if (isi.isBlank()) null else isi
+                // Sponsor hanya berguna bila teks berjalan memang ditampilkan.
+                if (sponsorText != null && !runningVisible) toggleRunning()
             }
             RemoteCommands.CLOCK -> if (clockVisible != command.valueSafe(1) > 0) toggleClock()
             RemoteCommands.FILMSTRIP -> if (filmstripVisible != command.valueSafe(1) > 0) toggleFilmstrip()
