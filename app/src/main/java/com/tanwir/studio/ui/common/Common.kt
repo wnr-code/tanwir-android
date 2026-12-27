@@ -50,6 +50,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -476,7 +477,7 @@ fun MarqueeBanner(
     // banner, sehingga tidak ada beban tambahan di layar lain.
     val animasi = AnimasiTextBerjalan.sah(gaya.animasi)
     val denyut = rememberInfiniteTransition(label = "tema-banner")
-    val kilau by if (animasi == AnimasiTextBerjalan.SHIMMER) {
+    val keadaanKilau: State<Float> = if (animasi == AnimasiTextBerjalan.SHIMMER) {
         denyut.animateFloat(
             initialValue = -0.35f,
             targetValue = 1.35f,
@@ -491,7 +492,7 @@ fun MarqueeBanner(
     } else {
         remember { mutableFloatStateOf(0f) }
     }
-    val nyala by if (animasi == AnimasiTextBerjalan.NYALA ||
+    val keadaanNyala: State<Float> = if (animasi == AnimasiTextBerjalan.NYALA ||
         animasi == AnimasiTextBerjalan.KEDIP
     ) {
         denyut.animateFloat(
@@ -506,6 +507,8 @@ fun MarqueeBanner(
     } else {
         remember { mutableFloatStateOf(1f) }
     }
+    val kilau by keadaanKilau
+    val nyala by keadaanNyala
 
     val textColor = textColorHex.toColor()
     val baseBg = bgColorHex.toColor()
@@ -569,7 +572,6 @@ fun MarqueeBanner(
                 text = text,
                 color = textColor,
                 fontSize = textSizeSp.sp,
-                fontWeight = FontWeight.SemiBold,
                 letterSpacing = 0.3.sp,
                 maxLines = 1,
                 softWrap = false,
