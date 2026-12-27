@@ -1667,11 +1667,12 @@ celah dokumentasi & tampilan.
    sebelumnya hanya tampil sebagai "BUILD FAILED in 18s" tanpa sebab.
 6. **`tools/uji_lanskap.sh --panel buka|tutup`**: memotret lanskap dengan keempat panel
    pendamping tertutup (`tanwir_panel.xml` ditulis lewat `adb push` + `run-as`).
-7. **Uji coba JDK 27 pada job rilis**: Gradle 9.9.4 sudah memenuhi syarat JDK 27 dan
-   `check_build_chain.py --strict` menerimanya; AGP 9.5.3 baru dinyatakan mendukung JDK 17–25,
-   jadi job rilis dipakai untuk membuktikan/menyanggahnya tanpa mempertaruhkan job utama.
-8. **Uji JVM bertambah 8** (4 `RingkasanTemaTest`, 1 baris tema, penyesuaian 3 uji panel) →
-   total **110 unit test**; instrumentasi **16**.
+7. **JDK 27 terbukti jalan**: job rilis dijalankan dengan JDK 27 dan **berhasil**
+   (`Set up JDK 27 (uji coba rantai versi)` → APK rilis bertanda tangan terbangun). Gradle 9.9.4
+   memang sudah memenuhi syarat JDK 27 dan `check_build_chain.py --strict` menerimanya; job
+   utama tetap di JDK 25 sampai keputusan menaikkan seluruh rantai diambil.
+8. **Uji JVM bertambah 5** (4 `RingkasanTemaTest` + 1 baris tema di `RingkasanCadanganTest`)
+   dan 3 uji panel lama disesuaikan → total **107 unit test**; instrumentasi **16**.
 9. Versi naik ke **0.8.5 (versionCode 26)**.
 
 ### Iterasi 73 — Panel bisa diatur dari Pengaturan, pratinjau lebih jelas, Gradle 9.9.4
