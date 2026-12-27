@@ -250,15 +250,36 @@ class RemoteClient {
 internal class PembacaBaris(private val input: InputStream) {
 
     private val buf = ByteArray(16 * 1024)
+
+    /** Posisi baca berikutnya & akhir data yang sah di [buf]. */
+    private var mulai = 0
+    private var akhir = 0
+
     private val potongan = StringBuilder()
 
-    /** Satu baris penuh (tanpa `\n`). Melempar `SocketTimeoutException` bila belum ada data. */
+    /**
+     * Satu baris penuh (tanpa `\n`).
+     *
+     * Sisa data di dalam [buf] **tidak dibuang** saat satu bacaan memuat beberapa
+     * baris: posisi [mulai] dipertahankan sampai benar-benar terpakai. Kesalahan
+     * sebaliknya (membaca ulang seluruh buffer) membuat baris kedua hilang —
+     * sudah ditangkap oleh `PembacaBarisTest`.
+     */
     fun baris(): String {
         while (true) {
-            val n = input.read(buf)
-            if (n < 0) throw EOFException()
-            for (i in 0 until n) {
-                val c = buf[i].toInt().toChar()
+            if (mulai >= akhir) {
+                val n = input.read(buf)
+                if (n < 0) {
+                    // Potongan tanpa penutup tidak boleh dipakai: JSON-nya rusak.
+                    akhir = 0
+                    throw EOFException()
+                }
+                mulai = 0
+                akhir = n
+            }
+            while (mulai < akhir) {
+                val c = buf[mulai].toInt().toChar()
+                mulai++
                 if (c == '\n') {
                     val hasil = potongan.toString()
                     potongan.setLength(0)
