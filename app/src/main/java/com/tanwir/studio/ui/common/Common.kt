@@ -3,6 +3,7 @@ package com.tanwir.studio.ui.common
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.LiveTv
 import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.RepeatMode
@@ -911,6 +912,9 @@ fun SlideCanvas(
         // Materi video/audio (Tahap 3 — media profesional).
         if (slide.mediaPath.isNotBlank() && slide.mediaType != SlideMedia.NONE) {
             when {
+                // Iterasi 82: materi berupa tautan siaran (HLS/DASH/MP4).
+                slide.mediaType == SlideMedia.STREAM && playMedia ->
+                    StreamSlideLayer(slide, Modifier.fillMaxSize())
                 slide.mediaType == SlideMedia.VIDEO && playMedia ->
                     VideoLayer(slide, Modifier.fillMaxSize())
                 playMedia ->
@@ -1075,23 +1079,46 @@ private fun ObjectBody(obj: SlideObject) {
 // Video & audio player (Media3/ExoPlayer) + placeholder pratinjau editor
 // ---------------------------------------------------------------------------
 
+/**
+ * Alamat media: tautan jaringan dipakai apa adanya, selain itu berkas lokal.
+ * (Iterasi 82 — materi slide boleh berupa URL siaran.)
+ */
+private fun uriMedia(path: String): android.net.Uri =
+    if (path.startsWith("http://", true) || path.startsWith("https://", true)) {
+        android.net.Uri.parse(path)
+    } else {
+        android.net.Uri.fromFile(File(path))
+    }
+
+/** Berkas lokal wajib ada; tautan jaringan tidak diperiksa di sini. */
+private fun berkasMediaAda(path: String): Boolean =
+    path.startsWith("http://", true) || path.startsWith("https://", true) ||
+        File(path).exists()
+
 @Composable
 private fun VideoLayer(slide: SlideEntity, modifier: Modifier = Modifier) {
     val context = androidx.compose.ui.platform.LocalContext.current
     var player by remember { mutableStateOf<ExoPlayer?>(null) }
-    DisposableEffect(slide.mediaPath, slide.mediaLoop) {
+    // Kunci efek memakai id slide: dua slide berbeda boleh memakai berkas yang
+    // sama, dan pemutar harus dibangun ulang saat pindah slide.
+    DisposableEffect(slide.id, slide.mediaPath, slide.mediaLoop) {
         // Berkas bisa terhapus/dipindah di luar aplikasi; jangan sampai pemutar
         // dibangun untuk jalur kosong (sumber lemparan di perangkat tertentu).
-        if (slide.mediaPath.isBlank() || !File(slide.mediaPath).exists()) {
+        if (slide.mediaPath.isBlank() || !berkasMediaAda(slide.mediaPath)) {
             player = null
             return@DisposableEffect onDispose { }
         }
         val newPlayer = runCatching {
             ExoPlayer.Builder(context).build().apply {
-                setMediaItem(MediaItem.fromUri(android.net.Uri.fromFile(File(slide.mediaPath))))
+                setMediaItem(MediaItem.fromUri(uriMedia(slide.mediaPath)))
                 repeatMode =
                     if (slide.mediaLoop) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
+                // Iterasi 82 — perbaikan "video tidak bisa diputar di template":
+                // dulu pemutar hanya disiapkan (prepare) tanpa pernah dimainkan,
+                // sehingga video tampak beku/hitam. Sekarang langsung autoplay.
+                playWhenReady = true
                 prepare()
+                play()
             }
         }.getOrNull()
         player = newPlayer
@@ -1106,8 +1133,10 @@ private fun VideoLayer(slide: SlideEntity, modifier: Modifier = Modifier) {
                 PlayerView(ctx).apply {
                     this.player = exo
                     useController = false
+                    setShowBuffering(PlayerView.SHOW_BUFFERING_NEVER)
                 }
             },
+            update = { view -> view.player = exo },
             modifier = modifier
         )
     }
@@ -1118,13 +1147,13 @@ private fun AudioChip(slide: SlideEntity, modifier: Modifier = Modifier) {
     val context = androidx.compose.ui.platform.LocalContext.current
     var player by remember { mutableStateOf<ExoPlayer?>(null) }
     DisposableEffect(slide.mediaPath, slide.mediaLoop) {
-        if (slide.mediaPath.isBlank() || !File(slide.mediaPath).exists()) {
+        if (slide.mediaPath.isBlank() || !berkasMediaAda(slide.mediaPath)) {
             player = null
             return@DisposableEffect onDispose { }
         }
         val newPlayer = runCatching {
             ExoPlayer.Builder(context).build().apply {
-                setMediaItem(MediaItem.fromUri(android.net.Uri.fromFile(File(slide.mediaPath))))
+                setMediaItem(MediaItem.fromUri(uriMedia(slide.mediaPath)))
                 repeatMode =
                     if (slide.mediaLoop) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
                 prepare()
@@ -1168,15 +1197,22 @@ private fun MediaPlaceholder(slide: SlideEntity, modifier: Modifier = Modifier) 
         verticalAlignment = Alignment.CenterVertically
     ) {
         androidx.compose.material3.Icon(
-            imageVector = if (slide.mediaType == SlideMedia.VIDEO) Icons.Rounded.PlayCircle else Icons.Rounded.GraphicEq,
+            imageVector = when (slide.mediaType) {
+                SlideMedia.VIDEO -> Icons.Rounded.PlayCircle
+                SlideMedia.STREAM -> Icons.Rounded.LiveTv
+                else -> Icons.Rounded.GraphicEq
+            },
             contentDescription = null,
             tint = Color.White,
             modifier = Modifier.size(16.dp)
         )
         Spacer(Modifier.width(6.dp))
         Text(
-            (if (slide.mediaType == SlideMedia.VIDEO) "Video: " else "Audio: ") +
-                slide.mediaPath.substringAfterLast('/'),
+            when (slide.mediaType) {
+                SlideMedia.VIDEO -> "Video: " + slide.mediaPath.substringAfterLast('/')
+                SlideMedia.STREAM -> "Siaran: " + com.tanwir.studio.domain.SumberStream.namaTampil(slide.mediaPath)
+                else -> "Audio: " + slide.mediaPath.substringAfterLast('/')
+            },
             color = Color.White,
             fontSize = 12.sp,
             maxLines = 1

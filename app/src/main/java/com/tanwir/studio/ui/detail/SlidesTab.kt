@@ -568,8 +568,11 @@ private fun PratinjauSlidePanel(
             if (slide.mediaPath.isNotBlank()) {
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    "Media: ${if (slide.mediaType == SlideMedia.VIDEO) "video" else "audio"}" +
-                        if (slide.mediaLoop) " (diulang)" else "",
+                    "Media: " + when (slide.mediaType) {
+                        SlideMedia.VIDEO -> "video"
+                        SlideMedia.STREAM -> "siaran dari tautan"
+                        else -> "audio"
+                    } + if (slide.mediaLoop) " (diulang)" else "",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

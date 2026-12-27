@@ -82,6 +82,15 @@ data class RemoteState(
     /** Pelat nama yang diketik operator (kosong = memakai data agenda). */
     val plateName: String = "",
     val plateRole: String = "",
+    /** Tautan siaran video yang sedang tampil (kosong = tidak ada siaran, Iterasi 82). */
+    val stream: String = "",
+    /** Mode siaran: "PENUH" (nobar) atau "JENDELA" (jendela kecil). */
+    val streamMode: String = "PENUH",
+    val streamMuted: Boolean = false,
+    /** Nama pendek tautan siaran untuk ditampilkan di remote. */
+    val streamJudul: String = "",
+    /** Alasan tautan ditolak (kosong = tidak ada masalah). */
+    val streamError: String = "",
     /** Jumlah suara yang sudah masuk pada slide voting yang sedang tampil. */
     val voteTotal: Int = 0,
     /** Isi kartu info/iklan yang sedang tampil (kosong = tidak ada). */
@@ -169,6 +178,18 @@ object RemoteCommands {
     const val FRAME = "frame"
     /** Mengubah pelat nama kamera: text = "nama\njabatan" (kosong = pakai agenda). */
     const val PLATE = "plate"
+    /**
+     * Siaran video dari tautan (Iterasi 82) — "menggantikan Anicase":
+     * text = URL siaran (HLS/DASH/MP4); teks kosong = hentikan siaran.
+     * Langsung autoplay di layar tanpa mengubah slide.
+     */
+    const val STREAM = "stream"
+    /** Mode siaran: value 0 = penuh layar (nobar), 1 = jendela kecil di sudut. */
+    const val STREAM_MODE = "stream_mode"
+    /** Suara siaran: value 1 = bisu, 0 = bersuara. */
+    const val STREAM_MUTE = "stream_mute"
+    /** Letak & ukuran jendela siaran: value = sudut (0..3), text = "S"/"M"/"L". */
+    const val STREAM_LAYOUT = "stream_layout"
     /**
      * Teks sponsor berjalan (Iterasi 80): text = isi pesan (kosong = hentikan).
      * Tampil dengan gaya Sponsor Emas tanpa mengubah daftar pesan acara.

@@ -290,6 +290,13 @@ object SlideMedia {
     const val NONE = "NONE"
     const val VIDEO = "VIDEO"
     const val AUDIO = "AUDIO"
+
+    /**
+     * Materi berupa **tautan siaran** (Iterasi 82): HLS/DASH/MP4 langsung dari
+     * jaringan. Disimpan di kolom `mediaPath` yang sama, jadi tidak perlu
+     * migrasi basis data dan data lama tetap terbaca.
+     */
+    const val STREAM = "STREAM"
 }
 
 /**

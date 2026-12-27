@@ -25,6 +25,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.tanwir.studio.domain.ModeStream
+import com.tanwir.studio.domain.SudutLayar
+import com.tanwir.studio.domain.TataLetakLive
 import com.tanwir.studio.data.local.entity.AgendaStatus
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -87,10 +90,30 @@ fun CameraPipOverlay(vm: PlayerViewModel) {
         val keterangan = sedang?.title?.takeIf { it.isNotBlank() && it != namaPenceramah }
             ?: acara?.name.orEmpty()
 
+        // Iterasi 82 — "penempatan jangan tercampur aduk": sudut jendela kamera
+        // HP layar dipilih otomatis dari sudut yang belum dipakai jendela lain
+        // (siaran nobar / kamera HP operator).
+        val dipakai = buildSet {
+            if (vm.streamAktif && vm.streamMode.uppercase() == ModeStream.JENDELA) {
+                add(vm.streamCorner)
+            }
+            if (vm.remoteCameraFrames.isNotEmpty()) {
+                add(vm.remoteCameraCorner)
+                if (vm.remoteCameraFrames.size >= 2) add(SudutLayar.seberang(vm.remoteCameraCorner))
+            }
+        }
+        val sudutKamera = TataLetakLive.sudutBebas(dipakai, SudutLayar.KANAN_BAWAH)
+        val susunan = when (sudutKamera) {
+            SudutLayar.KANAN_ATAS -> Alignment.TopEnd
+            SudutLayar.KIRI_ATAS -> Alignment.TopStart
+            SudutLayar.KANAN_BAWAH -> Alignment.BottomEnd
+            else -> Alignment.BottomStart
+        }
+
         Box(
             modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(end = 14.dp, bottom = 14.dp + ruangBawah)
+                .align(susunan)
+                .padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 14.dp + ruangBawah)
                 .width(lebar)
                 .height(tinggi)
                 .clip(RoundedCornerShape(vm.bingkai.sudutDp.dp))
@@ -182,15 +205,27 @@ fun RemoteCameraPipOverlay(vm: PlayerViewModel) {
         ) {
             // Slot 1 memakai sudut pilihan operator, slot 2 otomatis di sudut
             // seberang supaya dua jendela kamera tidak saling menutup.
+            // Sudut dasar kamera operator digeser bila jendela siaran (nobar)
+            // sudah memesan sudut yang sama.
+            val dasarKamera = TataLetakLive.sudutBebas(
+                setOfNotNull(
+                    if (vm.streamAktif && vm.streamMode.uppercase() == ModeStream.JENDELA) {
+                        vm.streamCorner
+                    } else {
+                        null
+                    }
+                ),
+                vm.remoteCameraCorner
+            )
             listOf(1, 2).forEach { slot ->
                 val bingkai = frames[slot] ?: return@forEach
-                val sudut =
-                    when (if (slot == 1) vm.remoteCameraCorner else (vm.remoteCameraCorner + 2) % 4) {
-                        0 -> Alignment.TopEnd
-                        1 -> Alignment.TopStart
-                        3 -> Alignment.BottomEnd
-                        else -> Alignment.BottomStart
-                    }
+                val nomorSudut = if (slot == 1) dasarKamera else SudutLayar.seberang(dasarKamera)
+                val sudut = when (nomorSudut) {
+                    SudutLayar.KANAN_ATAS -> Alignment.TopEnd
+                    SudutLayar.KIRI_ATAS -> Alignment.TopStart
+                    SudutLayar.KANAN_BAWAH -> Alignment.BottomEnd
+                    else -> Alignment.BottomStart
+                }
                 val warna = if (slot == 1) Color(0xFF2FE3F5) else Color(0xFF3FE08B)
                 Box(
                     modifier = Modifier
@@ -238,6 +273,45 @@ fun RemoteCameraPipOverlay(vm: PlayerViewModel) {
                         )
                     }
                 }
+            }
+        }
+    }
+}
+
+/**
+ * Petunjuk kecil saat kamera HP operator sudah dinyalakan tetapi gambarnya belum
+ * tiba (Iterasi 82). Tanpa ini, layar terlihat "kamera tidak berfungsi" tanpa
+ * penjelasan; sekarang penyorot tahu harus menunggu atau memeriksa Wi-Fi.
+ */
+@Composable
+fun MenungguKameraOverlay(vm: PlayerViewModel) {
+    if (!vm.remoteCameraMenunggu) return
+    if (vm.blackScreen || vm.emergencyText != null) return
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val ruangBawah = maxHeight * TataLetakLive.ruangBawah(
+            vm.overlayPosition == OverlayPosition.BAWAH
+        )
+        Box(
+            Modifier
+                .align(Alignment.BottomStart)
+                .padding(start = 14.dp, bottom = 14.dp + ruangBawah + 46.dp)
+                .clip(RoundedCornerShape(50))
+                .background(Color.Black.copy(alpha = 0.62f))
+                .padding(horizontal = 12.dp, vertical = 6.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier
+                        .size(7.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(Color(0xFFFFC24B))
+                )
+                Spacer(Modifier.width(7.dp))
+                Text(
+                    "Menunggu gambar kamera HP operator… pastikan HP kamera tetap di halaman Remote",
+                    color = Color.White,
+                    fontSize = 10.sp
+                )
             }
         }
     }

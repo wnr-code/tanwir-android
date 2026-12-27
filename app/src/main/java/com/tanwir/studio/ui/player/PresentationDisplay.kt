@@ -206,6 +206,17 @@ fun ExternalDisplayContent(vm: PlayerViewModel) {
 
         val overlayBlocked = vm.blackScreen || vm.emergencyText != null
 
+        // Iterasi 82: kamera & siaran benar-benar tampil di layar eksternal.
+        // Urutan dari bawah ke atas: siaran (nobar) → kamera HP operator →
+        // kamera HP layar. Jendela kecil tidak pernah bertumpuk sudut karena
+        // TataLetakLive membagikan sudut.
+        if (!overlayBlocked) {
+            StreamOverlay(vm)
+            RemoteCameraPipOverlay(vm)
+            MenungguKameraOverlay(vm)
+            CameraPipOverlay(vm)
+        }
+
         // Layar eksternal (TV/proyektor) juga menampilkan kartu info/iklan.
         LiveOverlayLayer(vm)
 

@@ -842,6 +842,22 @@ class RemoteViewModel(private val container: AppContainer) : ViewModel() {
             )
         )
 
+    /** Menayangkan siaran video dari tautan (kosong = hentikan) — Iterasi 82. */
+    fun putarStream(layarId: String, url: String) =
+        sendKe(layarId, RemoteCommand(cmd = RemoteCommands.STREAM, text = url))
+
+    /** Mode siaran: true = penuh layar (nobar), false = jendela kecil. */
+    fun aturModeStream(layarId: String, penuh: Boolean) =
+        sendKe(layarId, RemoteCommand(cmd = RemoteCommands.STREAM_MODE, value = if (penuh) 0 else 1))
+
+    /** Suara siaran: true = bisu. */
+    fun aturSuaraStream(layarId: String, bisu: Boolean) =
+        sendKe(layarId, RemoteCommand(cmd = RemoteCommands.STREAM_MUTE, value = if (bisu) 1 else 0))
+
+    /** Letak & ukuran jendela siaran di layar. */
+    fun aturJendelaStream(layarId: String, sudut: Int, ukuran: String) =
+        sendKe(layarId, RemoteCommand(cmd = RemoteCommands.STREAM_LAYOUT, value = sudut, text = ukuran))
+
     /** Menayangkan (atau menghentikan, bila kosong) teks sponsor berjalan. */
     fun setSponsor(text: String) =
         send(RemoteCommand(cmd = RemoteCommands.SPONSOR, text = text.trim().take(200)))

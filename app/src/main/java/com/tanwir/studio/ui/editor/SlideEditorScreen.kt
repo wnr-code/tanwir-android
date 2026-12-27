@@ -65,6 +65,7 @@ import com.tanwir.studio.data.font.FontCatalog
 import com.tanwir.studio.di.LocalAppContainer
 import com.tanwir.studio.util.Format
 import com.tanwir.studio.util.MediaImport
+import com.tanwir.studio.domain.SumberStream
 import com.tanwir.studio.domain.toColor
 import com.tanwir.studio.ui.common.ColorSwatchPickerDialog
 import com.tanwir.studio.ui.common.SectionHeader
@@ -415,7 +416,11 @@ fun SlideEditorScreen(
             if (slide.mediaPath.isNotBlank()) {
                 Text(
                     "Terpasang: " + slide.mediaPath.substringAfterLast('/') +
-                        " (${if (slide.mediaType == SlideMedia.VIDEO) "video" else "audio"})",
+                        " (" + when (slide.mediaType) {
+                            SlideMedia.VIDEO -> "video"
+                            SlideMedia.STREAM -> "siaran dari tautan"
+                            else -> "audio"
+                        } + ")",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -428,6 +433,37 @@ fun SlideEditorScreen(
                 }
             }
             Spacer(Modifier.height(10.dp))
+
+            // Streaming dari tautan (Iterasi 82): slide ini memutar siaran HLS/MP4.
+            var urlStream by remember(slide.id) {
+                mutableStateOf(if (slide.mediaType == SlideMedia.STREAM) slide.mediaPath else "")
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                OutlinedTextField(
+                    value = urlStream,
+                    onValueChange = { urlStream = it },
+                    label = { Text("URL streaming (m3u8 / mp4)") },
+                    placeholder = { Text("https://contoh.com/live.m3u8") },
+                    singleLine = true,
+                    modifier = Modifier.weight(1f)
+                )
+                Spacer(Modifier.width(6.dp))
+                TextButton(onClick = {
+                    val hasil = SumberStream.periksa(urlStream)
+                    if (hasil.sah) {
+                        update { it.copy(mediaPath = hasil.url, mediaType = SlideMedia.STREAM) }
+                        importError = null
+                    } else {
+                        importError = hasil.galat
+                    }
+                }) { Text("Pakai") }
+            }
+            Text(
+                "Slide ini akan memutar siaran dari tautan (autoplay). Untuk nobar penuh layar " +
+                    "tanpa mengubah slide, pakai tombol Siaran di bar kontrol tayangan.",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
 
             // Font slide — bawaan, unduh dalam aplikasi, atau berkas dari HP
             SectionHeader(

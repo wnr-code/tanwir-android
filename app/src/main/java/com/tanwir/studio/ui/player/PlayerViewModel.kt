@@ -136,6 +136,14 @@ class PlayerViewModel(
     /** True bila ada kamera HP operator yang sedang mengirim gambar. */
     val remoteCameraActive: Boolean get() = remoteCameraFrames.isNotEmpty()
 
+    /**
+     * True bila HP operator sudah mengumumkan kamera aktif tetapi gambar
+     * pertamanya belum tiba (Iterasi 82). Dipakai layar untuk menampilkan
+     * "menunggu kamera HP" — bukan layar kosong tanpa penjelasan.
+     */
+    var remoteCameraMenunggu by mutableStateOf(false)
+        private set
+
     /** Penjaga tiap slot: jendela ditutup sendiri bila gambar berhenti 6 detik. */
     private val watchdogKamera = mutableMapOf<Int, Job>()
 
@@ -224,6 +232,87 @@ class PlayerViewModel(
     /** Menyalin gambar bingkai pilihan pengguna ke penyimpanan aplikasi. */
     fun salinGambarBingkai(uri: android.net.Uri, id: String, namaAsli: String): String? =
         bingkaiStore.salinGambar(uri, id, namaAsli)
+    // ------------------------------------------------------- streaming URL (Iterasi 82)
+    // Permintaan pengguna: "streaming video dengan menempelkan URL, autoplay,
+    // multi fungsi — bisa menggantikan Anicase, bisa buat nobar."
+    // Satu sumber siaran untuk seluruh tayangan: bisa penuh layar (nobar) atau
+    // jendela kecil di sudut, dan bisa diganti dari remote saat live.
+
+    /** Tautan siaran yang sedang tampil (kosong = tidak ada siaran). */
+    var streamUrl by mutableStateOf("")
+        private set
+
+    /** ModeStream PENUH atau JENDELA. */
+    var streamMode by mutableStateOf(com.tanwir.studio.domain.ModeStream.PENUH)
+        private set
+
+    /** Suara siaran dibisukan (suara slide lain tidak terpengaruh). */
+    var streamMuted by mutableStateOf(false)
+        private set
+
+    /** Putar ulang otomatis saat siaran berakhir. */
+    var streamLoop by mutableStateOf(true)
+        private set
+
+    /** Sudut jendela siaran saat mode JENDELA. */
+    var streamCorner by mutableStateOf(com.tanwir.studio.domain.SudutLayar.KANAN_ATAS)
+        private set
+
+    var streamSize by mutableStateOf("M")
+        private set
+
+    /** Pesan galat tautan (berbahasa manusia) untuk layar & remote. */
+    var streamError by mutableStateOf("")
+        private set
+
+    val streamAktif: Boolean get() = streamUrl.isNotBlank()
+
+    /**
+     * Memulai siaran dari tautan. Hasil pemeriksaan dikembalikan supaya
+     * pemanggil (dialog layar atau remote) bisa menampilkan alasan penolakan.
+     */
+    fun putarStream(url: String, mode: String? = null): com.tanwir.studio.domain.HasilStream {
+        val hasil = com.tanwir.studio.domain.SumberStream.periksa(url)
+        if (!hasil.sah) {
+            streamError = hasil.galat
+            notifyState()
+            return hasil
+        }
+        streamUrl = hasil.url
+        streamError = ""
+        if (mode != null && com.tanwir.studio.domain.ModeStream.sah(mode)) {
+            streamMode = mode.uppercase()
+        }
+        notifyState()
+        return hasil
+    }
+
+    /** Menghentikan siaran; slide & kamera tidak ikut berhenti. */
+    fun hentikanStream() {
+        if (streamUrl.isBlank() && streamError.isBlank()) return
+        streamUrl = ""
+        streamError = ""
+        notifyState()
+    }
+
+    fun aturModeStream(mode: String) {
+        if (!com.tanwir.studio.domain.ModeStream.sah(mode)) return
+        streamMode = mode.uppercase()
+        notifyState()
+    }
+
+    fun aturSuaraStream(bisu: Boolean) {
+        streamMuted = bisu
+        notifyState()
+    }
+
+    fun aturJendelaStream(sudut: Int, ukuran: String) {
+        if (com.tanwir.studio.domain.SudutLayar.sah(sudut)) streamCorner = sudut
+        val size = ukuran.uppercase().take(1)
+        if (com.tanwir.studio.domain.TataLetakLive.ukuranSah(size)) streamSize = size
+        notifyState()
+    }
+
     var remoteEnabled by mutableStateOf(true)
         private set
     var exitRequested by mutableStateOf(false)
@@ -830,6 +919,11 @@ class PlayerViewModel(
             frame = bingkaiId,
             plateName = plateNama.orEmpty(),
             plateRole = plateJabatan.orEmpty(),
+            stream = streamUrl,
+            streamMode = streamMode,
+            streamMuted = streamMuted,
+            streamJudul = com.tanwir.studio.domain.SumberStream.namaTampil(streamUrl),
+            streamError = streamError,
             volume = audioVolume,
             muted = audioMuted,
             filmstrip = filmstripVisible,
@@ -894,6 +988,16 @@ class PlayerViewModel(
                 plateNama = nama.takeIf { it.isNotBlank() }
                 plateJabatan = jabatan
             }
+            RemoteCommands.STREAM -> {
+                // Teks kosong = hentikan siaran (tombol "Hentikan" di remote).
+                if (command.text.isBlank()) hentikanStream() else putarStream(command.text)
+            }
+            RemoteCommands.STREAM_MODE -> aturModeStream(
+                if (command.value == 1) com.tanwir.studio.domain.ModeStream.JENDELA
+                else com.tanwir.studio.domain.ModeStream.PENUH
+            )
+            RemoteCommands.STREAM_MUTE -> aturSuaraStream(command.value > 0)
+            RemoteCommands.STREAM_LAYOUT -> aturJendelaStream(command.value, command.text)
             RemoteCommands.SPONSOR -> {
                 val isi = command.text.trim().take(200)
                 sponsorText = if (isi.isBlank()) null else isi
@@ -921,7 +1025,9 @@ class PlayerViewModel(
                 if (mati) {
                     remoteCameraFrames.remove(slot)
                     watchdogKamera.remove(slot)?.cancel()
+                    remoteCameraMenunggu = false
                 } else {
+                    remoteCameraMenunggu = remoteCameraFrames[slot] == null
                     jagaJendelaKamera(slot)
                 }
                 notifyState()
@@ -937,7 +1043,10 @@ class PlayerViewModel(
                     val bitmap = bytes?.let {
                         android.graphics.BitmapFactory.decodeByteArray(it, 0, it.size)
                     }
-                    if (bitmap != null) remoteCameraFrames[slot] = bitmap
+                    if (bitmap != null) {
+                        remoteCameraFrames[slot] = bitmap
+                        remoteCameraMenunggu = false
+                    }
                 }
             }
             RemoteCommands.CAMERA -> {
@@ -1028,6 +1137,7 @@ class PlayerViewModel(
         watchdogKamera[slot] = viewModelScope.launch {
             delay(6000)
             remoteCameraFrames.remove(slot)
+            remoteCameraMenunggu = false
             watchdogKamera.remove(slot)
             notifyState()
         }

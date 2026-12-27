@@ -28,6 +28,8 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.FilterFrames
+import androidx.compose.material.icons.rounded.LiveTv
+import androidx.compose.material.icons.rounded.StopCircle
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.LinkOff
 import androidx.compose.material.icons.rounded.NetworkCheck
@@ -61,6 +63,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.tanwir.studio.domain.ModeStream
+import com.tanwir.studio.domain.SumberStream
 import com.tanwir.studio.domain.KatalogBingkai
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tanwir.studio.data.local.entity.SlideLayout
@@ -951,6 +955,114 @@ fun LembarPengaturan(vm: RemoteViewModel, layar: LayarSession?, onTutup: () -> U
                     accent = Neo.Dim
                 )
             }
+        }
+
+        // ---- Siaran video dari tautan / nobar (Iterasi 82) ----
+        var streamBuka by remember { mutableStateOf(false) }
+        var streamTeks by remember { mutableStateOf("") }
+        val streamAktif = st?.stream.orEmpty()
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                Icons.Rounded.LiveTv,
+                contentDescription = null,
+                tint = if (streamAktif.isNotBlank()) Neo.Red else Neo.Dim,
+                modifier = Modifier.size(16.dp)
+            )
+            Spacer(Modifier.width(8.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    if (streamAktif.isBlank()) "Siaran video: tidak ada"
+                    else "Siaran video: " + st?.streamJudul.orEmpty(),
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Neo.Text,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    if (streamAktif.isBlank()) "Tempel tautan m3u8/mp4 untuk nobar"
+                    else "Mode " + (st?.streamMode ?: "PENUH") + " · autoplay",
+                    fontSize = 9.sp,
+                    color = Neo.Dim
+                )
+            }
+            NeoPill(
+                text = if (streamBuka) "Tutup" else "Atur",
+                accent = Neo.Red,
+                active = streamBuka,
+                onClick = { streamBuka = !streamBuka }
+            )
+        }
+        if (streamBuka) {
+            NeoField(streamTeks, { streamTeks = it.take(600) }, "Tautan siaran (m3u8 / mp4)")
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                NeoPill(
+                    text = "Contoh HLS",
+                    modifier = Modifier.weight(1f),
+                    accent = Neo.Cyan,
+                    onClick = { streamTeks = SumberStream.contoh.first().url }
+                )
+                NeoPill(
+                    text = "Contoh MP4",
+                    modifier = Modifier.weight(1f),
+                    accent = Neo.Cyan,
+                    onClick = { streamTeks = SumberStream.contoh.last().url }
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                val modeAktif = (st?.streamMode ?: ModeStream.PENUH).uppercase()
+                NeoPill(
+                    text = "Penuh (nobar)",
+                    modifier = Modifier.weight(1f),
+                    accent = Neo.Amber,
+                    active = modeAktif == ModeStream.PENUH,
+                    onClick = { vm.aturModeStream(layar.id, true) }
+                )
+                NeoPill(
+                    text = "Jendela",
+                    modifier = Modifier.weight(1f),
+                    accent = Neo.Amber,
+                    active = modeAktif == ModeStream.JENDELA,
+                    onClick = { vm.aturModeStream(layar.id, false) }
+                )
+                NeoPill(
+                    text = if (st?.streamMuted == true) "Bunyikan" else "Bisukan",
+                    modifier = Modifier.weight(1f),
+                    accent = Neo.Purple,
+                    active = st?.streamMuted == true,
+                    onClick = { vm.aturSuaraStream(layar.id, st?.streamMuted != true) }
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                NeoButton(
+                    onClick = { vm.putarStream(layar.id, streamTeks) },
+                    modifier = Modifier.weight(1f).height(40.dp),
+                    icon = Icons.Rounded.PlayArrow,
+                    label = if (streamAktif.isBlank()) "Putar" else "Ganti",
+                    accent = Neo.Green,
+                    enabled = streamTeks.isNotBlank()
+                )
+                NeoButton(
+                    onClick = {
+                        streamTeks = ""
+                        vm.putarStream(layar.id, "")
+                    },
+                    modifier = Modifier.weight(1f).height(40.dp),
+                    icon = Icons.Rounded.StopCircle,
+                    label = "Hentikan",
+                    accent = Neo.Red
+                )
+            }
+            val galatStream = st?.streamError.orEmpty()
+            if (galatStream.isNotBlank()) {
+                Text(galatStream, fontSize = 10.sp, color = Neo.Red)
+            }
+            Text(
+                "Autoplay: begitu tautan terkirim, video langsung berjalan di TV tanpa mengubah " +
+                    "slide. YouTube tidak bisa diputar langsung — pakai tautan .m3u8 atau .mp4.",
+                fontSize = 9.sp,
+                color = Neo.Dim
+            )
         }
 
         Row(verticalAlignment = Alignment.CenterVertically) {

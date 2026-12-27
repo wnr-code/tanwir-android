@@ -91,6 +91,22 @@ object PanduanLive {
                 "buatan Anda sendiri. Bingkai bisa diganti saat live tanpa menghentikan acara."
         ),
         KontrolLive(
+            elemen = "Siaran video dari tautan (nobar)",
+            diLayar = true, diRemote = true, wajibRemote = true,
+            cara = "Remote: Pengaturan layar → Siaran video → tempel tautan → Putar  ·  " +
+                "Layar: tombol Siaran di bar kontrol",
+            tips = "Autoplay: video langsung berjalan tanpa mengubah slide. Mode Penuh untuk " +
+                "nobar, mode Jendela untuk siaran kecil di sudut. Tautan YouTube/Zoom tidak " +
+                "bisa diputar langsung — minta tautan .m3u8 atau .mp4."
+        ),
+        KontrolLive(
+            elemen = "Pemutar video pada slide",
+            diLayar = true, diRemote = false, wajibRemote = false,
+            cara = "Studio Slide → Media video / audio → Video, atau tempel URL streaming",
+            tips = "Video slide berjalan otomatis begitu slide tampil; putar berulang bisa " +
+                "dinyalakan. Slide berikutnya menghentikan video sebelumnya dengan rapi."
+        ),
+        KontrolLive(
             elemen = "Pelat nama penceramah",
             diLayar = true, diRemote = true, wajibRemote = true,
             cara = "Remote: Pengaturan layar → baris Pelat nama → \"Atur\" → tulis nama & keterangan",

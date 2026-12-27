@@ -36,8 +36,8 @@ android {
         applicationId = "com.tanwir.studio"
         minSdk = 26
         targetSdk = 36
-        versionCode = 33
-        versionName = "0.9.6"
+        versionCode = 34
+        versionName = "0.10.0"
         // Uji instrumentasi: dijalankan di emulator CI (RemoteLoopbackTest,
         // AplikasiSmokeTest) — aplikasi benar-benar dijalankan, bukan hanya dikompilasi.
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -130,6 +130,9 @@ dependencies {
     // Pemutar video & audio (materi presentasi).
     implementation(libs.media3.exoplayer)
     implementation(libs.media3.ui)
+    // Iterasi 82: siaran video dari tautan — HLS (.m3u8) untuk nobar & DASH (.mpd).
+    implementation(libs.media3.exoplayer.hls)
+    implementation(libs.media3.exoplayer.dash)
 
     debugImplementation(libs.androidx.compose.ui.tooling)
     testImplementation(libs.junit)

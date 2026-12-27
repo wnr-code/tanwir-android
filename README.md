@@ -1639,6 +1639,50 @@ celah dokumentasi & tampilan.
    pratinjau konsisten) dan `RingkasanCadanganTest` (format ringkasan & ukuran).
 8. Versi naik ke **0.3.3 (versionCode 15)**.
 
+### Iterasi 82 — Video slide bisa diputar, kamera akhirnya tampil, siaran dari tautan (nobar) menggantikan Anicase
+**Laporan yang dikerjakan:** "media video tidak bisa diputar di template, kamera tidak berfungsi —
+kamera dari HP tidak mengirim objek yang disorot; tambahkan streaming video dengan menempelkan URL,
+autoplay, multi fungsi, bisa menggantikan Anicase, bisa buat nobar; penempatan jangan tercampur aduk."
+1. **Kenapa video slide tidak jalan — dan perbaikannya.** `VideoLayer` di `ui/common/Common.kt`
+   hanya memanggil `prepare()` tanpa `play()`/`playWhenReady`, jadi berkas sudah terbaca tetapi
+   gambar tidak pernah berjalan (layar tampak beku/hitam). Sekarang pemutar langsung **autoplay**,
+   dibangun ulang saat pindah slide (`DisposableEffect` dikunci `slide.id` + path), dan menerima
+   **berkas lokal maupun tautan** (`uriMedia`/`berkasMediaAda`).
+2. **Kenapa kamera "tidak mengirim objek yang disorot".** Komponen `CameraPipOverlay` (kamera HP
+   layar) dan `RemoteCameraPipOverlay` (gambar kiriman HP operator) **sudah ada tetapi tidak pernah
+   dipanggil** di pohon Compose mana pun — jalur data remote kamera (`camera_frame` → JPEG base64 →
+   `remoteCameraFrames`) berjalan, tetapi tidak ada yang menggambarnya. Sekarang ketiga lapisan
+   gambar dirender di **layar presentasi** dan **layar eksternal (TV)**, dengan urutan: siaran →
+   kamera HP operator → kamera HP layar, dan tidak muncul saat layar hitam/mode darurat.
+3. **Fitur baru: siaran video dari tautan (menggantikan Anicase).** `domain/Streaming.kt` +
+   `ui/common/PemutarStream.kt` + `ui/player/StreamLayer.kt`:
+   - **tempel URL → autoplay** (HLS `.m3u8`, DASH `.mpd`, MP4/WebM). Modul `media3-exoplayer-hls`
+     dan `media3-exoplayer-dash` ditambahkan supaya siaran HLS benar-benar didukung;
+   - **dua mode**: *Penuh layar* untuk **nobar**, *Jendela kecil* agar siaran mengintip di sudut
+     sementara penceramah/slide tetap tampil;
+   - **multi fungsi**: bisa dipakai sebagai overlay live di slide apa pun, atau sebagai materi slide
+     (`mediaType = STREAM`) yang tersimpan di acara — tanpa migrasi basis data karena memakai kolom
+     `mediaPath`/`mediaType` yang sudah ada;
+   - kontrol: bisukan suara siaran, putar ulang, ganti sudut/ukuran jendela, hentikan — semua bisa
+     dari **remote** (`stream`, `stream_mode`, `stream_mute`, `stream_layout`).
+4. **Jujur soal batasan.** YouTube, Facebook, dan Zoom **tidak** bisa diputar langsung (layanan itu
+   menolak pemutaran pihak ketiga). Tautannya ditolak dengan penjelasan + jalan keluar (minta
+   tautan `.m3u8`/`.mp4`), bukan dibiarkan gagal tanpa sebab. Jaringan putus pun memunculkan
+   alasan + tombol **Coba lagi**, bukan layar hitam bisu.
+5. **Penempatan dirapikan (keluhan "jangan tercampur aduk").** `domain/TataLetakLive.kt` mengatur
+   pembagian sudut: jendela siaran, kamera HP operator (slot 1 & 2), dan kamera HP layar **memesan
+   sudut** lewat `sudutBebas` sehingga tidak ada dua jendela di satu sudut. Kartu info di bawah
+   tetap memakai ruang aman 28 % tinggi agar jendela tidak menutupinya.
+6. **UI baru yang tidak membingungkan.** Bar kontrol layar mendapat tombol **Siaran** (dialog
+   berurutan: tautan → contoh → mode + penjelasan → suara/ulang → Putar/Hentikan → catatan jujur).
+   Remote mendapat bagian **Siaran video** di Pengaturan layar (tempel tautan, mode, bisukan,
+   hentikan, plus pesan galat dari layar). Editor slide mendapat kolom **URL streaming**.
+7. **Panduan & keterangan.** Bab baru "Nobar & siaran dari tautan (menggantikan Anicase)" dan dua
+   elemen baru di `PanduanLive`: *Siaran video dari tautan (nobar)* dan *Pemutar video pada slide*.
+8. **Uji baru:** `StreamingTest` (6 uji: perapian tautan, jenis, penerimaan, penolakan berpenjelasan,
+   nama tampil, mode) dan `TataLetakLiveTest` (6 uji: pembagian sudut, tiga jendela tidak bertumpuk,
+   ukuran & ruang aman) → **152 uji JVM**. Versi **0.10.0 (versionCode 34)**.
+
 ### Iterasi 81 — Bingkai siaran: 10 paket per template, bisa dibuat & diunggah sendiri, remote ikut tema
 **Permintaan yang dikerjakan:** "banyakan pilihan paket bingkai siaran per template; pengguna bisa
 membuat sendiri dan mengunggah bingkai; sertakan panduan; selaras dengan tema aplikasi kita" —

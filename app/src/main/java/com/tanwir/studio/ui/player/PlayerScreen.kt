@@ -61,6 +61,7 @@ import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.FilterFrames
 import androidx.compose.material.icons.rounded.Insights
+import androidx.compose.material.icons.rounded.LiveTv
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.NotificationImportant
 import androidx.compose.material.icons.rounded.Poll
@@ -175,6 +176,7 @@ fun PlayerScreen(
     var showQrDialog by remember { mutableStateOf(false) }
     var showOverlayDialog by remember { mutableStateOf(false) }
     var showBingkaiDialog by remember { mutableStateOf(false) }
+    var showStreamDialog by remember { mutableStateOf(false) }
     // Izin kamera diminta sekali saja; bila ditolak, tayangan tetap normal.
     val context = LocalContext.current
     val cameraPermission = rememberLauncherForActivityResult(
@@ -398,6 +400,17 @@ fun PlayerScreen(
         }
 
         val overlayBlocked = vm.blackScreen || vm.emergencyText != null
+
+        // Iterasi 82 — perbaikan "kamera tidak berfungsi": dulu CameraPipOverlay &
+        // RemoteCameraPipOverlay tidak pernah dipanggil sehingga kamera HP tidak
+        // pernah muncul di tayangan. Sekarang ketiga lapisan gambar dirender di
+        // sini, dengan sudut yang dibagikan agar tidak saling menimpa.
+        if (!overlayBlocked) {
+            StreamOverlay(vm)
+            RemoteCameraPipOverlay(vm)
+            MenungguKameraOverlay(vm)
+            CameraPipOverlay(vm)
+        }
 
         // Lencana mode latihan: jelas terlihat agar panitia tidak salah sangka.
         if (vm.practiceMode && !overlayBlocked) {
@@ -634,6 +647,14 @@ fun PlayerScreen(
                             Icons.Rounded.FilterFrames,
                             contentDescription = "Bingkai siaran kamera",
                             tint = if (vm.cameraVisible) Color(0xFFFFC24B)
+                            else Color.White.copy(alpha = 0.8f)
+                        )
+                    }
+                    IconButton(onClick = { showStreamDialog = true }) {
+                        Icon(
+                            Icons.Rounded.LiveTv,
+                            contentDescription = "Siaran video dari tautan (nobar)",
+                            tint = if (vm.streamAktif) Color(0xFFFFC24B)
                             else Color.White.copy(alpha = 0.8f)
                         )
                     }
@@ -1076,6 +1097,10 @@ fun PlayerScreen(
                 TextButton(onClick = { showSummary = false }) { Text("Tetap tayang") }
             }
         )
+    }
+
+    if (showStreamDialog) {
+        DialogStreaming(vm = vm, onTutup = { showStreamDialog = false })
     }
 
     if (showBingkaiDialog) {

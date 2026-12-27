@@ -187,6 +187,42 @@ fun GuideScreen(onBack: () -> Unit) {
                         "Jadwal pesan berjalan diperiksa sekali per menit."
                 )
             }
+            Section("Nobar & siaran dari tautan (menggantikan Anicase)", JenisIlustrasi.REMOTE) {
+                Bullet(
+                    "Dua jalan masuk: (1) tombol Siaran di bar kontrol layar presentasi, " +
+                        "(2) Remote → Pengaturan layar → bagian \"Siaran video\"."
+                )
+                Bullet(
+                    "Tempelkan tautan siaran — HLS berakhiran .m3u8, berkas .mp4, atau DASH .mpd. " +
+                        "Alamat tanpa https:// tetap diterima (otomatis dilengkapi), sisa spasi " +
+                        "dari salin-tempel dibuang."
+                )
+                Bullet(
+                    "Begitu ditekan Putar, video langsung berjalan (autoplay) di atas tayangan. " +
+                        "Slide, kamera, jam, dan teks berjalan tidak berhenti — jadi tidak perlu " +
+                        "aplikasi tambahan seperti Anicase atau OBS."
+                )
+                Bullet(
+                    "Dua mode: \"Penuh layar\" untuk nobar, dan \"Jendela kecil\" agar siaran " +
+                        "mengintip di sudut sambil penceramah tetap tampil. Sudut jendela dibagi " +
+                        "otomatis dengan jendela kamera supaya tidak bertumpuk."
+                )
+                Bullet(
+                    "Slide juga bisa memuat tautan: Studio Slide → Media video / audio → tempel " +
+                        "\"URL streaming\" lalu Pakai. Slide itu menjadi slide siaran, dan pratinjau " +
+                        "di editor memakai pemutar yang sama dengan tayangan."
+                )
+                Bullet(
+                    "Jujur soal batasan: tautan YouTube, Facebook, dan Zoom ditolak dengan " +
+                        "penjelasan — layanan itu melarang aplikasi lain memutar siarannya. Minta " +
+                        "tautan .m3u8/.mp4 kepada penyedia, atau pakai \"Tayangkan layar\" dari HP."
+                )
+                Bullet(
+                    "Bila jaringan terputus, layar menampilkan alasan + tombol \"Coba lagi\" " +
+                        "(bukan layar hitam tanpa penjelasan). Tombol Bisukan meredam suara siaran " +
+                        "tanpa mengubah volume slide."
+                )
+            }
             Section("Bingkai siaran: banyak paket, bisa dibuat & diunggah sendiri", JenisIlustrasi.KAMERA) {
                 Bullet(
                     "Buka presentasi → tekan tombol Bingkai di bar kontrol. Muncul pratinjau besar " +
