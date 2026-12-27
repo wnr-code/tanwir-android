@@ -49,9 +49,13 @@ class AplikasiSmokeTest {
         FirstRunGuide.markDone(konteks)
         // Lepaskan pembekuan rotasi bila uji sebelumnya meninggalkannya.
         runCatching { device.unfreezeRotation() }
-        // Navigasi selalu mulai terbuka agar label tab dapat ditemukan.
+        // Navigasi selalu mulai terbuka di sisi kanan agar label tab dapat ditemukan.
         runCatching {
             com.tanwir.studio.ui.nav.NavDockPrefs.setDockTerbuka(konteks, true)
+            com.tanwir.studio.ui.nav.NavDockPrefs.setPosisi(
+                konteks,
+                com.tanwir.studio.ui.nav.PosisiNav.KANAN
+            )
         }
         device.pressHome()
         SystemClock.sleep(500)
@@ -174,6 +178,122 @@ class AplikasiSmokeTest {
         )
         assertEquals(PAKET, device.currentPackageName)
         simpan("09-navigasi-terbuka")
+    }
+
+    /**
+     * Iterasi 69: pegangan navigasi bisa **digeser** ke dalam layar, bukan hanya
+     * diketuk. Geseran dibuat lewat UiAutomator (sentuhan sungguhan), jadi yang
+     * diuji adalah perilaku nyata — termasuk apakah gestur sistem (kembali) tidak
+     * lebih dulu menelan geseran itu berkat `systemGestureExclusion`.
+     */
+    @Test
+    fun peganganNavigasiBisaDigeserUntukMembuka() {
+        assertEquals("aplikasi tidak di depan", PAKET, device.currentPackageName)
+
+        // Sembunyikan dock seperti setelah memulihkan cadangan yang menyembunyikannya.
+        com.tanwir.studio.ui.nav.NavDockPrefs.setDockTerbuka(konteks, false)
+        device.waitForIdle()
+        SystemClock.sleep(900)
+
+        val pegangan = device.wait(Until.findObject(By.desc("Buka navigasi")), 8_000)
+        assertNotNull(
+            "pegangan tidak muncul setelah dock disembunyikan; teks di layar: ${teksLayar()}",
+            pegangan
+        )
+        simpan("10-pegangan")
+
+        val kotak = pegangan!!.visibleBounds
+        // Geser ke dalam layar (dock ada di kanan, jadi ke kiri).
+        device.swipe(kotak.centerX(), kotak.centerY(), kotak.centerX() - 220, kotak.centerY(), 30)
+        device.waitForIdle()
+        SystemClock.sleep(1200)
+
+        assertTrue(
+            "dock tetap tertutup setelah pegangan digeser",
+            com.tanwir.studio.ui.nav.NavDockPrefs.dockTerbuka.value
+        )
+        assertNotNull(
+            "navigasi tidak terlihat terbuka setelah digeser; teks di layar: ${teksLayar()}",
+            device.wait(Until.findObject(By.desc("Sembunyikan navigasi")), 8_000)
+        )
+        assertEquals(PAKET, device.currentPackageName)
+        simpan("11-digeser-terbuka")
+    }
+
+    /**
+     * Iterasi 69: tombol "Kembalikan tampilan bawaan" di Pengaturan harus
+     * mengembalikan dock ke kanan, menampilkan dock, dan membuka keempat panel.
+     */
+    @Test
+    fun tombolKembalikanTampilanBawaanMemulihkanTataLetak() {
+        assertEquals("aplikasi tidak di depan", PAKET, device.currentPackageName)
+
+        // Keadaan "berantakan": kapsul bawah, dock tersembunyi.
+        com.tanwir.studio.ui.nav.NavDockPrefs.setPosisi(
+            konteks,
+            com.tanwir.studio.ui.nav.PosisiNav.BAWAH
+        )
+        com.tanwir.studio.ui.nav.NavDockPrefs.setDockTerbuka(konteks, false)
+        device.waitForIdle()
+        SystemClock.sleep(900)
+
+        // Buka lewat pegangan dulu supaya tab "Atur" bisa ditekan.
+        val pegangan = device.wait(Until.findObject(By.desc("Buka navigasi")), 8_000)
+        assertNotNull("pegangan bawah tidak muncul; teks di layar: ${teksLayar()}", pegangan)
+        pegangan!!.click()
+        device.waitForIdle()
+        SystemClock.sleep(900)
+
+        val atur = device.wait(Until.findObject(By.text("Atur")), 8_000)
+            ?: device.wait(Until.findObject(By.desc("Atur")), 5_000)
+        assertNotNull("tab Atur tidak ditemukan; teks di layar: ${teksLayar()}", atur)
+        atur!!.click()
+        device.waitForIdle()
+        SystemClock.sleep(1200)
+
+        var tombol = device.wait(Until.findObject(By.text("Kembalikan tampilan bawaan")), 4_000)
+        if (tombol == null) {
+            // Kartu "Posisi navigasi" ada di bawah — gulir satu layar lalu cari lagi.
+            device.swipe(
+                device.displayWidth / 2,
+                (device.displayHeight * 0.72f).toInt(),
+                device.displayWidth / 2,
+                (device.displayHeight * 0.32f).toInt(),
+                20
+            )
+            device.waitForIdle()
+            SystemClock.sleep(700)
+            tombol = device.wait(Until.findObject(By.text("Kembalikan tampilan bawaan")), 6_000)
+        }
+        assertNotNull(
+            "tombol \"Kembalikan tampilan bawaan\" tidak ada; teks di layar: ${teksLayar()}",
+            tombol
+        )
+        tombol!!.click()
+        device.waitForIdle()
+        SystemClock.sleep(900)
+
+        assertEquals(
+            "posisi navigasi tidak kembali ke kanan",
+            com.tanwir.studio.ui.nav.PosisiNav.KANAN,
+            com.tanwir.studio.ui.nav.NavDockPrefs.posisi.value
+        )
+        assertTrue(
+            "dock tidak ditampilkan kembali",
+            com.tanwir.studio.ui.nav.NavDockPrefs.dockTerbuka.value
+        )
+        for (kunci in listOf("beranda_ringkas", "studio_daftar", "media_detail", "remote_kanan")) {
+            assertTrue(
+                "panel $kunci tidak dibuka kembali",
+                com.tanwir.studio.ui.common.PanelPrefs.terbuka(kunci)
+            )
+        }
+        assertNotNull(
+            "dock kanan tidak terlihat; teks di layar: ${teksLayar()}",
+            device.wait(Until.findObject(By.desc("Sembunyikan navigasi")), 8_000)
+        )
+        assertEquals(PAKET, device.currentPackageName)
+        simpan("12-tampilan-bawaan")
     }
 
     /** Teks & keterangan yang tampak di layar (dari hierarki UiAutomator). */

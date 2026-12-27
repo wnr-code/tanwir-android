@@ -27,6 +27,7 @@ object RingkasanCadangan {
         /**
          * Ringkasan pengaturan tampilan yang ikut dipulihkan
          * (Iterasi 68): "Navigasi kanan • dock terbuka • 2/4 panel terbuka".
+         * Ditampilkan pada baris kedua (Iterasi 69).
          */
         val tampilan: String? = null
     )
@@ -46,9 +47,12 @@ object RingkasanCadangan {
         if (isi.berkasZip > 0) {
             bagian += "${isi.berkasZip} berkas media (${ukuran(isi.byteZip)})"
         }
-        if (!isi.tampilan.isNullOrBlank()) bagian += isi.tampilan.trim()
-        if (bagian.isEmpty()) return "Berkas cadangan ini tidak berisi data"
-        return bagian.joinToString(" · ")
+        val data = if (bagian.isEmpty()) "Berkas cadangan ini tidak berisi data"
+        else bagian.joinToString(" · ")
+        // Iterasi 69: pengaturan tampilan dipisah ke baris kedua agar kalimatnya
+        // tidak menjadi satu baris panjang yang terpotong di layar 360 dp.
+        val tampilan = isi.tampilan?.trim()
+        return if (tampilan.isNullOrBlank()) data else "$data\nTampilan: $tampilan"
     }
 
     /**

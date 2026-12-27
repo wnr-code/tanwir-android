@@ -1401,6 +1401,7 @@ Penyebab nyata ditemukan dan diperbaiki semua:
   `storeFile=…`, `storePassword=…`, `keyAlias=…`, `keyPassword=…`, lalu
   `./gradlew assembleRelease` (R8 + shrink resources aktif).
 - Pemeriksaan statis (dipakai sebelum setiap commit): `python3 tools/check_kotlin.py`
+- Uji tampilan lanskap di HP sendiri (opsional, butuh `adb`): `bash tools/uji_lanskap.sh`
 - Pemeriksaan rantai versi JDK/Gradle/AGP (dijalankan juga oleh CI):
   `python3 tools/check_build_chain.py`
 - Keystore debug stabil ada di `debug-keystore.p12` (PKCS12, alias `androiddebugkey`,
@@ -1631,6 +1632,36 @@ celah dokumentasi & tampilan.
 7. **Uji JVM baru**: `ArchiveBackupTest` (pratinjau ZIP, penolakan zip-slip, ekspor →
    pratinjau konsisten) dan `RingkasanCadanganTest` (format ringkasan & ukuran).
 8. Versi naik ke **0.3.3 (versionCode 15)**.
+
+### Iterasi 69 — Aksesibilitas navigasi, uji geser nyata, dan skrip lanskap
+1. **Pegangan navigasi kini ramah pembaca layar.** `PeganganNav` dan
+   `PeganganNavBawah` punya `contentDescription` ("Buka navigasi"), `stateDescription`
+   "Navigasi tersembunyi", dan `onClickLabel` — TalkBack membacakan keadaan serta aksi
+   yang tersedia, tidak lagi "tombol tanpa nama". Tujuan pada dock dan kapsul bawah
+   memakai `onClickLabel = "Buka <tab>"` + `selected` sehingga tab aktif ikut disebut.
+2. **Areal sentuh pegangan samping dilebarkan** dari 16×64 dp menjadi 28×88 dp (bentuk
+   yang terlihat tetap 16×64 dp). Tombol ✕ pada kapsul bawah 40 dp.
+3. **Geseran tepi tidak lagi ditelan gestur sistem.** Pegangan memakai
+   `Modifier.systemGestureExclusion()`, jadi geseran dari tepi kanan/kiri sampai ke
+   Compose alih-alih memicu "kembali".
+4. **Uji instrumentasi nyata untuk perilaku baru** (bukan hanya kompilasi):
+   `peganganNavigasiBisaDigeserUntukMembuka` menyembunyikan dock lalu **menggeser**
+   pegangan dengan `UiDevice.swipe` dan memastikan dock terbuka;
+   `tombolKembalikanTampilanBawaanMemulihkanTataLetak` menyetel keadaan "berantakan"
+   (kapsul bawah + dock tersembunyi), menekan tombol di Pengaturan, lalu memeriksa
+   posisi kembali `KANAN`, dock terbuka, dan keempat panel kembali `true`.
+   Total **10 uji instrumentasi** (sebelumnya 8).
+5. **Ringkasan cadangan dua baris**: pengaturan tampilan dipisah ke baris kedua
+   ("Isi berkas: 3 acara · 24 slide" / "Tampilan: Navigasi kanan • dock terbuka •
+   4/4 panel terbuka") agar tidak terpotong di layar 360 dp.
+6. **Skrip lanskap untuk HP sendiri**: `tools/uji_lanskap.sh` memutar layar lewat
+   `adb shell settings put system user_rotation`, mengambil tangkapan Beranda, ringkasan,
+   dan Studio, lalu mengembalikan rotasi semula (trap `EXIT`). Pemutaran layar emulator
+   CI **tetap tidak dilakukan** — pada Iterasi 66 cara itu memacetkan `system_server`,
+   sehingga verifikasi lanskap dijalankan di perangkat nyata.
+7. **Uji JVM bertambah 1** (`berkas_kosong_namun_bertampilan_tetap_menyebut_tampilan`)
+   dan 2 uji ringkasan tampilan disesuaikan ke format dua baris → total **96 unit test**.
+8. Versi naik ke **0.8.1 (versionCode 22)**.
 
 ### Iterasi 68 — Audit lanjutan: panel langsung berlaku, pegangan bisa digeser
 1. **Perbaikan bug: panel tidak berubah setelah memulihkan cadangan.** Dulu keadaan panel

@@ -85,9 +85,11 @@ class RingkasanCadanganTest {
             )
         )
         assertEquals(
-            "2 acara · Navigasi kanan • dock tersembunyi • 2/4 panel terbuka",
+            "2 acara\nTampilan: Navigasi kanan • dock tersembunyi • 2/4 panel terbuka",
             teks
         )
+        // Baris kedua dipisah agar tidak terpotong di layar sempit (Iterasi 69).
+        assertTrue(teks.contains("\nTampilan: "))
     }
 
     @Test
@@ -97,5 +99,17 @@ class RingkasanCadanganTest {
         )
         assertEquals("1 acara", teks)
         assertFalse(teks.contains("Navigasi"))
+    }
+
+    @Test
+    fun berkas_kosong_namun_bertampilan_tetap_menyebut_tampilan() {
+        val teks = RingkasanCadangan.teks(
+            RingkasanCadangan.Isi(tampilan = "Navigasi bawah • dock terbuka • 4/4 panel terbuka")
+        )
+        assertEquals(
+            "Berkas cadangan ini tidak berisi data\n" +
+                "Tampilan: Navigasi bawah • dock terbuka • 4/4 panel terbuka",
+            teks
+        )
     }
 }

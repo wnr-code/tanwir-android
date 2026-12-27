@@ -10,6 +10,7 @@ import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -46,6 +47,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -137,8 +142,13 @@ private fun Modifier.geserBuka(
 }
 
 /**
- * Pegangan tipis yang tersisa saat navigasi disembunyikan. Satu ketukan
- * membukanya kembali — inilah bentuk "hide" khas panel tepi Android terbaru.
+ * Pegangan tipis yang tersisa saat navigasi disembunyikan (Iterasi 67–69).
+ *
+ * Bentuknya sengaja kecil (16×64 dp) agar tidak menutupi konten, tetapi **area
+ * sentuhnya** 28×88 dp sehingga mudah ditekan dan digeser dengan ibu jari.
+ * Untuk pembaca layar (TalkBack) pegangan ini punya label, keterangan keadaan
+ * "Navigasi tersembunyi", dan aksi "Buka navigasi" — sama dengan ketukan biasa,
+ * jadi pengguna yang tidak bisa menggeser tetap bisa membukanya.
  */
 @Composable
 fun PeganganNav(
@@ -149,37 +159,48 @@ fun PeganganNav(
     sisiKanan: Boolean = true
 ) {
     val haptik = LocalHapticFeedback.current
-    Surface(
+    val buka: () -> Unit = {
+        haptik.performHapticFeedback(HapticFeedbackType.LongPress)
+        onClick()
+    }
+    Box(
         modifier = modifier
-            .height(64.dp)
-            .width(16.dp)
-            .geserBuka(sumbuX = true, bukaKeArahNegatif = sisiKanan) {
-                haptik.performHapticFeedback(HapticFeedbackType.LongPress)
-                onClick()
-            }
-            .clickable {
-                haptik.performHapticFeedback(HapticFeedbackType.LongPress)
-                onClick()
+            .size(width = 28.dp, height = 88.dp)
+            // Tanpa ini, geseran dari tepi layar "ditelan" gestur sistem (kembali),
+            // sehingga pegangan tidak pernah menerima geseran (Iterasi 69).
+            .systemGestureExclusion()
+            .geserBuka(sumbuX = true, bukaKeArahNegatif = sisiKanan) { buka() }
+            .clickable(onClickLabel = deskripsi) { buka() }
+            .semantics(mergeDescendants = true) {
+                contentDescription = deskripsi
+                stateDescription = "Navigasi tersembunyi"
             },
-        shape = RoundedCornerShape(10.dp),
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
-        shadowElevation = 10.dp,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.30f))
+        contentAlignment = Alignment.Center
     ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(
-                Icons.Rounded.DragHandle,
-                contentDescription = deskripsi,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(14.dp)
-            )
+        Surface(
+            modifier = Modifier
+                .height(64.dp)
+                .width(16.dp),
+            shape = RoundedCornerShape(10.dp),
+            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
+            shadowElevation = 10.dp,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.30f))
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    Icons.Rounded.DragHandle,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(14.dp)
+                )
+            }
         }
     }
 }
 
 /**
  * Pegangan mendatar di tepi bawah — pasangan [PeganganNav] untuk pilihan
- * navigasi [PosisiNav.BAWAH] yang disembunyikan (Iterasi 67).
+ * navigasi [PosisiNav.BAWAH] yang disembunyikan (Iterasi 67–69).
  */
 @Composable
 fun PeganganNavBawah(
@@ -187,19 +208,21 @@ fun PeganganNavBawah(
     modifier: Modifier = Modifier
 ) {
     val haptik = LocalHapticFeedback.current
-    // Iterasi 68: bentuknya memang kecil (16 dp) supaya tidak menutupi layar,
-    // tetapi area sentuhnya dilebarkan 88×36 dp agar mudah ditekan dengan ibu jari.
+    val buka: () -> Unit = {
+        haptik.performHapticFeedback(HapticFeedbackType.LongPress)
+        onClick()
+    }
+    // Bentuknya 64×16 dp, area sentuhnya 88×36 dp (Iterasi 68).
     Box(
         modifier = modifier
             .width(88.dp)
             .height(36.dp)
-            .geserBuka(sumbuX = false, bukaKeArahNegatif = true) {
-                haptik.performHapticFeedback(HapticFeedbackType.LongPress)
-                onClick()
-            }
-            .clickable {
-                haptik.performHapticFeedback(HapticFeedbackType.LongPress)
-                onClick()
+            .systemGestureExclusion()
+            .geserBuka(sumbuX = false, bukaKeArahNegatif = true) { buka() }
+            .clickable(onClickLabel = "Buka navigasi") { buka() }
+            .semantics(mergeDescendants = true) {
+                contentDescription = "Buka navigasi"
+                stateDescription = "Navigasi tersembunyi"
             },
         contentAlignment = Alignment.BottomCenter
     ) {
@@ -273,17 +296,21 @@ fun NavDockTegak(
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     topLevelDestinations.forEach { destination ->
-                        val selected = currentRoute == destination.route
+                        val terpilih = currentRoute == destination.route
                         Column(
                             modifier = Modifier
                                 .width(54.dp)
                                 .clip(RoundedCornerShape(16.dp))
-                                .clickable(enabled = !selected) {
+                                .clickable(
+                                    enabled = !terpilih,
+                                    onClickLabel = "Buka ${destination.label}"
+                                ) {
                                     haptik.performHapticFeedback(HapticFeedbackType.LongPress)
                                     onSelect(destination.route)
                                 }
+                                .semantics { this.selected = terpilih }
                                 .background(
-                                    if (selected) {
+                                    if (terpilih) {
                                         MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
                                     } else {
                                         Color.Transparent
@@ -293,9 +320,9 @@ fun NavDockTegak(
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Icon(
-                                imageVector = if (selected) destination.iconAktif else destination.icon,
+                                imageVector = if (terpilih) destination.iconAktif else destination.icon,
                                 contentDescription = destination.label,
-                                tint = if (selected) MaterialTheme.colorScheme.primary
+                                tint = if (terpilih) MaterialTheme.colorScheme.primary
                                 else MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(22.dp)
                             )
@@ -303,8 +330,8 @@ fun NavDockTegak(
                             Text(
                                 destination.label,
                                 fontSize = 9.sp,
-                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                                color = if (selected) MaterialTheme.colorScheme.primary
+                                fontWeight = if (terpilih) FontWeight.Bold else FontWeight.Normal,
+                                color = if (terpilih) MaterialTheme.colorScheme.primary
                                 else MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -397,26 +424,30 @@ fun NavBawahBar(
             verticalAlignment = Alignment.CenterVertically
         ) {
             topLevelDestinations.forEach { destination ->
-                val selected = currentRoute == destination.route
+                val terpilih = currentRoute == destination.route
                 Column(
                     modifier = Modifier
                         .weight(1f)
                         .clip(RoundedCornerShape(16.dp))
-                        .clickable(enabled = !selected) {
+                        .clickable(
+                            enabled = !terpilih,
+                            onClickLabel = "Buka ${destination.label}"
+                        ) {
                             haptik.performHapticFeedback(HapticFeedbackType.LongPress)
                             onSelect(destination.route)
                         }
+                        .semantics { this.selected = terpilih }
                         .background(
-                            if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+                            if (terpilih) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
                             else Color.Transparent
                         )
                         .padding(vertical = 4.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Icon(
-                        imageVector = if (selected) destination.iconAktif else destination.icon,
+                        imageVector = if (terpilih) destination.iconAktif else destination.icon,
                         contentDescription = destination.label,
-                        tint = if (selected) MaterialTheme.colorScheme.primary
+                        tint = if (terpilih) MaterialTheme.colorScheme.primary
                         else MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(21.dp)
                     )
@@ -424,8 +455,8 @@ fun NavBawahBar(
                     Text(
                         destination.label,
                         fontSize = 9.sp,
-                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                        color = if (selected) MaterialTheme.colorScheme.primary
+                        fontWeight = if (terpilih) FontWeight.Bold else FontWeight.Normal,
+                        color = if (terpilih) MaterialTheme.colorScheme.primary
                         else MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -437,7 +468,7 @@ fun NavBawahBar(
                     Modifier
                         .size(40.dp)
                         .clip(RoundedCornerShape(20.dp))
-                        .clickable {
+                        .clickable(onClickLabel = "Sembunyikan navigasi") {
                             haptik.performHapticFeedback(HapticFeedbackType.LongPress)
                             onSembunyi()
                         },
@@ -465,7 +496,7 @@ private fun DockAksi(
         Modifier
             .size(26.dp)
             .clip(RoundedCornerShape(9.dp))
-            .clickable(onClick = onClick),
+            .clickable(onClickLabel = deskripsi, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         Icon(
