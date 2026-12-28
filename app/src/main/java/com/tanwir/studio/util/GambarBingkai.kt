@@ -27,8 +27,11 @@ object GambarBingkai {
      */
     fun sampel(sisiTerpanjang: Int, batasPx: Int = BATAS_PX): Int {
         if (sisiTerpanjang <= 0 || batasPx <= 0) return 1
+        // Naikkan faktor selama hasil *sekarang* masih lebih besar dari batas.
+        // (Versi pertama memeriksa faktor berikutnya, sehingga 4000 px berhenti di
+        // sampel 2 → 2000 px, masih di atas batas.)
         var faktor = 1
-        while (sisiTerpanjang / (faktor * 2) >= batasPx) faktor *= 2
+        while (sisiTerpanjang / faktor > batasPx) faktor *= 2
         return faktor
     }
 
