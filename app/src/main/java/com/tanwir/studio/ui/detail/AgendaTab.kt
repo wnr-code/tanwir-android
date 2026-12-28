@@ -33,6 +33,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import com.tanwir.studio.ui.common.IsiDialogGulir
 import com.tanwir.studio.ui.common.StatusVisual
 import com.tanwir.studio.ui.common.warnaStatusAman
 import androidx.compose.runtime.getValue
@@ -492,7 +493,7 @@ private fun AgendaDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (initial == null) "Tambah Agenda" else "Edit Agenda") },
         text = {
-            Column {
+            IsiDialogGulir {
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },

@@ -14,6 +14,10 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -64,6 +68,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -601,14 +606,32 @@ fun MarqueeBanner(
                 maxLines = 1
             )
         }
-        BoxWithConstraints(Modifier.weight(1f)) {
+        // clipToBounds: teks yang bergeser ke kiri dulu bisa MENIMPA chip penanda
+        // (SPONSOR/INFO) di sampingnya — terlihat sebagai teks bertumpuk.
+        BoxWithConstraints(
+            Modifier
+                .weight(1f)
+                .clipToBounds()
+        ) {
             val containerWidth = maxWidth
             val containerWidthPx = with(density) { containerWidth.toPx() }
 
+            // Teks pendek cukup diam (tidak digeser): yang perlu berjalan hanya
+            // teks yang lebih lebar dari kotaknya.
+            val berjalan = TeksBerjalanGerak.perluJalan(containerWidthPx, lebarTeksPx)
+
             // Durasi dihitung dari lebar teks penuh + lebar kotak: kecepatan baca
             // (px/detik) tetap sama, teks panjang tidak lagi "berhenti" di tengah.
-            LaunchedEffect(text, speedLevel, gapSeconds, containerWidthPx) {
+            LaunchedEffect(text, speedLevel, gapSeconds, containerWidthPx, berjalan) {
                 while (true) {
+                    if (!berjalan) {
+                        // Berganti pesan tetap berjalan supaya semua pesan kebaca.
+                        delay((gapSeconds.coerceAtLeast(2) + 4) * 1000L)
+                        if (messages.size > 1) {
+                            messageIndex = (messageIndex + 1) % messages.size
+                        }
+                        continue
+                    }
                     anim.snapTo(1f)
                     anim.animateTo(
                         targetValue = 0f,
@@ -638,8 +661,13 @@ fun MarqueeBanner(
                 modifier = Modifier
                     .padding(horizontal = 10.dp)
                     .graphicsLayer {
-                        translationX = TeksBerjalanGerak.tempuh(
-                            lebarLayarPx = size.width,
+                        // PENTING: `size.width` di sini adalah lebar **teks**
+                        // (softWrap=false → teks diukur selebar isinya), bukan lebar
+                        // kotak. Dulu nilai itu dipakai sebagai "lebar layar",
+                        // sehingga teks hanya bergeser sejauh dirinya sendiri dan
+                        // ujungnya tidak pernah masuk layar → "teks panjang terpotong".
+                        translationX = if (!berjalan) 0f else TeksBerjalanGerak.tempuh(
+                            lebarLayarPx = containerWidthPx,
                             lebarTeksPx = lebarTeksPx,
                             jalan = 1f - anim.value,
                             dariKanan = ArahTextBerjalan.dariKanan(direction)
@@ -1274,6 +1302,29 @@ private fun VideoLayer(
             )
         }
     }
+}
+
+
+/**
+ * Isi dialog yang aman di layar pendek / dimiringkan (Iterasi 89).
+ *
+ * `AlertDialog` bawaan **tidak** bisa digulir: di HP yang diputar mendatar tinggi
+ * layar tinggal ±330 dp, sehingga formulir panjang terpotong dan tombol
+ * Simpan/Batal tidak bisa dijangkau. Pembungkus ini membatasi tinggi mengikuti
+ * layar (60 %) lalu memberi gulir vertikal.
+ */
+@Composable
+fun IsiDialogGulir(
+    modifier: Modifier = Modifier,
+    isi: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit
+) {
+    val batas = (LocalConfiguration.current.screenHeightDp * 0.60f).dp
+    androidx.compose.foundation.layout.Column(
+        modifier
+            .heightIn(max = batas)
+            .verticalScroll(rememberScrollState()),
+        content = isi
+    )
 }
 
 /** Kalimat kegagalan video + tombol tindakan (tidak pernah layar hitam bisu). */

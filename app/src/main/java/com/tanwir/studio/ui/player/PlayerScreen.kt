@@ -87,6 +87,7 @@ import com.tanwir.studio.domain.KatalogTextBerjalan
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -104,11 +105,14 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
@@ -129,6 +133,7 @@ import com.tanwir.studio.remote.DEFAULT_REMOTE_PORT
 import com.tanwir.studio.remote.DEFAULT_VOTE_PORT
 import com.tanwir.studio.remote.QrCodeImage
 import com.tanwir.studio.remote.QrPairing
+import com.tanwir.studio.ui.common.IsiDialogGulir
 import com.tanwir.studio.ui.common.MarqueeBanner
 import com.tanwir.studio.ui.common.SoftIconButton
 import com.tanwir.studio.ui.common.SparklineBars
@@ -275,6 +280,14 @@ fun PlayerScreen(
         }
     }
 
+    // (Iterasi 89) Tinggi bar kontrol **diukur**, bukan ditebak angka 124 dp.
+    // Di layar kecil/miring bar kontrol bisa dua-tiga baris, sehingga angka tebakan
+    // membuat jam, timer, dan teks berjalan menimpanya (lihat keluhan "tumpang
+    // tindih"). Semua lapisan yang bergantung padanya memakai nilai ini.
+    var tinggiKontrolPx by remember { mutableIntStateOf(0) }
+    val kepadatan = LocalDensity.current
+    val ruangKontrol: Dp = if (vm.controlsVisible) with(kepadatan) { tinggiKontrolPx.toDp() } else 0.dp
+
     // Dukungan D-pad Android TV (Tahap 4).
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
@@ -418,7 +431,7 @@ fun PlayerScreen(
             Row(
                 Modifier
                     .align(Alignment.TopCenter)
-                    .padding(top = if (vm.controlsVisible) 108.dp else 12.dp)
+                    .padding(top = 12.dp + ruangKontrol)
                     .clip(RoundedCornerShape(50))
                     .background(Color(0xFF8A5A00).copy(alpha = 0.92f))
                     .clickable { showEndPractice = true }
@@ -447,7 +460,8 @@ fun PlayerScreen(
             JamLayar(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(16.dp),
+                    .padding(16.dp)
+                    .padding(top = ruangKontrol),
                 ukuranJam = 30.sp,
                 hitungMundurKe = event?.dateTimeEpochMillis
             )
@@ -458,6 +472,7 @@ fun PlayerScreen(
             Modifier
                 .align(Alignment.TopStart)
                 .padding(16.dp)
+                .padding(top = ruangKontrol)
         ) {
             if (!overlayBlocked && (activeAgenda != null || nextAgenda != null)) {
                 Column(
@@ -523,20 +538,17 @@ fun PlayerScreen(
             Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-        ) {
-            // Panel permainan (skor / roda / voting) — hanya untuk operator,
-            // muncul saat kontrol ditampilkan agar tampilan TV tetap bersih.
-            if (vm.controlsVisible && !overlayBlocked) {
-                PlayerGameBar(vm = vm, slide = slides.getOrNull(vm.index))
-            }
-            if (vm.controlsVisible && vm.filmstripVisible && slides.isNotEmpty()) {
-                FilmstripRow(
-                    slides = slides,
-                    currentIndex = vm.index,
-                    state = filmstripState,
-                    onJump = { vm.jump(it) }
+                // (Iterasi 89) Di HP miring tinggi layar hanya ±330 dp. Panel
+                // permainan + filmstrip + teks berjalan menumpuk melebihi tinggi
+                // itu, sehingga banner teks terdorong keluar layar. Sekarang
+                // tumpukan dibatasi 55 % tinggi layar **dan** bisa digulir, dengan
+                // teks berjalan diletakkan paling atas agar selalu terlihat.
+                .heightIn(
+                    max = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp *
+                        0.55f).dp
                 )
-            }
+                .verticalScroll(rememberScrollState())
+        ) {
             if (vm.runningVisible && pesanTampil.isNotEmpty() && !marqueeOnTop) {
                 MarqueeBanner(
                     messages = pesanTampil,
@@ -551,6 +563,19 @@ fun PlayerScreen(
                     modifier = Modifier.fillMaxWidth()
                 )
             }
+            // Panel operator menyusul di bawah banner agar banner (yang dibaca
+            // jamaah) tidak pernah terdorong keluar layar.
+            if (vm.controlsVisible && vm.filmstripVisible && slides.isNotEmpty()) {
+                FilmstripRow(
+                    slides = slides,
+                    currentIndex = vm.index,
+                    state = filmstripState,
+                    onJump = { vm.jump(it) }
+                )
+            }
+            if (vm.controlsVisible && !overlayBlocked) {
+                PlayerGameBar(vm = vm, slide = slides.getOrNull(vm.index))
+            }
             Spacer(Modifier.height(6.dp))
         }
 
@@ -560,7 +585,7 @@ fun PlayerScreen(
                 Modifier
                     .align(Alignment.TopCenter)
                     .fillMaxWidth()
-                    .padding(top = if (vm.controlsVisible) 124.dp else 4.dp)
+                    .padding(top = 4.dp + ruangKontrol)
             ) {
                 MarqueeBanner(
                     messages = pesanTampil,
@@ -583,6 +608,9 @@ fun PlayerScreen(
                 Modifier
                     .align(Alignment.TopCenter)
                     .fillMaxWidth()
+                    // Tinggi diukur supaya lapisan lain (jam, timer, teks berjalan)
+                    // bisa menghindarinya di layar sekecil apa pun.
+                    .onSizeChanged { tinggiKontrolPx = it.height }
                     .background(
                         Brush.verticalGradient(
                             listOf(Color.Black.copy(alpha = 0.65f), Color.Transparent)
@@ -590,7 +618,15 @@ fun PlayerScreen(
                     )
                     .padding(horizontal = 4.dp, vertical = 2.dp)
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                // (Iterasi 89) Baris bisa DIGESER menyamping. Dulu ±10 tombol dalam
+                // satu baris hanya muat di layar lebar; di HP tegak/miring tombol
+                // terakhir terpotong dan tidak bisa dijangkau sama sekali.
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     IconButton(onClick = {
                         // Keluar lewat ringkasan: panitia melihat hasil acara lebih dulu.
                         showSummary = true
@@ -603,7 +639,9 @@ fun PlayerScreen(
                         style = androidx.compose.material3.MaterialTheme.typography.titleSmall,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
+                        // `weight` tidak berlaku di baris yang bisa digeser, jadi
+                        // lebarnya dibatasi dan nama panjang dipotong elipsis.
+                        modifier = Modifier.widthIn(max = 220.dp)
                     )
                     PlayerIconToggle(
                         icon = Icons.Rounded.Schedule,
@@ -688,7 +726,12 @@ fun PlayerScreen(
                         )
                     }
                 }
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     PlayerIconToggle(
                         icon = Icons.Rounded.SettingsRemote,
                         description = "Remote control",
@@ -739,7 +782,7 @@ fun PlayerScreen(
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold
                     )
-                    Spacer(Modifier.weight(1f))
+                    Spacer(Modifier.width(6.dp))
                     IconButton(onClick = { vm.jump(0) }) {
                         Icon(Icons.Rounded.Replay, contentDescription = "Slide pembuka", tint = Color.White)
                     }
@@ -761,7 +804,7 @@ fun PlayerScreen(
                     val ipHud = NetworkUtils.wifiIpv4() ?: NetworkUtils.localIpv4()
                     Text(
                         "Remote: ${ipHud ?: "sambungkan Wi-Fi dulu"} " +
-                            "port $DEFAULT_REMOTE_PORT • kode pairing $vm.pairCode" +
+                            "port $DEFAULT_REMOTE_PORT • kode pairing ${vm.pairCode}" +
                             (if (vm.operators.isNotEmpty()) " • Operator: ${vm.operators.joinToString(", ")}" else ""),
                         color = Color.White.copy(alpha = 0.6f),
                         fontSize = 11.sp,
@@ -795,7 +838,7 @@ fun PlayerScreen(
                 border = BorderStroke(1.dp, AccentTint.copy(alpha = 0.7f)),
                 modifier = Modifier
                     .align(Alignment.TopCenter)
-                    .padding(top = 12.dp)
+                    .padding(top = 12.dp + ruangKontrol)
             ) {
                 Row(
                     Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
@@ -1132,6 +1175,7 @@ fun PlayerScreen(
             onDismissRequest = { showQrDialog = false },
             title = { Text("QR Pairing HP Operator") },
             text = {
+                IsiDialogGulir {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     if (ipOperator != null) {
                         QrCodeImage(payload = qrPayload, size = 220.dp)
@@ -1154,7 +1198,7 @@ fun PlayerScreen(
                     Spacer(Modifier.height(6.dp))
                     Text(
                         "IP ${ipOperator ?: "-"} • Port $DEFAULT_REMOTE_PORT\n" +
-                            "Kode pairing: $vm.pairCode",
+                            "Kode pairing: ${vm.pairCode}",
                         style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.SemiBold,
                         textAlign = TextAlign.Center
@@ -1168,6 +1212,7 @@ fun PlayerScreen(
                             textAlign = TextAlign.Center
                         )
                     }
+                }
                 }
             },
             dismissButton = {
@@ -1195,6 +1240,7 @@ fun PlayerScreen(
             onDismissRequest = { showEmergencyDialog = false },
             title = { Text("Pesan darurat") },
             text = {
+                IsiDialogGulir {
                 Column {
                     Text(
                         "Gunanya: menghentikan slide sejenak dan menampilkan satu pesan besar di " +
@@ -1231,6 +1277,7 @@ fun PlayerScreen(
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
+                }
             },
             confirmButton = {
                 TextButton(onClick = {
@@ -1245,6 +1292,7 @@ fun PlayerScreen(
     }
 }
 
+
 @Composable
 private fun PlayerIconToggle(
     icon: ImageVector,
@@ -1256,7 +1304,10 @@ private fun PlayerIconToggle(
         icon = icon,
         description = description,
         active = active,
-        tint = if (active) AccentTint else Color.White.copy(alpha = 0.85f),
+        tint = if (active) AccentTint else Color.White.copy(alpha = 0.9f),
+        // Latar gelap transparan / aksen: ikon putih selalu terbaca di atas
+        // tayangan apa pun, dan tidak menjadi kotak putih di tema terang.
+        background = if (active) AccentTint.copy(alpha = 0.30f) else Color.Black.copy(alpha = 0.45f),
         onClick = onClick
     )
 }
@@ -1482,6 +1533,7 @@ private fun PlayerGameBar(vm: PlayerViewModel, slide: SlideEntity?) {
             onDismissRequest = { showJoinQr = false },
             title = { Text("Penonton ikut memilih") },
             text = {
+                IsiDialogGulir {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     if (vm.voteServerReady && vm.publicVoteUrl.isNotBlank()) {
                         QrCodeImage(payload = vm.publicVoteUrl, size = 200.dp)
@@ -1517,6 +1569,7 @@ private fun PlayerGameBar(vm: PlayerViewModel, slide: SlideEntity?) {
                             textAlign = TextAlign.Center
                         )
                     }
+                }
                 }
             },
             confirmButton = {

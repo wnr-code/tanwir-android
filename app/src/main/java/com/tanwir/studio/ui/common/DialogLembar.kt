@@ -1,6 +1,8 @@
 package com.tanwir.studio.ui.common
 
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -70,6 +72,10 @@ fun DialogLembar(
                 color = MaterialTheme.colorScheme.surface
             ) {
                 Column(Modifier.padding(16.dp)) {
+                    // (Iterasi 89) Kepala tetap, isi BISA DIGULIR.
+                    // Dulu seluruh isi ditumpuk tanpa gulir, jadi di layar miring
+                    // (tinggi ±330 dp) tombol paling bawah — "Putar", daftar paket
+                    // bingkai, tombol simpan — terpotong dan tidak bisa dijangkau.
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             judul,
@@ -82,7 +88,13 @@ fun DialogLembar(
                         }
                     }
                     Spacer(Modifier.height(8.dp))
-                    content()
+                    Column(
+                        Modifier
+                            .weight(1f, fill = false)
+                            .verticalScroll(rememberScrollState())
+                    ) {
+                        content()
+                    }
                     if (aksi != null) {
                         Spacer(Modifier.height(8.dp))
                         aksi()

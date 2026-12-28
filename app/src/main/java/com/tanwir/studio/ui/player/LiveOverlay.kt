@@ -9,6 +9,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -126,7 +130,16 @@ fun LiveOverlayDialog(
         onDismissRequest = onDismiss,
         title = { Text("Info/iklan di atas tayangan") },
         text = {
-            Column {
+            // (Iterasi 89) Dialog ini berisi banyak kolom (judul, isi, posisi, durasi,
+            // sunting slide). Di layar miring isinya dulu terpotong dan tombol
+            // "Tampilkan" tidak bisa dijangkau — sekarang dibatasi + bisa digulir.
+            Column(
+                Modifier
+                    .heightIn(
+                        max = (LocalConfiguration.current.screenHeightDp * 0.60f).dp
+                    )
+                    .verticalScroll(rememberScrollState())
+            ) {
                 Text(
                     "Tayangan tetap berjalan. Kartu ini tampil di atas slide — cocok untuk " +
                         "pengumuman singkat, info donasi, atau jadwal kajian berikutnya.",

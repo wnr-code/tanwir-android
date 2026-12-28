@@ -198,6 +198,14 @@ fun SoftIconButton(
     modifier: Modifier = Modifier,
     active: Boolean = false,
     tint: Color = MaterialTheme.colorScheme.onSurface,
+    /**
+     * Latar tombol. `null` = ikut tema (permukaan). Panggung tayangan (video/slide
+     * yang bisa terang) **wajib** memberi latar gelap: dulu warnanya dipilih lewat
+     * `tint == Color.White`, padahal pemanggil mengirim `Color.White.copy(alpha=…)`
+     * sehingga perbandingan itu tidak pernah benar — tombol jadi kotak putih tanpa
+     * ikon di tema terang (laporan tangkapan layar Iterasi 89).
+     */
+    background: Color? = null,
     onClick: () -> Unit
 ) {
     val interaction = remember { MutableInteractionSource() }
@@ -208,8 +216,8 @@ fun SoftIconButton(
         label = "iconSink"
     )
     val shape = RoundedCornerShape(14.dp)
-    val base = if (active) MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
-    else MaterialTheme.colorScheme.surface.copy(alpha = if (tint == Color.White) 0.14f else 1f)
+    val dasarAktif = MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
+    val base = background ?: if (active) dasarAktif else MaterialTheme.colorScheme.surface
 
     Box(
         modifier = modifier

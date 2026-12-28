@@ -1642,6 +1642,41 @@ celah dokumentasi & tampilan.
    pratinjau konsisten) dan `RingkasanCadanganTest` (format ringkasan & ukuran).
 8. Versi naik ke **0.3.3 (versionCode 15)**.
 
+### Iterasi 89 — Tayangan & dialog menyesuaikan kondisi layar HP
+**Laporan (dengan tangkapan layar):** "text panjang terpotong", "mode layar dimiringkan pilihan tidak bisa
+di-scroll", "harusnya semua fitur bisa menyesuaikan dengan kondisi layar HP", dan tampak tombol kotak putih
+polos di bar kontrol, teks bertumpuk, serta dialog terpotong.
+
+1. **Teks berjalan panjang akhirnya benar-benar utuh.** `translationX` memakai `size.width` di dalam
+   `graphicsLayer` — itu lebar **teks** (karena `softWrap = false`), bukan lebar kotak. Akibatnya teks hanya
+   bergeser sejauh dirinya sendiri: ujung kalimat tidak pernah masuk layar. Sekarang jarak tempuh memakai
+   lebar kotak (`containerWidthPx`). Teks yang **muat** tidak digeser sama sekali (dulu ikut meluncur
+   walau pendek) dan pesan berganti otomatis supaya semua pesan terbaca.
+2. **Teks tidak lagi menimpa chip penanda.** Kotak teks diberi `clipToBounds()`; dulu teks yang bergeser
+   ke kiri menimpa chip "SPONSOR"/"INFO" di sampingnya — terlihat seperti teks bertumpuk.
+3. **Tombol kotak putih tanpa ikon (tema terang).** `SoftIconButton` memilih latar lewat
+   `tint == Color.White`, padahal pemanggil mengirim `Color.White.copy(alpha = …)` sehingga perbandingan
+   itu tidak pernah benar dan latarnya jatuh ke `surface` (putih di tema terang) dengan ikon putih.
+   Sekarang tombol panggung menerima `background` eksplisit (hitam transparan / aksen).
+4. **Bar kontrol bisa digeser menyamping.** ±10 tombol dalam satu baris dulu terpotong di HP tegak/miring
+   tanpa cara menjangkaunya. Kedua baris kini `horizontalScroll`; nama acara dibatasi + elipsis (bukan
+   `weight` yang tidak sah di baris yang bisa digeser).
+5. **Lapisan tidak lagi bertumpuk dengan bar kontrol.** Tinggi bar kontrol **diukur** (`onSizeChanged`)
+   dan dipakai jam, kartu timer/agenda, teks berjalan atas, dan lencana latihan. Dulu memakai angka tebakan
+   (108–124 dp) sehingga di layar miring semuanya bertabrakan.
+6. **Susunan bawah: banner dulu, panel operator kemudian.** Panel permainan + filmstrip + teks berjalan
+   dulu menumpuk melebihi tinggi layar miring (banner terdorong keluar). Kini tumpukan dibatasi 55 % tinggi
+   layar, bisa digulir, dan banner diletakkan paling atas agar selalu terlihat.
+7. **Semua lembar dialog bisa digulir.** `DialogLembar` dulu menumpuk isi tanpa gulir → di layar miring
+   tombol "Putar", daftar paket bingkai, dan tombol simpan terpotong. Kepala dialog tetap, isi digulir.
+   Ditambah helper `IsiDialogGulir` (`ui/common`) yang dipakai dialog formulir: QR pairing, pesan darurat,
+   QR voting penonton, info/iklan di atas tayangan, agenda, pesan teks berjalan, dan simpan gaya.
+8. **`$vm.pairCode` hanya menyisipkan objek.** Di layar tampil
+   `kode pairing com.tanwir.studio.ui.player.PlayerViewModel@be2b323.pairCode`. Diperbaiki menjadi
+   `${vm.pairCode}` (2 tempat) dan **linter menolak pola ini** mulai sekarang (`check_kotlin.py`), kecuali
+   ekstensi nama berkas yang memang disengaja (`"rekap-$nama.csv"`).
+9. Versi **0.11.5 (versionCode 42)**.
+
 ### Iterasi 88 — Audit menyeluruh: temuan & perbaikan
 **Permintaan:** "audit semua, perbaiki bug-nya". Audit dijalankan dengan membaca 129 berkas Kotlin
 main + 240 uji, lalu menambal **kelas bug** yang bisa muncul lagi (bukan hanya gejalanya).

@@ -64,6 +64,7 @@ import com.tanwir.studio.domain.ContohTeksSponsor
 import com.tanwir.studio.domain.KatalogTextBerjalan
 import com.tanwir.studio.domain.RingkasanTextBerjalan
 import com.tanwir.studio.domain.toColor
+import com.tanwir.studio.ui.common.IsiDialogGulir
 import com.tanwir.studio.ui.common.ColorSwatchPickerDialog
 import com.tanwir.studio.ui.common.ConfirmDialog
 import com.tanwir.studio.ui.common.DialogLembar
@@ -828,7 +829,7 @@ private fun MessageDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (initial == null) "Tambah Pesan" else "Edit Pesan") },
         text = {
-            Column {
+            IsiDialogGulir {
                 OutlinedTextField(
                     value = text,
                     onValueChange = { text = it },
@@ -982,7 +983,7 @@ private fun SimpanGayaDialog(
         onDismissRequest = onDismiss,
         title = { Text("Simpan gaya favorit") },
         text = {
-            Column {
+            IsiDialogGulir {
                 OutlinedTextField(
                     value = nama,
                     onValueChange = { nama = it.take(28) },

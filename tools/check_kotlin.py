@@ -130,6 +130,25 @@ def main():
         if (counts["{"] != counts["}"] or counts["("] != counts[")"]
                 or counts["["] != counts["]"]):
             problems.append(f"{rel}: brace mismatch {counts}")
+        # interpolasi string yang salah: "$vm.pairCode" hanya menyisipkan objek
+        # (menghasilkan "...PlayerViewModel@be2b323.pairCode" di layar pengguna).
+        # Ekstensi nama berkas seperti "rekap-$nama.csv" memang disengaja.
+        EKSTENSI_SAH = {
+            "csv", "json", "zip", "txt", "png", "jpg", "jpeg", "webp", "mp4", "mp3",
+            "m4a", "wav", "pdf", "kt", "md", "log", "bin", "db", "xml", "html",
+            "apk", "aab", "properties", "ttf", "otf"
+        }
+        for nomor, isi in enumerate(text.splitlines(), start=1):
+            if isi.strip().startswith("//") or isi.strip().startswith("*"):
+                continue
+            for m in re.finditer(r'\$([A-Za-z_][A-Za-z0-9_]*)\.([A-Za-z_][A-Za-z0-9_]*)', isi):
+                if m.group(2).lower() in EKSTENSI_SAH:
+                    continue
+                problems.append(
+                    f"{rel}:{nomor}: interpolasi `\${m.group(1)}.{m.group(2)}` hanya "
+                    f"menyisipkan `\${m.group(1)}` (pakai `\${{{m.group(1)}.{m.group(2)}}}`)"
+                )
+
         # import ganda
         imps = [l.strip() for l in text.splitlines()
                 if l.strip().startswith("import ")]
