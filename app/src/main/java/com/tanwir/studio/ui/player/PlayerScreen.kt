@@ -168,8 +168,6 @@ private fun formatTimer(millis: Long): String {
     return "%02d:%02d".format(totalSeconds / 60, totalSeconds % 60)
 }
 
-/** Ikon kecil "Wi-Fi mati" untuk kotak petunjuk QR pairing. */
-@Composable
 /**
  * Membuka setelan sistem yang relevan (Iterasi 97).
  *
@@ -199,6 +197,8 @@ private fun bukaSetelan(context: android.content.Context, jenis: String) {
     }
 }
 
+/** Ikon kecil "Wi-Fi mati" untuk kotak petunjuk QR pairing. */
+@Composable
 private fun WifiOffIcon() {
     Icon(
         Icons.Rounded.WifiOff,

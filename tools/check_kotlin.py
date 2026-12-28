@@ -149,6 +149,24 @@ def main():
                     f"menyisipkan `\${m.group(1)}` (pakai `\${{{m.group(1)}.{m.group(2)}}}`)"
                 )
 
+        # anotasi yang terpisah dari deklarasinya oleh KDoc (Iterasi 97).
+        # Pola `@Composable` → `/** ... */` → `fun` membuat anotasi menempel ke
+        # deklarasi berikutnya: fungsi yang seharusnya @Composable menjadi biasa
+        # (dan sebaliknya) -> ribuan galat kompilasi. Sudah dua iterasi
+        # terlewatkan karena baru ketahuan di CI.
+        baris_kode = text.splitlines()
+        for i, isi in enumerate(baris_kode):
+            if not re.match(r"\s*@\w+", isi):
+                continue
+            j = i + 1
+            while j < len(baris_kode) and not baris_kode[j].strip():
+                j += 1
+            if j < len(baris_kode) and baris_kode[j].lstrip().startswith("/**"):
+                problems.append(
+                    f"{rel}:{i + 1}: anotasi `{isi.strip()}` dipisahkan KDoc dari "
+                    f"deklarasinya (letakkan KDoc di atas anotasi)"
+                )
+
         # import ganda
         imps = [l.strip() for l in text.splitlines()
                 if l.strip().startswith("import ")]
