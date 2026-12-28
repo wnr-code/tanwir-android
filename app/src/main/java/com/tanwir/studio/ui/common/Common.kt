@@ -770,8 +770,13 @@ fun SlideCanvas(
     // warna slide: setiap template bawaan punya palet unik, jadi tiap template
     // otomatis mendapat latar berbeda tanpa kolom tambahan di basis data.
     val latar = LatarKatalog.cocok(slide.bgColor, slide.accentColor)
-    val latarAwal = latar.bg1.toColor()
-    val latarAkhir = latar.bg2.toColor()
+    // Warna pilihan pengguna tidak pernah ditimpa: warna pertama tetap warna
+    // slide. Warna kedua memakai pasangan latar hanya bila memang cocok; kalau
+    // slide memakai warna sendiri, gradasinya dibuat dari warna itu (digelapkan).
+    val latarCocokPersis = LatarKatalog.jarakWarna(latar.bg1, slide.bgColor) < 0.02f
+    val latarAwal = bg
+    val latarAkhir =
+        if (latarCocokPersis) latar.bg2.toColor() else lerp(bg, Color.Black, 0.4f)
     val textColor = slide.textColor.toColor()
     val muted = lerp(textColor, bg, 0.5f)
     val scale = slide.fontScale.coerceAtLeast(0.5f)
