@@ -919,7 +919,6 @@ private fun IsianInteraktif(
 // Tab "Tampilan": tata letak, warna, huruf, animasi
 // ---------------------------------------------------------------------------
 
-@Composable
 /**
  * Kartu "Latar & ornamen" (Iterasi 94).
  *
@@ -1079,6 +1078,7 @@ private fun LatarPilihanBaris(latar: LatarTemplate, dipakai: Boolean, onPilih: (
     }
 }
 
+@Composable
 private fun TabTampilan(
     slide: SlideEntity,
     onUbah: ((SlideEntity) -> SlideEntity) -> Unit,
