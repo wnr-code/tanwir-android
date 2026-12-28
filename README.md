@@ -1656,9 +1656,13 @@ celah dokumentasi & tampilan.
    plus label "Tampil gelap"/"Tampil terang".
 4. **Huruf pilihan jawaban tidak lagi hitam paku.** Di slide kuis, huruf A/B/C/D di atas aksen gelap dulu
    selalu hitam (nyaris tak terbaca); sekarang warnanya dipilih dari keterbacaan aksen.
-5. **Uji baru:** 2 uji (`mode_gelap_selalu_benar_benar_gelap_untuk_semua_tema`,
+5. **Perintah yang gagal ditulis kini dicoba lagi tiap denyut (4 detik).** Dulu antrean
+   `AntreanTertunda` hanya dikuras saat sambungan dibuat ulang, sehingga bila sambungan tetap
+   hidup tetapi satu penulisan gagal, perintahnya menganggur sampai 20 detik — tombol terasa
+   "tidak jalan". Inilah pola laporan #22–#25: `perintah terkirim N · gagal kirim N`.
+6. **Uji baru:** 2 uji (`mode_gelap_selalu_benar_benar_gelap_untuk_semua_tema`,
    `tema_tiga_dimensi_mode_gelap_tidak_menyisakan_teks_hitam`) → **230 uji JVM**.
-   Versi **0.11.2 (versionCode 39)**.
+   Versi **0.11.3 (versionCode 40)**.
 
 ### Iterasi 86 — Teks panjang tidak terpotong, kontrol remote benar-benar bereaksi, timer berdetak, dan setelan layar lengkap di satu halaman
 **Laporan yang dikerjakan:** "teks panjang terpotong"; "kontrol tidak berfungsi sebagian — jam tidak bisa

@@ -96,6 +96,17 @@ class RemoteClient {
             runCatching { Thread.sleep(4_000) }
             if (!running || gen != generasi.get()) break
             sendInternal(RemoteCommand(cmd = RemoteCommands.GET_STATE), gen, denyut = true)
+            // Iterasi 87: perintah yang tadi gagal ditulis dicoba lagi setiap
+            // denyut, tidak hanya saat sambungan dibuat ulang. Dulu antrean baru
+            // dikuras di dalam `loop()` setelah menyambung ulang, sehingga bila
+            // sambungan tetap hidup tetapi penulisan sempat gagal, perintahnya
+            // menganggur sampai 20 detik — operator melihat tombol "tidak jalan"
+            // (laporan #22–#25: "gagal kirim N" sebesar jumlah perintah).
+            if (siapKirim) {
+                tertunda.ambil(System.currentTimeMillis()).forEach { ditunda ->
+                    sendInternal(ditunda, gen)
+                }
+            }
         }
     }
 
