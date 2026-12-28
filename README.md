@@ -1643,6 +1643,34 @@ celah dokumentasi & tampilan.
    pratinjau konsisten) dan `RingkasanCadanganTest` (format ringkasan & ukuran).
 8. Versi naik ke **0.3.3 (versionCode 15)**.
 
+### Iterasi 95 — Teks berjalan panjang tidak lagi terpotong (bug tata letak, bukan bug animasi)
+**Laporan (tangkapan layar):** banner teks berjalan di layar presentasi menampilkan
+"perlengkapan acara dipersembat…" lalu berhenti di tengah kata. Permintaan: "Text berjalan
+terpotong, perbaiki dengan benar.. jangan sampai text panjang terpotong."
+
+**Sebabnya nyata dan halus.** Iterasi 86 sudah menyamakan jarak tempuh animasi
+(`lebar layar + lebar teks penuh`), tetapi **`Text`-nya sendiri ditata selebar kotak** sehingga
+Compose memotong teks pada batas tata letaknya. Jarak tempuh animasi benar, tetapi bagian teks
+yang terpotong oleh tata letak itu tidak pernah ada — jadi sejauh apa pun animasinya, ujung teks
+tetap tidak muncul. Pada tangkapan layar terlihat sebagai teks yang berhenti di tengah kata
+(geseran kecil, lalu terpotong di tepi kotak).
+
+**Perbaikan:**
+1. `Text` di `MarqueeBanner` kini ditata **selebar isinya** dengan
+   `Modifier.wrapContentWidth(align = Alignment.Start, unbounded = true)` — teks sepanjang apa pun
+   ditata utuh, tidak dipotong oleh tata letaknya sendiri; yang memotong hanya kotak pandang
+   (memang seharusnya begitu, karena teksnya bergerak).
+2. Lebar teks **dibaca dari hasil tata letak** (`onTextLayout → size.width`), bukan dari perkiraan
+   terpisah. Bila hasil tata letak berbeda dari perkiraan, animasi memakai angka yang benar
+   (`LaunchedEffect` memakai `lebarTeksPx` sebagai kunci sehingga hitungan langsung disesuaikan).
+3. `perlu berjalan/tidak` dihitung dari ruang efektif (kotak dikurangi padding 10 dp kiri-kanan),
+   jadi teks yang hanya lewat sedikit pun tetap digulir, bukan dipotong.
+4. **Uji invarian baru** `setiap_bagian_teks_pernah_masuk_jendela`: untuk teks 5.000 px di layar
+   1.000 px, setiap titik di dalam teks pernah berada di dalam jendela tampil — bukan hanya
+   ujung-ujungnya.
+
+Versi **0.12.1 (versionCode 48)**.
+
 ### Iterasi 94 — Setiap latar template berbeda sesuai kategori, semua ornamen beranimasi
 **Permintaan:** "Setiap latar template beda-beda sesuai dengan kategori. Kategori islami ada
 ornamen islami, Ramadhan ada lampu dan ketupat, Maulid ada kaligrafi Muhammad dan ornamen islami,

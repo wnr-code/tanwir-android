@@ -39,6 +39,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -518,7 +519,9 @@ fun MarqueeBanner(
     // sehingga teks panjang hanya berjalan sejauh lebar layar — sisa teksnya
     // tidak pernah muncul (keluhan "teks panjang terpotong").
     val pengukur = androidx.compose.ui.text.rememberTextMeasurer()
-    val lebarTeksPx = remember(text, textSizeSp, gaya.tebal, density) {
+    // Perkiraan awal (dipakai sebelum tata letak pertama). Nilai ini diganti
+    // lebar sebenarnya dari `onTextLayout` di bawah — itulah sumber kebenaran.
+    val lebarPerkiraan = remember(text, textSizeSp, gaya.tebal, density) {
         runCatching {
             pengukur.measure(
                 text = text,
@@ -533,6 +536,16 @@ fun MarqueeBanner(
             ).size.width.toFloat()
         }.getOrDefault((text.length * textSizeSp * density.density * 0.55f))
     }
+    // (Iterasi 95) Lebar teks yang BENAR-BENAR ditata. Dulu lebar teks diukur
+    // terpisah, sedangkan `Text` di dalam kotak selebar layar tetap **dipotong
+    // oleh tata letaknya sendiri** — bagian akhir teks tidak pernah ada, jadi
+    // berapa pun jauhnya animasi, ujung teks tetap tidak muncul. Sekarang teks
+    // ditata selebar isinya (`wrapContentWidth(unbounded = true)`) dan lebarnya
+    // dibaca dari hasil tata letak, sehingga seluruh teks benar-benar bergerak.
+    var lebarTeksTata by remember(text, textSizeSp, gaya.tebal) {
+        mutableFloatStateOf(0f)
+    }
+    val lebarTeksPx = if (lebarTeksTata > 0f) lebarTeksTata else lebarPerkiraan
 
     // Animasi gaya (Iterasi 79): hanya berjalan saat aplikasi memang menampilkan
     // banner, sehingga tidak ada beban tambahan di layar lain.
@@ -633,11 +646,14 @@ fun MarqueeBanner(
 
             // Teks pendek cukup diam (tidak digeser): yang perlu berjalan hanya
             // teks yang lebih lebar dari kotaknya.
-            val berjalan = TeksBerjalanGerak.perluJalan(containerWidthPx, lebarTeksPx)
+            // Ruang efektif: kotak dikurangi padding kiri/kanan teks (10 dp).
+            val ruangTeksPx =
+                (containerWidthPx - with(density) { 20.dp.toPx() }).coerceAtLeast(1f)
+            val berjalan = TeksBerjalanGerak.perluJalan(ruangTeksPx, lebarTeksPx)
 
             // Durasi dihitung dari lebar teks penuh + lebar kotak: kecepatan baca
             // (px/detik) tetap sama, teks panjang tidak lagi "berhenti" di tengah.
-            LaunchedEffect(text, speedLevel, gapSeconds, containerWidthPx, berjalan) {
+            LaunchedEffect(text, speedLevel, gapSeconds, containerWidthPx, berjalan, lebarTeksPx) {
                 while (true) {
                     if (!berjalan) {
                         // Berganti pesan tetap berjalan supaya semua pesan kebaca.
@@ -673,7 +689,19 @@ fun MarqueeBanner(
                 softWrap = false,
                 overflow = TextOverflow.Clip,
                 fontWeight = tebal,
+                // Lebar teks dibaca dari tata letak yang sesungguhnya: kalau
+                // berbeda dari perkiraan, animasi memakai angka yang benar.
+                onTextLayout = { hasil ->
+                    val lebar = hasil.size.width.toFloat()
+                    if (kotlin.math.abs(lebar - lebarTeksTata) > 0.5f) {
+                        lebarTeksTata = lebar
+                    }
+                },
                 modifier = Modifier
+                    // PENTING (Iterasi 95): tanpa `unbounded`, `Text` ditata
+                    // selebar kotak dan **memotong** dirinya sendiri. Teks
+                    // sepanjang apa pun kini ditata utuh, lalu digeser.
+                    .wrapContentWidth(align = Alignment.Start, unbounded = true)
                     .padding(horizontal = 10.dp)
                     .graphicsLayer {
                         // PENTING: `size.width` di sini adalah lebar **teks**

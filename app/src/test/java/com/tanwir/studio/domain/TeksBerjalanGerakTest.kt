@@ -71,6 +71,35 @@ class TeksBerjalanGerakTest {
         )
     }
 
+    /**
+     * (Iterasi 95) Invarian anti-terpotong.
+     *
+     * Keluhan pengguna berulang: "teks berjalan terpotong". Setelah bug tata
+     * letak diperbaiki, yang dijaga di sini adalah sifat matematisnya: **setiap
+     * titik di dalam teks pernah melewati jendela tampil** (0..lebar layar).
+     */
+    @Test
+    fun setiap_bagian_teks_pernah_masuk_jendela() {
+        val layar = 1000f
+        val teks = 5000f
+        val lintasan = layar + teks
+        var diperiksa = 0
+        for (i in 0..40) {
+            val titik = teks * i / 40f
+            // Jalan ketika titik itu berada di tengah jendela.
+            val jalan = (titik + layar / 2f) / lintasan
+            assertTrue("jalan harus 0..1 (titik $titik)", jalan in 0f..1f)
+            val geser = TeksBerjalanGerak.tempuh(layar, teks, jalan, dariKanan = true)
+            val posisi = geser + titik
+            assertTrue(
+                "titik $titik tidak terlihat di jalan $jalan (x=$posisi)",
+                posisi >= -0.5f && posisi <= layar + 0.5f
+            )
+            diperiksa++
+        }
+        assertEquals(41, diperiksa)
+    }
+
     @Test
     fun teks_pendek_tidak_perlu_berjalan() {
         assertFalse(TeksBerjalanGerak.perluJalan(1000f, 300f))
