@@ -41,23 +41,23 @@ class TeksBerjalanGerakTest {
     fun tempuh_mencakup_seluruh_teks() {
         val lebarLayar = 1000f
         val lebarTeks = 3000f
-        // Awal (jalan = 1) teks berada tepat di tepi kanan, akhir (0) di luar kiri.
+        // Awal (jalan = 0) teks di tepi kanan, akhir (jalan = 1) sudah lewat kiri.
         assertEquals(
             lebarLayar,
-            TeksBerjalanGerak.tempuh(lebarLayar, lebarTeks, 1f, dariKanan = true),
+            TeksBerjalanGerak.tempuh(lebarLayar, lebarTeks, 0f, dariKanan = true),
             0.01f
         )
         assertEquals(
             -lebarTeks,
-            TeksBerjalanGerak.tempuh(lebarLayar, lebarTeks, 0f, dariKanan = true),
+            TeksBerjalanGerak.tempuh(lebarLayar, lebarTeks, 1f, dariKanan = true),
             0.01f
         )
     }
 
     @Test
     fun arah_kiri_ke_kanan_kebalikan() {
-        val awal = TeksBerjalanGerak.tempuh(1000f, 2000f, 1f, dariKanan = false)
-        val akhir = TeksBerjalanGerak.tempuh(1000f, 2000f, 0f, dariKanan = false)
+        val awal = TeksBerjalanGerak.tempuh(1000f, 2000f, 0f, dariKanan = false)
+        val akhir = TeksBerjalanGerak.tempuh(1000f, 2000f, 1f, dariKanan = false)
         assertEquals(-2000f, awal, 0.01f)
         assertEquals(1000f, akhir, 0.01f)
     }
