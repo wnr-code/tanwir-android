@@ -1668,6 +1668,10 @@ tetap tidak muncul. Pada tangkapan layar terlihat sebagai teks yang berhenti di 
 4. **Uji invarian baru** `setiap_bagian_teks_pernah_masuk_jendela`: untuk teks 5.000 px di layar
    1.000 px, setiap titik di dalam teks pernah berada di dalam jendela tampil — bukan hanya
    ujung-ujungnya.
+5. **Penjaga baru `tools/check_teks_berjalan.py`** (ikut CI): menolak `MarqueeBanner` yang tidak
+   memakai `wrapContentWidth(unbounded = true)`, tidak mengukur lebar dari `onTextLayout`, tidak
+   memakai `TeksBerjalanGerak.perluJalan`, kehilangan `clipToBounds()`, atau yang pesannya
+   dipotong `.take(…)` sebelum sempat tampil — di keenam tempat banner dipakai.
 
 Versi **0.12.1 (versionCode 48)**.
 

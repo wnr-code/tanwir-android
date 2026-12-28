@@ -49,6 +49,12 @@ jobs:
       - name: Periksa daftar dua panel
         run: python3 tools/check_dua_panel.py
 
+      # Iterasi 95: "teks berjalan terpotong". Bug-nya di tata letak: Text ditata
+      # selebar kotak lalu memotong dirinya sendiri. Penjaga ini menuntut
+      # wrapContentWidth(unbounded) + pengukuran dari onTextLayout.
+      - name: Periksa teks berjalan tidak terpotong
+        run: python3 tools/check_teks_berjalan.py
+
       # Iterasi 94: "setiap latar template beda-beda sesuai kategori… semua
       # ornamen beranimasi… berlaku juga untuk teks berjalan". Penjaga ini
       # memastikan setiap kategori punya beberapa latar dan setiap nuansa
