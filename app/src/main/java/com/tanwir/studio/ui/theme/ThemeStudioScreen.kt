@@ -7,8 +7,10 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -46,6 +48,7 @@ import com.tanwir.studio.ui.common.SectionCard
 import kotlin.math.roundToInt
 import com.tanwir.studio.ui.common.TopBarRingkas
 import com.tanwir.studio.ui.common.lanskapSekarang
+import com.tanwir.studio.ui.common.duaPanelAktif
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -56,6 +59,9 @@ fun ThemeStudioScreen(
     val settings by vm.settings.collectAsStateWithLifecycle()
 
     val lanskap = lanskapSekarang()
+    // Iterasi 92: di lanskap pilihan tema di kiri, penyesuaian & pratinjau di
+    // kanan — tidak lagi menumpuk sehingga tombol simpan/pratinjau jauh di bawah.
+    val duaPanel = duaPanelAktif()
 
     Scaffold(
         topBar = {
@@ -73,13 +79,7 @@ fun ThemeStudioScreen(
             }
         }
     ) { padding ->
-        Column(
-            Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .padding(horizontal = 16.dp)
-                .verticalScroll(rememberScrollState())
-        ) {
+        val bagianTema: @Composable ColumnScope.() -> Unit = {
             SectionCard("Mode tampilan") {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(
@@ -133,6 +133,8 @@ fun ThemeStudioScreen(
                 Spacer(Modifier.height(12.dp))
             }
 
+        }
+        val bagianRupa: @Composable ColumnScope.() -> Unit = {
             SectionCard("Penyesuaian lanjutan") {
                 val radius = settings?.radiusOverride ?: 0
                 val depth = settings?.depthOverride ?: 0
@@ -182,6 +184,41 @@ fun ThemeStudioScreen(
                 }
             }
             Spacer(Modifier.height(48.dp))
+        }
+        if (duaPanel) {
+            Row(Modifier.fillMaxSize().padding(padding)) {
+                Column(
+                    Modifier
+                        .weight(0.54f)
+                        .fillMaxHeight()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp)
+                ) {
+                    bagianTema()
+                }
+                Column(
+                    Modifier
+                        .weight(0.46f)
+                        .fillMaxHeight()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp)
+                ) {
+                    bagianRupa()
+                    Spacer(Modifier.height(24.dp))
+                }
+            }
+        } else {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp)
+            ) {
+                bagianTema()
+                Spacer(Modifier.height(16.dp))
+                bagianRupa()
+            }
         }
     }
 }

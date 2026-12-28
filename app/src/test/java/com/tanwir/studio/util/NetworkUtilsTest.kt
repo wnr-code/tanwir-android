@@ -42,6 +42,27 @@ class NetworkUtilsTest {
     }
 
     @Test
+    fun alamat_lokal_yang_dulu_ditolak_sekarang_diterima() {
+        // Iterasi 92: hotspot beberapa merek memakai 192.0.0.x, dan operator
+        // seluler memakai 100.64/10 (CGNAT). Keduanya bisa dihubungi dari HP
+        // operator, jadi harus diterima — dulu hanya *site-local* yang lolos
+        // sehingga QR pairing tidak pernah muncul.
+        listOf("192.0.0.1", "192.0.0.4", "100.64.12.7", "10.210.107.188", "172.20.10.1")
+            .forEach { assertTrue("harus diterima: '$it'", NetworkUtils.alamatLokalSah(it)) }
+    }
+
+    @Test
+    fun alamat_yang_tidak_bisa_dihubungi_tetap_ditolak() {
+        listOf(
+            "0.0.0.0",              // belum mendapat alamat
+            "127.0.0.1",            // loopback
+            "169.254.10.2",         // link-local tanpa server
+            "224.0.0.1", "255.255.255.255",
+            "192.168.1", "192.168.1.300", "abc", ""
+        ).forEach { assertFalse("harus ditolak: '$it'", NetworkUtils.alamatLokalSah(it)) }
+    }
+
+    @Test
     fun alamat_kepanjangan_ditolak() {
         assertFalse(NetworkUtils.alamatLayarSah("a".repeat(260) + ".local"))
     }

@@ -35,6 +35,52 @@ object NetworkUtils {
     }
 
     /**
+     * Alamat yang dipakai untuk QR pairing & pengumuman layar (Iterasi 92).
+     *
+     * Satu pintu supaya dialog QR, penemuan layar, dan uji sambungan tidak
+     * memilih antarmuka yang berbeda untuk perangkat yang sama.
+     */
+    fun alamatTerbaik(): String? = wifiIpv4() ?: localIpv4()
+
+    /**
+     * True bila alamat IPv4 ini layak dipakai antar-HP di jaringan lokal.
+     *
+     * Iterasi 92 — akar masalah "QR tidak muncul": dulu hanya alamat
+     * *site-local* (`10/8`, `172.16/12`, `192.168/16`) yang diterima. Padahal
+     * banyak HP/hotspot memakai rentang lain yang tetap bisa dihubungi:
+     * `192.0.0.x` (hotspot beberapa merek), `100.64/10` (CGNAT operator), dan
+     * `172.x` di luar /12. Akibatnya layar melaporkan "belum terhubung ke
+     * Wi-Fi" padahal jaringannya sehat, dan QR pairing tidak pernah dibuat.
+     *
+     * Yang tetap ditolak: `0.x` (belum dapat alamat), `127.x` (loopback),
+     * `169.254.x` (link-local tanpa server), dan `224+` (multicast/khusus).
+     */
+    fun alamatLokalSah(alamat: String): Boolean {
+        val bagian = alamat.trim().split('.')
+        if (bagian.size != 4) return false
+        val nilai = bagian.map { it.toIntOrNull() ?: return false }
+        if (nilai.any { it !in 0..255 }) return false
+        val a = nilai[0]
+        val b = nilai[1]
+        if (a == 0 || a == 127) return false
+        if (a == 169 && b == 254) return false
+        if (a >= 224) return false
+        return true
+    }
+
+    /**
+     * Seluruh antarmuka aktif beserta IPv4-nya (untuk keterangan di dialog QR).
+     *
+     * Dipakai hanya sebagai penjelas: operator bisa melihat "wlan0 192.168.43.1"
+     * atau "tidak ada jaringan lokal" — bukan pesan kosong yang membuat ragu.
+     */
+    fun daftarAlamat(): List<Pair<String, String>> = runCatching {
+        antarmuka().flatMap { (nama, kartu) ->
+            alamatKartu(kartu).map { alamat -> nama to alamat }
+        }
+    }.getOrDefault(emptyList())
+
+    /**
      * Daftar alamat broadcast untuk mengumumkan keberadaan layar: broadcast
      * jaringan (/24, pola paling umum di HP & router rumahan) ditambah
      * `255.255.255.255` sebagai cadangan.
@@ -77,10 +123,17 @@ object NetworkUtils {
         return bagian.take(3).joinToString(".") + ".255"
     }
 
+    /**
+     * IPv4 pertama dari antarmuka yang cocok.
+     *
+     * Memeriksa **semua** antarmuka yang cocok, bukan hanya yang pertama:
+     * `wlan0` yang sedang menyambung (belum punya alamat) tidak boleh
+     * menyembunyikan hotspot `ap0`/`swlan0` yang sudah siap dipakai.
+     */
     private fun pilih(cocok: (String) -> Boolean): String? = runCatching {
         antarmuka()
-            .firstOrNull { (nama, _) -> cocok(nama) }
-            ?.let { (_, kartu) -> alamatKartu(kartu).firstOrNull() }
+            .filter { (nama, _) -> cocok(nama) }
+            .firstNotNullOfOrNull { (_, kartu) -> alamatKartu(kartu).firstOrNull() }
     }.getOrNull()
 
     /** Pasangan (nama huruf kecil, antarmuka) yang aktif. */
@@ -92,12 +145,12 @@ object NetworkUtils {
             .toList()
     }.getOrDefault(emptyList())
 
-    /** IPv4 site-local pada satu antarmuka. */
+    /** IPv4 lokal (bukan loopback/link-local) pada satu antarmuka. */
     private fun alamatKartu(kartu: NetworkInterface): List<String> = runCatching {
         kartu.inetAddresses.asSequence()
             .filterIsInstance<Inet4Address>()
-            .filter { !it.isLoopbackAddress && it.isSiteLocalAddress }
             .mapNotNull { it.hostAddress }
+            .filter { alamatLokalSah(it) }
             .toList()
     }.getOrDefault(emptyList())
     /**

@@ -8,8 +8,10 @@ import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -44,6 +46,7 @@ import com.tanwir.studio.data.report.StatusKirim
 import com.tanwir.studio.domain.Brand
 import com.tanwir.studio.ui.common.HiddenInfo
 import com.tanwir.studio.ui.common.PrimaryButton
+import com.tanwir.studio.ui.common.duaPanelAktif
 import com.tanwir.studio.ui.common.SecondaryButton
 import com.tanwir.studio.ui.common.SectionCard
 import com.tanwir.studio.ui.common.TopBarRingkas
@@ -79,13 +82,10 @@ fun ReportScreen(vm: ReportViewModel, onBack: () -> Unit) {
             }
         }
     ) { padding ->
-        Column(
-            Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp)
-        ) {
+        // Iterasi 92: di lanskap formulir di kiri, tombol kirim + bantuan di
+        // kanan — "Kirim laporan" tidak lagi jauh di bawah formulir panjang.
+        val duaPanel = duaPanelAktif()
+        val bagianIsi: @Composable ColumnScope.() -> Unit = {
             // Kepala halaman: jelas, tenang, tanpa istilah teknis.
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
@@ -192,6 +192,8 @@ fun ReportScreen(vm: ReportViewModel, onBack: () -> Unit) {
             }
             Spacer(Modifier.height(14.dp))
 
+        }
+        val bagianKirim: @Composable ColumnScope.() -> Unit = {
             PrimaryButton(
                 text = if (vm.busy) "Mengirim…" else "Kirim laporan",
                 onClick = { vm.submit() },
@@ -306,6 +308,39 @@ fun ReportScreen(vm: ReportViewModel, onBack: () -> Unit) {
                 )
             }
             Spacer(Modifier.height(24.dp))
+        }
+        if (duaPanel) {
+            Row(Modifier.fillMaxSize().padding(padding)) {
+                Column(
+                    Modifier
+                        .weight(0.56f)
+                        .fillMaxHeight()
+                        .verticalScroll(rememberScrollState())
+                        .padding(16.dp)
+                ) {
+                    bagianIsi()
+                }
+                Column(
+                    Modifier
+                        .weight(0.44f)
+                        .fillMaxHeight()
+                        .verticalScroll(rememberScrollState())
+                        .padding(16.dp)
+                ) {
+                    bagianKirim()
+                }
+            }
+        } else {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .verticalScroll(rememberScrollState())
+                    .padding(16.dp)
+            ) {
+                bagianIsi()
+                bagianKirim()
+            }
         }
     }
 }

@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -71,6 +72,7 @@ import com.tanwir.studio.di.LocalAppContainer
 import com.tanwir.studio.util.Format
 import com.tanwir.studio.util.MediaImport
 import com.tanwir.studio.domain.KategoriEditor
+import com.tanwir.studio.ui.common.duaPanelAktif
 import com.tanwir.studio.domain.RingkasanSlide
 import com.tanwir.studio.domain.SumberStream
 import com.tanwir.studio.domain.TataLetakSlide
@@ -241,10 +243,12 @@ fun SlideEditorScreen(
             return@Scaffold
         }
 
-        // Susunan (Iterasi 91): pratinjau → kategori → isian kategori.
+        // Susunan (Iterasi 91–92): pratinjau → kategori → isian kategori.
         // Pratinjau & tab tidak ikut tergulir supaya pengguna selalu tahu
-        // sedang mengedit slide apa dan di kategori mana.
-        Column(Modifier.fillMaxSize().padding(padding)) {
+        // sedang mengedit slide apa dan di kategori mana. Di lanskap isian
+        // pindah ke panel kanan (tidak lagi menumpuk ke bawah).
+        val duaPanel = duaPanelAktif()
+        val kepala: @Composable () -> Unit = {
             PratinjauRingkas(
                 slide = slide,
                 mainkanMedia = previewMedia,
@@ -257,42 +261,138 @@ fun SlideEditorScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
             )
+        }
+        val isi: @Composable ColumnScope.() -> Unit = {
+            when (kategori) {
+                KategoriEditor.TAMPILAN -> TabTampilan(
+                    slide = slide,
+                    onUbah = ubah,
+                    onBukaFont = { showFontSheet = true },
+                    onBukaWarna = { colorField = it }
+                )
+                KategoriEditor.MEDIA -> TabMedia(
+                    slide = slide,
+                    onUbah = ubah,
+                    galatTautan = galatTautan,
+                    onGalatTautan = { galatTautan = it },
+                    onPilihGambar = {
+                        pickImage.launch(
+                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                        )
+                    },
+                    onPilihGaleri = { showMediaPicker = true },
+                    onPilihVideo = { showVideoPicker = true },
+                    onPilihAudio = { pickAudio.launch(arrayOf("audio/*")) }
+                )
+                KategoriEditor.TAYANG -> TabTayang(slide = slide, onUbah = ubah)
+                else -> TabIsi(slide = slide, onUbah = ubah)
+            }
+            Text(
+                "Perubahan tersimpan otomatis. Tekan Selesai (atau kembali) untuk menutup editor.",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(vertical = 18.dp)
+            )
+        }
+
+        val kepalaPanel: @Composable () -> Unit = {
+            PratinjauRingkas(
+                slide = slide,
+                mainkanMedia = previewMedia,
+                onMainkan = { previewMedia = !previewMedia }
+            )
+            BarisKategori(aktif = kategori, onPilih = { kategori = it })
+            Text(
+                KategoriEditor.penjelasan(kategori),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+            )
+        }
+        val isiPanel: @Composable ColumnScope.() -> Unit = {
+            when (kategori) {
+                KategoriEditor.TAMPILAN -> TabTampilan(
+                    slide = slide,
+                    onUbah = ubah,
+                    onBukaFont = { showFontSheet = true },
+                    onBukaWarna = { colorField = it }
+                )
+                KategoriEditor.MEDIA -> TabMedia(
+                    slide = slide,
+                    onUbah = ubah,
+                    galatTautan = galatTautan,
+                    onGalatTautan = { galatTautan = it },
+                    onPilihGambar = {
+                        pickImage.launch(
+                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                        )
+                    },
+                    onPilihGaleri = { showMediaPicker = true },
+                    onPilihVideo = { showVideoPicker = true },
+                    onPilihAudio = { pickAudio.launch(arrayOf("audio/*")) }
+                )
+                KategoriEditor.TAYANG -> TabTayang(slide = slide, onUbah = ubah)
+                else -> TabIsi(slide = slide, onUbah = ubah)
+            }
+            Text(
+                "Perubahan tersimpan otomatis. Tekan Selesai (atau kembali) untuk menutup editor.",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(vertical = 18.dp)
+            )
+        }
+
+        if (duaPanel) {
+            // Lanskap: pratinjau & kategori di kiri (tidak menggulir), isian di kanan.
+            Row(Modifier.fillMaxSize().padding(padding)) {
+                Column(
+                    Modifier
+                        .width(320.dp)
+                        .fillMaxHeight()
+                        .verticalScroll(rememberScrollState())
+                ) {
+                    kepalaPanel()
+                    Text(
+                        "Isian kategori " + KategoriEditor.label(kategori) +
+                            " ada di panel kanan →",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+                    )
+                    Text(
+                        "Perubahan tersimpan otomatis.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(16.dp)
+                    )
+                }
+                androidx.compose.material3.VerticalDivider(
+                    modifier = Modifier.fillMaxHeight(),
+                    color = MaterialTheme.colorScheme.outlineVariant
+                )
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp)
+                ) {
+                    isiPanel()
+                }
+            }
+        } else {
+            // Tegak: satu kolom seperti sebelumnya, kategori tetap di atas.
+            // (Panel kiri/kanan tidak dipaksakan dua kolom di layar sempit.)
             Column(
                 Modifier
                     .fillMaxSize()
+                    .padding(padding)
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp)
             ) {
-                when (kategori) {
-                    KategoriEditor.TAMPILAN -> TabTampilan(
-                        slide = slide,
-                        onUbah = ubah,
-                        onBukaFont = { showFontSheet = true },
-                        onBukaWarna = { colorField = it }
-                    )
-                    KategoriEditor.MEDIA -> TabMedia(
-                        slide = slide,
-                        onUbah = ubah,
-                        galatTautan = galatTautan,
-                        onGalatTautan = { galatTautan = it },
-                        onPilihGambar = {
-                            pickImage.launch(
-                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                            )
-                        },
-                        onPilihGaleri = { showMediaPicker = true },
-                        onPilihVideo = { showVideoPicker = true },
-                        onPilihAudio = { pickAudio.launch(arrayOf("audio/*")) }
-                    )
-                    KategoriEditor.TAYANG -> TabTayang(slide = slide, onUbah = ubah)
-                    else -> TabIsi(slide = slide, onUbah = ubah)
+                kepalaPanel()
+                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                    isiPanel()
                 }
-                Text(
-                    "Perubahan tersimpan otomatis. Tekan Selesai (atau kembali) untuk menutup editor.",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(vertical = 18.dp)
-                )
             }
         }
     }

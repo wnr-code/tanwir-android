@@ -9,8 +9,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -70,6 +72,7 @@ import com.tanwir.studio.ui.common.PrimaryButton
 import com.tanwir.studio.ui.common.HiddenInfo
 import com.tanwir.studio.ui.common.SecondaryButton
 import com.tanwir.studio.ui.common.SectionCard
+import com.tanwir.studio.ui.common.duaPanelAktif
 import com.tanwir.studio.util.MediaStorage
 import com.tanwir.studio.util.MediaImport
 import com.tanwir.studio.util.StoragePolicy
@@ -203,13 +206,11 @@ fun SettingsScreen(
             }
         }
     ) { padding ->
-        Column(
-            Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .padding(horizontal = 16.dp)
-                .verticalScroll(rememberScrollState())
-        ) {
+        // Iterasi 92: di lanskap pengaturan dibagi dua panel — identitas &
+        // cadangan di kiri, bantuan/data/jaringan di kanan, jadi tidak perlu
+        // menggulir jauh untuk berpindah urusan.
+        val duaPanel = duaPanelAktif()
+        val bagianAplikasi: @Composable ColumnScope.() -> Unit = {
             SettingsGroup("Navigasi")
             SectionCard("Posisi navigasi") {
                 Text(
@@ -513,6 +514,8 @@ fun SettingsScreen(
             
             Spacer(Modifier.height(16.dp))
 
+        }
+        val bagianData: @Composable ColumnScope.() -> Unit = {
             SettingsGroup("Laporan kerusakan (offline)")
             HiddenInfo(
                 title = "Info & contoh laporan kerusakan",
@@ -862,6 +865,39 @@ fun SettingsScreen(
                 )
             }
             Spacer(Modifier.height(48.dp))
+        }
+        if (duaPanel) {
+            Row(Modifier.fillMaxSize().padding(padding)) {
+                Column(
+                    Modifier
+                        .weight(0.52f)
+                        .fillMaxHeight()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp)
+                ) {
+                    bagianAplikasi()
+                }
+                Column(
+                    Modifier
+                        .weight(0.48f)
+                        .fillMaxHeight()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp)
+                ) {
+                    bagianData()
+                }
+            }
+        } else {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .padding(horizontal = 16.dp)
+                    .verticalScroll(rememberScrollState())
+            ) {
+                bagianAplikasi()
+                bagianData()
+            }
         }
     }
 

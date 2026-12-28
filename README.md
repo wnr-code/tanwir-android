@@ -231,11 +231,11 @@ Aturan mudahnya: *yang menempel ke layar = HP 1, yang dipegang panitia = HP 2.*
 ./gradlew testDebugUnitTest     # jam/jadwal, voting, roda undian, protokol remote,
                                 # deteksi jenis berkas, jalur pengiriman laporan
 ```
-250 tes berjalan murni di JVM (tanpa emulator) dan otomatis dijalankan CI sebelum APK dibangun
+257 tes berjalan murni di JVM (tanpa emulator) dan otomatis dijalankan CI sebelum APK dibangun
 (jam/jadwal, deteksi jenis berkas, jalur pengiriman laporan, kegagalan jaringan & alamat lokal,
 voting & roda undian, protokol remote, jejak & diagnosa sambungan, ukuran jendela kamera,
-paritas kendali layar ↔ remote, jenis tautan siaran & alamat sematannya, serta kategori
-editor slide).
+paritas kendali layar ↔ remote, jenis tautan siaran & alamat sematannya, kategori
+editor slide, serta keadaan QR pairing layar).
 
 ## Arsitektur
 
@@ -1642,6 +1642,57 @@ celah dokumentasi & tampilan.
 7. **Uji JVM baru**: `ArchiveBackupTest` (pratinjau ZIP, penolakan zip-slip, ekspor →
    pratinjau konsisten) dan `RingkasanCadanganTest` (format ringkasan & ukuran).
 8. Versi naik ke **0.3.3 (versionCode 15)**.
+
+### Iterasi 92 — QR pairing muncul, dan semua layar ditata dua panel
+**Laporan (tangkapan layar):** dialog "QR Pairing HP Operator" hanya menampilkan tulisan merah
+"HP ini belum terhubung ke Wi-Fi/hotspot", `IP - • Port 57823`, dan kode pairing — **tanpa QR**.
+Pertanyaan pengguna: "Apakah ini normal? QR-nya tidak muncul?" Ditambah permintaan
+"cek semua fitur yang belum 2 panel".
+
+**A. Kenapa QR tidak muncul — dua sebab nyata, keduanya diperbaiki**
+1. **Alamat lokal yang sah ikut ditolak.** `NetworkUtils` dulu hanya menerima alamat
+   *site-local* (`10/8`, `172.16/12`, `192.168/16`). Padahal hotspot beberapa merek memakai
+   `192.0.0.x` dan jaringan operator memakai `100.64/10` (CGNAT) — keduanya **bisa** dihubungi
+   HP operator, tetapi dianggap "tidak ada Wi-Fi". Sekarang `alamatLokalSah()` menerima semua
+   IPv4 yang layak dipakai antar-HP (menolak hanya `0.x`, `127.x`, `169.254.x`, dan `224+`).
+2. **Alamat hanya diperiksa sekali.** QR dibuat saat dialog dibuka; kalau Wi-Fi baru tersambung
+   sesudahnya, QR tidak pernah muncul sampai dialog ditutup-buka. Sekarang dialog memeriksa
+   jaringan **berulang tiap 2,5 detik** dan QR muncul sendiri.
+3. **Antarmuka yang cocok tidak boleh saling menutupi.** `wlan0` yang sedang menyambung (belum
+   punya alamat) kini tidak lagi menyembunyikan hotspot `ap0`/`swlan0` yang sudah siap.
+4. **Tampilan jujur, bukan "IP -".** Alamat kosong ditampilkan sebagai `Port 57823` saja; kode
+   pairing ditampilkan **besar** (`230 729`) agar mudah diketik; ada penjelasan sebab, langkah
+   perbaikan, tombol **Periksa ulang**, dan **keterangan tersembunyi** berisi antarmuka jaringan
+   yang dilihat aplikasi (`wlan0 192.168.43.1` / "tidak ada jaringan lokal terdeteksi").
+   Logikanya murni di `domain/PairingLayar.kt` dan diuji JVM (5 uji) + 2 uji `NetworkUtils`.
+
+**B. Audit & penerapan dua panel (lanskap)**
+Dulu hanya 5 layar yang punya tata letak dua panel. Sekarang **12 layar**:
+
+| Layar | Panel kiri | Panel kanan |
+|---|---|---|
+| Dasbor | daftar acara | ringkasan acara |
+| Agenda & Slide (tab acara) | daftar | penyunting / pratinjau |
+| Editor Slide | pratinjau + kategori | isian kategori |
+| **Pesan berjalan** (baru) | pengaturan teks | pratinjau + daftar pesan |
+| **Pengaturan** (baru) | identitas & cadangan | bantuan, data, jaringan, tentang |
+| **Laporkan masalah** (baru) | formulir | tombol kirim + bantuan otomatis |
+| **Editor acara** (baru) | isian acara | template + tombol simpan |
+| **Studio objek bebas** (baru) | kanvas | alat & properti objek |
+| **Theme Studio** (baru) | pilihan tema | penyesuaian + pratinjau |
+| Media Library | kisi berkas | rincian berkas |
+| Remote operator | kendali | pratinjau layar |
+| Studio template | pratinjau | daftar template (bisa ditutup) |
+
+Sengaja tetap satu kolom: splash, onboarding, layar presentasi (panel akan memakan tayangan),
+dan kerangka detail acara (tab di dalamnya yang dua panel). **Masih tersisa satu:** Panduan
+pengguna — perlu penanda bab agar daftar isi di kiri bisa melompat ke bab yang tepat.
+
+5. **Penjaga baru `tools/check_dua_panel.py`** (ikut CI, ada `--daftar`): semua berkas layar
+   wajib terdaftar dengan status (dua panel / panel bisa ditutup / satu kolom disengaja /
+   belum), dan klaim "dua panel" diverifikasi dari kodenya (`duaPanelAktif(`). Jadi daftar audit
+   ini tidak bisa basi, dan layar baru tidak bisa lolos tanpa keputusan.
+6. Versi **0.11.8 (versionCode 45)**.
 
 ### Iterasi 91 — Editor slide dirapikan: empat kategori, bukan satu gulungan panjang
 **Permintaan:** "Bagian editor slide dirapikan, jangan dicampur-adukkan… biar tidak pusing.

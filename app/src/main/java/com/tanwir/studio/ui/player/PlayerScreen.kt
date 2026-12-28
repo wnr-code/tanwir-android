@@ -66,6 +66,8 @@ import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.NotificationImportant
 import androidx.compose.material.icons.rounded.Poll
 import androidx.compose.material.icons.rounded.QrCode2
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.WifiOff
 import androidx.compose.material.icons.rounded.RemoveCircleOutline
 import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.Scoreboard
@@ -77,6 +79,7 @@ import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -137,6 +140,7 @@ import com.tanwir.studio.ui.common.IsiDialogGulir
 import com.tanwir.studio.ui.common.MarqueeBanner
 import com.tanwir.studio.ui.common.SoftIconButton
 import com.tanwir.studio.ui.common.SparklineBars
+import com.tanwir.studio.domain.PairingLayar
 import com.tanwir.studio.ui.common.SlideCanvas
 import com.tanwir.studio.ui.common.HiddenInfo
 import com.tanwir.studio.ui.common.TombolBantuan
@@ -147,7 +151,9 @@ import com.tanwir.studio.util.NetworkUtils
 import com.tanwir.studio.util.findActivity
 import com.tanwir.studio.util.formatCountdown
 import com.tanwir.studio.util.isWithinSchedule
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.ZoneId
 
@@ -157,6 +163,17 @@ private val DangerTint = Color(0xFFFF7043)
 private fun formatTimer(millis: Long): String {
     val totalSeconds = millis / 1000
     return "%02d:%02d".format(totalSeconds / 60, totalSeconds % 60)
+}
+
+/** Ikon kecil "Wi-Fi mati" untuk kotak petunjuk QR pairing. */
+@Composable
+private fun WifiOffIcon() {
+    Icon(
+        Icons.Rounded.WifiOff,
+        contentDescription = null,
+        tint = MaterialTheme.colorScheme.error,
+        modifier = Modifier.size(26.dp)
+    )
 }
 
 @Composable
@@ -1165,54 +1182,152 @@ fun PlayerScreen(
     }
 
     if (showQrDialog) {
-        val ipOperator = NetworkUtils.wifiIpv4() ?: NetworkUtils.localIpv4()
+        // Iterasi 92: alamat jaringan diperiksa BERULANG selama dialog terbuka.
+        // Dulu hanya sekali saat kotak dibuka, jadi HP yang baru tersambung ke
+        // Wi-Fi tetap melihat "QR tidak muncul" sampai dialog ditutup-buka.
+        var alamatLayar by remember { mutableStateOf<String?>(null) }
+        var jaringanTerlihat by remember { mutableStateOf(emptyList<Pair<String, String>>()) }
+        var periksaKe by remember { mutableIntStateOf(0) }
+        LaunchedEffect(showQrDialog, periksaKe) {
+            if (!showQrDialog) return@LaunchedEffect
+            while (true) {
+                val hasil = withContext(Dispatchers.IO) {
+                    NetworkUtils.alamatTerbaik() to NetworkUtils.daftarAlamat()
+                }
+                alamatLayar = hasil.first
+                jaringanTerlihat = hasil.second
+                if (hasil.first != null) break
+                delay(2_500)
+            }
+        }
+        val statusPairing = PairingLayar.status(alamatLayar)
         val qrPayload = QrPairing.payload(
-            ip = ipOperator ?: "",
+            ip = alamatLayar ?: "",
             port = DEFAULT_REMOTE_PORT,
-            code = vm.pairCode
+            code = PairingLayar.tanpaSpasi(vm.pairCode)
         )
         AlertDialog(
             onDismissRequest = { showQrDialog = false },
             title = { Text("QR Pairing HP Operator") },
             text = {
                 IsiDialogGulir {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    if (ipOperator != null) {
-                        QrCodeImage(payload = qrPayload, size = 220.dp)
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        if (PairingLayar.bisaQr(alamatLayar)) {
+                            QrCodeImage(payload = qrPayload, size = 208.dp)
+                            Spacer(Modifier.height(8.dp))
+                            Text(
+                                PairingLayar.judul(statusPairing),
+                                style = MaterialTheme.typography.titleSmall,
+                                textAlign = TextAlign.Center
+                            )
+                        } else {
+                            Box(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                                    .padding(14.dp)
+                            ) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    WifiOffIcon()
+                                    Spacer(Modifier.height(6.dp))
+                                    Text(
+                                        PairingLayar.judul(statusPairing),
+                                        style = MaterialTheme.typography.titleSmall,
+                                        textAlign = TextAlign.Center
+                                    )
+                                }
+                            }
+                        }
+
                         Spacer(Modifier.height(10.dp))
                         Text(
-                            "Di HP operator: buka Remote Control → \"Pindai QR\".\n" +
-                                "Atau masukkan manual:",
-                            style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
+                            "Kode pairing",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            PairingLayar.kodeTampil(vm.pairCode),
+                            style = MaterialTheme.typography.headlineMedium,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 4.sp,
                             textAlign = TextAlign.Center
                         )
-                    } else {
                         Text(
-                            "HP ini belum terhubung ke Wi-Fi/hotspot. Sambungkan dulu ke " +
-                                "Wi-Fi yang sama dengan HP operator, lalu buka QR ini lagi.",
-                            style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
+                            PairingLayar.barisAlamat(alamatLayar, DEFAULT_REMOTE_PORT),
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            textAlign = TextAlign.Center
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            PairingLayar.penjelasan(statusPairing),
+                            style = MaterialTheme.typography.bodySmall,
                             textAlign = TextAlign.Center,
-                            color = androidx.compose.material3.MaterialTheme.colorScheme.error
+                            color = if (PairingLayar.bisaQr(alamatLayar))
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            else MaterialTheme.colorScheme.error
                         )
-                    }
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        "IP ${ipOperator ?: "-"} • Port $DEFAULT_REMOTE_PORT\n" +
-                            "Kode pairing: ${vm.pairCode}",
-                        style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        textAlign = TextAlign.Center
-                    )
-                    if (vm.pairPeringatan.isNotBlank()) {
                         Spacer(Modifier.height(8.dp))
+                        PairingLayar.langkah(statusPairing).forEach { langkah ->
+                            Row(
+                                Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                                verticalAlignment = Alignment.Top
+                            ) {
+                                Text("• ", style = MaterialTheme.typography.labelSmall)
+                                Text(
+                                    langkah,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                        TextButton(onClick = {
+                            alamatLayar = null
+                            periksaKe++
+                        }) {
+                            Icon(
+                                Icons.Rounded.Refresh,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(Modifier.size(6.dp))
+                            Text("Periksa ulang")
+                        }
+                        if (vm.pairPeringatan.isNotBlank()) {
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                vm.pairPeringatan,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                        // Keterangan tersembunyi: antarmuka apa yang dilihat aplikasi.
+                        // Dipakai saat melaporkan masalah lewat laporan otomatis.
+                        HiddenInfo(
+                            title = "Keterangan tersembunyi: jaringan yang terlihat",
+                            explanation = "Bila QR tetap tidak muncul padahal Wi-Fi sudah " +
+                                "tersambung, buka keterangan ini dan laporkan isinya. Daftar " +
+                                "ini menunjukkan antarmuka jaringan yang dibaca aplikasi.",
+                            examples = listOf(
+                                "Wajar: \"wlan0 192.168.43.1\" atau \"ap0 192.168.43.1\".",
+                                "Belum tersambung: \"tidak ada jaringan lokal terdeteksi\".",
+                                "Data seluler saja: nama antarmuka rmnet/ccmni (tidak dipakai " +
+                                    "untuk pairing karena HP operator tidak bisa menjangkaunya)."
+                            )
+                        )
+                        Spacer(Modifier.height(2.dp))
                         Text(
-                            vm.pairPeringatan,
-                            style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
-                            color = androidx.compose.material3.MaterialTheme.colorScheme.error,
+                            "Terlihat: " + PairingLayar.ringkasJaringan(jaringanTerlihat),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center
                         )
                     }
-                }
                 }
             },
             dismissButton = {

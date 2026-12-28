@@ -44,6 +44,11 @@ jobs:
       - name: Periksa kategori editor slide
         run: python3 tools/check_editor_kategori.py
 
+      # Iterasi 92: "cek semua fitur yang belum 2 panel". Penjaga ini mendaftar
+      # setiap berkas layar + statusnya, dan memastikan klaim dua panel benar.
+      - name: Periksa daftar dua panel
+        run: python3 tools/check_dua_panel.py
+
       # Job ini tidak menjalankan Gradle, dan `java` bawaan runner bisa lebih
       # lama dari yang dipakai build — jadi pemeriksaan JDK dilewati.
       - name: Periksa kecocokan versi Gradle & AGP

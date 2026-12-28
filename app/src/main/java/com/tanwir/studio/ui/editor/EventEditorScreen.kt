@@ -10,9 +10,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -63,6 +65,7 @@ import com.tanwir.studio.ui.common.SectionHeader
 import com.tanwir.studio.ui.common.FormGroup
 import com.tanwir.studio.ui.common.SlidePreviewBox
 import com.tanwir.studio.ui.common.PrimaryButton
+import com.tanwir.studio.ui.common.duaPanelAktif
 import com.tanwir.studio.ui.common.SecondaryButton
 import com.tanwir.studio.util.Format
 import com.tanwir.studio.util.MediaStorage
@@ -133,13 +136,10 @@ fun EventEditorScreen(
             }
         }
     ) { padding ->
-        Column(
-            Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .padding(horizontal = 16.dp)
-                .verticalScroll(rememberScrollState())
-        ) {
+        // Iterasi 92: di lanskap isian acara di kiri, template + tombol simpan
+        // di kanan — tombol simpan selalu terlihat, tidak perlu menggulir.
+        val duaPanel = duaPanelAktif()
+        val bagianIsian: @Composable ColumnScope.() -> Unit = {
             Spacer(Modifier.height(12.dp))
             FormGroup(
                 title = "Informasi acara",
@@ -244,6 +244,8 @@ fun EventEditorScreen(
             }
             Spacer(Modifier.height(18.dp))
 
+        }
+        val bagianSimpan: @Composable ColumnScope.() -> Unit = {
             // Template acara — galeri bottom sheet dengan pratinjau hidup
             SectionHeader(
                 title = "Template acara",
@@ -323,6 +325,39 @@ fun EventEditorScreen(
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(32.dp))
+        }
+        if (duaPanel) {
+            Row(Modifier.fillMaxSize().padding(padding)) {
+                Column(
+                    Modifier
+                        .weight(0.56f)
+                        .fillMaxHeight()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp)
+                ) {
+                    bagianIsian()
+                }
+                Column(
+                    Modifier
+                        .weight(0.44f)
+                        .fillMaxHeight()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp)
+                ) {
+                    bagianSimpan()
+                }
+            }
+        } else {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .padding(horizontal = 16.dp)
+                    .verticalScroll(rememberScrollState())
+            ) {
+                bagianIsian()
+                bagianSimpan()
+            }
         }
     }
 

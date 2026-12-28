@@ -11,8 +11,11 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -72,6 +75,7 @@ import com.tanwir.studio.ui.common.MarqueeBanner
 import com.tanwir.studio.ui.common.InfoHint
 import com.tanwir.studio.ui.common.PrimaryButton
 import com.tanwir.studio.ui.common.SectionCard
+import com.tanwir.studio.ui.common.duaPanelAktif
 import com.tanwir.studio.ui.common.JamField
 import com.tanwir.studio.util.parseHhMm
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -143,12 +147,11 @@ fun RunningTextTab(
             .collect { value -> vm.saveRunningConfig(value) }
     }
 
-    Column(
-        modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp)
-            .verticalScroll(rememberScrollState())
-    ) {
+    // Iterasi 92: di lanskap pengaturan di kiri, pratinjau + daftar pesan di
+    // kanan — mengubah ukuran/arah teks tidak lagi memaksa menggulir jauh ke
+    // bawah untuk melihat hasilnya.
+    val duaPanel = duaPanelAktif()
+    val bagianAtur: @Composable ColumnScope.() -> Unit = {
         SectionCard("Pengaturan teks berjalan") {
             val config = draft
             if (config == null) {
@@ -469,6 +472,8 @@ fun RunningTextTab(
         }
         Spacer(Modifier.height(16.dp))
 
+    }
+    val bagianLihat: @Composable ColumnScope.() -> Unit = {
         // Pratinjau langsung tampilan teks berjalan dengan pengaturan saat ini.
         draft?.let { config ->
             SectionCard("Pratinjau tampilan") {
@@ -543,6 +548,38 @@ fun RunningTextTab(
             )
         }
         Spacer(Modifier.height(48.dp))
+    }
+    if (duaPanel) {
+        Row(modifier.fillMaxSize()) {
+            Column(
+                Modifier
+                    .weight(0.55f)
+                    .fillMaxHeight()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp)
+            ) {
+                bagianAtur()
+            }
+            Column(
+                Modifier
+                    .weight(0.45f)
+                    .fillMaxHeight()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp)
+            ) {
+                bagianLihat()
+            }
+        }
+    } else {
+        Column(
+            modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
+                .verticalScroll(rememberScrollState())
+        ) {
+            bagianAtur()
+            bagianLihat()
+        }
     }
 
     if (showTeksSponsor) {

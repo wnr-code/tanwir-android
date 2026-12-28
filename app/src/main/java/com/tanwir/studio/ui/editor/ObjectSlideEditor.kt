@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -84,6 +85,7 @@ import com.tanwir.studio.di.LocalAppContainer
 import com.tanwir.studio.domain.ObjKeyframe
 import com.tanwir.studio.domain.ObjectCodec
 import com.tanwir.studio.domain.SlideObject
+import com.tanwir.studio.ui.common.duaPanelAktif
 import com.tanwir.studio.domain.evaluateAt
 import com.tanwir.studio.domain.toColor
 import com.tanwir.studio.ui.common.ColorSwatchPickerDialog
@@ -530,13 +532,11 @@ fun ObjectSlideEditorScreen(
             return@Scaffold
         }
 
-        Column(
-            Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .padding(horizontal = 16.dp)
-                .verticalScroll(rememberScrollState())
-        ) {
+        // Iterasi 92: di lanskap kanvas di kiri (selalu terlihat), alat &
+        // properti objek di kanan — menggeser objek tidak lagi memaksa
+        // menggulir naik-turun untuk mengubah propertinya.
+        val duaPanel = duaPanelAktif()
+        val bagianKanvas: @Composable ColumnScope.() -> Unit = {
             // Kanvas interaktif
             BoxWithConstraints(
                 Modifier
@@ -590,6 +590,8 @@ fun ObjectSlideEditorScreen(
             }
             Spacer(Modifier.height(10.dp))
 
+        }
+        val bagianAlat: @Composable ColumnScope.() -> Unit = {
             // Bar alat
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -899,6 +901,39 @@ fun ObjectSlideEditorScreen(
                 Spacer(Modifier.height(10.dp))
             }
             Spacer(Modifier.height(48.dp))
+        }
+        if (duaPanel) {
+            Row(Modifier.fillMaxSize().padding(padding)) {
+                Column(
+                    Modifier
+                        .weight(0.55f)
+                        .fillMaxHeight()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp)
+                ) {
+                    bagianKanvas()
+                }
+                Column(
+                    Modifier
+                        .weight(0.45f)
+                        .fillMaxHeight()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp)
+                ) {
+                    bagianAlat()
+                }
+            }
+        } else {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .padding(horizontal = 16.dp)
+                    .verticalScroll(rememberScrollState())
+            ) {
+                bagianKanvas()
+                bagianAlat()
+            }
         }
     }
 
