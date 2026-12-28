@@ -339,6 +339,7 @@ class PlayerViewModel(
     var timerVisible by mutableStateOf(false)
         private set
     var timerRunning by mutableStateOf(false)
+        private set
 
     /**
      * Timer yang sedang berjalan dalam milidetik, diperbarui tiap 0,5 detik
@@ -347,7 +348,6 @@ class PlayerViewModel(
      * di 00:00 walau timer sudah mulai (keluhan lapangan).
      */
     var timerNow by mutableLongStateOf(0L)
-        private set
         private set
     private var timerAccumulated = 0L
     private var timerStartedAt = 0L
