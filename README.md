@@ -231,7 +231,7 @@ Aturan mudahnya: *yang menempel ke layar = HP 1, yang dipegang panitia = HP 2.*
 ./gradlew testDebugUnitTest     # jam/jadwal, voting, roda undian, protokol remote,
                                 # deteksi jenis berkas, jalur pengiriman laporan
 ```
-213 tes berjalan murni di JVM (tanpa emulator) dan otomatis dijalankan CI sebelum APK dibangun
+228 tes berjalan murni di JVM (tanpa emulator) dan otomatis dijalankan CI sebelum APK dibangun
 (jam/jadwal, deteksi jenis berkas, jalur pengiriman laporan, kegagalan jaringan & alamat lokal,
 voting & roda undian, protokol remote, jejak & diagnosa sambungan, ukuran jendela kamera,
 dan paritas kendali layar ↔ remote).
@@ -1639,6 +1639,51 @@ celah dokumentasi & tampilan.
 7. **Uji JVM baru**: `ArchiveBackupTest` (pratinjau ZIP, penolakan zip-slip, ekspor →
    pratinjau konsisten) dan `RingkasanCadanganTest` (format ringkasan & ukuran).
 8. Versi naik ke **0.3.3 (versionCode 15)**.
+
+### Iterasi 86 — Teks panjang tidak terpotong, kontrol remote benar-benar bereaksi, timer berdetak, dan setelan layar lengkap di satu halaman
+**Laporan yang dikerjakan:** "teks panjang terpotong"; "kontrol tidak berfungsi sebagian — jam tidak bisa
+dihilangkan dari remote, Brand Kit tidak bisa hilang/edit, timer mentok di 00:00"; "remote harus tetap
+terkoneksi meskipun pindah tab, dan semua setelan layar ada di remote dengan teratur".
+
+1. **Teks berjalan panjang akhirnya utuh.** `MarqueeBanner` dulu membaca lebar teks dari hasil *layout*
+   yang sudah dibatasi selebar layar, jadi jarak tempuh animasi hanya sepanjang layar dan sisa teks tidak
+   pernah masuk. Sekarang lebar teks diukur penuh (`rememberTextMeasurer`), jarak tempuh = lebar layar +
+   lebar teks, dan durasi dihitung sebanding jarak (`domain/TeksBerjalanGerak.kt`) supaya kecepatan baca
+   tetap sama untuk teks pendek maupun panjang.
+2. **Kenapa jam/logo/daftar slide tidak bisa dimatikan dari remote.** Tombol remote tanpa nilai (pil
+   "Jam", "Logo", "Daftar") dulu diperlakukan layar sebagai "nilai 1", sehingga keadaan yang sudah nyala
+   tidak pernah bisa dimatikan. Aturan baru ada di `domain/SaklarLayar.kt`: tanpa nilai = **balikkan**,
+   dengan nilai = **setel**. Berlaku untuk jam, tanggal, daftar slide, teks berjalan, layar hitam, logo,
+   kamera layar, dan tampil/sembunyi timer. Tombol di remote kini juga menyebut akibatnya
+   ("Sembunyi ▸" / "Tampil ▸") dan mengirim nilai eksplisit.
+3. **Brand Kit bisa disembunyikan *dan* disunting dari remote.** Perintah baru `brand_set`
+   (text = `nama|tagline|#warna`) menyimpan identitas merek ke pengaturan layar lewat
+   `SettingsRepository`, jadi chip merek langsung berubah tanpa membuka Studio. Warna divalidasi
+   (`domain/WarnaHex.kt`: `#RRGGBB`, tahan salah ketik) dan ada enam pilihan cepat.
+4. **Timer pemateri berdetak.** Layar dulu memanggil `timerElapsed()` saat menggambar tanpa sumber
+   recomposisi, sehingga angka membeku di 00:00. Sekarang `PlayerViewModel.timerNow` diperbarui 2×/detik
+   (keadaan tetap disiarkan 1×/detik agar Wi-Fi tidak sesak), dan remote menerima angka yang sama.
+5. **Bukti terima tidak lagi "menunggu" padahal perintah jalan.** Layar memantulkan nomor urut operator apa
+   adanya; sebelumnya hanya bila lebih besar dari penghitung layar, sehingga setelah layar melayani banyak
+   perintah semua jawaban dianggap tidak cocok (jejak lapangan: `dijawab 0` sementara slide sudah pindah).
+6. **Sambungan remote bertahan saat pindah tab.** `RemoteViewModel` dipindahkan ke level `NavHost`
+   (`MajelisNavHost`), bukan lagi per-halaman; membuka agenda atau menu lain tidak lagi memutus sambungan
+   ke layar, dan daftar layar tetap terhubung saat kembali ke halaman remote.
+7. **Siaran keadaan tidak lagi menahan pembacaan perintah.** `RemoteServer` mengirim keadaan lewat antrean
+   per klien (2 slot, buang yang basi) di thread terpisah, sehingga HP operator yang lambat tidak
+   menghentikan layar membaca perintah berikutnya — sumber laporan `perintah terkirim 52 · gagal kirim 52`
+   pada 0.11.0.
+8. **Satu halaman "Setelan layar" yang lengkap & berurutan.** `LembarPengaturan` disusun menjadi
+   **A · Sambungan** (nama/IP/kode, sambung/putus), **B · Lapisan di layar** (jam, daftar slide, teks
+   berjalan, sponsor, Brand Kit + sunting, bingkai, pelat nama, kartu info + posisi), **C · Kamera HP
+   layar**, **D · Siaran video**, **E · Suara**, **F · Timer**, **G · Acara & sesi** (ikuti agenda, mode
+   latihan, tutup presentasi, hapus layar). Setiap baris menyebut keadaan sekarang + akibat tombolnya.
+9. **Uji baru:** `SaklarLayarTest` (4), `TeksBerjalanGerakTest` (7), `WarnaHexTest` (3),
+   `ContohWarnaMerekTest` (1) → **228 uji JVM**. Versi **0.11.1 (versionCode 38)**.
+10. **Jujur soal batasan.** Sandbox ini tanpa HP fisik: perilaku animasi teks dan detak timer mengikuti
+    aturan yang diuji di JVM, tetapi kehalusan di perangkat tetap perlu dicek. Yang perlu dicoba: teks
+    berjalan > 200 karakter (harus lewat utuh), matikan jam dari remote, sunting Brand Kit lalu
+    sembunyikan, jalankan timer lalu lihat angka naik di TV, dan pindah tab remote lalu kembali.
 
 ### Iterasi 85 — Tiga isu lapangan: layar tidak mati saat kamera live, kamera bisa digeser/diukuran, dan remote tidak lagi "setengah"
 **Laporan yang dikerjakan (issue #13, #14, #15):**

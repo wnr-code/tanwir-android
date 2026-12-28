@@ -34,6 +34,7 @@ object RemoteLabels {
         RemoteCommands.VOTE_RESET -> "Voting dikosongkan"
         RemoteCommands.BRAND -> "Logo acara"
         RemoteCommands.FRAME -> "Bingkai siaran"
+        RemoteCommands.BRAND_SET -> "Brand Kit disunting"
         RemoteCommands.PLATE -> "Pelat nama"
         RemoteCommands.STREAM -> "Siaran video"
         RemoteCommands.STREAM_MODE -> "Mode siaran"

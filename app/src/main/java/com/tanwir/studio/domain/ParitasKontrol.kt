@@ -99,6 +99,13 @@ object ParitasKontrol {
             remote = "Pengaturan layar → pil Logo"
         ),
         KontrolRemote(
+            panduan = "Logo / Brand Kit",
+            diLayar = "Brand Kit → Sunting nama/tagline/warna",
+            perintah = RemoteCommands.BRAND_SET,
+            remote = "Setelan layar B → Logo / Brand Kit → Sunting",
+            catatan = "Ditambahkan pada Iterasi 86."
+        ),
+        KontrolRemote(
             panduan = "Kamera penceramah (jendela di layar)",
             diLayar = "Tombol kamera (nyala/mati)",
             perintah = RemoteCommands.CAMERA,

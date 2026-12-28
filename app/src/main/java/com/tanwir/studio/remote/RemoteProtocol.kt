@@ -80,6 +80,12 @@ data class RemoteState(
     val autoFollow: Boolean = true,
     /** Logo/brand sedang tampil di layar (Iterasi 80). */
     val brand: Boolean = true,
+    /** Nama & tagline merek yang sedang dipakai (Iterasi 86, untuk disunting dari remote). */
+    val brandNama: String = "",
+    val brandTagline: String = "",
+    val brandWarna: String = "",
+    /** True bila timer pemateri tampil di layar (Iterasi 86). */
+    val timerVisible: Boolean = false,
     /** Teks sponsor yang sedang berjalan (kosong = tidak ada). */
     val sponsor: String = "",
     /** Id bingkai siaran yang sedang dipakai kamera (Iterasi 81). */
@@ -193,6 +199,11 @@ object RemoteCommands {
     const val OVERLAY_HIDE = "overlay_hide"
     /** Menyalakan (value=1) / mematikan (value=0) logo/brand di layar (Iterasi 80). */
     const val BRAND = "brand"
+    /**
+     * Mengubah isi Brand Kit dari remote (Iterasi 86):
+     * text = "nama|tagline|#warna" (bagian boleh kosong = biarkan).
+     */
+    const val BRAND_SET = "brand_set"
     /** Mengganti paket bingkai siaran kamera: text = id bingkai (Iterasi 81). */
     const val FRAME = "frame"
     /** Mengubah pelat nama kamera: text = "nama\njabatan" (kosong = pakai agenda). */
@@ -280,7 +291,7 @@ object RemoteCommands {
         FILMSTRIP, EMERGENCY, EXIT, VOLUME_UP, VOLUME_DOWN, VOLUME_SET, AUDIO_MUTE,
         SCENE_NEXT, TIMER_TOGGLE, TIMER_RESET, TIMER_SHOW, GET_STATE, SCORE,
         WHEEL_SPIN, WHEEL_RESET, VOTE, VOTE_RESET, OVERLAY, OVERLAY_HIDE, BRAND,
-        FRAME, PLATE, STREAM, STREAM_MODE, STREAM_MUTE, STREAM_LAYOUT, SPONSOR,
+        FRAME, BRAND_SET, PLATE, STREAM, STREAM_MODE, STREAM_MUTE, STREAM_LAYOUT, SPONSOR,
         CAMERA, CAMERA_SWITCH, CAMERA_FEED, CAMERA_FRAME, CAMERA_LAYOUT,
         CAMERA_MIRROR, MEDIA_TOGGLE, RUNNING
     ).distinct()

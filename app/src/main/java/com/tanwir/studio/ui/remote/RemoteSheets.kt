@@ -64,6 +64,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tanwir.studio.domain.KameraJendela
+import com.tanwir.studio.domain.SaklarLayar
+import com.tanwir.studio.domain.WarnaHex
 import com.tanwir.studio.domain.ModeStream
 import com.tanwir.studio.domain.SumberStream
 import com.tanwir.studio.domain.KatalogBingkai
@@ -72,8 +74,10 @@ import com.tanwir.studio.data.local.entity.SlideLayout
 import com.tanwir.studio.domain.VoteCodec
 import com.tanwir.studio.remote.QrCodeImage
 import com.tanwir.studio.domain.ContohTeksSponsor
+import com.tanwir.studio.domain.ContohWarnaMerek
 import com.tanwir.studio.remote.RemoteCommand
 import com.tanwir.studio.remote.RemoteCommands
+import com.tanwir.studio.remote.RemoteState
 
 /** Lembar (sheet) neumorphism yang muncul dari bawah untuk fungsi sekunder. */
 @Composable
@@ -756,7 +760,7 @@ fun LembarDarurat(vm: RemoteViewModel, onTutup: () -> Unit) {
 @Composable
 fun LembarPengaturan(vm: RemoteViewModel, layar: LayarSession?, onTutup: () -> Unit) {
     if (layar == null) {
-        LembarRemote("Pengaturan layar", Neo.Amber, onTutup) {
+        LembarRemote("Setelan layar", Neo.Amber, onTutup) {
             Text(
                 "Pilih satu layar dulu pada tab di atas untuk membuka pengaturannya.",
                 fontSize = 11.sp,
@@ -772,16 +776,20 @@ fun LembarPengaturan(vm: RemoteViewModel, layar: LayarSession?, onTutup: () -> U
     val st = layar.state
     val timer = formatWaktu(st?.timerMillis ?: 0)
 
-    LembarRemote("Pengaturan " + layar.nama, Neo.Amber, onTutup) {
+    LembarRemote("Setelan " + layar.nama, Neo.Amber, onTutup) {
         BarisKeterangan(
-            judul = "Pengaturan layar",
-            penjelasan = "Semua pilihan di sini berlaku untuk layar " + layar.nama +
-                " saja. Layar lain tidak terpengaruh.",
+            judul = "Setelan layar lengkap",
+            penjelasan = "Semua yang tampil di layar " + layar.nama + " bisa diatur dari halaman " +
+                "ini, berurutan dari sambungan sampai acara. Tanda ▸ = perintah dikirim ke layar, " +
+                "✓ = layar menjawab.",
             contoh = listOf(
-                "Ubah nama layar agar mudah dikenali saat mengendalikan 3 layar.",
-                "Putuskan sambungan layar yang tidak dipakai agar sinyal Wi-Fi tetap lapang."
+                "Ingin jam di TV hilang? Bagian B → baris Jam & tanggal → tombol Sembunyi.",
+                "Ganti nama/tagline/warna Brand Kit: bagian B → Logo / Brand Kit → Sunting.",
+                "Timer pemateri: bagian F → Mulai, lalu Tampilkan agar muncul di TV.",
+                "Suara terlalu keras: bagian E → 30% atau Bisu."
             )
         )
+
         if (layar.kodeSalah) {
             Text(
                 "Kode pairing ditolak layar. Ketik ulang kode 6 digit yang tampil di TV, " +
@@ -791,6 +799,9 @@ fun LembarPengaturan(vm: RemoteViewModel, layar: LayarSession?, onTutup: () -> U
                 color = Neo.Red
             )
         }
+
+        // ================================================== A · sambungan
+        TeksBagian("A · Sambungan ke layar")
         NeoField(nama, { nama = it }, "Nama layar")
         NeoField(alamat, { alamat = it }, "Alamat layar (IP)")
         NeoField(
@@ -798,11 +809,10 @@ fun LembarPengaturan(vm: RemoteViewModel, layar: LayarSession?, onTutup: () -> U
             { kode = it.filter { c -> c.isDigit() }.take(6) },
             "Kode pairing 6 digit (tampil di TV)"
         )
-        // Iterasi 85: alasan tertulis, bukan tombol yang dihilangkan diam-diam.
         Text(
-            "Kode baru hanya bisa dibuat dari HP layar (tombol QR pairing → Kode baru). " +
-                "Bila dibuat dari remote, HP operator lain yang sedang dipakai akan terkunci " +
-                "di tengah acara.",
+            "Kode baru hanya bisa dibuat dari HP layar (tombol QR pairing → Kode baru). Bila " +
+                "dibuat dari remote, HP operator lain yang sedang dipakai akan terkunci di " +
+                "tengah acara.",
             fontSize = 9.sp,
             color = Neo.Dim
         )
@@ -827,369 +837,203 @@ fun LembarPengaturan(vm: RemoteViewModel, layar: LayarSession?, onTutup: () -> U
             )
         }
 
-        Text("Tampilan di layar", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Neo.Text)
-        BarisKeterangan(
-            judul = "Lapisan yang bisa diubah saat live",
-            penjelasan = "Setiap lapisan bisa dinyalakan atau dimatikan tanpa menghentikan acara — " +
-                "slide, video, dan suara tetap berjalan.",
-            contoh = listOf(
-                "Jam & tanggal Hijriah di sudut kanan atas.",
-                "Daftar slide (hanya terlihat di HP penyorot).",
-                "Teks berjalan dan teks sponsor di bagian bawah layar.",
-                "Logo/Brand Kit — matikan bila logo sudah ada di backdrop panggung."
-            )
+        // ============================================== B · lapisan tayangan
+        TeksBagian("B · Lapisan di layar")
+        Text(
+            "Baris di bawah menunjukkan keadaan sekarang. Tombol kanan menyebut akibatnya " +
+                "(Sembunyi/Tampil) dan langsung mengirim perintah ke layar.",
+            fontSize = 9.sp,
+            color = Neo.Dim
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            NeoPill(
-                text = "Jam",
-                modifier = Modifier.weight(1f),
-                accent = Neo.Cyan,
-                active = st?.clock == true,
-                onClick = { vm.sendKe(layar.id, RemoteCommand(cmd = RemoteCommands.CLOCK)) }
-            )
-            NeoPill(
-                text = "Daftar slide",
-                modifier = Modifier.weight(1f),
-                accent = Neo.Cyan,
-                active = st?.filmstrip == true,
-                onClick = { vm.sendKe(layar.id, RemoteCommand(cmd = RemoteCommands.FILMSTRIP)) }
+        SaklarBaris(
+            judul = "Jam & tanggal",
+            keterangan = "Jam Masehi + Hijriah di sudut layar.",
+            aktif = st?.clock == true
+        ) {
+            vm.sendKe(layar.id, RemoteCommand(RemoteCommands.CLOCK, value = SaklarLayar.nilaiKirim(st?.clock == true)))
+        }
+        SaklarBaris(
+            judul = "Daftar slide",
+            keterangan = "Daftar slide kecil di layar penyorot.",
+            aktif = st?.filmstrip == true
+        ) {
+            vm.sendKe(layar.id, RemoteCommand(RemoteCommands.FILMSTRIP, value = SaklarLayar.nilaiKirim(st?.filmstrip == true)))
+        }
+        SaklarBaris(
+            judul = "Teks berjalan",
+            keterangan = "Pesan berjalan di bagian bawah/atas layar.",
+            aktif = st?.running == true
+        ) {
+            vm.sendKe(layar.id, RemoteCommand(RemoteCommands.RUNNING, value = SaklarLayar.nilaiKirim(st?.running == true)))
+        }
+        SaklarBaris(
+            judul = "Teks sponsor",
+            keterangan = "Teks sponsor berjalan (gaya Sponsor Emas).",
+            aktif = st?.sponsor.orEmpty().isNotBlank()
+        ) {
+            vm.sendKe(
+                layar.id,
+                RemoteCommand(
+                    cmd = RemoteCommands.SPONSOR,
+                    text = if (st?.sponsor.orEmpty().isNotBlank()) "" else ContohTeksSponsor.daftar.firstOrNull().orEmpty()
+                )
             )
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            NeoPill(
-                text = "Teks jalan",
-                modifier = Modifier.weight(1f),
-                accent = Neo.Green,
-                active = st?.running == true,
-                onClick = {
-                    vm.sendKe(
-                        layar.id,
-                        RemoteCommand(
-                            cmd = RemoteCommands.RUNNING,
-                            value = if (st?.running == true) 0 else 1
-                        )
-                    )
-                }
-            )
-            NeoPill(
-                text = "Logo",
-                modifier = Modifier.weight(1f),
-                accent = Neo.Purple,
-                active = st?.brand == true,
-                onClick = { vm.sendKe(layar.id, RemoteCommand(cmd = RemoteCommands.BRAND)) }
-            )
-        }
+        SponsorEditor(vm = vm, layar = layar, st = st)
+        BrandEditor(vm = vm, layar = layar, st = st)
+        BingkaiEditor(vm = vm, layar = layar, st = st)
+        PelatEditor(vm = vm, layar = layar, st = st)
+        KartuInfoEditor(vm = vm, layar = layar, st = st)
 
-        // ---- Teks sponsor (Iterasi 80) ----
-        var sponsorBuka by remember { mutableStateOf(false) }
-        var sponsorTeks by remember { mutableStateOf("") }
-        val sponsorAktif = st?.sponsor.orEmpty()
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                Icons.Rounded.Campaign,
-                contentDescription = null,
-                tint = if (sponsorAktif.isNotBlank()) Neo.Amber else Neo.Dim,
-                modifier = Modifier.size(16.dp)
-            )
-            Spacer(Modifier.width(8.dp))
-            Text(
-                if (sponsorAktif.isBlank()) "Teks sponsor: tidak ada"
-                else "Teks sponsor: $sponsorAktif",
-                fontSize = 11.sp,
-                color = Neo.Text,
-                maxLines = 2,
-                modifier = Modifier.weight(1f)
-            )
-            NeoPill(
-                text = if (sponsorBuka) "Tutup" else "Atur",
-                accent = Neo.Amber,
-                active = sponsorBuka,
-                onClick = { sponsorBuka = !sponsorBuka }
-            )
-        }
-        if (sponsorBuka) {
-            BarisKeterangan(
-                judul = "Teks sponsor berjalan",
-                penjelasan = "Tampil dengan gaya Sponsor Emas (label SPONSOR) dan menimpa pesan " +
-                    "berjalan lain selama aktif. Daftar pesan acara tidak berubah, jadi setelah " +
-                    "dihentikan teks berjalan kembali seperti semula.",
-                contoh = listOf(
-                    "Terima kasih kepada seluruh donatur acara ini.",
-                    "Sponsor utama: [Nama Sponsor].",
-                    "Dukung acara berikutnya — hubungi panitia."
-                )
-            )
-            ContohTeksSponsor.daftar.take(3).forEachIndexed { index, teks ->
-                NeoPill(
-                    text = ContohTeksSponsor.judul[index],
-                    modifier = Modifier.fillMaxWidth(),
-                    accent = Neo.Amber,
-                    onClick = { sponsorTeks = teks }
-                )
-                Spacer(Modifier.height(4.dp))
-            }
-            NeoField(
-                sponsorTeks,
-                { sponsorTeks = it.take(200) },
-                "Tulis teks sponsor (boleh nama sponsor saja)",
-                minLines = 2,
-                singleLine = false
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                NeoButton(
-                    onClick = {
-                        vm.sendKe(
-                            layar.id,
-                            RemoteCommand(cmd = RemoteCommands.SPONSOR, text = sponsorTeks)
-                        )
-                        sponsorBuka = false
-                    },
-                    modifier = Modifier.weight(1f).height(42.dp),
-                    icon = Icons.Rounded.PlayArrow,
-                    label = "Tampilkan",
-                    accent = Neo.Green,
-                    enabled = sponsorTeks.isNotBlank()
-                )
-                NeoButton(
-                    onClick = {
-                        vm.sendKe(layar.id, RemoteCommand(cmd = RemoteCommands.SPONSOR, text = ""))
-                        sponsorTeks = ""
-                    },
-                    modifier = Modifier.weight(1f).height(42.dp),
-                    icon = Icons.Rounded.Close,
-                    label = "Hentikan",
-                    accent = Neo.Red
-                )
-            }
-        }
-
-        // ---- Bingkai siaran & pelat nama kamera (Iterasi 81) ----
-        val bingkaiAktif = st?.frame.orEmpty().ifBlank { KatalogBingkai.BAWAAN }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                Icons.Rounded.FilterFrames,
-                contentDescription = null,
-                tint = Neo.Amber,
-                modifier = Modifier.size(16.dp)
-            )
-            Spacer(Modifier.width(8.dp))
+        // ======================================================= C · kamera
+        TeksBagian("C · Kamera HP layar")
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Column(Modifier.weight(1f)) {
                 Text(
-                    "Bingkai: " + KatalogBingkai.cari(bingkaiAktif).nama,
-                    fontSize = 12.sp,
+                    "Jendela kamera penceramah",
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
                     color = Neo.Text
                 )
                 Text(
-                    "Paket dibuat/diunggah di HP layar; di sini untuk mengganti saat live.",
+                    "Kamera milik HP yang tersambung ke TV (bukan kamera HP operator).",
                     fontSize = 9.sp,
                     color = Neo.Dim
                 )
             }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            KatalogBingkai.cepat.forEach { paket ->
-                NeoPill(
-                    text = paket.nama.split(" ").first(),
-                    modifier = Modifier.weight(1f),
-                    accent = Neo.Amber,
-                    active = bingkaiAktif == paket.id,
-                    onClick = { vm.aturBingkai(layar.id, paket.id) }
-                )
-            }
-        }
-
-        var pelatBuka by remember { mutableStateOf(false) }
-        var pelatNama by remember { mutableStateOf(st?.plateName.orEmpty()) }
-        var pelatJabatan by remember { mutableStateOf(st?.plateRole.orEmpty()) }
-        val pelatKosong = st?.plateName.isNullOrBlank()
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                Icons.Rounded.Badge,
-                contentDescription = null,
-                tint = if (pelatKosong) Neo.Dim else Neo.Cyan,
-                modifier = Modifier.size(16.dp)
-            )
-            Spacer(Modifier.width(8.dp))
-            Text(
-                if (pelatKosong) "Pelat nama: otomatis dari agenda"
-                else "Pelat nama: " + st?.plateName.orEmpty(),
-                fontSize = 11.sp,
-                color = Neo.Text,
-                modifier = Modifier.weight(1f)
+            NeoPill(
+                text = if (st?.camera == true) "Matikan ▸" else "Nyalakan ▸",
+                accent = if (st?.camera == true) Neo.Red else Neo.Green,
+                active = st?.camera == true,
+                onClick = {
+                    vm.sendKe(
+                        layar.id,
+                        RemoteCommand(RemoteCommands.CAMERA, value = SaklarLayar.nilaiKirim(st?.camera == true))
+                    )
+                }
             )
             NeoPill(
-                text = if (pelatBuka) "Tutup" else "Atur",
+                text = "Ganti lensa",
                 accent = Neo.Cyan,
-                active = pelatBuka,
-                onClick = { pelatBuka = !pelatBuka }
+                onClick = { vm.sendKe(layar.id, RemoteCommand(cmd = RemoteCommands.CAMERA_SWITCH)) }
             )
         }
-        if (pelatBuka) {
-            NeoField(pelatNama, { pelatNama = it.take(40) }, "Nama penceramah")
-            NeoField(pelatJabatan, { pelatJabatan = it.take(48) }, "Keterangan (mis. Penceramah)")
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                NeoButton(
-                    onClick = {
-                        vm.aturPelat(layar.id, pelatNama, pelatJabatan)
-                        pelatBuka = false
-                    },
-                    modifier = Modifier.weight(1f).height(42.dp),
-                    icon = Icons.Rounded.Check,
-                    label = "Pakai nama ini",
-                    accent = Neo.Green,
-                    enabled = pelatNama.isNotBlank()
-                )
-                NeoButton(
-                    onClick = {
-                        pelatNama = ""
-                        pelatJabatan = ""
-                        vm.aturPelat(layar.id, "", "")
-                    },
-                    modifier = Modifier.weight(1f).height(42.dp),
-                    icon = Icons.Rounded.Refresh,
-                    label = "Ikuti agenda",
-                    accent = Neo.Dim
-                )
-            }
-        }
+        Text(
+            "Sudut, ukuran, dan cermin jendela kamera operator diatur di lembar Kamera " +
+                "(tab Kamera pada halaman utama remote).",
+            fontSize = 9.sp,
+            color = Neo.Dim
+        )
 
-        // ---- Siaran video dari tautan / nobar (Iterasi 82) ----
-        var streamBuka by remember { mutableStateOf(false) }
-        var streamTeks by remember { mutableStateOf("") }
-        val streamAktif = st?.stream.orEmpty()
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                Icons.Rounded.LiveTv,
-                contentDescription = null,
-                tint = if (streamAktif.isNotBlank()) Neo.Red else Neo.Dim,
-                modifier = Modifier.size(16.dp)
-            )
-            Spacer(Modifier.width(8.dp))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    if (streamAktif.isBlank()) "Siaran video: tidak ada"
-                    else "Siaran video: " + st?.streamJudul.orEmpty(),
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Neo.Text,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    if (streamAktif.isBlank()) "Tempel tautan m3u8/mp4 untuk nobar"
-                    else "Mode " + (st?.streamMode ?: "PENUH") + " · autoplay",
-                    fontSize = 9.sp,
-                    color = Neo.Dim
+        // ================================================= D · siaran video
+        TeksBagian("D · Siaran video (nobar)")
+        SiaranEditor(vm = vm, layar = layar, st = st)
+
+        // ======================================================== E · suara
+        TeksBagian("E · Suara tayangan")
+        Text(
+            "Volume mengatur suara TV, bukan HP operator. Bisu berguna saat penceramah " +
+                "berbicara tanpa media.",
+            fontSize = 9.sp,
+            color = Neo.Dim
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf(30, 50, 70, 100).forEach { persen ->
+                NeoPill(
+                    text = "$persen%",
+                    modifier = Modifier.weight(1f),
+                    accent = Neo.Cyan,
+                    active = st?.volume == persen,
+                    onClick = {
+                        vm.sendKe(layar.id, RemoteCommand(RemoteCommands.VOLUME_SET, value = persen))
+                    }
                 )
             }
             NeoPill(
-                text = if (streamBuka) "Tutup" else "Atur",
-                accent = Neo.Red,
-                active = streamBuka,
-                onClick = { streamBuka = !streamBuka }
-            )
-        }
-        if (streamBuka) {
-            NeoField(streamTeks, { streamTeks = it.take(600) }, "Tautan siaran (m3u8 / mp4)")
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                NeoPill(
-                    text = "Contoh HLS",
-                    modifier = Modifier.weight(1f),
-                    accent = Neo.Cyan,
-                    onClick = { streamTeks = SumberStream.contoh.first().url }
-                )
-                NeoPill(
-                    text = "Contoh MP4",
-                    modifier = Modifier.weight(1f),
-                    accent = Neo.Cyan,
-                    onClick = { streamTeks = SumberStream.contoh.last().url }
-                )
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                val modeAktif = (st?.streamMode ?: ModeStream.PENUH).uppercase()
-                NeoPill(
-                    text = "Penuh (nobar)",
-                    modifier = Modifier.weight(1f),
-                    accent = Neo.Amber,
-                    active = modeAktif == ModeStream.PENUH,
-                    onClick = { vm.aturModeStream(layar.id, true) }
-                )
-                NeoPill(
-                    text = "Jendela",
-                    modifier = Modifier.weight(1f),
-                    accent = Neo.Amber,
-                    active = modeAktif == ModeStream.JENDELA,
-                    onClick = { vm.aturModeStream(layar.id, false) }
-                )
-                NeoPill(
-                    text = if (st?.streamMuted == true) "Bunyikan" else "Bisukan",
-                    modifier = Modifier.weight(1f),
-                    accent = Neo.Purple,
-                    active = st?.streamMuted == true,
-                    onClick = { vm.aturSuaraStream(layar.id, st?.streamMuted != true) }
-                )
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                NeoButton(
-                    onClick = { vm.putarStream(layar.id, streamTeks) },
-                    modifier = Modifier.weight(1f).height(40.dp),
-                    icon = Icons.Rounded.PlayArrow,
-                    label = if (streamAktif.isBlank()) "Putar" else "Ganti",
-                    accent = Neo.Green,
-                    enabled = streamTeks.isNotBlank()
-                )
-                NeoButton(
-                    onClick = {
-                        streamTeks = ""
-                        vm.putarStream(layar.id, "")
-                    },
-                    modifier = Modifier.weight(1f).height(40.dp),
-                    icon = Icons.Rounded.StopCircle,
-                    label = "Hentikan",
-                    accent = Neo.Red
-                )
-            }
-            val galatStream = st?.streamError.orEmpty()
-            if (galatStream.isNotBlank()) {
-                Text(galatStream, fontSize = 10.sp, color = Neo.Red)
-            }
-            Text(
-                "Autoplay: begitu tautan terkirim, video langsung berjalan di TV tanpa mengubah " +
-                    "slide. YouTube tidak bisa diputar langsung — pakai tautan .m3u8 atau .mp4.",
-                fontSize = 9.sp,
-                color = Neo.Dim
+                text = if (st?.muted == true) "Bunyikan" else "Bisu",
+                modifier = Modifier.weight(1f),
+                accent = Neo.Amber,
+                active = st?.muted == true,
+                onClick = {
+                    vm.sendKe(
+                        layar.id,
+                        RemoteCommand(RemoteCommands.AUDIO_MUTE, value = SaklarLayar.nilaiKirim(st?.muted == true))
+                    )
+                }
             )
         }
 
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        // ======================================================== F · waktu
+        TeksBagian("F · Timer pemateri")
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Icon(
                 Icons.Rounded.Timer,
                 contentDescription = null,
                 tint = if (st?.timerRunning == true) Neo.Amber else Neo.Dim,
                 modifier = Modifier.size(16.dp)
             )
-            Spacer(Modifier.width(8.dp))
-            Text(
-                "Timer pemateri: $timer",
-                fontSize = 12.sp,
-                color = Neo.Text,
-                modifier = Modifier.weight(1f)
-            )
+            Column(Modifier.weight(1f)) {
+                Text(
+                    timer,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = if (st?.timerRunning == true) Neo.Amber else Neo.Text
+                )
+                Text(
+                    if (st?.timerVisible == true) "Tampil di layar" else "Belum tampil di layar",
+                    fontSize = 9.sp,
+                    color = Neo.Dim
+                )
+            }
             NeoPill(
-                text = if (st?.timerRunning == true) "Jeda" else "Mulai",
+                text = if (st?.timerRunning == true) "Jeda ▸" else "Mulai ▸",
                 accent = Neo.Amber,
                 active = st?.timerRunning == true,
                 onClick = { vm.sendKe(layar.id, RemoteCommand(cmd = RemoteCommands.TIMER_TOGGLE)) }
             )
-            Spacer(Modifier.width(6.dp))
             NeoPill(
-                text = "Reset",
+                text = "Reset ▸",
                 accent = Neo.Dim,
                 onClick = { vm.sendKe(layar.id, RemoteCommand(cmd = RemoteCommands.TIMER_RESET)) }
             )
+            NeoPill(
+                text = if (st?.timerVisible == true) "Sembunyi ▸" else "Tampil ▸",
+                accent = Neo.Cyan,
+                active = st?.timerVisible == true,
+                onClick = {
+                    vm.sendKe(
+                        layar.id,
+                        RemoteCommand(
+                            RemoteCommands.TIMER_SHOW,
+                            value = SaklarLayar.nilaiKirim(st?.timerVisible == true)
+                        )
+                    )
+                }
+            )
         }
 
+        // ======================================================= G · acara
+        TeksBagian("G · Acara & sesi")
+        SaklarBaris(
+            judul = "Ikuti agenda",
+            keterangan = "Slide berpindah sendiri mengikuti jadwal acara.",
+            aktif = st?.autoFollow == true
+        ) {
+            vm.sendKe(
+                layar.id,
+                RemoteCommand(RemoteCommands.AUTO_FOLLOW, value = SaklarLayar.nilaiKirim(st?.autoFollow == true))
+            )
+        }
+        SaklarBaris(
+            judul = "Mode latihan",
+            keterangan = "Berlatih tanpa menyimpan skor, voting, dan rekap.",
+            aktif = st?.practice == true
+        ) {
+            vm.sendKe(
+                layar.id,
+                RemoteCommand(RemoteCommands.PRACTICE, value = SaklarLayar.nilaiKirim(st?.practice == true))
+            )
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             NeoButton(
                 onClick = { vm.sendKe(layar.id, RemoteCommand(cmd = RemoteCommands.EXIT)) },
@@ -1209,6 +1053,495 @@ fun LembarPengaturan(vm: RemoteViewModel, layar: LayarSession?, onTutup: () -> U
                 accent = Neo.Red
             )
         }
+    }
+}
+
+/** Satu baris sakelar lapisan: nama + keadaan + tombol yang menyebut akibatnya. */
+@Composable
+private fun SaklarBaris(
+    judul: String,
+    keterangan: String,
+    aktif: Boolean,
+    onClick: () -> Unit
+) {
+    Row(
+        Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                judul,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                color = if (aktif) Neo.Green else Neo.Text,
+                maxLines = 1
+            )
+            Text(keterangan, fontSize = 9.sp, color = Neo.Dim, maxLines = 2)
+        }
+        NeoPill(
+            text = if (aktif) "Sembunyi ▸" else "Tampil ▸",
+            accent = if (aktif) Neo.Green else Neo.Cyan,
+            active = aktif,
+            onClick = onClick
+        )
+    }
+}
+
+/** Penyunting teks sponsor: contoh siap pakai atau tulis sendiri. */
+@Composable
+private fun SponsorEditor(vm: RemoteViewModel, layar: LayarSession, st: RemoteState?) {
+    var buka by remember { mutableStateOf(false) }
+    var teks by remember { mutableStateOf("") }
+    val aktif = st?.sponsor.orEmpty()
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Icon(
+            Icons.Rounded.Campaign,
+            contentDescription = null,
+            tint = if (aktif.isNotBlank()) Neo.Amber else Neo.Dim,
+            modifier = Modifier.size(16.dp)
+        )
+        Text(
+            if (aktif.isBlank()) "Sponsor: belum ada teks" else "Sponsor: $aktif",
+            fontSize = 10.sp,
+            color = Neo.Text,
+            modifier = Modifier.weight(1f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        NeoPill(
+            text = if (buka) "Tutup" else "Tulis",
+            accent = Neo.Amber,
+            active = buka,
+            onClick = { buka = !buka }
+        )
+    }
+    if (buka) {
+        NeoField(teks, { teks = it.take(160) }, "Teks sponsor (berjalan di bawah)")
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            NeoButton(
+                onClick = {
+                    vm.sendKe(layar.id, RemoteCommand(RemoteCommands.SPONSOR, text = teks))
+                    buka = false
+                },
+                modifier = Modifier.weight(1f).height(40.dp),
+                icon = Icons.Rounded.PlayArrow,
+                label = "Tampilkan",
+                accent = Neo.Green,
+                enabled = teks.isNotBlank()
+            )
+            NeoButton(
+                onClick = {
+                    teks = ""
+                    vm.sendKe(layar.id, RemoteCommand(RemoteCommands.SPONSOR, text = ""))
+                },
+                modifier = Modifier.weight(1f).height(40.dp),
+                icon = Icons.Rounded.StopCircle,
+                label = "Hentikan",
+                accent = Neo.Red
+            )
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            ContohTeksSponsor.daftar.take(2).forEach { contoh ->
+                NeoPill(
+                    text = contoh.take(14) + "…",
+                    modifier = Modifier.weight(1f),
+                    accent = Neo.Cyan,
+                    onClick = { teks = contoh }
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Penyunting Brand Kit (Iterasi 86).
+ *
+ * Dulu hanya bisa dinyalakan/dimatikan dari remote, dan itu pun gagal karena
+ * tombol tanpa nilai dianggap "nyalakan". Sekarang: tampil/sembunyi **dan**
+ * sunting nama, tagline, serta warna — disimpan di pengaturan aplikasi layar
+ * sehingga chip merek langsung berubah tanpa membuka Studio.
+ */
+@Composable
+private fun BrandEditor(vm: RemoteViewModel, layar: LayarSession, st: RemoteState?) {
+    var buka by remember { mutableStateOf(false) }
+    var nama by remember(st?.brandNama) { mutableStateOf(st?.brandNama.orEmpty()) }
+    var tagline by remember(st?.brandTagline) { mutableStateOf(st?.brandTagline.orEmpty()) }
+    var warna by remember(st?.brandWarna) { mutableStateOf(st?.brandWarna.orEmpty()) }
+    val tampil = st?.brand == true
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                "Logo / Brand Kit",
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                color = if (tampil) Neo.Green else Neo.Text
+            )
+            Text(
+                if (tampil) {
+                    (st?.brandNama.orEmpty().ifBlank { "merek acara" }) +
+                        " · " + if (st?.brandTagline.isNullOrBlank()) "tanpa tagline" else st?.brandTagline.orEmpty()
+                } else {
+                    "Sedang disembunyikan dari layar"
+                },
+                fontSize = 9.sp,
+                color = Neo.Dim,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        NeoPill(
+            text = if (tampil) "Sembunyi ▸" else "Tampil ▸",
+            accent = if (tampil) Neo.Green else Neo.Cyan,
+            active = tampil,
+            onClick = {
+                vm.sendKe(
+                    layar.id,
+                    RemoteCommand(RemoteCommands.BRAND, value = SaklarLayar.nilaiKirim(tampil))
+                )
+            }
+        )
+        NeoPill(
+            text = if (buka) "Tutup" else "Sunting",
+            accent = Neo.Amber,
+            active = buka,
+            onClick = { buka = !buka }
+        )
+    }
+    if (buka) {
+        NeoField(nama, { nama = it.take(40) }, "Nama merek (mis. Tanwir Studio)")
+        NeoField(tagline, { tagline = it.take(60) }, "Tagline (mis. Majelis Ilmu & Dakwah)")
+        NeoField(warna, { warna = it.take(7) }, "Warna merek (#F2C879)")
+        Text(
+            if (WarnaHex.rapikan(warna).isBlank()) {
+                "Warna belum sah — tulis 6 digit heksadesimal, mis. #F2C879."
+            } else {
+                "Warna akan dipakai: " + WarnaHex.rapikan(warna)
+            },
+            fontSize = 9.sp,
+            color = if (WarnaHex.rapikan(warna).isBlank()) Neo.Red else Neo.Dim
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            ContohWarnaMerek.semua.take(4).forEach { kode ->
+                NeoPill(
+                    text = kode,
+                    modifier = Modifier.weight(1f),
+                    accent = Neo.Cyan,
+                    active = WarnaHex.rapikan(warna) == kode,
+                    onClick = { warna = kode }
+                )
+            }
+        }
+        NeoButton(
+            onClick = {
+                vm.sendKe(
+                    layar.id,
+                    RemoteCommand(
+                        cmd = RemoteCommands.BRAND_SET,
+                        text = nama.trim() + "|" + tagline.trim() + "|" + WarnaHex.rapikan(warna)
+                    )
+                )
+                buka = false
+            },
+            modifier = Modifier.fillMaxWidth().height(42.dp),
+            icon = Icons.Rounded.Check,
+            label = "Simpan Brand Kit ke layar",
+            accent = Neo.Green,
+            enabled = nama.isNotBlank()
+        )
+    }
+}
+
+/** Pemilih bingkai siaran kamera (10 paket + paket buatan pengguna). */
+@Composable
+private fun BingkaiEditor(vm: RemoteViewModel, layar: LayarSession, st: RemoteState?) {
+    var buka by remember { mutableStateOf(false) }
+    val aktif = st?.frame.orEmpty()
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Icon(
+            Icons.Rounded.FilterFrames,
+            contentDescription = null,
+            tint = if (aktif.isNotBlank()) Neo.Purple else Neo.Dim,
+            modifier = Modifier.size(16.dp)
+        )
+        Text(
+            "Bingkai siaran: " + if (aktif.isBlank()) "tanpa bingkai" else KatalogBingkai.cari(aktif).nama,
+            fontSize = 10.sp,
+            color = Neo.Text,
+            modifier = Modifier.weight(1f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        NeoPill(
+            text = if (buka) "Tutup" else "Pilih",
+            accent = Neo.Purple,
+            active = buka,
+            onClick = { buka = !buka }
+        )
+    }
+    if (buka) {
+        KatalogBingkai.semua.take(5).forEach { bingkai ->
+            NeoPill(
+                text = bingkai.nama,
+                modifier = Modifier.fillMaxWidth(),
+                accent = Neo.Purple,
+                active = aktif == bingkai.id,
+                onClick = {
+                    vm.sendKe(layar.id, RemoteCommand(RemoteCommands.FRAME, text = bingkai.id))
+                    buka = false
+                }
+            )
+        }
+        NeoPill(
+            text = "Tanpa bingkai",
+            modifier = Modifier.fillMaxWidth(),
+            accent = Neo.Dim,
+            active = aktif.isBlank(),
+            onClick = {
+                vm.sendKe(layar.id, RemoteCommand(RemoteCommands.FRAME, text = ""))
+                buka = false
+            }
+        )
+    }
+}
+
+/** Penyunting pelat nama penceramah. */
+@Composable
+private fun PelatEditor(vm: RemoteViewModel, layar: LayarSession, st: RemoteState?) {
+    var buka by remember { mutableStateOf(false) }
+    var nama by remember(st?.plateName) { mutableStateOf(st?.plateName.orEmpty()) }
+    var jabatan by remember(st?.plateRole) { mutableStateOf(st?.plateRole.orEmpty()) }
+    val kosong = st?.plateName.isNullOrBlank()
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Icon(
+            Icons.Rounded.Badge,
+            contentDescription = null,
+            tint = if (kosong) Neo.Dim else Neo.Cyan,
+            modifier = Modifier.size(16.dp)
+        )
+        Text(
+            if (kosong) "Pelat nama: otomatis dari agenda"
+            else "Pelat nama: " + st?.plateName.orEmpty(),
+            fontSize = 10.sp,
+            color = Neo.Text,
+            modifier = Modifier.weight(1f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        NeoPill(
+            text = if (buka) "Tutup" else "Atur",
+            accent = Neo.Cyan,
+            active = buka,
+            onClick = { buka = !buka }
+        )
+    }
+    if (buka) {
+        NeoField(nama, { nama = it.take(40) }, "Nama penceramah")
+        NeoField(jabatan, { jabatan = it.take(48) }, "Keterangan (mis. Penceramah)")
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            NeoButton(
+                onClick = {
+                    vm.aturPelat(layar.id, nama, jabatan)
+                    buka = false
+                },
+                modifier = Modifier.weight(1f).height(42.dp),
+                icon = Icons.Rounded.Check,
+                label = "Pakai nama ini",
+                accent = Neo.Green,
+                enabled = nama.isNotBlank()
+            )
+            NeoButton(
+                onClick = {
+                    nama = ""
+                    jabatan = ""
+                    vm.aturPelat(layar.id, "", "")
+                },
+                modifier = Modifier.weight(1f).height(42.dp),
+                icon = Icons.Rounded.Refresh,
+                label = "Ikuti agenda",
+                accent = Neo.Dim
+            )
+        }
+    }
+}
+
+/** Kartu info/iklan: isi, posisi, tampil/sembunyi. */
+@Composable
+private fun KartuInfoEditor(vm: RemoteViewModel, layar: LayarSession, st: RemoteState?) {
+    var buka by remember { mutableStateOf(false) }
+    var judul by remember { mutableStateOf("") }
+    var isi by remember { mutableStateOf("") }
+    var posisi by remember { mutableStateOf(0) }
+    val aktif = st?.overlay.orEmpty()
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Icon(
+            Icons.Rounded.Tv,
+            contentDescription = null,
+            tint = if (aktif.isNotBlank()) Neo.Cyan else Neo.Dim,
+            modifier = Modifier.size(16.dp)
+        )
+        Text(
+            if (aktif.isBlank()) "Kartu info: tidak ada" else "Kartu info: " + aktif.lineSequence().last(),
+            fontSize = 10.sp,
+            color = Neo.Text,
+            modifier = Modifier.weight(1f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        NeoPill(
+            text = if (buka) "Tutup" else "Tulis",
+            accent = Neo.Cyan,
+            active = buka,
+            onClick = { buka = !buka }
+        )
+        if (aktif.isNotBlank()) {
+            NeoPill(
+                text = "Sembunyi ▸",
+                accent = Neo.Red,
+                active = true,
+                onClick = { vm.sendKe(layar.id, RemoteCommand(cmd = RemoteCommands.OVERLAY_HIDE)) }
+            )
+        }
+    }
+    if (buka) {
+        NeoField(judul, { judul = it.take(40) }, "Judul kartu (boleh kosong)")
+        NeoField(isi, { isi = it.take(200) }, "Isi kartu (info donasi, jadwal, …)")
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("Bawah", "Atas", "Kiri atas", "Kanan atas").forEachIndexed { idx, label ->
+                NeoPill(
+                    text = label,
+                    modifier = Modifier.weight(1f),
+                    accent = Neo.Cyan,
+                    active = posisi == idx,
+                    onClick = { posisi = idx }
+                )
+            }
+        }
+        NeoButton(
+            onClick = {
+                val teks = if (judul.isBlank()) isi.trim() else judul.trim() + "\n" + isi.trim()
+                vm.sendKe(
+                    layar.id,
+                    RemoteCommand(RemoteCommands.OVERLAY, value = posisi, text = teks)
+                )
+                buka = false
+            },
+            modifier = Modifier.fillMaxWidth().height(42.dp),
+            icon = Icons.Rounded.Campaign,
+            label = "Tampilkan kartu di layar",
+            accent = Neo.Green,
+            enabled = isi.isNotBlank()
+        )
+    }
+}
+
+/** Siaran video dari tautan: putar/hentikan, mode, suara, jendela. */
+@Composable
+private fun SiaranEditor(vm: RemoteViewModel, layar: LayarSession, st: RemoteState?) {
+    var buka by remember { mutableStateOf(false) }
+    var tautan by remember { mutableStateOf("") }
+    val aktif = st?.stream.orEmpty()
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Icon(
+            Icons.Rounded.LiveTv,
+            contentDescription = null,
+            tint = if (aktif.isNotBlank()) Neo.Red else Neo.Dim,
+            modifier = Modifier.size(16.dp)
+        )
+        Column(Modifier.weight(1f)) {
+            Text(
+                if (aktif.isBlank()) "Siaran video: tidak ada"
+                else "Siaran video: " + st?.streamJudul.orEmpty(),
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Bold,
+                color = Neo.Text,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                if (aktif.isBlank()) "Tempel tautan m3u8/mp4 untuk nobar"
+                else "Mode " + (st?.streamMode ?: "PENUH") + " · autoplay",
+                fontSize = 9.sp,
+                color = Neo.Dim
+            )
+        }
+        NeoPill(
+            text = if (buka) "Tutup" else "Atur",
+            accent = Neo.Red,
+            active = buka,
+            onClick = { buka = !buka }
+        )
+    }
+    if (buka) {
+        NeoField(tautan, { tautan = it.take(600) }, "Tautan siaran (m3u8 / mp4)")
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            NeoPill(
+                text = "Contoh HLS",
+                modifier = Modifier.weight(1f),
+                accent = Neo.Cyan,
+                onClick = { tautan = SumberStream.contoh.first().url }
+            )
+            NeoPill(
+                text = "Contoh MP4",
+                modifier = Modifier.weight(1f),
+                accent = Neo.Cyan,
+                onClick = { tautan = SumberStream.contoh.last().url }
+            )
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            val modeAktif = (st?.streamMode ?: ModeStream.PENUH).uppercase()
+            NeoPill(
+                text = "Penuh (nobar)",
+                modifier = Modifier.weight(1f),
+                accent = Neo.Amber,
+                active = modeAktif == ModeStream.PENUH,
+                onClick = { vm.aturModeStream(layar.id, true) }
+            )
+            NeoPill(
+                text = "Jendela",
+                modifier = Modifier.weight(1f),
+                accent = Neo.Amber,
+                active = modeAktif == ModeStream.JENDELA,
+                onClick = { vm.aturModeStream(layar.id, false) }
+            )
+            NeoPill(
+                text = if (st?.streamMuted == true) "Bunyikan" else "Bisukan",
+                modifier = Modifier.weight(1f),
+                accent = Neo.Purple,
+                active = st?.streamMuted == true,
+                onClick = { vm.aturSuaraStream(layar.id, st?.streamMuted != true) }
+            )
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            NeoButton(
+                onClick = { vm.putarStream(layar.id, tautan) },
+                modifier = Modifier.weight(1f).height(40.dp),
+                icon = Icons.Rounded.PlayArrow,
+                label = if (aktif.isBlank()) "Putar" else "Ganti",
+                accent = Neo.Green,
+                enabled = tautan.isNotBlank()
+            )
+            NeoButton(
+                onClick = {
+                    tautan = ""
+                    vm.putarStream(layar.id, "")
+                },
+                modifier = Modifier.weight(1f).height(40.dp),
+                icon = Icons.Rounded.StopCircle,
+                label = "Hentikan",
+                accent = Neo.Red
+            )
+        }
+        val galatStream = st?.streamError.orEmpty()
+        if (galatStream.isNotBlank()) {
+            Text(galatStream, fontSize = 10.sp, color = Neo.Red)
+        }
+        Text(
+            "Autoplay: begitu tautan terkirim, video langsung berjalan di TV tanpa mengubah " +
+                "slide. YouTube tidak bisa diputar langsung — pakai tautan .m3u8 atau .mp4.",
+            fontSize = 9.sp,
+            color = Neo.Dim
+        )
     }
 }
 

@@ -507,7 +507,7 @@ fun PlayerScreen(
                             fontSize = 11.sp
                         )
                         Text(
-                            formatTimer(vm.timerElapsed()),
+                            formatTimer(vm.timerNow),
                             color = if (vm.timerRunning) AccentTint else Color.White,
                             fontSize = 22.sp,
                             fontWeight = FontWeight.Bold

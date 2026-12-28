@@ -4,6 +4,7 @@ import android.content.Context
 import android.media.AudioManager
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -20,6 +21,8 @@ import com.tanwir.studio.data.local.entity.SlideLayout
 import com.tanwir.studio.data.local.entity.AgendaStatus
 import com.tanwir.studio.data.repository.BingkaiStore
 import com.tanwir.studio.domain.KameraJendela
+import com.tanwir.studio.domain.SaklarLayar
+import com.tanwir.studio.domain.WarnaHex
 import com.tanwir.studio.domain.BingkaiSiaran
 import com.tanwir.studio.domain.GameActionRow
 import com.tanwir.studio.domain.GameRecap
@@ -336,6 +339,15 @@ class PlayerViewModel(
     var timerVisible by mutableStateOf(false)
         private set
     var timerRunning by mutableStateOf(false)
+
+    /**
+     * Timer yang sedang berjalan dalam milidetik, diperbarui tiap 0,5 detik
+     * (Iterasi 86). Dulu layar memanggil `timerElapsed()` langsung saat
+     * menggambar, sehingga angkanya **tidak pernah bergerak** — tampilan mentok
+     * di 00:00 walau timer sudah mulai (keluhan lapangan).
+     */
+    var timerNow by mutableLongStateOf(0L)
+        private set
         private set
     private var timerAccumulated = 0L
     private var timerStartedAt = 0L
@@ -948,6 +960,10 @@ class PlayerViewModel(
             cameraSize = remoteCameraSize,
             cameraMirror = remoteCameraMirror,
             brand = brandVisible,
+            brandNama = settings.value?.brandName.orEmpty(),
+            brandTagline = settings.value?.brandTagline.orEmpty(),
+            brandWarna = settings.value?.brandColor.orEmpty(),
+            timerVisible = timerVisible,
             sponsor = sponsorText.orEmpty(),
             frame = bingkaiId,
             plateName = plateNama.orEmpty(),
@@ -993,6 +1009,28 @@ class PlayerViewModel(
         )
     }
 
+    /**
+     * Simpan identitas merek (Brand Kit) dari remote (Iterasi 86).
+     *
+     * Remote mengirim "nama|tagline|#warna". Bagian kosong dibiarkan seperti
+     * sebelumnya, kecuali operator memang mengosongkan nama/tagline.
+     */
+    private fun simpanBrand(nama: String, tagline: String, warna: String) {
+        if (nama.isBlank() && tagline.isBlank() && warna.isBlank()) return
+        val warnaSah = WarnaHex.rapikan(warna)
+        viewModelScope.launch {
+            container.settingsRepo.update { lama ->
+                lama.copy(
+                    brandName = nama.ifBlank { lama.brandName },
+                    brandTagline = tagline,
+                    brandColor = warnaSah.ifBlank { lama.brandColor }
+                )
+            }
+            tampilkanNotice("Brand Kit diperbarui")
+            notifyState()
+        }
+    }
+
     private fun notifyState() {
         // Isi volume awal supaya remote tidak menampilkan "—" saat pertama dibuka.
         if (audioVolume < 0) audioVolume = bacaVolumePersen()
@@ -1002,7 +1040,13 @@ class PlayerViewModel(
     private fun handleCommand(command: RemoteCommand) {
         // Bukti terima: simpan nomor urut & nama perintah, lalu tampilkan
         // pemberitahuan singkat di layar supaya operator melihat reaksinya.
-        if (command.seq > seqPerintah) seqPerintah = command.seq
+        // (Iterasi 86) Layar WAJIB memantulkan nomor urut milik operator, apa pun
+        // nilai penghitung layar sendiri. Dulu hanya dipakai bila lebih besar,
+        // sehingga setelah layar melayani banyak perintah (atau operator lain),
+        // angka layar selalu lebih tinggi → semua jawaban dianggap "tidak
+        // dijawab" di remote (jejak: `jawaban layar: menunggu`, padahal perintah
+        // sudah jalan).
+        seqPerintah = if (command.seq > 0) command.seq else seqPerintah + 1
         // Perintah internal (denyut keadaan tiap 4 dtk, pairing, gambar kamera)
         // tidak diumumkan: dulu "Minta data layar" muncul berulang di HP layar
         // sehingga tayangan tertutup notifikasi yang tidak perlu.
@@ -1016,12 +1060,20 @@ class PlayerViewModel(
             RemoteCommands.PREV -> prev()
             RemoteCommands.JUMP -> jump(command.value)
             RemoteCommands.AUTO -> toggleAuto()
-            RemoteCommands.BLACK -> if (blackScreen != command.valueSafe(1) > 0) toggleBlack()
-            RemoteCommands.RUNNING -> {
-                val target = command.valueSafe(1) > 0
-                if (runningVisible != target) toggleRunning()
+            RemoteCommands.BLACK ->
+                if (SaklarLayar.perluUbah(command.value, blackScreen)) toggleBlack()
+            RemoteCommands.RUNNING ->
+                if (SaklarLayar.perluUbah(command.value, runningVisible)) toggleRunning()
+            RemoteCommands.BRAND ->
+                if (SaklarLayar.perluUbah(command.value, brandVisible)) toggleBrand()
+            RemoteCommands.BRAND_SET -> {
+                // Format: "nama|tagline|#warna" (bagian boleh kosong).
+                val bagian = command.text.split("|")
+                val nama = bagian.getOrNull(0)?.trim().orEmpty()
+                val tagline = bagian.getOrNull(1)?.trim().orEmpty()
+                val warna = bagian.getOrNull(2)?.trim().orEmpty()
+                simpanBrand(nama, tagline, warna)
             }
-            RemoteCommands.BRAND -> if (brandVisible != command.valueSafe(1) > 0) toggleBrand()
             RemoteCommands.FRAME -> if (command.text.isNotBlank()) pilihBingkai(command.text.trim())
             RemoteCommands.PLATE -> {
                 // Format: "nama\njabatan"; kosong = kembali memakai data agenda.
@@ -1045,8 +1097,10 @@ class PlayerViewModel(
                 // Sponsor hanya berguna bila teks berjalan memang ditampilkan.
                 if (sponsorText != null && !runningVisible) toggleRunning()
             }
-            RemoteCommands.CLOCK -> if (clockVisible != command.valueSafe(1) > 0) toggleClock()
-            RemoteCommands.FILMSTRIP -> if (filmstripVisible != command.valueSafe(1) > 0) toggleFilmstrip()
+            RemoteCommands.CLOCK ->
+                if (SaklarLayar.perluUbah(command.value, clockVisible)) toggleClock()
+            RemoteCommands.FILMSTRIP ->
+                if (SaklarLayar.perluUbah(command.value, filmstripVisible)) toggleFilmstrip()
             RemoteCommands.EMERGENCY -> {
                 if (command.text.isBlank()) clearEmergency() else showEmergency(command.text)
             }
@@ -1091,8 +1145,12 @@ class PlayerViewModel(
                 }
             }
             RemoteCommands.CAMERA -> {
-                val target = command.valueSafe(1) > 0
-                if (cameraVisible != target) setCameraPiP(target)
+                val target = SaklarLayar.target(command.value)
+                if (target == null) {
+                    setCameraPiP(!cameraVisible)
+                } else if (cameraVisible != target) {
+                    setCameraPiP(target)
+                }
             }
             RemoteCommands.EXIT -> requestExit()
             RemoteCommands.CAMERA_LAYOUT -> {
@@ -1154,7 +1212,8 @@ class PlayerViewModel(
             }
             RemoteCommands.TIMER_TOGGLE -> toggleTimer()
             RemoteCommands.TIMER_RESET -> resetTimer()
-            RemoteCommands.TIMER_SHOW -> toggleTimerVisible()
+            RemoteCommands.TIMER_SHOW ->
+                if (SaklarLayar.perluUbah(command.value, timerVisible)) toggleTimerVisible()
             RemoteCommands.SCENE_NEXT -> jumpToNextScene()
             RemoteCommands.WHEEL_SPIN -> spinWheel(remoteActor(command))
             RemoteCommands.WHEEL_RESET -> respinWheel(remoteActor(command))
@@ -1360,11 +1419,17 @@ class PlayerViewModel(
                 }
             }
         }
-        // Menjaga jam timer di perangkat operator tetap segar.
+        // Menjaga jam timer tetap segar: layar berdetak sendiri (timerNow) dan
+        // remote menerima keadaan tiap detik selama timer berjalan.
         viewModelScope.launch {
+            var detik = 0
             while (true) {
-                delay(1000)
-                if (timerRunning) notifyState()
+                delay(500)
+                // Layar berdetak 2×/detik supaya angka timer terlihat berjalan…
+                timerNow = timerElapsed()
+                detik++
+                // …tetapi keadaan hanya disiarkan 1×/detik agar Wi-Fi tidak sesak.
+                if (timerRunning && detik % 2 == 0) notifyState()
             }
         }
     }

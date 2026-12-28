@@ -91,6 +91,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import coil.request.ImageRequest
 import com.tanwir.studio.data.local.entity.SlideEntity
+import com.tanwir.studio.domain.TeksBerjalanGerak
 import com.tanwir.studio.domain.VoteCodec
 import com.tanwir.studio.remote.QrPairing
 import com.tanwir.studio.data.local.entity.SlideMedia
@@ -482,21 +483,34 @@ fun MarqueeBanner(
     }
     val text = messages[safeIndex]
     val anim = remember { Animatable(1f) }
-    var textWidthPx by remember { mutableIntStateOf(0) }
 
-    LaunchedEffect(text, speedLevel, gapSeconds) {
-        while (true) {
-            anim.snapTo(1f)
-            anim.animateTo(
-                targetValue = 0f,
-                animationSpec = tween(
-                    durationMillis = speedSeconds(speedLevel) * 1000,
-                    easing = LinearEasing
-                )
-            )
-            delay(gapSeconds.coerceAtLeast(0) * 1000L)
-            messageIndex = (messageIndex + 1) % messages.size
-        }
+    val textColor = textColorHex.toColor()
+    val baseBg = bgColorHex.toColor()
+    val kuat = opacityPercent.coerceIn(10, 100) / 100f
+    val bg = baseBg.copy(alpha = baseBg.alpha.coerceAtLeast(0.35f) * kuat)
+    val aksen = if (baseBg.luminance() < 0.5f) Color(0xFFFFC24B) else Color(0xFF0B1D3A)
+    val tebal = if (gaya.tebal) FontWeight.Bold else FontWeight.Normal
+    val density = androidx.compose.ui.platform.LocalDensity.current
+
+    // (Iterasi 86) Lebar teks diukur dengan gaya yang sama, tanpa batas layar.
+    // Dulu lebar dibaca dari hasil layout yang sudah dipotong selebar layar,
+    // sehingga teks panjang hanya berjalan sejauh lebar layar — sisa teksnya
+    // tidak pernah muncul (keluhan "teks panjang terpotong").
+    val pengukur = androidx.compose.ui.text.rememberTextMeasurer()
+    val lebarTeksPx = remember(text, textSizeSp, gaya.tebal, density) {
+        runCatching {
+            pengukur.measure(
+                text = text,
+                style = androidx.compose.ui.text.TextStyle(
+                    color = textColor,
+                    fontSize = textSizeSp.sp,
+                    letterSpacing = 0.3.sp,
+                    fontWeight = tebal
+                ),
+                maxLines = 1,
+                softWrap = false
+            ).size.width.toFloat()
+        }.getOrDefault((text.length * textSizeSp * density.density * 0.55f))
     }
 
     // Animasi gaya (Iterasi 79): hanya berjalan saat aplikasi memang menampilkan
@@ -509,7 +523,7 @@ fun MarqueeBanner(
             targetValue = 1.35f,
             animationSpec = infiniteRepeatable(
                 animation = tween(
-                    durationMillis = speedSeconds(speedLevel) * 90,
+                    durationMillis = TeksBerjalanGerak.detikDasar(speedLevel) * 90,
                     easing = LinearEasing
                 )
             ),
@@ -535,12 +549,6 @@ fun MarqueeBanner(
     }
     val kilau by keadaanKilau
     val nyala by keadaanNyala
-
-    val textColor = textColorHex.toColor()
-    val baseBg = bgColorHex.toColor()
-    val kuat = opacityPercent.coerceIn(10, 100) / 100f
-    val bg = baseBg.copy(alpha = baseBg.alpha.coerceAtLeast(0.35f) * kuat)
-    val aksen = if (baseBg.luminance() < 0.5f) Color(0xFFFFC24B) else Color(0xFF0B1D3A)
 
     Row(
         modifier = modifier
@@ -594,6 +602,29 @@ fun MarqueeBanner(
         }
         BoxWithConstraints(Modifier.weight(1f)) {
             val containerWidth = maxWidth
+            val containerWidthPx = with(density) { containerWidth.toPx() }
+
+            // Durasi dihitung dari lebar teks penuh + lebar kotak: kecepatan baca
+            // (px/detik) tetap sama, teks panjang tidak lagi "berhenti" di tengah.
+            LaunchedEffect(text, speedLevel, gapSeconds, containerWidthPx) {
+                while (true) {
+                    anim.snapTo(1f)
+                    anim.animateTo(
+                        targetValue = 0f,
+                        animationSpec = tween(
+                            durationMillis = TeksBerjalanGerak.durasiMs(
+                                speedLevel,
+                                containerWidthPx,
+                                lebarTeksPx
+                            ),
+                            easing = LinearEasing
+                        )
+                    )
+                    delay(gapSeconds.coerceAtLeast(0) * 1000L)
+                    messageIndex = (messageIndex + 1) % messages.size
+                }
+            }
+
             Text(
                 text = text,
                 color = textColor,
@@ -602,19 +633,16 @@ fun MarqueeBanner(
                 maxLines = 1,
                 softWrap = false,
                 overflow = TextOverflow.Clip,
-                fontWeight = if (gaya.tebal) FontWeight.Bold else FontWeight.Normal,
-                onTextLayout = { textWidthPx = it.size.width },
+                fontWeight = tebal,
                 modifier = Modifier
                     .padding(horizontal = 10.dp)
                     .graphicsLayer {
-                        val w = containerWidth.toPx()
-                        // anim: 1 = awal, 0 = akhir. Arah menentukan titik masuk.
-                        val jalan = 1f - anim.value
-                        translationX = if (ArahTextBerjalan.dariKanan(direction)) {
-                            w - (w + textWidthPx) * jalan
-                        } else {
-                            -textWidthPx + (w + textWidthPx) * jalan
-                        }
+                        translationX = TeksBerjalanGerak.tempuh(
+                            lebarLayarPx = size.width,
+                            lebarTeksPx = lebarTeksPx,
+                            jalan = 1f - anim.value,
+                            dariKanan = ArahTextBerjalan.dariKanan(direction)
+                        )
                     }
             )
             // Sapuan kilau (gaya SHIMMER): pita terang bergerak mengikuti arah baca.
@@ -630,7 +658,7 @@ fun MarqueeBanner(
                             )
                         )
                         .graphicsLayer {
-                            translationX = (containerWidth.toPx() + 120.dp.toPx()) *
+                            translationX = (containerWidthPx + 120.dp.toPx()) *
                                 if (ArahTextBerjalan.dariKanan(direction)) kilau else -kilau
                         }
                 )

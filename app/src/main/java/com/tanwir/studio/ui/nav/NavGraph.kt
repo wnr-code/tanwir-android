@@ -158,6 +158,12 @@ fun MajelisNavHost(navController: NavHostController) {
 
     // Iterasi 64: navigasi pindah posisi otomatis. Di lanskap rel samping (78 dp,
     // tinggi penuh) menggantikan kapsul bawah; tinggi layar jadi milik konten.
+    // (Iterasi 86) RemoteViewModel dibuat di sini, bukan di dalam `composable`,
+    // supaya sambungan ke layar TETAP HIDUP saat operator pindah tab (mis.
+    // memeriksa agenda lalu kembali ke remote). Dulu VM ikut mati bersama
+    // halaman, sambungan putus, dan layar melihat operator "pergi".
+    val remoteVm: RemoteViewModel = viewModel(initializer = { RemoteViewModel(container) })
+
     val pilihTujuan: (String) -> Unit = { route ->
         navController.navigate(route) {
             // Kembali ke kerangka utama agar tumpukan tidak menumpuk.
@@ -336,10 +342,7 @@ fun MajelisNavHost(navController: NavHostController) {
         }
 
         composable(Routes.REMOTE) {
-            val vm: RemoteViewModel = viewModel(
-                initializer = { RemoteViewModel(container) }
-            )
-            RemoteScreen(vm = vm, onBack = { navController.popBackStack() })
+            RemoteScreen(vm = remoteVm, onBack = { navController.popBackStack() })
         }
 
         composable(Routes.GUIDE) {

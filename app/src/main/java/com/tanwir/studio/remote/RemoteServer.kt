@@ -72,8 +72,50 @@ class RemoteServer(
             }
         }
 
+        /**
+         * Antrean siaran keadaan (Iterasi 86).
+         *
+         * Kenapa perlu: siaran keadaan dikirim dari thread lain (perubahan slide,
+         * denyut 3 detik). Bila HP operator lambat membaca, penulisan bisa
+         * **menahan** thread itu — dan lebih buruk lagi, thread pembaca perintah
+         * ikut menunggu kunci tulis. Akibatnya perintah operator berikutnya tidak
+         * terbaca dan sambungan tampak "menulis gagal" (laporan 0.11.0:
+         * `perintah terkirim 52 · gagal kirim 52`).
+         *
+         * Isi siaran selalu keadaan **terbaru**, jadi antrean hanya perlu 2 slot:
+         * yang lama boleh dibuang, yang penting tidak memblokir.
+         */
+        private val antreanSiaran = java.util.concurrent.LinkedBlockingQueue<String>(2)
+
+        private val pengirim = Thread {
+            while (alive) {
+                val baris = runCatching {
+                    antreanSiaran.poll(300, java.util.concurrent.TimeUnit.MILLISECONDS)
+                }.getOrNull() ?: continue
+                if (!sendJson(baris) && gagalTulis.get() >= 2) {
+                    close()
+                    break
+                }
+            }
+        }.apply {
+            isDaemon = true
+            name = "remote-kirim"
+            start()
+        }
+
+        /** Titipkan siaran keadaan tanpa menahan pemanggil. */
+        fun kirimCepat(line: String) {
+            if (!alive) return
+            if (!antreanSiaran.offer(line)) {
+                // Antrean penuh: buang yang tertua (keadaan basi), masukkan terbaru.
+                antreanSiaran.poll()
+                antreanSiaran.offer(line)
+            }
+        }
+
         fun close() {
             alive = false
+            antreanSiaran.clear()
             runCatching { socket.close() }
         }
     }
@@ -201,13 +243,9 @@ class RemoteServer(
         val line = RemoteJson.encodeToString(state)
         clients.forEach { client ->
             if (client.paired) {
-                // Satu kegagalan tulis belum tentu sambungan mati (Wi-Fi bisa
-                // tersedot sesaat, mis. saat kamera mengirim gambar). Klien baru
-                // dilepas setelah dua kegagalan berturut-turut — Iterasi 85.
-                if (!client.sendJson(line) && client.gagalTulis.get() >= 2) {
-                    client.close()
-                    clients.remove(client)
-                }
+                // Siaran dititipkan ke antrean per klien (Iterasi 86), sehingga
+                // HP operator yang lambat tidak pernah menahan pembacaan perintah.
+                client.kirimCepat(line)
             }
         }
     }
