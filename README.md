@@ -231,10 +231,11 @@ Aturan mudahnya: *yang menempel ke layar = HP 1, yang dipegang panitia = HP 2.*
 ./gradlew testDebugUnitTest     # jam/jadwal, voting, roda undian, protokol remote,
                                 # deteksi jenis berkas, jalur pengiriman laporan
 ```
-238 tes berjalan murni di JVM (tanpa emulator) dan otomatis dijalankan CI sebelum APK dibangun
+250 tes berjalan murni di JVM (tanpa emulator) dan otomatis dijalankan CI sebelum APK dibangun
 (jam/jadwal, deteksi jenis berkas, jalur pengiriman laporan, kegagalan jaringan & alamat lokal,
 voting & roda undian, protokol remote, jejak & diagnosa sambungan, ukuran jendela kamera,
-dan paritas kendali layar ↔ remote).
+paritas kendali layar ↔ remote, jenis tautan siaran & alamat sematannya, serta kategori
+editor slide).
 
 ## Arsitektur
 
@@ -1641,6 +1642,53 @@ celah dokumentasi & tampilan.
 7. **Uji JVM baru**: `ArchiveBackupTest` (pratinjau ZIP, penolakan zip-slip, ekspor →
    pratinjau konsisten) dan `RingkasanCadanganTest` (format ringkasan & ukuran).
 8. Versi naik ke **0.3.3 (versionCode 15)**.
+
+### Iterasi 91 — Editor slide dirapikan: empat kategori, bukan satu gulungan panjang
+**Permintaan:** "Bagian editor slide dirapikan, jangan dicampur-adukkan… biar tidak pusing.
+Apakah baiknya per-kategori sesuai data slide… aku ingin rapi dan terstruktur."
+
+Sebelumnya editor satu kolom gulir sepanjang ±1000 baris: pilihan tata letak, isian teks, warna,
+ukuran huruf, media, tautan siaran, scene, dan isian live **bercampur** menurut urutan kode.
+Pembagian barunya mengikuti **jenis data**, bukan urutan teknis:
+
+| Tab | Isinya | Kenapa di situ |
+|---|---|---|
+| **Isi** | tulisan/angka yang dibaca penonton untuk tata letak ini + kendali tata letak live | isi layar, bukan desain |
+| **Tampilan** | tata letak, warna, huruf, ukuran, animasi masuk | keputusan desain slide |
+| **Media** | gambar, video/audio, tautan siaran | berkas & tautan |
+| **Tayang** | kelengkapan, ringkasan, durasi, scene | perilaku saat live |
+
+1. **Empat kategori + alasan satu baris.** Pratinjau dan baris tab **tidak ikut tergulir**, jadi
+   pengguna selalu tahu sedang mengedit slide apa dan di kategori mana. Pratinjau dibatasi 200 dp
+   (aman di layar miring) dan tombol "Mainkan media" menempel di pojok pratinjau, bukan memakan
+   baris sendiri.
+2. **Semua 13 tata letak akhirnya bisa dipilih dari editor.** Dulu hanya 6 (Judul, Teks, Arab,
+   Kutipan, Gambar, Roda, Voting) — slide QR, hitung mundur, papan skor, kuis, siaran (lower third),
+   dan objek bebas **tidak bisa dipilih kembali**. Sekarang dikelompokkan tiga: *Teks & kutipan*,
+   *Gambar & siaran*, *Interaktif saat live*, masing-masing dengan alasan singkat dan bisa digeser
+   mendatar.
+3. **Isian mengikuti tata letak, bukan sebaliknya.** Tab Isi hanya menampilkan kolom milik tata letak
+   itu; isian live (QR, hitung mundur, papan skor, kuis, undian, voting) punya kartu sendiri.
+   Tata letak **Siaran (lower third)** kini punya isian (topik, pembicara, keterangan) yang dulu tidak
+   ada sama sekali; **objek bebas** menjelaskan bahwa teks/gambarnya diatur di editor objek.
+4. **Media dipisah tegas.** Gambar (hanya untuk tata letak Gambar — bila bukan, ada tombol
+   "Pakai tata letak Gambar" alih-alih kolom kosong), video/audio dengan status + loop, dan tautan
+   siaran dengan status "Terpasang", tombol **Lepas**, serta pesan galat **di tempat** (dulu hanya
+   toast yang cepat hilang).
+5. **Tab Tayang menjawab "apakah slide ini siap?".** Daftar kelengkapan menyebut hal yang kurang
+   **beserta tab tempat memperbaikinya** (mis. "Slide gambar belum punya gambar — pilih di tab
+   Media"), ringkasan tabel (tata letak, isi utama, gambar, materi, animasi, durasi, ukuran huruf,
+   scene), pengatur durasi, dan nama scene.
+6. **Warna tombol "Ubah" mengikuti tema.** Dulu hijau paku `#54D9A0` — nyaris tak terbaca di tema
+   terang. Sekarang memakai `colorScheme.primary`, dan `editor/SlideEditorScreen.kt` **dikeluarkan**
+   dari daftar izin warna literal (14 berkas berizin, turun dari 15).
+7. **Penjaga baru `tools/check_editor_kategori.py`** (ikut CI, punya `--self-test`): setiap
+   `SlideLayout` di basis data wajib terdaftar di kelompok editor, punya label **dan** penjelasan,
+   tanpa duplikat/typo — supaya kejadian "tata letak hilang dari editor" tidak terulang.
+8. **Uji JVM baru `EditorSlideTest` (7 uji)** → **250 uji JVM**: kelengkapan 13 tata letak, kelompok
+   tanpa tumpang tindih, penanda interaktif/gambar/objek, urutan kategori, isi ringkasan, dan daftar
+   "belum lengkap" yang harus menunjuk tab yang benar.
+9. Versi **0.11.7 (versionCode 44)**.
 
 ### Iterasi 90 — Multi fungsi streaming: YouTube, Vidio, dan media sosial lain benar-benar berputar
 **Permintaan:** "Tautan Vidio juga harus bisa berfungsi, URL dari media sosial seperti YouTube, Vidio
