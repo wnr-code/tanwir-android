@@ -1643,6 +1643,76 @@ celah dokumentasi & tampilan.
    pratinjau konsisten) dan `RingkasanCadanganTest` (format ringkasan & ukuran).
 8. Versi naik ke **0.3.3 (versionCode 15)**.
 
+### Iterasi 94 — Setiap latar template berbeda sesuai kategori, semua ornamen beranimasi
+**Permintaan:** "Setiap latar template beda-beda sesuai dengan kategori. Kategori islami ada
+ornamen islami, Ramadhan ada lampu dan ketupat, Maulid ada kaligrafi Muhammad dan ornamen islami,
+begitu juga Isra Miraj, kategori pesantren ornamen pesantren. **Semua ornamen beranimasi.** Berlaku
+juga ornamen untuk teks berjalan. Buatlah yang banyak, berlaku untuk semua kategori." Ditambah
+contoh konkret: *Kajian Rutin setiap Malam Jum'at ke-4, 19:30, KH. Apip Muplih Muhajir, Masjid Cut
+Nyak Dhien, Ciamis–Cisaray–Margaluyu, Ikhwan Cigatas, #TongEurunNgaji.*
+
+**A. Sepuluh kategori, delapan nuansa ornamen**
+
+| Kategori | Ornamen (beranimasi) |
+|---|---|
+| Kajian & majelis taklim | bintang delapan berputar + arabesque sudut |
+| Islami umum | arabesque emas berdenyut |
+| **Ramadhan** | **lentera bergoyang + ketupat + bulan sabit + bintang berkelip** |
+| **Maulid Nabi** | **kaligrafi "محمد" bercahaya + ornamen islami sudut** |
+| **Isra Mikraj** | **kubah & menara + bintang + berkas cahaya naik** |
+| **Pesantren** | **kubah, tumpukan kitab, pagar bambu** |
+| Walimah & keluarga | lengkung pelaminan + kelopak melayang |
+| Seminar & pelatihan | garis geometri bergerak + kurung sudut |
+| Siaran live | geometri ringan (tidak menutupi tayangan) |
+| Umum | lingkaran cahaya (bokeh) |
+
+**B. 43 latar siap pakai — banyak, dan tidak ada yang kembar**
+`domain/LatarKatalog.kt` memuat **43 latar** tersebar di 10 kategori (Kajian 7, Ramadhan 5,
+Maulid 4, Isra Mikraj 4, Pesantren 4, Islami 3, Walimah 4, Seminar 4, Siaran 4, Umum 4). Tiap latar
+membawa dua warna latar, satu aksen, satu nuansa ornamen, dan satu nomor variasi gambar — jadi dua
+template dalam kategori yang sama pun tetap berbeda tampilannya.
+
+**C. Cara memasangnya tanpa menambah kolom basis data**
+Latar dipilih dari **warna slide** (`LatarKatalog.cocok(bg, aksen)`): setiap template bawaan punya
+palet unik, sehingga template otomatis mendapat latarnya sendiri — termasuk di layar presentasi,
+pratinjau editor, daftar slide, dan galeri template. Kalau pengguna mengganti warna, latar ikut
+menyesuaikan ke warna terdekat (tidak jatuh ke satu latar yang sama untuk semua orang). Tidak ada
+migrasi Room, jadi tidak ada risiko data pengguna.
+
+**D. Ornamen juga di teks berjalan**
+`MarqueeBanner` kini menggambar `TandaOrnamen` di ujung kanan (bulan sabit/lentera/kubah/bintang
+sesuai kategori) dengan denyut halus; nuansa ditebak dari warna banner, jadi semua pemanggil
+(pemutar, pratinjau, layar kedua) langsung ikut tanpa perubahan. Tab **Pesan berjalan** kini
+menyebut ornamen mana yang sedang dipakai dan alasannya.
+
+**E. Pemilih latar di editor slide**
+Tab **Tampilan → "Latar & ornamen"** menampilkan latar aktif (nama, kategori, nuansa, alasan),
+daftar kategori, dan pilihan latar lain. Memilih latar ikut menyetel warna latar, aksen, dan warna
+teks (kontras dijaga `TemaKontras`), jadi tulisan tidak pernah jadi tak terbaca.
+
+**F. Contoh Kajian Rutin (permintaan pengguna)**
+`domain/ContohKajian.kt` + template bawaan **"Kajian Rutin Malam Jum'at"** (id
+`kajian-rutin-jumat`, latar *Tong Eurun Ngaji*) berisi persis data yang diminta: judul *Kajian Rutin
+Malam Jum'at ke-4*, pukul **19:30**, penceramah **KH. Apip Muplih Muhajir**, **Masjid Cut Nyak
+Dhien**, alamat **Ciamis – Cisaray – Margaluyu**, penyelenggara **Ikhwan Cigatas**, slogan
+**#TongEurunNgaji** — lengkap dengan susunan acara dan 5 slide. Template ditanam dengan aturan
+"tambahkan yang belum ada", jadi pengguna lama mendapatkannya saat membuka aplikasi lagi.
+
+**G. Ringan saat live**
+Semua ornamen digambar sebagai vektor Compose (tanpa berkas gambar, tanpa internet), alfa rendah
+(0,05–0,22) dan dijauhkan dari bagian tengah agar tulisan tetap jelas. Animasinya **satu**
+`rememberInfiniteTransition` 12 detik yang dipakai bersama semua bentuk — bukan satu animasi per
+ornamen. Pratinjau kecil (daftar slide/galeri) memakai `ornamenHidup = false` agar daftar tetap
+mulus. Tidak ada jendela tunggu: semuanya digambar pada bingkai yang sama.
+
+**H. Penjaga baru `tools/check_latar_kategori.py`** (ikut CI): setiap kategori wajib punya ≥ 2
+latar, setiap nuansa wajib punya cabang gambar di `OrnamenLatar.kt` (kalau tidak, kategori itu akan
+kosong tanpa ketahuan), id latar unik, warna latar ≠ warna aksen, dan `MarqueeBanner` wajib memakai
+ornamen. Ditambah **10 uji JVM** (`LatarKategoriTest`) yang memeriksa katalog, pencocokan warna,
+keterkaitan kategori↔nuansa, penebakan kategori dari teks template, serta isi contoh kajian.
+
+Versi **0.12.0 (versionCode 47)**.
+
 ### Iterasi 93 — Lembar & dialog bisa digulir di lanskap, dan tata letak menyesuaikan diri
 **Laporan (tangkapan layar):** lembar **"Tambah Slide"** menampilkan kartu yang terpotong di bawah
 dan **tidak bisa digulir**; "Dan di editor slide.. tidak bisa di gulir.. kalo orientasi otomatis..

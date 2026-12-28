@@ -45,6 +45,10 @@ BERKAS_IZIN: dict[str, str] = {
     # (laporan #26). Yang benar-benar butuh warna literal didaftarkan satu per satu.
     "theme/Theme.kt": "definisi skema warna tema (sumber token MaterialTheme)",
     "editor/ObjectSlideEditor.kt": "kanvas objek slide di atas latar gelap panggung",
+    # (Iterasi 94) Ornamen latar: warna ornamen diturunkan dari warna aksen slide
+    # (param `warna`), bukan dari token tema — hanya nyala lilin lentera yang
+    # literal karena memang cahaya, bukan permukaan.
+    "common/OrnamenLatar.kt": "penggambar ornamen latar; warna datang dari slide",
 }
 
 # Direktori yang memang berisi kanvas/panggung (tidak memakai token tema).

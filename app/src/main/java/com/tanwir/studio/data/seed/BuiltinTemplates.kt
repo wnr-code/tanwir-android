@@ -1,6 +1,7 @@
 package com.tanwir.studio.data.seed
 
 import com.tanwir.studio.data.local.entity.EventTemplateEntity
+import com.tanwir.studio.domain.ContohKajian
 import com.tanwir.studio.domain.PaletteSpec
 import com.tanwir.studio.domain.TemplateAgendaItem
 import com.tanwir.studio.domain.TemplateSlide
@@ -48,6 +49,10 @@ object BuiltinTemplates {
     private val pWebinar = PaletteSpec("#0E1224", "#1A2242", "#7C9CFF", "#EDF1FF", "#0A1330", "#A6B2D9", 14, 3, "sans")
     private val pQuiz = PaletteSpec("#101A3D", "#1B2A63", "#FFD166", "#EEF3FF", "#20180A", "#A9B6DE", 20, 5, "sans")
     private val pGameShow = PaletteSpec("#180A2B", "#2A1250", "#FF7AC8", "#FFF3FB", "#24021A", "#B49CCB", 16, 6, "sans")
+    // Iterasi 94: contoh kajian rutin malam Jum'at (diminta pengguna).
+    private val pKajianRutin = PaletteSpec(
+        "#071A14", "#0F3327", "#E9C46A", "#F3F7F1", "#201A02", "#A9BFB2", 18, 5, "serif"
+    )
     private val pOverlay = PaletteSpec("#000000", "#0A0A0A", "#F2C879", "#FFFFFF", "#1A1202", "#9A9A9A", 8, 0, "sans")
 
     // Susunan agenda umum kegiatan keislaman.
@@ -343,6 +348,11 @@ object BuiltinTemplates {
     )
 
     fun all(): List<EventTemplateEntity> = listOf(
+        // Iterasi 94: contoh konkret dari pengguna — kajian rutin malam Jum'at.
+        entity(
+            "kajian-rutin-jumat", "Kajian Rutin Malam Jum'at", "Kajian rutin mingguan",
+            pKajianRutin, ContohKajian.agenda(), ContohKajian.slides()
+        ),
         entity(
             "islamic-emerald", "Islamic Emerald Soft Tactile", "Pengajian & majelis taklim",
             pIslamicEmerald, agendaPengajian, defaultSlides("Nama Masjid / Panitia")

@@ -65,6 +65,9 @@ import com.tanwir.studio.data.local.entity.RunningTextPosition
 import com.tanwir.studio.domain.ArahTextBerjalan
 import com.tanwir.studio.domain.ContohTeksSponsor
 import com.tanwir.studio.domain.KatalogTextBerjalan
+import com.tanwir.studio.domain.NuansaOrnamen
+import com.tanwir.studio.domain.LatarKatalog
+import com.tanwir.studio.domain.KategoriAcara
 import com.tanwir.studio.domain.RingkasanTextBerjalan
 import com.tanwir.studio.domain.toColor
 import com.tanwir.studio.ui.common.IsiDialogGulir
@@ -185,6 +188,25 @@ fun RunningTextTab(
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                // (Iterasi 94) Ornamen banner mengikuti kategori acara.
+                run {
+                    val latarBanner = LatarKatalog.cocok(config.bgColor, config.textColor)
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        "Ornamen banner: " + NuansaOrnamen.label(latarBanner.nuansa) +
+                            " (" + KategoriAcara.label(latarBanner.kategori) + ")",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        "Semua kategori punya ornamen sendiri yang beranimasi — Ramadhan " +
+                            "berlentera & ketupat, Maulid berkaligrafi, Isra Mikraj berkubah " +
+                            "& bintang, pesantren berpagar bambu. Ornamen mengikuti warna " +
+                            "banner ini, jadi tidak perlu disetel terpisah.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
                 Spacer(Modifier.height(14.dp))
                 Text("Arah jalan teks", style = MaterialTheme.typography.titleSmall)
                 InfoHint(

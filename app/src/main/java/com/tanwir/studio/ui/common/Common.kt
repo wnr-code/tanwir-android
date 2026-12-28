@@ -109,6 +109,8 @@ import com.tanwir.studio.domain.AnimasiTextBerjalan
 import com.tanwir.studio.domain.ArahTextBerjalan
 import com.tanwir.studio.domain.GayaTextBerjalan
 import com.tanwir.studio.domain.KatalogTextBerjalan
+import com.tanwir.studio.domain.LatarKatalog
+import com.tanwir.studio.domain.NuansaOrnamen
 import com.tanwir.studio.domain.toColor
 import com.tanwir.studio.util.formatCountdown
 import kotlinx.coroutines.delay
@@ -479,6 +481,12 @@ fun MarqueeBanner(
     gapSeconds: Int,
     direction: String = ArahTextBerjalan.BAWAAN,
     gaya: GayaTextBerjalan = KatalogTextBerjalan.cari(null),
+    /**
+     * Nuansa ornamen untuk banner (Iterasi 94). Kosong = ditebak dari warna
+     * banner, sehingga ornamen otomatis mengikuti kategori acara tanpa perlu
+     * mengubah semua pemanggil.
+     */
+    nuansa: String = "",
     modifier: Modifier = Modifier
 ) {
     if (messages.isEmpty()) return
@@ -495,6 +503,13 @@ fun MarqueeBanner(
     val kuat = opacityPercent.coerceIn(10, 100) / 100f
     val bg = baseBg.copy(alpha = baseBg.alpha.coerceAtLeast(0.35f) * kuat)
     val aksen = if (baseBg.luminance() < 0.5f) Color(0xFFFFC24B) else Color(0xFF0B1D3A)
+    // Ornamen mengikuti kategori acara; bila pemanggil tidak menyebutnya, ditebak
+    // dari warna banner sehingga tetap sesuai (Ramadhan ungu → lentera, dst.).
+    val nuansaBanner = if (NuansaOrnamen.sah(nuansa)) {
+        NuansaOrnamen.sahAtauBawaan(nuansa)
+    } else {
+        LatarKatalog.cocok(bgColorHex, textColorHex).nuansa
+    }
     val tebal = if (gaya.tebal) FontWeight.Bold else FontWeight.Normal
     val density = androidx.compose.ui.platform.LocalDensity.current
 
@@ -716,6 +731,11 @@ fun MarqueeBanner(
                     )
             )
         }
+        // Tanda ornamen di ujung kanan: penanda kategori yang berdenyut pelan
+        // (Iterasi 94 — "berlaku juga ornamen untuk running text").
+        Spacer(Modifier.width(2.dp))
+        TandaOrnamen(nuansa = nuansaBanner, warna = aksen, ukuran = 13.dp)
+        Spacer(Modifier.width(7.dp))
     }
 }
 
@@ -737,18 +757,28 @@ fun SlideCanvas(
     /** True saat roda sedang berputar: nama pemenang lama disembunyikan. */
     wheelSpinning: Boolean = false,
     /** Bertambah = operator menekan putar/jeda media dari remote (Iterasi 85). */
-    mediaTick: Int = 0
+    mediaTick: Int = 0,
+    /**
+     * Ornamen latar beranimasi (Iterasi 94). Dimatikan untuk pratinjau kecil
+     * (daftar slide, galeri template) supaya daftar tetap ringan.
+     */
+    ornamenHidup: Boolean = true
 ) {
     val bg = slide.bgColor.toColor()
-    val bgDeep = lerp(bg, Color.Black, 0.4f)
     val accent = slide.accentColor.toColor()
+    // Latar & ornamen mengikuti kategori template (Iterasi 94). Pencocokan dari
+    // warna slide: setiap template bawaan punya palet unik, jadi tiap template
+    // otomatis mendapat latar berbeda tanpa kolom tambahan di basis data.
+    val latar = LatarKatalog.cocok(slide.bgColor, slide.accentColor)
+    val latarAwal = latar.bg1.toColor()
+    val latarAkhir = latar.bg2.toColor()
     val textColor = slide.textColor.toColor()
     val muted = lerp(textColor, bg, 0.5f)
     val scale = slide.fontScale.coerceAtLeast(0.5f)
     // Font pilihan slide (bawaan / terunduh / berkas HP); null = ikut tema.
     val customFont = rememberFontFamily(slide.fontPath)
 
-    Box(modifier.background(Brush.verticalGradient(listOf(bg, bgDeep)))) {
+    Box(modifier.background(Brush.verticalGradient(listOf(latarAwal, latarAkhir)))) {
         androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
             drawCircle(
                 color = accent.copy(alpha = 0.10f),
@@ -761,6 +791,15 @@ fun SlideCanvas(
                 center = androidx.compose.ui.geometry.Offset(size.width * 0.06f, size.height * 0.92f)
             )
         }
+        // Ornamen kategori (Ramadhan: lentera & ketupat, Maulid: kaligrafi, …).
+        OrnamenLatar(
+            nuansa = latar.nuansa,
+            warna = accent,
+            latar = bg,
+            variasi = latar.variasi,
+            hidup = ornamenHidup,
+            modifier = Modifier.matchParentSize()
+        )
         val freeObjects = ObjectCodec.decode(slide.objectsJson)
         if (freeObjects.isNotEmpty()) {
             // Slide dengan objek bebas (studio desain lanjutan).
@@ -993,12 +1032,15 @@ fun SlideCanvas(
 fun SlidePreviewBox(
     slide: SlideEntity,
     modifier: Modifier = Modifier,
-    playMedia: Boolean = false
+    playMedia: Boolean = false,
+    /** Ornamen latar beranimasi; matikan untuk daftar panjang (Iterasi 94). */
+    ornamenHidup: Boolean = false
 ) {
     SlideCanvas(
         slide = slide,
         modifier = modifier.aspectRatio(16f / 9f),
-        playMedia = playMedia
+        playMedia = playMedia,
+        ornamenHidup = ornamenHidup
     )
 }
 

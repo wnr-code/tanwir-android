@@ -28,6 +28,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Timer
@@ -73,6 +75,11 @@ import com.tanwir.studio.di.LocalAppContainer
 import com.tanwir.studio.util.Format
 import com.tanwir.studio.util.MediaImport
 import com.tanwir.studio.domain.KategoriEditor
+import com.tanwir.studio.domain.TemaKontras
+import com.tanwir.studio.domain.NuansaOrnamen
+import com.tanwir.studio.domain.LatarTemplate
+import com.tanwir.studio.domain.LatarKatalog
+import com.tanwir.studio.domain.KategoriAcara
 import com.tanwir.studio.ui.common.duaPanelAktif
 import com.tanwir.studio.domain.RingkasanSlide
 import com.tanwir.studio.domain.SumberStream
@@ -537,7 +544,9 @@ private fun PratinjauRingkas(
                 .fillMaxWidth()
                 .clip(MaterialTheme.shapes.large)
                 .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.large),
-            playMedia = mainkanMedia
+            playMedia = mainkanMedia,
+            // Di editor ornamen bergerak, supaya pengguna melihat hasil akhirnya.
+            ornamenHidup = true
         )
         // Tombol kecil di pojok: jelas arahnya, tidak memakan baris sendiri.
         TextButton(
@@ -911,6 +920,165 @@ private fun IsianInteraktif(
 // ---------------------------------------------------------------------------
 
 @Composable
+/**
+ * Kartu "Latar & ornamen" (Iterasi 94).
+ *
+ * Pengguna meminta setiap template punya latar berbeda sesuai kategori, dan semua
+ * ornamennya beranimasi. Kartu ini menjelaskan latar yang sedang dipakai
+ * (nama + kategori + alasan) dan memberi pilihan latar lain **dalam kategori itu**
+ * (atau semua kategori bila perlu). Memilih latar ikut menyetel warna latar,
+ * aksen, dan warna teks agar kontrasnya tetap aman dibaca.
+ */
+@Composable
+private fun LatarBagian(
+    slide: SlideEntity,
+    onUbah: ((SlideEntity) -> SlideEntity) -> Unit
+) {
+    val aktif = LatarKatalog.cocok(slide.bgColor, slide.accentColor)
+    var kategori by remember(aktif.id) { mutableStateOf(aktif.kategori) }
+    val pilihan = LatarKatalog.untukKategori(kategori)
+
+    KartuBagian(
+        judul = "Latar & ornamen",
+        alasan = "Setiap kategori acara punya latar sendiri — Ramadhan berlentera & " +
+            "ketupat, Maulid berkaligrafi, Isra Mikraj berkubah & bintang, pesantren " +
+            "berpagar bambu. Semua ornamennya beranimasi dan ikut teks berjalan."
+    ) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(14.dp))
+                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.6f))
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                Icons.Rounded.AutoAwesome,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(20.dp)
+            )
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    aktif.nama,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    KategoriAcara.label(aktif.kategori) + " · " +
+                        NuansaOrnamen.namaPendek(aktif.nuansa) +
+                        if (aktif.variasi > 0) " #" + (aktif.variasi + 1) else "",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(
+            aktif.keterangan,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            "Pilih kategori latar",
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.Bold
+        )
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            KategoriAcara.urutan.forEach { id ->
+                if (LatarKatalog.untukKategori(id).none { it.kategori == id }) return@forEach
+                FilterChip(
+                    selected = kategori == id,
+                    onClick = { kategori = id },
+                    label = { Text(KategoriAcara.label(id)) }
+                )
+            }
+        }
+        Spacer(Modifier.height(4.dp))
+        pilihan.forEach { latar ->
+            LatarPilihanBaris(
+                latar = latar,
+                dipakai = latar.id == aktif.id,
+                onPilih = {
+                    val warnaTeks = TemaKontras.teksTerbaca(
+                        latar.bg1,
+                        if (TemaKontras.luminans(latar.bg1) > 0.5f) "#16241C" else "#F6F2E7"
+                    )
+                    onUbah {
+                        it.copy(
+                            bgColor = latar.bg1,
+                            accentColor = latar.accent,
+                            textColor = warnaTeks
+                        )
+                    }
+                }
+            )
+        }
+    }
+}
+
+/** Satu baris pilihan latar: nama, kategori, alasan singkat, dan tanda dipakai. */
+@Composable
+private fun LatarPilihanBaris(latar: LatarTemplate, dipakai: Boolean, onPilih: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(vertical = 3.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(
+                if (dipakai) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+                else MaterialTheme.colorScheme.surface.copy(alpha = 0.45f)
+            )
+            .clickable { onPilih() }
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        // Contoh warna latar & aksen (bukan gambar) supaya ringan.
+        Box(
+            Modifier
+                .size(30.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(latar.bg1.toColor())
+        ) {
+            Box(
+                Modifier
+                    .align(Alignment.BottomEnd)
+                    .size(12.dp)
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(latar.accent.toColor())
+            )
+        }
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                latar.nama,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = if (dipakai) FontWeight.Bold else FontWeight.Normal
+            )
+            Text(
+                NuansaOrnamen.namaPendek(latar.nuansa) + " · " + latar.keterangan,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        if (dipakai) {
+            Icon(
+                Icons.Rounded.Check,
+                contentDescription = "Sedang dipakai",
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(18.dp)
+            )
+        }
+    }
+}
+
 private fun TabTampilan(
     slide: SlideEntity,
     onUbah: ((SlideEntity) -> SlideEntity) -> Unit,
@@ -967,6 +1135,9 @@ private fun TabTampilan(
         ColorField("Warna teks", slide.textColor) { onBukaWarna("text") }
         ColorField("Warna aksen", slide.accentColor) { onBukaWarna("accent") }
     }
+
+    // (Iterasi 94) Latar & ornamen mengikuti kategori acara.
+    LatarBagian(slide = slide, onUbah = onUbah)
 
     KartuBagian(
         judul = "Huruf",

@@ -327,6 +327,42 @@ fun GuideScreen(onBack: () -> Unit) {
                         "penceramah. Perubahan sampai ke TV dalam hitungan milidetik."
                 )
             }
+            Section("Latar & ornamen sesuai kategori acara", JenisIlustrasi.SLIDE) {
+                Bullet(
+                    "Setiap template punya latar sendiri, jadi tidak ada dua acara yang " +
+                        "tampil sama persis. Latarnya juga menentukan ornamen yang bergerak " +
+                        "di belakang tulisan."
+                )
+                Bullet(
+                    "Ramadhan: lentera bergoyang, ketupat, bulan sabit, dan bintang berkelip. " +
+                        "Maulid: kaligrafi \"Muhammad\" bercahaya dengan ornamen islami. Isra Mikraj: " +
+                        "kubah & menara masjid dengan berkas cahaya naik. Pesantren: kubah, " +
+                        "tumpukan kitab, dan pagar bambu. Kajian: bintang delapan berputar."
+                )
+                Bullet(
+                    "Mau latar lain? Buka editor slide → tab Tampilan → kartu \"Latar & ornamen\". " +
+                        "Pilih kategorinya, lalu ketuk latar yang diinginkan — warna latar, aksen, " +
+                        "dan warna tulisan ikut disesuaikan agar tetap terbaca."
+                )
+                Bullet(
+                    "Ornamen juga muncul di teks berjalan (lambang kecil berdenyut di ujung " +
+                        "kanan banner) dan otomatis mengikuti warna banner, jadi tidak perlu " +
+                        "disetel terpisah."
+                )
+                Bullet(
+                    "Semua ornamen digambar langsung oleh aplikasi: tanpa unduhan, tanpa " +
+                        "internet, dan tidak membuat tayangan tersendat saat live."
+                )
+                HiddenInfo(
+                    explanation = "Ornamen sengaja dibuat redup (alpha 5–22 %) dan dijauhkan " +
+                        "dari bagian tengah layar supaya tulisan tetap terbaca dari jauh.",
+                    examples = listOf(
+                        "Bila ruangan sangat terang, pilih latar gelap (mis. Zamrud Kajian) agar aksen emas lebih tegas.",
+                        "Untuk siaran live, pilih kategori Siaran agar ornamennya paling ringan.",
+                        "Pratinjau kecil di daftar slide tidak dianimasikan supaya daftar tetap mulus; di layar presentasi tetap bergerak."
+                    )
+                )
+            }
             Section("Kalau tombol remote terasa tidak bekerja", JenisIlustrasi.REMOTE) {
                 Bullet("Lihat banner di bawah tab layar: hijau = siap dikendalikan, kuning = masih menyambung, merah = belum tersambung.")
                 Bullet("Setiap tombol yang ditekan memberi bukti: nama perintah + waktu jawaban layar (mis. \"Slide berikutnya ✓ 24 ms\").")

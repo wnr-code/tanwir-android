@@ -60,6 +60,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.tanwir.studio.data.local.entity.EventTemplateEntity
+import com.tanwir.studio.domain.KategoriAcara
+import com.tanwir.studio.domain.LatarKatalog
+import com.tanwir.studio.domain.NuansaOrnamen
 import com.tanwir.studio.domain.TemplatePreview
 import com.tanwir.studio.domain.toColor
 import com.tanwir.studio.ui.common.SectionHeader
@@ -303,6 +306,23 @@ fun EventEditorScreen(
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
+                    // (Iterasi 94) Kategori & latar yang otomatis dipakai template ini.
+                    if (selectedTemplate != null) {
+                        val latar = remember(selectedTemplate.id) {
+                            val p = TemplatePreview.paletteOf(selectedTemplate)
+                            LatarKatalog.untukTema(selectedTemplate.id)
+                                ?: LatarKatalog.cocok(p.bg1, p.accent)
+                        }
+                        Text(
+                            "Latar: " + latar.nama + " · " +
+                                KategoriAcara.label(latar.kategori) + " · " +
+                                NuansaOrnamen.namaPendek(latar.nuansa),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                     Spacer(Modifier.height(4.dp))
                     TextButton(
                         onClick = { showTemplateGallery = true },

@@ -49,6 +49,13 @@ jobs:
       - name: Periksa daftar dua panel
         run: python3 tools/check_dua_panel.py
 
+      # Iterasi 94: "setiap latar template beda-beda sesuai kategori… semua
+      # ornamen beranimasi… berlaku juga untuk teks berjalan". Penjaga ini
+      # memastikan setiap kategori punya beberapa latar dan setiap nuansa
+      # ornamen benar-benar punya penggambarnya.
+      - name: Periksa latar & ornamen kategori
+        run: python3 tools/check_latar_kategori.py
+
       # Iterasi 93: "lembar Tambah Slide tidak bisa digulir" di lanskap. Penjaga
       # ini memastikan setiap ModalBottomSheet memakai IsiLembarGulir dan setiap
       # AlertDialog panjang memakai IsiDialogGulir.
