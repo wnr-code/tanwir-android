@@ -60,9 +60,10 @@ fun DialogStreaming(vm: PlayerViewModel, onTutup: () -> Unit) {
 
     DialogLembar(judul = "Siaran video dari tautan", onTutup = onTutup) {
         Text(
-            "Tempelkan tautan siaran (HLS .m3u8, MP4, atau DASH .mpd), lalu tekan Putar — " +
-                "video langsung berjalan tanpa jeda dan tanpa mengubah slide acara. " +
-                "Cocok untuk nobar, siaran kajian dari pesantren lain, atau video sponsor.",
+            "Tempelkan tautan apa pun: YouTube, Vidio, Facebook, Instagram, TikTok, Vimeo, " +
+                "Dailymotion, Twitch, atau berkas .m3u8/.mpd/.mp4. Lalu tekan Putar — video " +
+                "langsung berjalan tanpa mengubah slide acara. Cocok untuk nobar, siaran " +
+                "kajian dari pesantren lain, atau video sponsor.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -75,7 +76,7 @@ fun DialogStreaming(vm: PlayerViewModel, onTutup: () -> Unit) {
                 galat = ""
             },
             label = { Text("Tautan video (URL)") },
-            placeholder = { Text("https://contoh.com/live.m3u8") },
+            placeholder = { Text("https://www.youtube.com/watch?v=…  atau  https://vidio.com/watch/…") },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
@@ -96,10 +97,20 @@ fun DialogStreaming(vm: PlayerViewModel, onTutup: () -> Unit) {
         val jenis = SumberStream.jenis(tautan)
         if (tautan.isNotBlank()) {
             Text(
-                JenisStream.label(jenis) + " · " + SumberStream.namaTampil(tautan),
+                "Dikenali sebagai: " + JenisStream.label(jenis) + " · " +
+                    SumberStream.namaTampil(tautan),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            val catatan = SumberStream.catatan(jenis)
+            if (catatan.isNotBlank()) {
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    catatan,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f)
+                )
+            }
         }
 
         Spacer(Modifier.height(10.dp))
@@ -196,10 +207,11 @@ fun DialogStreaming(vm: PlayerViewModel, onTutup: () -> Unit) {
                 .padding(10.dp)
         ) {
             Text(
-                "Catatan jujur: tautan YouTube/Facebook/Zoom tidak bisa diputar langsung oleh " +
-                    "aplikasi lain — minta tautan .m3u8 atau .mp4 kepada penyedianya. Untuk nobar " +
-                    "film dari panitia, tautan MP4 sudah cukup. Siaran hanya butuh internet/Wi-Fi; " +
-                    "slide, kamera, dan teks berjalan tetap jalan seperti biasa.",
+                "Cara kerjanya: YouTube, Vidio, dan media sosial lain diputar lewat pemutar " +
+                    "resmi platformnya di dalam aplikasi, sedangkan .m3u8/.mpd/.mp4 diputar " +
+                    "langsung. Bila sebuah video menolak tampil, itu keputusan pemilik video " +
+                    "(penyematan dimatikan atau berlangganan) — cari tautan lain. Siaran hanya " +
+                    "butuh internet/Wi-Fi; slide, kamera, dan teks berjalan tetap jalan.",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

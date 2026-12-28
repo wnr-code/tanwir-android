@@ -39,10 +39,18 @@ import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import com.tanwir.studio.data.local.entity.SlideEntity
+import com.tanwir.studio.domain.JenisStream
 import com.tanwir.studio.domain.SumberStream
 
 /**
- * Pemutar video dari **tautan jaringan** (HLS/DASH/MP4) — Iterasi 82.
+ * Pemutar video dari **tautan jaringan** — Iterasi 82, diperluas di Iterasi 90
+ * menjadi **multi sumber**: HLS/DASH/berkas lewat ExoPlayer, sedangkan tautan
+ * media sosial (YouTube, Facebook, Instagram, TikTok, Vimeo, Dailymotion,
+ * Twitch, Vidio) lewat pemutar sematan resmi platform ([PemutarSematan]).
+ *
+ * Pemilihan pemutar terjadi di sini, jadi semua tempat pemakaian (overlay
+ * siaran, slide tautan, pratinjau dialog) otomatis menerima semua jenis tautan
+ * tanpa perubahan.
  *
  * Satu komponen dipakai tiga tempat supaya perilakunya sama:
  *  1. overlay "siaran" di atas tayangan (nobar penuh layar atau jendela kecil),
@@ -67,6 +75,21 @@ fun PemutarStream(
     onGalat: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
+    val bersih = remember(url) { SumberStream.normalisasi(url) }
+    val jenis = remember(bersih) { SumberStream.jenis(bersih) }
+
+    // Media sosial: serahkan ke pemutar sematan platform (jalur resmi).
+    if (JenisStream.perluPemutarPlatform(jenis)) {
+        PemutarSematan(
+            url = bersih,
+            modifier = modifier,
+            bisu = bisu,
+            mediaTick = mediaTick,
+            onGalat = onGalat
+        )
+        return
+    }
+
     // State ditulis juga dari pendengar ExoPlayer (objek anonim), jadi dipakai
     // langsung sebagai MutableState — bukan properti terdelegasi — agar pasti
     // bisa ditangkap dan diubah dari luar komposisi.
@@ -77,7 +100,7 @@ fun PemutarStream(
     val player = remember(url, percobaan.value) {
         runCatching {
             ExoPlayer.Builder(context).build().apply {
-                setMediaItem(MediaItem.fromUri(SumberStream.normalisasi(url)))
+                setMediaItem(MediaItem.fromUri(bersih))
                 repeatMode = if (ulang) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
                 volume = if (bisu) 0f else 1f
                 playWhenReady = true

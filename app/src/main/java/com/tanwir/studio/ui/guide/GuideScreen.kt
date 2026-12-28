@@ -193,9 +193,10 @@ fun GuideScreen(onBack: () -> Unit) {
                         "(2) Remote → Pengaturan layar → bagian \"Siaran video\"."
                 )
                 Bullet(
-                    "Tempelkan tautan siaran — HLS berakhiran .m3u8, berkas .mp4, atau DASH .mpd. " +
-                        "Alamat tanpa https:// tetap diterima (otomatis dilengkapi), sisa spasi " +
-                        "dari salin-tempel dibuang."
+                    "Tempelkan tautan apa pun: YouTube (watch/shorts/live/youtu.be), Vidio, " +
+                        "Facebook, Instagram, TikTok, Vimeo, Dailymotion, Twitch, atau berkas " +
+                        "HLS .m3u8 / DASH .mpd / video .mp4. Alamat tanpa https:// tetap diterima " +
+                        "(otomatis dilengkapi), sisa spasi dari salin-tempel dibuang."
                 )
                 Bullet(
                     "Begitu ditekan Putar, video langsung berjalan (autoplay) di atas tayangan. " +
@@ -213,14 +214,17 @@ fun GuideScreen(onBack: () -> Unit) {
                         "di editor memakai pemutar yang sama dengan tayangan."
                 )
                 Bullet(
-                    "Jujur soal batasan: tautan YouTube, Facebook, dan Zoom ditolak dengan " +
-                        "penjelasan — layanan itu melarang aplikasi lain memutar siarannya. Minta " +
-                        "tautan .m3u8/.mp4 kepada penyedia, atau pakai \"Tayangkan layar\" dari HP."
+                    "Cara kerjanya: .m3u8/.mpd/.mp4 diputar langsung oleh pemutar aplikasi " +
+                        "(paling mulus), sedangkan YouTube, Vidio, dan media sosial lain diputar " +
+                        "lewat halaman sematan resmi platformnya di dalam aplikasi — gambar dan " +
+                        "suara tetap keluar. Bila sebuah video menolak tampil, itu keputusan " +
+                        "pemiliknya (penyematan dimatikan atau khusus pelanggan); cari tautan lain."
                 )
                 Bullet(
                     "Bila jaringan terputus, layar menampilkan alasan + tombol \"Coba lagi\" " +
                         "(bukan layar hitam tanpa penjelasan). Tombol Bisukan meredam suara siaran " +
-                        "tanpa mengubah volume slide."
+                        "tanpa mengubah volume slide. Zoom/Meet tidak menyediakan sematan — rekam " +
+                        "dulu rapatnya, atau pakai \"Tayangkan layar\" dari HP."
                 )
             }
             Section("Video slide: autoplay, ketuk untuk jeda, dan alasan bila gagal", JenisIlustrasi.SLIDE) {

@@ -66,6 +66,7 @@ import androidx.compose.ui.unit.sp
 import com.tanwir.studio.domain.KameraJendela
 import com.tanwir.studio.domain.SaklarLayar
 import com.tanwir.studio.domain.WarnaHex
+import com.tanwir.studio.domain.JenisStream
 import com.tanwir.studio.domain.ModeStream
 import com.tanwir.studio.domain.SumberStream
 import com.tanwir.studio.domain.KatalogBingkai
@@ -1459,7 +1460,7 @@ private fun SiaranEditor(vm: RemoteViewModel, layar: LayarSession, st: RemoteSta
                 overflow = TextOverflow.Ellipsis
             )
             Text(
-                if (aktif.isBlank()) "Tempel tautan m3u8/mp4 untuk nobar"
+                if (aktif.isBlank()) "YouTube, Vidio, m3u8/mp4 — semuanya bisa"
                 else "Mode " + (st?.streamMode ?: "PENUH") + " · autoplay",
                 fontSize = 9.sp,
                 color = Neo.Dim
@@ -1473,20 +1474,51 @@ private fun SiaranEditor(vm: RemoteViewModel, layar: LayarSession, st: RemoteSta
         )
     }
     if (buka) {
-        NeoField(tautan, { tautan = it.take(600) }, "Tautan siaran (m3u8 / mp4)")
+        NeoField(
+            tautan,
+            { tautan = it.take(600) },
+            "Tautan siaran (YouTube / Vidio / m3u8 / mp4)"
+        )
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             NeoPill(
                 text = "Contoh HLS",
                 modifier = Modifier.weight(1f),
                 accent = Neo.Cyan,
-                onClick = { tautan = SumberStream.contoh.first().url }
+                onClick = { tautan = SumberStream.contoh.getOrNull(0)?.url.orEmpty() }
             )
             NeoPill(
                 text = "Contoh MP4",
                 modifier = Modifier.weight(1f),
                 accent = Neo.Cyan,
-                onClick = { tautan = SumberStream.contoh.last().url }
+                onClick = { tautan = SumberStream.contoh.getOrNull(1)?.url.orEmpty() }
             )
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            NeoPill(
+                text = "Contoh YouTube",
+                modifier = Modifier.weight(1f),
+                accent = Neo.Cyan,
+                onClick = { tautan = SumberStream.contoh.getOrNull(2)?.url.orEmpty() }
+            )
+            NeoPill(
+                text = "Contoh Facebook",
+                modifier = Modifier.weight(1f),
+                accent = Neo.Cyan,
+                onClick = { tautan = SumberStream.contoh.getOrNull(3)?.url.orEmpty() }
+            )
+        }
+        if (tautan.isNotBlank()) {
+            val jenisTautan = SumberStream.jenis(tautan)
+            Text(
+                "Dikenali: " + JenisStream.label(jenisTautan),
+                fontSize = 9.sp,
+                fontWeight = FontWeight.Bold,
+                color = if (SumberStream.bisaDiputar(jenisTautan)) Neo.Green else Neo.Red
+            )
+            val catatanTautan = SumberStream.catatan(jenisTautan)
+            if (catatanTautan.isNotBlank()) {
+                Text(catatanTautan, fontSize = 9.sp, color = Neo.Dim)
+            }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             val modeAktif = (st?.streamMode ?: ModeStream.PENUH).uppercase()
@@ -1538,7 +1570,9 @@ private fun SiaranEditor(vm: RemoteViewModel, layar: LayarSession, st: RemoteSta
         }
         Text(
             "Autoplay: begitu tautan terkirim, video langsung berjalan di TV tanpa mengubah " +
-                "slide. YouTube tidak bisa diputar langsung — pakai tautan .m3u8 atau .mp4.",
+                "slide. YouTube, Vidio, Facebook, Instagram, TikTok, Vimeo, Dailymotion, dan " +
+                "Twitch diputar lewat pemutar resmi platformnya di dalam aplikasi; .m3u8/.mp4 " +
+                "diputar langsung.",
             fontSize = 9.sp,
             color = Neo.Dim
         )

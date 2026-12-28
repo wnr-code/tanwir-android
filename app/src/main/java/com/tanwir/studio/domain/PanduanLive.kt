@@ -97,8 +97,10 @@ object PanduanLive {
             cara = "Remote: Pengaturan layar → Siaran video → tempel tautan → Putar  ·  " +
                 "Layar: tombol Siaran di bar kontrol",
             tips = "Autoplay: video langsung berjalan tanpa mengubah slide. Mode Penuh untuk " +
-                "nobar, mode Jendela untuk siaran kecil di sudut. Tautan YouTube/Zoom tidak " +
-                "bisa diputar langsung — minta tautan .m3u8 atau .mp4."
+                "nobar, mode Jendela untuk siaran kecil di sudut. YouTube, Vidio, Facebook, " +
+                "Instagram, TikTok, Vimeo, Dailymotion, dan Twitch diputar lewat pemutar resmi " +
+                "platformnya; .m3u8/.mpd/.mp4 diputar langsung. Zoom/Meet tidak menyediakan " +
+                "sematan — rekam dulu lalu tempel berkasnya, atau pakai tayangan layar."
         ),
         KontrolLive(
             elemen = "Pemutar video pada slide",

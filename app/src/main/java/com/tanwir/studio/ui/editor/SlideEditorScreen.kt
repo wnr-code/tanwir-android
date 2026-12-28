@@ -442,8 +442,8 @@ fun SlideEditorScreen(
                 OutlinedTextField(
                     value = urlStream,
                     onValueChange = { urlStream = it },
-                    label = { Text("URL streaming (m3u8 / mp4)") },
-                    placeholder = { Text("https://contoh.com/live.m3u8") },
+                    label = { Text("URL siaran (YouTube / m3u8 / mp4)") },
+                    placeholder = { Text("https://www.youtube.com/watch?v=…") },
                     singleLine = true,
                     modifier = Modifier.weight(1f)
                 )
@@ -459,8 +459,9 @@ fun SlideEditorScreen(
                 }) { Text("Pakai") }
             }
             Text(
-                "Slide ini akan memutar siaran dari tautan (autoplay). Untuk nobar penuh layar " +
-                    "tanpa mengubah slide, pakai tombol Siaran di bar kontrol tayangan.",
+                "Slide ini akan memutar siaran dari tautan (autoplay). YouTube, Vidio, dan " +
+                    "media sosial lain diputar lewat pemutar resmi platformnya. Untuk nobar " +
+                    "penuh layar tanpa mengubah slide, pakai tombol Siaran di bar kontrol tayangan.",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

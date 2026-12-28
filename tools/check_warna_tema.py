@@ -36,6 +36,7 @@ BERKAS_IZIN: dict[str, str] = {
     "media/MediaLibraryScreen.kt": "label kecil di atas thumbnail foto",
     "media/MediaPreview.kt": "bingkai video (letterbox) + teks di atasnya",
     "common/PemutarStream.kt": "permukaan video siaran (hitam/letterbox) & label di atas gambar video",
+    "common/PemutarSematan.kt": "panggung video sematan platform (hitam, seperti PemutarStream) & keterangan di atas gambar",
     "remote/NeoUi.kt": "panggung remote bergaya neon (palet sendiri, terdokumentasi)",
     "remote/RemoteScreen.kt": "panggung remote bergaya neon",
     "remote/RemoteSheets.kt": "panggung remote bergaya neon",

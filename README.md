@@ -1642,6 +1642,51 @@ celah dokumentasi & tampilan.
    pratinjau konsisten) dan `RingkasanCadanganTest` (format ringkasan & ukuran).
 8. Versi naik ke **0.3.3 (versionCode 15)**.
 
+### Iterasi 90 — Multi fungsi streaming: YouTube, Vidio, dan media sosial lain benar-benar berputar
+**Permintaan:** "Tautan Vidio juga harus bisa berfungsi, URL dari media sosial seperti YouTube, Vidio
+dan media sosial lainnya… multi fungsi streaming."
+
+Sebelumnya fitur siaran (Iterasi 82) hanya menerima HLS/DASH/berkas dan **menolak** YouTube. Penolakan itu
+jujur tetapi tidak memenuhi permintaan. Sekarang jalurnya dibelah dua, sesuai aturan masing-masing layanan:
+
+1. **14 jenis tautan dikenali** (`JenisStream`): HLS, DASH, berkas video, YouTube, Facebook, Instagram,
+   TikTok, Vimeo, Dailymotion, Twitch, Vidio, RTSP, media sosial tanpa sematan, dan "belum dikenali".
+   Pemetaan memakai **nama host**, jadi semua bentuk tautan yang biasa dibagikan orang ikut dikenali:
+   `youtube.com/watch`, `/shorts/`, `/live/`, `youtu.be`, `fb.watch`, `instagram.com/reel|p|tv`,
+   `tiktok.com/@akun/video/…`, `vimeo.com/…`, `dailymotion.com/video/…`, `dai.ly/…`, `twitch.tv/kanal`,
+   `vidio.com/watch/…`.
+2. **Alamat sematan resmi per platform** (`SumberStream.embedUrl`) — YouTube `/embed/…`, Facebook
+   `plugins/video.php?href=…`, Instagram `/{reel|p|tv}/{kode}/embed/`, TikTok `embed/v2/{id}`,
+   Vimeo `player.vimeo.com/video/{id}`, Dailymotion `embed/video/{id}`, Twitch `player.twitch.tv/?channel=`,
+   Vidio `vidio.com/embed/{id}`. Ini **cara resmi** layanan tersebut; aplikasi tidak menambal/menambang
+   aliran video mentah (melanggar aturan layanan dan cepat rusak).
+3. **ID diekstrak tanpa mengubah huruf besar-kecil.** ID YouTube/Vimeo/Instagram peka huruf. Pencarian
+   penanda dilakukan tanpa peka huruf, tetapi potongan yang diambil dari alamat **asli** — kalau tidak
+   `aqz-KE-bpKQ` menjadi `aqz-ke-bpkq` dan videonya "tidak ditemukan".
+4. **Pemutar sematan baru** (`ui/common/PemutarSematan.kt`): `WebView` dengan JavaScript + DOM storage,
+   autoplay (`mediaPlaybackRequiresUserGesture = false` + `autoplay=1`), bisu diteruskan sebagai **perintah**
+   (postMessage ke YouTube/Vimeo, `video.muted` untuk halaman lain) **tanpa memuat ulang** sehingga siaran
+   tidak terhenti, putar/jeda dari remote tetap bekerja, halaman gagal dimuat → alasan berbahasa manusia +
+   "Coba lagi", dan keterangan "Ketuk layar bila video belum berjalan" (sebagian platform menuntut satu
+   ketukan — lebih baik dijelaskan daripada layar hitam). User-agent `; wv` dibuang karena sebagian
+   platform menolak WebView.
+5. **Pemilihan pemutar otomatis** ada di `PemutarStream`, jadi **satu** tempat berubah dan tiga pemakaian
+   ikut: overlay siaran penuh layar (nobar), jendela kecil di sudut, dan slide bertipe STREAM
+   (termasuk pratinjau di editor). Tidak ada jalur kode yang perlu memilih pemutar sendiri.
+6. **Tautan yang bukan video ditolak dengan jalan keluar**, bukan gagal tanpa sebab: tautan profil
+   YouTube/Instagram/Facebook ("pakai tautan video/kanal langsung"), kamera RTSP/RTMP (minta HLS `.m3u8`),
+   serta Zoom/Meet yang tidak menyediakan sematan (rekam dulu, atau pakai "Tayangkan layar").
+7. **Semua teks UI & panduan diselaraskan** supaya tidak lagi berbohong bahwa YouTube tidak bisa:
+   dialog siaran (pengenalan jenis + catatan jujur per platform + kolom contoh baru), remote operator
+   (label "Tautan siaran (YouTube / Vidio / m3u8 / mp4)", tombol contoh YouTube & Facebook, pengenalan
+   jenis langsung saat mengetik), `PanduanLive`, panduan pengguna, dan editor slide.
+8. **Contoh siap tempel** menjadi empat: HLS, MP4, YouTube, dan Facebook — semuanya nyata dan lolos
+   pemeriksaan (tidak ada contoh palsu).
+9. **Uji diperluas 5 → 11** (`StreamingTest`): 14 tautan media sosial harus diterima **dan** menghasilkan
+   alamat sematan per platform yang tepat; tautan profil ditolak dengan alasan; mode bisu ikut ke alamat
+   sematan; keterangan platform berbahasa manusia; nama tampil menyebut platform + kode video.
+10. Versi **0.11.6 (versionCode 43)**.
+
 ### Iterasi 89 — Tayangan & dialog menyesuaikan kondisi layar HP
 **Laporan (dengan tangkapan layar):** "text panjang terpotong", "mode layar dimiringkan pilihan tidak bisa
 di-scroll", "harusnya semua fitur bisa menyesuaikan dengan kondisi layar HP", dan tampak tombol kotak putih
