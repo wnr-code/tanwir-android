@@ -75,9 +75,12 @@ fun BingkaiKamera(
                 }
             }
         }
-        if (gambar != null) {
+        // Simpan ke variabel lokal: `gambar` adalah properti delegasi, jadi smart
+        // cast tidak berlaku (galat kompilasi "Smart cast to 'Bitmap' is impossible").
+        val gambarTampil = gambar
+        if (gambarTampil != null) {
             Image(
-                bitmap = gambar.asImageBitmap(),
+                bitmap = gambarTampil.asImageBitmap(),
                 contentDescription = "Bingkai siaran ${bingkai.nama}",
                 contentScale = ContentScale.FillBounds,
                 modifier = Modifier
