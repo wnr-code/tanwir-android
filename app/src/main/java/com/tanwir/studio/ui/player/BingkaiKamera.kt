@@ -18,7 +18,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -33,8 +34,9 @@ import com.tanwir.studio.domain.BingkaiSiaran
 import com.tanwir.studio.domain.PelatBingkai
 import com.tanwir.studio.domain.TepiBingkai
 import com.tanwir.studio.domain.toColor
-import java.io.File
-import android.graphics.BitmapFactory
+import com.tanwir.studio.util.GambarBingkai
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * Penggambar bingkai siaran kamera (Iterasi 81).
@@ -58,10 +60,20 @@ fun BingkaiKamera(
 
     Box(modifier.fillMaxSize()) {
         // Bingkai unggahan pengguna: gambar menutupi jendela kamera apa adanya.
-        val gambar = remember(bingkai.gambarPath) {
-            if (bingkai.gambarPath.isBlank()) null
-            else runCatching { BitmapFactory.decodeFile(File(bingkai.gambarPath).absolutePath) }
-                .getOrNull()
+        // (Iterasi 88) Dimuat di thread IO + diperkecil, bukan didekode di thread
+        // utama saat komposisi — dulu ini membekukan tayangan sepersekian detik
+        // setiap bingkai dipasang/dipratinjau.
+        val gambar by produceState<android.graphics.Bitmap?>(
+            initialValue = null,
+            key1 = bingkai.gambarPath
+        ) {
+            value = if (bingkai.gambarPath.isBlank()) {
+                null
+            } else {
+                withContext(Dispatchers.IO) {
+                    runCatching { GambarBingkai.muat(bingkai.gambarPath) }.getOrNull()
+                }
+            }
         }
         if (gambar != null) {
             Image(

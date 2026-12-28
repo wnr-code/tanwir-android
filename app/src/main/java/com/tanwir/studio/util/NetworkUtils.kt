@@ -100,4 +100,26 @@ object NetworkUtils {
             .mapNotNull { it.hostAddress }
             .toList()
     }.getOrDefault(emptyList())
+    /**
+     * Benar bila [alamat] layak dipakai sebagai tujuan sambungan (Iterasi 88).
+     *
+     * Dulu layar "Uji sambungan" hanya menerima IPv4 bertitik empat, sehingga
+     * alamat yang sah seperti `tv-majelis.local` (mDNS) atau nama host di
+     * jaringan acara langsung dinyatakan "belum benar" — padahal `Socket()`
+     * bisa menyambunginya. Sekarang: IPv4 sah **atau** nama host
+     * (`huruf/angka/titik/strip`, minimal satu huruf).
+     */
+    fun alamatLayarSah(alamat: String): Boolean {
+        val bersih = alamat.trim()
+        if (bersih.length !in 3..253) return false
+        val bagian = bersih.split('.')
+        val ipv4 = bagian.size == 4 && bagian.all { b ->
+            b.isNotEmpty() && b.all { it.isDigit() } && (b.toIntOrNull() ?: 0) in 1..255
+        }
+        if (ipv4) return true
+        val namaHost = bersih.matches(Regex("[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)*"))
+        // Nama host wajib bertitik: mencegah salah ketik seperti "tv" atau "abc"
+        // diterima sebagai alamat layar.
+        return namaHost && bersih.any { it.isLetter() } && bersih.contains('.')
+    }
 }

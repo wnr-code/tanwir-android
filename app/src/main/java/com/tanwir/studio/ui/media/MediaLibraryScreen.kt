@@ -420,8 +420,12 @@ fun MediaLibraryScreen(
     hapusItem?.let { item ->
         ConfirmDialog(
             title = "Hapus berkas media?",
-            message = "\"${item.name}\" akan dihapus dari Media Library. Slide yang " +
-                "memakai berkas ini akan menampilkan kosong.",
+            // (Iterasi 88) Teks lama menjanjikan "slide akan kosong", padahal
+            // penghapusan justru DITOLAK bila berkas masih dipakai — pesan itu
+            // menyesatkan operator. Sekarang dijelaskan apa yang sebenarnya terjadi.
+            message = "\"${item.name}\" akan dihapus dari Media Library. Berkas yang " +
+                "masih dipakai slide, agenda, atau Brand Kit tidak akan dihapus dan " +
+                "alasannya ditampilkan.",
             onConfirm = {
                 vm.delete(item) { berhasil ->
                     Toast.makeText(
@@ -460,7 +464,9 @@ fun MediaLibraryScreen(
                         previewItem = null
                     }) { Text("Duplikat") }
                     TextButton(onClick = {
-                        vm.delete(item) {}
+                        // Lewat dialog konfirmasi yang sama — dulu tombol ini
+                        // menghapus langsung tanpa konfirmasi.
+                        hapusItem = item
                         previewItem = null
                     }) { Text("Hapus", color = MaterialTheme.colorScheme.error) }
                 }

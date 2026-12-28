@@ -39,10 +39,18 @@ BERKAS_IZIN: dict[str, str] = {
     "remote/NeoUi.kt": "panggung remote bergaya neon (palet sendiri, terdokumentasi)",
     "remote/RemoteScreen.kt": "panggung remote bergaya neon",
     "remote/RemoteSheets.kt": "panggung remote bergaya neon",
+    # (Iterasi 88) `editor/` & `theme/` tidak lagi dikecualikan seluruhnya:
+    # pengecualian folder itulah yang menyembunyikan teks hitam di mode gelap
+    # (laporan #26). Yang benar-benar butuh warna literal didaftarkan satu per satu.
+    "theme/Theme.kt": "definisi skema warna tema (sumber token MaterialTheme)",
+    "editor/ObjectSlideEditor.kt": "kanvas objek slide di atas latar gelap panggung",
+    "editor/SlideEditorScreen.kt": "pratinjau panggung slide",
 }
 
 # Direktori yang memang berisi kanvas/panggung (tidak memakai token tema).
-DIREKTORI_IZIN = ("player", "editor", "theme")
+# Sengaja hanya `player/`: seluruh isinya adalah lapisan di atas tayangan
+# (HUD, jam, bingkai, kamera, presentasi layar kedua) yang berlatar gambar/video.
+DIREKTORI_IZIN = ("player",)
 
 POLA = re.compile(r"\bColor\.(Black|White)\b|Color\(0x")
 

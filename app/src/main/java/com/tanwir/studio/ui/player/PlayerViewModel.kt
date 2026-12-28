@@ -161,8 +161,24 @@ class PlayerViewModel(
     var remoteCameraMenunggu by mutableStateOf(false)
         private set
 
-    /** Penjaga tiap slot: jendela ditutup sendiri bila gambar berhenti 6 detik. */
-    private val watchdogKamera = mutableMapOf<Int, Job>()
+    /**
+     * Penjaga tiap slot: jendela ditutup sendiri bila gambar berhenti 6 detik.
+     *
+     * (Iterasi 88) Perintah remote diproses di thread pembaca sambungan, jadi peta
+     * ini ditulis dari thread itu **dan** dari coroutine Main. Sebelumnya memakai
+     * `mutableMapOf` biasa → rawan `ConcurrentModificationException` tepat saat
+     * operator mengirim gambar kamera.
+     */
+    private val watchdogKamera =
+        java.util.concurrent.ConcurrentHashMap<Int, Job>()
+
+    /**
+     * Slot yang gambarnya sedang didekode (Iterasi 88). Gambar dikirim ±5×/detik;
+     * bila dekode lebih lambat dari itu, tanpa penjaga ini tugas menumpuk dan
+     * tayangan makin berat (persis keluhan "live jadi delay").
+     */
+    private val kameraSibuk: MutableSet<Int> =
+        java.util.concurrent.ConcurrentHashMap.newKeySet()
 
     /** Sudut jendela kamera HP operator: 0 kanan atas, 1 kiri atas, 2 kiri bawah, 3 kanan bawah. */
     var remoteCameraCorner by mutableStateOf(2)
@@ -585,9 +601,17 @@ class PlayerViewModel(
 
     // --------------------------------------------------------- timer pemateri
 
+    /**
+     * Durasi timer sesi dalam milidetik.
+     *
+     * (Iterasi 88) Memakai `SystemClock.elapsedRealtime()` — jam **monotonik**.
+     * Dulu memakai `System.currentTimeMillis()`: begitu HP menyelaraskan jam
+     * dengan jaringan (atau zona waktunya berubah) di tengah acara, angka timer
+     * bisa melompat atau bahkan mundur ke negatif.
+     */
     fun timerElapsed(): Long =
         if (timerRunning) {
-            timerAccumulated + (System.currentTimeMillis() - timerStartedAt)
+            timerAccumulated + (android.os.SystemClock.elapsedRealtime() - timerStartedAt)
         } else {
             timerAccumulated
         }
@@ -611,10 +635,10 @@ class PlayerViewModel(
 
     fun toggleTimer() {
         if (timerRunning) {
-            timerAccumulated += System.currentTimeMillis() - timerStartedAt
+            timerAccumulated += android.os.SystemClock.elapsedRealtime() - timerStartedAt
             timerRunning = false
         } else {
-            timerStartedAt = System.currentTimeMillis()
+            timerStartedAt = android.os.SystemClock.elapsedRealtime()
             timerRunning = true
         }
         notifyState()
@@ -1131,16 +1155,23 @@ class PlayerViewModel(
                 // Frame dikirim ±5x/detik; jadwal tutup diperpanjang tiap frame.
                 val slot = slotKamera(command.value)
                 jagaJendelaKamera(slot)
-                viewModelScope.launch(kotlinx.coroutines.Dispatchers.Default) {
-                    val bytes = runCatching {
-                        android.util.Base64.decode(command.text, android.util.Base64.NO_WRAP)
-                    }.getOrNull()
-                    val bitmap = bytes?.let {
-                        android.graphics.BitmapFactory.decodeByteArray(it, 0, it.size)
-                    }
-                    if (bitmap != null) {
-                        remoteCameraFrames[slot] = bitmap
-                        remoteCameraMenunggu = false
+                // (Iterasi 88) Satu dekode per slot pada satu waktu. Frame yang tiba
+                // saat slot masih sibuk dilewati — frame berikutnya (200 ms lagi)
+                // sudah menggantikannya, jadi tidak ada gambar yang "tertinggal".
+                if (kameraSibuk.add(slot)) viewModelScope.launch(kotlinx.coroutines.Dispatchers.Default) {
+                    try {
+                        val bytes = runCatching {
+                            android.util.Base64.decode(command.text, android.util.Base64.NO_WRAP)
+                        }.getOrNull()
+                        val bitmap = bytes?.let {
+                            android.graphics.BitmapFactory.decodeByteArray(it, 0, it.size)
+                        }
+                        if (bitmap != null) {
+                            remoteCameraFrames[slot] = bitmap
+                            remoteCameraMenunggu = false
+                        }
+                    } finally {
+                        kameraSibuk.remove(slot)
                     }
                 }
             }
@@ -1308,10 +1339,12 @@ class PlayerViewModel(
     // ------------------------------------------------------ ringkasan sesi acara
 
     /** Waktu Layar Presentasi mulai dibuka (untuk menghitung durasi tayang). */
-    private val sessionStartedAt = System.currentTimeMillis()
+    // Jam monotonik: durasi sesi tidak ikut melompat bila jam HP diselaraskan.
+    private val sessionStartedAt = android.os.SystemClock.elapsedRealtime()
 
     /** Lama tayang sesi ini dalam milidetik. */
-    fun sessionDurationMillis(): Long = System.currentTimeMillis() - sessionStartedAt
+    fun sessionDurationMillis(): Long =
+        (android.os.SystemClock.elapsedRealtime() - sessionStartedAt).coerceAtLeast(0L)
 
     /** Ringkasan hasil permainan pada acara ini (dipakai dialog setelah presentasi). */
     private fun actionRows(): List<GameActionRow> = actions.value.map { action ->

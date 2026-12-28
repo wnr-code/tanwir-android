@@ -32,6 +32,12 @@ jobs:
       - name: Periksa warna tema
         run: python3 tools/check_warna_tema.py
 
+      # Iterasi 88: keluhan berulang "remote setengah" — perintah dideklarasikan
+      # tetapi tidak ditangani layar. Penjaga ini memastikan setiap
+      # `RemoteCommands` punya cabang di handleCommand dan terdaftar di `semua`.
+      - name: Periksa paritas perintah remote
+        run: python3 tools/check_paritas_remote.py
+
       # Job ini tidak menjalankan Gradle, dan `java` bawaan runner bisa lebih
       # lama dari yang dipakai build — jadi pemeriksaan JDK dilewati.
       - name: Periksa kecocokan versi Gradle & AGP

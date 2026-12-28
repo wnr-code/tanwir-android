@@ -16,6 +16,13 @@ package com.tanwir.studio.remote
  *    menghapus bukti perintah;
  *  - denyut tidak memenuhi jejak; hanya kegagalannya yang dicatat;
  *  - hitungan (`terkirim`, `dijawab`, `diterima`) selalu tersedia untuk laporan.
+ *
+ * **Aman dari dua thread (Iterasi 88).** Kelas ini ditulis dari thread pembaca
+ * sambungan *dan* dari thread UI (tombol operator mengirim di thread utama),
+ * sementara `ringkasan()` dibaca layar diagnosa. Tanpa penguncian,
+ * `mutableListOf` bisa melempar `ConcurrentModificationException` — aplikasi
+ * tertutup justru saat operator sedang melaporkan masalah. Semua metode yang
+ * menyentuh keadaan kini `@Synchronized`.
  */
 class JejakSambungan(private val batas: Int = 60) {
 
@@ -46,12 +53,14 @@ class JejakSambungan(private val batas: Int = 60) {
         private set
 
     /** Satu perintah operator berhasil ditulis ke sambungan. */
+    @Synchronized
     fun keLayar(label: String) {
         terkirim += 1
         tambah("→", label)
     }
 
     /** Denyut berkala: tidak memenuhi jejak, kecuali gagal. */
+    @Synchronized
     fun denyut(berhasil: Boolean) {
         if (!berhasil) {
             denyutGagal += 1
@@ -60,41 +69,49 @@ class JejakSambungan(private val batas: Int = 60) {
     }
 
     /** Data keadaan dari layar, diringkas agar bisa dibaca manusia. */
+    @Synchronized
     fun dariLayar(ringkas: String) {
         diterima += 1
         tambah("←", ringkas)
     }
 
     /** Layar menjawab sebuah perintah (bukti terima). */
+    @Synchronized
     fun jawaban(ms: Long) {
         dijawab += 1
         tambah("✓", if (ms >= 0) "dijawab layar · $ms ms" else "dijawab layar")
     }
 
     /** Perintah gagal ditulis ke sambungan. */
+    @Synchronized
     fun gagal(label: String, alasan: String) {
         gagalKirim += 1
         tambah("!", "$label tidak terkirim: $alasan")
     }
 
     /** Catatan lain (status, kode pairing, galat) — tidak dihitung sebagai perintah. */
+    @Synchronized
     fun catatan(teks: String) {
         tambah("·", teks)
     }
 
     /** True bila tidak ada satu pun perintah yang pernah terkirim. */
+    @Synchronized
     fun tidakAdaPerintah(): Boolean = terkirim == 0
 
     /** Ringkasan satu baris untuk laporan: arah + jumlahnya jelas. */
+    @Synchronized
     fun ringkasan(): String =
         "perintah terkirim $terkirim · dijawab $dijawab · data dari layar $diterima" +
             (if (gagalKirim > 0) " · gagal kirim $gagalKirim" else "") +
             (if (denyutGagal > 0) " · denyut gagal $denyutGagal" else "")
 
     /** Isi jejak yang siap ditampilkan/dilaporkan (terlama → terbaru). */
+    @Synchronized
     fun hasil(): List<String> = baris.map { it.teks() }
 
     /** Dipakai saat sambungan dibuat ulang dari nol (bukan sekadar putus sebentar). */
+    @Synchronized
     fun bersihkan() {
         baris.clear()
         terkirim = 0

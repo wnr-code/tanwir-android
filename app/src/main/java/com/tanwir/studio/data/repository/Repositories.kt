@@ -28,6 +28,7 @@ import com.tanwir.studio.domain.TemplateAgendaItem
 import com.tanwir.studio.domain.TemplateSlide
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -218,9 +219,22 @@ class SettingsRepository(private val dao: SettingsDao) {
     suspend fun getSnapshot(): SettingsEntity? = dao.get()
     suspend fun upsert(settings: SettingsEntity) = dao.upsert(settings)
 
+    /**
+     * Ubah pengaturan secara atomik (Iterasi 88).
+     *
+     * Dulu baca-ubah-tulis tanpa kunci: bila dua perubahan datang hampir
+     * bersamaan — mis. operator menyunting Brand Kit dari remote sementara
+     * pengguna mengganti tema di Theme Studio — perubahan yang lebih dulu
+     * selesai bisa **tertimpa** dan hilang tanpa pesan. Sekarang setiap perubahan
+     * mengambil [kunciUpdate] lebih dulu, jadi hasil akhirnya memuat keduanya.
+     */
+    private val kunciUpdate = kotlinx.coroutines.sync.Mutex()
+
     suspend fun update(transform: (SettingsEntity) -> SettingsEntity) {
-        val current = dao.get() ?: SettingsEntity()
-        dao.upsert(transform(current))
+        kunciUpdate.withLock {
+            val current = dao.get() ?: SettingsEntity()
+            dao.upsert(transform(current))
+        }
     }
 
     suspend fun setLastEvent(id: Long) = update { it.copy(lastEventId = id) }

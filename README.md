@@ -231,7 +231,7 @@ Aturan mudahnya: *yang menempel ke layar = HP 1, yang dipegang panitia = HP 2.*
 ./gradlew testDebugUnitTest     # jam/jadwal, voting, roda undian, protokol remote,
                                 # deteksi jenis berkas, jalur pengiriman laporan
 ```
-230 tes berjalan murni di JVM (tanpa emulator) dan otomatis dijalankan CI sebelum APK dibangun
+238 tes berjalan murni di JVM (tanpa emulator) dan otomatis dijalankan CI sebelum APK dibangun
 (jam/jadwal, deteksi jenis berkas, jalur pengiriman laporan, kegagalan jaringan & alamat lokal,
 voting & roda undian, protokol remote, jejak & diagnosa sambungan, ukuran jendela kamera,
 dan paritas kendali layar ↔ remote).
@@ -1410,6 +1410,8 @@ Penyebab nyata ditemukan dan diperbaiki semua:
   `python3 tools/check_migrasi.py`
 - Pemeriksaan warna tema — menolak warna literal di layar bertema (dijalankan juga oleh CI):
   `python3 tools/check_warna_tema.py` (opsi `--daftar`, `--self-test`)
+- Pemeriksaan paritas perintah remote — setiap perintah wajib ditangani layar dan terdaftar
+  (dijalankan juga oleh CI): `python3 tools/check_paritas_remote.py`
 - Keystore debug stabil ada di `debug-keystore.p12` (PKCS12, alias `androiddebugkey`,
   sandi `android` — sama seperti keystore debug bawaan Android Studio). Dibuat ulang dengan
   `python3 tools/make_debug_keystore.py`. Keystore **rilis** tetap tidak boleh masuk Git.
@@ -1639,6 +1641,69 @@ celah dokumentasi & tampilan.
 7. **Uji JVM baru**: `ArchiveBackupTest` (pratinjau ZIP, penolakan zip-slip, ekspor →
    pratinjau konsisten) dan `RingkasanCadanganTest` (format ringkasan & ukuran).
 8. Versi naik ke **0.3.3 (versionCode 15)**.
+
+### Iterasi 88 — Audit menyeluruh: temuan & perbaikan
+**Permintaan:** "audit semua, perbaiki bug-nya". Audit dijalankan dengan membaca 129 berkas Kotlin
+main + 240 uji, lalu menambal **kelas bug** yang bisa muncul lagi (bukan hanya gejalanya).
+Setiap temuan punya bukti di kode dan perbaikannya ikut diuji/dijaga penjaga otomatis.
+
+**A. Risiko aplikasi tertutup (crash)**
+1. **`JejakSambungan` ditulis dua thread.** Tombol operator mengirim dari thread utama, sementara
+   pembaca sambungan mencatat jawaban/data dari thread latar. `mutableListOf` tanpa kunci bisa
+   melempar `ConcurrentModificationException` — aplikasi tertutup **tepat saat operator melaporkan
+   masalah**. Semua metode kini `@Synchronized`.
+2. **`watchdogKamera` peta bersama.** Perintah remote diproses di thread pembaca sambungan, penjaga
+   jendela diubah dari coroutine Main. Diganti `ConcurrentHashMap`.
+3. **`sambungTersimpan()` menyambung ulang saat status `connecting`.** Membuka kembali tab Remote di
+   tengah proses menyambung memicu `connect()` baru (yang lebih dulu `stop()`), sehingga operator
+   melihat "menyambung ulang" terus. Sekarang status `connecting` juga dilewati.
+
+**B. Risiko tayangan melambat / membeku (keluhan "live delay")**
+4. **Dekode gambar kamera operator tidak dibatasi.** Gambar datang ±5×/detik; bila dekode lebih
+   lambat, tugas menumpuk di `Dispatchers.Default` dan tayangan makin berat. Kini satu dekode per
+   slot pada satu waktu (`kameraSibuk`), frame berikutnya otomatis menggantikan.
+5. **Bingkai siaran didekode di thread utama.** `BitmapFactory.decodeFile()` dipanggil di dalam
+   composition, jadi tayangan membeku setiap bingkai unggahan dipasang/pratinjau — dan bitmap
+   4000 px memakan ±64 MB. Sekarang dimuat di `Dispatchers.IO` dan diperkecil lebih dulu
+   (`util/GambarBingkai.kt`, `inSampleSize` pangkat dua, sisi terpanjang ≤ 1280 px).
+
+**C. Kesalahan perilaku**
+6. **Timer sesi bisa melompat/mundur.** Timer memakai `System.currentTimeMillis()` (jam dinding):
+   begitu HP menyelaraskan jam dengan jaringan di tengah acara, durasi yang tampil bisa melompat
+   bahkan negatif. Diganti `SystemClock.elapsedRealtime()` (monotonik) untuk timer **dan** durasi sesi.
+7. **Pengaturan bisa saling menimpa.** `SettingsRepository.update {}` adalah baca-ubah-tulis tanpa
+   kunci: menyunting Brand Kit dari remote sambil mengganti tema di Theme Studio bisa menghilangkan
+   salah satu perubahan tanpa pesan. Kini dilindungi `Mutex`.
+8. **Alamat layar mDNS ditolak.** "Uji sambungan" hanya menerima IPv4 bertitik empat, sehingga
+   `tv-majelis.local` dinyatakan "belum benar" padahal bisa disambungi. Aturan baru di
+   `NetworkUtils.alamatLayarSah()`: IPv4 sah **atau** nama host bertitik (tetap menolak salah ketik).
+9. **Kamera operator terus merekam setelah pindah halaman.** Sejak sambungan dibuat bertahan antar
+   tab, siaran kamera ikut hidup di latar belakang (lampu kamera menyala, kuota Wi-Fi terbakar).
+   Sekarang siaran kamera berhenti saat halaman Remote ditinggalkan — **sambungan tetap hidup**.
+10. **Hapus media menyesatkan & tanpa konfirmasi.** Dialog menjanjikan "slide akan kosong", padahal
+    penghapusan justru ditolak bila berkas masih dipakai; dan tombol Hapus di panel pratinjau
+    menghapus langsung tanpa konfirmasi. Teks dialog diperbaiki, tombol pratinjau lewat konfirmasi.
+
+**D. Penjaga baru supaya tidak kambuh**
+11. **`tools/check_paritas_remote.py`** (dijalankan di CI): setiap konstanta `RemoteCommands` wajib
+    punya cabang di `handleCommand` **dan** terdaftar di `RemoteCommands.semua`. Inilah kelas bug
+    "remote setengah" (tombol ada, layar tidak menangani) — 45 perintah diperiksa, `PAIR`
+    dikecualikan karena dilayani server. Sekaligus membuang `RUNNING` yang tertulis dua kali.
+12. **`tools/check_warna_tema.py` diperketat**: folder `editor/` dan `theme/` tidak lagi dikecualikan
+    borongan (pengecualian itulah yang menyembunyikan teks hitam mode gelap pada #26). Berkas yang
+    benar-benar butuh warna literal didaftarkan satu per satu — berkas layar yang diperiksa naik
+    dari 42 menjadi 52.
+13. **Uji baru:** `GambarBingkaiTest` (4) dan `NetworkUtilsTest` (4) → **238 uji JVM**.
+    Versi **0.11.4 (versionCode 41)**.
+
+**Temuan yang sengaja BELUM diubah (dicatat supaya tidak "hilang")**
+- `fallbackToDestructiveMigration(dropAllTables = true)` masih aktif: bila suatu saat ada versi DB
+  tanpa migrasi, data pengguna dihapus diam-diam. Rantai migrasi v1→v17 dijaga
+  `tools/check_migrasi.py`, jadi risiko ini hanya muncul kalau rantai itu diputus tanpa sengaja.
+- `EventOps.deleteCascade()` menjalankan beberapa perintah hapus tanpa satu transaksi; gangguan di
+  tengah proses bisa menyisakan baris anak. Belum diubah karena `EventOps` tidak memegang `db`.
+- `ComposablePresentation` memakai pemilik siklus hidup ringan; layar kedua yang dilepas-pasang
+  berulang tetap dibuat ulang dari nol (bukan bug teramati, hanya belum optimal).
 
 ### Iterasi 87 — Mode gelap akhirnya benar-benar gelap (laporan #26)
 **Laporan yang dikerjakan:** "di Tema 3D mode gelap sebagian teks berwarna hitam jadi tidak terlihat",

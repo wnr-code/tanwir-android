@@ -650,7 +650,13 @@ class RemoteViewModel(private val container: AppContainer) : ViewModel() {
     /** Menyambung ulang semua layar yang sudah tersimpan (punya alamat). */
     fun sambungTersimpan() {
         layarList.forEach { layar ->
-            if (layar.host.isNotBlank() && layar.status != "connected") sambung(layar.id)
+            // (Iterasi 88) "connecting" juga dilewati: dulu membuka kembali tab
+            // Remote saat proses menyambung memicu `connect()` baru, yang
+            // menghentikan sambungan setengah jalan lalu memulai dari nol —
+            // operator melihat "menyambung ulang" terus tanpa sebab.
+            if (layar.host.isNotBlank() && layar.status !in setOf("connected", "connecting")) {
+                sambung(layar.id)
+            }
         }
     }
 
@@ -668,10 +674,7 @@ class RemoteViewModel(private val container: AppContainer) : ViewModel() {
         ujiHasil = null
         viewModelScope.launch(Dispatchers.IO) {
             val langkah = mutableListOf<Pair<String, Boolean>>()
-            val ipSah = runCatching {
-                val bagian = alamat.split('.')
-                bagian.size == 4 && bagian.all { it.toIntOrNull() in 1..255 }
-            }.getOrDefault(false)
+            val ipSah = NetworkUtils.alamatLayarSah(alamat)
             langkah += if (ipSah) {
                 "Alamat layar terisi ($alamat)" to true
             } else {

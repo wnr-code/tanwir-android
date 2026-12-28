@@ -155,6 +155,15 @@ fun RemoteScreen(
         }
     }
 
+    // (Iterasi 88) Kamera HP operator adalah siaran pribadi. Dulu, setelah
+    // sambungan remote dibuat bertahan saat pindah tab, kamera **terus merekam**
+    // di latar belakang (lampu kamera menyala, kuota Wi-Fi terbakar) padahal
+    // operator sudah pindah halaman. Sekarang siaran kamera dihentikan saat
+    // halaman ditinggalkan — sambungan ke layar tetap hidup, sesuai permintaan.
+    DisposableEffect(Unit) {
+        onDispose { if (vm.cameraStreaming) vm.stopKamera() }
+    }
+
     val layar = vm.layarAktif()
 
     // Layar yang sudah tersimpan disambung ulang otomatis saat halaman Remote
