@@ -92,6 +92,7 @@ import androidx.media3.ui.PlayerView
 import coil.request.ImageRequest
 import com.tanwir.studio.data.local.entity.SlideEntity
 import com.tanwir.studio.domain.TeksBerjalanGerak
+import com.tanwir.studio.domain.TemaKontras
 import com.tanwir.studio.domain.VoteCodec
 import com.tanwir.studio.remote.QrPairing
 import com.tanwir.studio.data.local.entity.SlideMedia
@@ -1765,7 +1766,13 @@ private fun QuizCanvas(
                 ) {
                     Text(
                         ('A' + index).toString(),
-                        color = if (isAnswer) Color.Black else textColor,
+                        // Warna huruf mengikuti keterbacaan aksen slide, bukan hitam paku.
+                        color = if (isAnswer) {
+                            TemaKontras.teksTerbaca(slide.accentColor, "#0B1220", TemaKontras.AMBANG_BESAR)
+                                .toColor()
+                        } else {
+                            textColor
+                        },
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold
                     )

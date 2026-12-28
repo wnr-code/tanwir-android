@@ -231,7 +231,7 @@ Aturan mudahnya: *yang menempel ke layar = HP 1, yang dipegang panitia = HP 2.*
 ./gradlew testDebugUnitTest     # jam/jadwal, voting, roda undian, protokol remote,
                                 # deteksi jenis berkas, jalur pengiriman laporan
 ```
-228 tes berjalan murni di JVM (tanpa emulator) dan otomatis dijalankan CI sebelum APK dibangun
+230 tes berjalan murni di JVM (tanpa emulator) dan otomatis dijalankan CI sebelum APK dibangun
 (jam/jadwal, deteksi jenis berkas, jalur pengiriman laporan, kegagalan jaringan & alamat lokal,
 voting & roda undian, protokol remote, jejak & diagnosa sambungan, ukuran jendela kamera,
 dan paritas kendali layar ↔ remote).
@@ -1640,6 +1640,26 @@ celah dokumentasi & tampilan.
    pratinjau konsisten) dan `RingkasanCadanganTest` (format ringkasan & ukuran).
 8. Versi naik ke **0.3.3 (versionCode 15)**.
 
+### Iterasi 87 — Mode gelap akhirnya benar-benar gelap (laporan #26)
+**Laporan yang dikerjakan:** "di Tema 3D mode gelap sebagian teks berwarna hitam jadi tidak terlihat",
+"pilihan tema tidak berfungsi dengan baik".
+
+1. **Akar masalah:** `SkemaTema.gelap()` memakai `bg1`/`bg2` palet apa adanya. Preset **Soft Tactile 3D**
+   (latar `#F7F8F4`, teks `#16241C`) punya palet terang, jadi memilih "Gelap" menghasilkan latar
+   terang-hampir-putih dengan teks gelap — lalu teks itu jatuh di atas lapisan gelap (HUD presentasi,
+   panel overlay) dan **hilang**. Yang terlihat: "mode gelap tidak berefek".
+2. **Perbaikan:** palet terang digelapkan lebih dulu (`gelapkan()`), baru warna teks dihitung dengan
+   `TemaKontras.teksTerbaca`. Semua 13 preset kini punya mode gelap dengan luminans latar ≤ 0,03 dan
+   kontras teks ≥ 4,5:1 (diuji otomatis).
+3. **Pratinjau kartu tema mengikuti mode aktif.** Dulu kartu selalu memperlihatkan palet terang, sehingga
+   memilih "Gelap" tampak tidak mengubah apa pun. Sekarang kartu memakai skema yang benar-benar dipakai,
+   plus label "Tampil gelap"/"Tampil terang".
+4. **Huruf pilihan jawaban tidak lagi hitam paku.** Di slide kuis, huruf A/B/C/D di atas aksen gelap dulu
+   selalu hitam (nyaris tak terbaca); sekarang warnanya dipilih dari keterbacaan aksen.
+5. **Uji baru:** 2 uji (`mode_gelap_selalu_benar_benar_gelap_untuk_semua_tema`,
+   `tema_tiga_dimensi_mode_gelap_tidak_menyisakan_teks_hitam`) → **230 uji JVM**.
+   Versi **0.11.2 (versionCode 39)**.
+
 ### Iterasi 86 — Teks panjang tidak terpotong, kontrol remote benar-benar bereaksi, timer berdetak, dan setelan layar lengkap di satu halaman
 **Laporan yang dikerjakan:** "teks panjang terpotong"; "kontrol tidak berfungsi sebagian — jam tidak bisa
 dihilangkan dari remote, Brand Kit tidak bisa hilang/edit, timer mentok di 00:00"; "remote harus tetap
@@ -1679,7 +1699,7 @@ terkoneksi meskipun pindah tab, dan semua setelan layar ada di remote dengan ter
    layar**, **D · Siaran video**, **E · Suara**, **F · Timer**, **G · Acara & sesi** (ikuti agenda, mode
    latihan, tutup presentasi, hapus layar). Setiap baris menyebut keadaan sekarang + akibat tombolnya.
 9. **Uji baru:** `SaklarLayarTest` (4), `TeksBerjalanGerakTest` (7), `WarnaHexTest` (3),
-   `ContohWarnaMerekTest` (1) → **228 uji JVM**. Versi **0.11.1 (versionCode 38)**.
+   `ContohWarnaMerekTest` (1) → **228 uji JVM**. Versi **0.11.1 (versionCode 38)** (dilanjutkan 0.11.2 pada Iterasi 87).
 10. **Jujur soal batasan.** Sandbox ini tanpa HP fisik: perilaku animasi teks dan detak timer mengikuti
     aturan yang diuji di JVM, tetapi kehalusan di perangkat tetap perlu dicek. Yang perlu dicoba: teks
     berjalan > 200 karakter (harus lewat utuh), matikan jam dari remote, sunting Brand Kit lalu

@@ -59,6 +59,44 @@ class SkemaTemaTest {
     }
 
     @Test
+    fun mode_gelap_selalu_benar_benar_gelap_untuk_semua_tema() {
+        // Laporan #26: tema Soft Tactile 3D (palet terang) memakai bg1 apa adanya
+        // untuk mode gelap, sehingga "Gelap" tampil terang dan teks gelapnya
+        // hilang di atas lapisan gelap. Sekarang latar mode gelap wajib gelap.
+        semua.forEach { preset ->
+            val skema = SkemaTema.gelap(preset.palette)
+            val luminansLatar = TemaKontras.luminans(skema.background)
+            assertTrue(
+                "${preset.name}: mode gelap masih terang (luminans %.3f)".format(luminansLatar),
+                luminansLatar <= 0.12
+            )
+            assertTrue(
+                "${preset.name}: teks mode gelap tidak terang",
+                TemaKontras.luminans(skema.onBackground) > 0.40
+            )
+        }
+    }
+
+    @Test
+    fun tema_tiga_dimensi_mode_gelap_tidak_menyisakan_teks_hitam() {
+        val preset = AppThemes.byId(AppThemes.DEFAULT_ID)
+        val skema = SkemaTema.gelap(preset.palette)
+        // Latar, permukaan, dan permukaan varian semuanya gelap…
+        listOf(skema.background, skema.surface, skema.surfaceVariant).forEach { latar ->
+            assertTrue("latar ${latar} belum gelap", TemaKontras.luminans(latar) <= 0.15)
+        }
+        // …dan setiap teks di atasnya terang serta lolos WCAG.
+        assertTrue(TemaKontras.kontras(skema.background, skema.onBackground) >= TemaKontras.AMBANG_TEKS)
+        assertTrue(TemaKontras.kontras(skema.surface, skema.onSurface) >= TemaKontras.AMBANG_TEKS)
+        assertTrue(
+            TemaKontras.kontras(skema.surfaceVariant, skema.onSurfaceVariant) >=
+                TemaKontras.AMBANG_TEKS
+        )
+        // Teks sekunder tidak lagi jatuh ke hitam di latar gelap.
+        assertTrue("teks sekunder masih gelap", TemaKontras.luminans(skema.onSurfaceVariant) > 0.35)
+    }
+
+    @Test
     fun warna_status_tetap_hijau_tetapi_terbaca_di_latar_terang_dan_gelap() {
         val hijauMuda = "#54D9A0"
         // Latar putih: warna asli hampir tak terbaca…

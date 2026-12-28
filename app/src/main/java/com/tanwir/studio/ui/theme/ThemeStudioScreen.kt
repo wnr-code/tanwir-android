@@ -3,6 +3,7 @@ package com.tanwir.studio.ui.theme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,6 +29,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,6 +38,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tanwir.studio.data.local.entity.DarkMode
+import com.tanwir.studio.domain.SkemaTema
 import com.tanwir.studio.domain.toColor
 import com.tanwir.studio.ui.common.softSurface
 import com.tanwir.studio.ui.common.PrimaryButton
@@ -106,12 +109,21 @@ fun ThemeStudioScreen(
             )
             Spacer(Modifier.height(10.dp))
 
+            // Iterasi 87: pratinjau kartu tema mengikuti mode yang sedang dipakai.
+            // Dulu kartu selalu memperlihatkan palet terang, sehingga memilih
+            // "Gelap" tampak tidak berefek (laporan #26).
+            val modeGelap = when (settings?.darkMode ?: DarkMode.SYSTEM) {
+                DarkMode.DARK -> true
+                DarkMode.LIGHT -> false
+                else -> isSystemInDarkTheme()
+            }
             AppThemes.presets.chunked(2).forEach { rowPresets ->
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     rowPresets.forEach { preset ->
                         ThemeCard(
                             preset = preset,
                             selected = (settings?.appThemeId ?: AppThemes.DEFAULT_ID) == preset.id,
+                            modeGelap = modeGelap,
                             onClick = { vm.setTheme(preset.id) },
                             modifier = Modifier.weight(1f)
                         )
@@ -178,9 +190,15 @@ fun ThemeStudioScreen(
 private fun ThemeCard(
     preset: AppThemePreset,
     selected: Boolean,
+    modeGelap: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    // Warna pratinjau memakai skema yang benar-benar dipakai aplikasi pada mode
+    // aktif, bukan palet mentah (Iterasi 87).
+    val skema = remember(preset.id, modeGelap) {
+        if (modeGelap) SkemaTema.gelap(preset.palette) else SkemaTema.terang(preset.palette)
+    }
     Column(
         modifier
             .softSurface(
@@ -196,17 +214,17 @@ private fun ThemeCard(
         Row {
             Box(
                 Modifier.weight(1f).height(22.dp)
-                    .background(preset.palette.bg1.toColor(), RoundedCornerShape(6.dp))
+                    .background(skema.background.toColor(), RoundedCornerShape(6.dp))
             )
             Spacer(Modifier.width(4.dp))
             Box(
                 Modifier.weight(1f).height(22.dp)
-                    .background(preset.palette.bg2.toColor(), RoundedCornerShape(6.dp))
+                    .background(skema.surface.toColor(), RoundedCornerShape(6.dp))
             )
             Spacer(Modifier.width(4.dp))
             Box(
                 Modifier.weight(1f).height(22.dp)
-                    .background(preset.palette.accent.toColor(), RoundedCornerShape(6.dp))
+                    .background(skema.accent.toColor(), RoundedCornerShape(6.dp))
             )
         }
         Spacer(Modifier.height(8.dp))
@@ -216,7 +234,7 @@ private fun ThemeCard(
                 .fillMaxWidth()
                 .height(46.dp)
                 .clip(RoundedCornerShape(10.dp))
-                .background(preset.palette.bg2.toColor()),
+                .background(skema.surface.toColor()),
             contentAlignment = Alignment.CenterStart
         ) {
             Row(
@@ -225,7 +243,7 @@ private fun ThemeCard(
             ) {
                 Text(
                     "Aa",
-                    color = preset.palette.onBg.toColor(),
+                    color = skema.onBackground.toColor(),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold
                 )
@@ -233,12 +251,12 @@ private fun ThemeCard(
                 Box(
                     Modifier
                         .clip(RoundedCornerShape(7.dp))
-                        .background(preset.palette.accent.toColor())
+                        .background(skema.accent.toColor())
                         .padding(horizontal = 8.dp, vertical = 3.dp)
                 ) {
                     Text(
                         "Tayang",
-                        color = preset.palette.onAccent.toColor(),
+                        color = skema.onAccent.toColor(),
                         style = MaterialTheme.typography.labelSmall
                     )
                 }
@@ -247,7 +265,7 @@ private fun ThemeCard(
         Spacer(Modifier.height(6.dp))
         Text(preset.name, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
         Text(
-            (if (preset.darkDefault) "Gelap" else "Terang") +
+            (if (modeGelap) "Tampil gelap" else "Tampil terang") +
                 if (preset.id == AppThemes.DEFAULT_ID) " • Tema resmi" else "",
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
