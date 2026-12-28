@@ -49,6 +49,12 @@ jobs:
       - name: Periksa daftar dua panel
         run: python3 tools/check_dua_panel.py
 
+      # Iterasi 93: "lembar Tambah Slide tidak bisa digulir" di lanskap. Penjaga
+      # ini memastikan setiap ModalBottomSheet memakai IsiLembarGulir dan setiap
+      # AlertDialog panjang memakai IsiDialogGulir.
+      - name: Periksa lembar & dialog bisa digulir
+        run: python3 tools/check_lembar_gulir.py
+
       # Job ini tidak menjalankan Gradle, dan `java` bawaan runner bisa lebih
       # lama dari yang dipakai build — jadi pemeriksaan JDK dilewati.
       - name: Periksa kecocokan versi Gradle & AGP

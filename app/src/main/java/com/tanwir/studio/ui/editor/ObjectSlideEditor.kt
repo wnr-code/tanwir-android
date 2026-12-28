@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -903,7 +904,7 @@ fun ObjectSlideEditorScreen(
             Spacer(Modifier.height(48.dp))
         }
         if (duaPanel) {
-            Row(Modifier.fillMaxSize().padding(padding)) {
+            Row(Modifier.fillMaxSize().padding(padding).imePadding()) {
                 Column(
                     Modifier
                         .weight(0.55f)
@@ -928,6 +929,7 @@ fun ObjectSlideEditorScreen(
                 Modifier
                     .fillMaxSize()
                     .padding(padding)
+                    .imePadding()
                     .padding(horizontal = 16.dp)
                     .verticalScroll(rememberScrollState())
             ) {

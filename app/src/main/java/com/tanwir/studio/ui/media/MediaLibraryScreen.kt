@@ -82,6 +82,7 @@ import com.tanwir.studio.util.MediaStorage
 import com.tanwir.studio.ui.common.HiddenInfo
 import com.tanwir.studio.util.StoragePolicy
 import java.io.File
+import com.tanwir.studio.ui.common.IsiDialogGulir
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -480,41 +481,43 @@ fun MediaLibraryScreen(
             onDismissRequest = { fabMenuOpen = false },
             title = { Text("Impor media") },
             text = {
-                Column {
-                    Text(
-                        "Pilih jenis berkas yang akan diimpor ke perangkat.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    androidx.compose.material3.ListItem(
-                        headlineContent = { Text("Gambar / foto") },
-                        supportingContent = { Text("JPG, PNG, WEBP, HEIC") },
-                        modifier = Modifier.clickable {
-                            fabMenuOpen = false
-                            pickMedia.launch(
-                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                            )
-                        }
-                    )
-                    androidx.compose.material3.ListItem(
-                        headlineContent = { Text("Video & audio") },
-                        supportingContent = { Text("MP4, MKV, MP3, dan lainnya") },
-                        modifier = Modifier.clickable {
-                            fabMenuOpen = false
-                            pickVideoAudio.launch(arrayOf("video/*", "audio/*"))
-                        }
-                    )
-                    androidx.compose.material3.ListItem(
-                        headlineContent = { Text("Semua berkas (otomatis)") },
-                        supportingContent = {
-                            Text("Jenis dikenali dari isi berkas: JPG, PNG, MP4, MP3, TTF…")
-                        },
-                        modifier = Modifier.clickable {
-                            fabMenuOpen = false
-                            pickAnyFile.launch(arrayOf("*/*"))
-                        }
-                    )
+                IsiDialogGulir {
+                    Column {
+                        Text(
+                            "Pilih jenis berkas yang akan diimpor ke perangkat.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        androidx.compose.material3.ListItem(
+                            headlineContent = { Text("Gambar / foto") },
+                            supportingContent = { Text("JPG, PNG, WEBP, HEIC") },
+                            modifier = Modifier.clickable {
+                                fabMenuOpen = false
+                                pickMedia.launch(
+                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                                )
+                            }
+                        )
+                        androidx.compose.material3.ListItem(
+                            headlineContent = { Text("Video & audio") },
+                            supportingContent = { Text("MP4, MKV, MP3, dan lainnya") },
+                            modifier = Modifier.clickable {
+                                fabMenuOpen = false
+                                pickVideoAudio.launch(arrayOf("video/*", "audio/*"))
+                            }
+                        )
+                        androidx.compose.material3.ListItem(
+                            headlineContent = { Text("Semua berkas (otomatis)") },
+                            supportingContent = {
+                                Text("Jenis dikenali dari isi berkas: JPG, PNG, MP4, MP3, TTF…")
+                            },
+                            modifier = Modifier.clickable {
+                                fabMenuOpen = false
+                                pickAnyFile.launch(arrayOf("*/*"))
+                            }
+                        )
+                    }
                 }
             },
             confirmButton = {
@@ -529,19 +532,21 @@ fun MediaLibraryScreen(
             onDismissRequest = { showCustomCategoryDialog = false },
             title = { Text("Kategori Kustom") },
             text = {
-                Column {
-                    Text(
-                        "Buat kategori sendiri, mis. \"Alat Panggung\" atau \"Sertifikat\".",
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    OutlinedTextField(
-                        value = customCategoryName,
-                        onValueChange = { customCategoryName = it.take(24) },
-                        label = { Text("Nama kategori") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                IsiDialogGulir {
+                    Column {
+                        Text(
+                            "Buat kategori sendiri, mis. \"Alat Panggung\" atau \"Sertifikat\".",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        OutlinedTextField(
+                            value = customCategoryName,
+                            onValueChange = { customCategoryName = it.take(24) },
+                            label = { Text("Nama kategori") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
                 }
             },
             confirmButton = {
@@ -567,24 +572,26 @@ fun MediaLibraryScreen(
             onDismissRequest = { vm.dismissPrecheck() },
             title = { Text("Pemeriksaan Batas Media") },
             text = {
-                Column {
-                    Text(
-                        "Batas dihitung dari ruang HP tersisa; cadangan sistem selalu dijaga.",
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    rejected.forEach { item ->
+                IsiDialogGulir {
+                    Column {
                         Text(
-                            "• ${item.name}: ${item.reason}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error
+                            "Batas dihitung dari ruang HP tersisa; cadangan sistem selalu dijaga.",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        rejected.forEach { item ->
+                            Text(
+                                "• ${item.name}: ${item.reason}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            "Berkas lolos: ${checkItems.size - rejected.size}",
+                            style = MaterialTheme.typography.bodySmall
                         )
                     }
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        "Berkas lolos: ${checkItems.size - rejected.size}",
-                        style = MaterialTheme.typography.bodySmall
-                    )
                 }
             },
             confirmButton = {

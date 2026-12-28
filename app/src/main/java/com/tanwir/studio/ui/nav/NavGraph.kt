@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -97,7 +98,18 @@ fun AppRoot() {
         val navController: NavHostController = rememberNavController()
         // Splash animasi hanya sekali per proses (bukan setiap putar layar).
         var tampilkanSplash by rememberSaveable { mutableStateOf(true) }
-        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        // Iterasi 93: papan ketik. Dengan enableEdgeToEdge() + adjustResize, jendela
+        // TIDAK menyusut saat papan ketik muncul di Android 11+. Tanpa imePadding()
+        // isian paling bawah tetap di bawah papan ketik dan tidak bisa dijangkau
+        // walau halaman sudah bisa digulir — persis keluhan "editor tidak bisa
+        // digulir" saat HP dimiringkan. Padding ini menyusutkan isi aplikasi
+        // setinggi papan ketik, jadi semua layar bergulir seperti mestinya.
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+                .imePadding()
+        ) {
             MajelisNavHost(navController = navController)
             AnimatedVisibility(
                 visible = tampilkanSplash,

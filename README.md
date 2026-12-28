@@ -1643,6 +1643,53 @@ celah dokumentasi & tampilan.
    pratinjau konsisten) dan `RingkasanCadanganTest` (format ringkasan & ukuran).
 8. Versi naik ke **0.3.3 (versionCode 15)**.
 
+### Iterasi 93 — Lembar & dialog bisa digulir di lanskap, dan tata letak menyesuaikan diri
+**Laporan (tangkapan layar):** lembar **"Tambah Slide"** menampilkan kartu yang terpotong di bawah
+dan **tidak bisa digulir**; "Dan di editor slide.. tidak bisa di gulir.. kalo orientasi otomatis..
+Apakah harus dua panel? Jadi harus bisa menyesuaikan diri aplikasinya."
+
+**Jawaban singkat atas pertanyaan pengguna:** tidak, dua panel bukan keharusan. Dua panel hanya
+dipakai kalau layar benar-benar cukup lebar (lanskap dan lebar ≥ 640 dp) — di luar itu aplikasi
+memakai satu kolom yang bisa digulir. Yang wajib: **isi apa pun harus bisa dijangkau, di orientasi
+apa pun.**
+
+**A. Kenapa lembar tidak bisa digulir (sebabnya nyata)**
+`ModalBottomSheet` di Compose mengukur isinya **tanpa batas tinggi**. Akibatnya `Column` biasa di
+dalamnya tidak pernah memakai gulir: lembar tumbuh melebihi layar, dan di lanskap (tinggi layar
+±330 dp) kartu-kartu paling bawah — termasuk tombol Tutup — terdorong keluar layar tanpa cara
+mencapainya. Diperbaiki dengan `IsiLembarGulir { … }` (`ui/common/DialogLembar.kt`): tinggi isi
+dibatasi 90 % tinggi layar, lalu diberi `verticalScroll` dan padding bawah.
+
+**B. Semua lembar & dialog panjang disamakan**
+- Lembar "Tambah Slide" (`ui/detail/SlidesTab.kt`) **ditulis ulang** memakai daftar tata letak dari
+  basis data (`TataLetakSlide.kelompok`) — sebelumnya hanya 8 dari 13 tata letak yang bisa dibuat
+  dari lembar ini (Roda putar & Voting malah tidak ada). Sekarang 13 tata letak, dikelompokkan
+  per kategori dengan alasan singkat di tiap kelompok.
+- `FontPickerSheet` dan `TemplateGallerySheet` memakai `IsiLembarGulir`.
+- **18 dialog panjang** (Pengaturan, Media Library, Remote, Agenda, Pesan berjalan, Player, Detail
+  acara) dibungkus `IsiDialogGulir` sehingga isinya bisa digulir dan tombol Simpan/Batal selalu
+  terjangkau.
+
+**C. Editor slide menyesuaikan diri (bukan dipaksa dua panel)**
+- Lanskap: lebar panel mengikuti layar (`0.44 / 0.56`), bukan lagi **320 dp paku** yang membuat
+  isian sempit di HP miring; kedua panel tetap bisa digulir sendiri-sendiri.
+- Tegak: satu kolom yang bisa digulir, pratinjau & tab kategori ada di atas.
+- Lambang `kepala`/`isi` yang tertinggal dari susunan lama (tidak terpakai) dihapus agar tidak ada
+  dua jalur tata letak yang bisa saling bertentangan.
+
+**D. Sebab kedua "tidak bisa digulir": papan ketik**
+Aplikasi memakai `enableEdgeToEdge()` + `adjustResize`. Di Android 11+ jendela **tidak** menyusut
+saat papan ketik muncul, sehingga isian paling bawah tertutup papan ketik dan halaman terasa
+"tidak bisa digulir" walau sudah bergulir. Sekarang `AppRoot` memakai `imePadding()` (dan ketiga
+editor juga), jadi isi aplikasi menyusut setinggi papan ketik.
+
+**E. Penjaga baru `tools/check_lembar_gulir.py`** (ikut CI): setiap `ModalBottomSheet` wajib
+memakai `IsiLembarGulir`/`LazyColumn`, dan setiap `AlertDialog` yang isinya lebih dari 14 baris
+wajib memakai `IsiDialogGulir`. Penjaga ini sadar string & komentar, jadi `"${… ?: "x"}"` tidak
+membuat hitungan kurawal meleset.
+
+Versi **0.11.9 (versionCode 46)**.
+
 ### Iterasi 92 — QR pairing muncul, dan semua layar ditata dua panel
 **Laporan (tangkapan layar):** dialog "QR Pairing HP Operator" hanya menampilkan tulisan merah
 "HP ini belum terhubung ke Wi-Fi/hotspot", `IP - • Port 57823`, dan kode pairing — **tanpa QR**.

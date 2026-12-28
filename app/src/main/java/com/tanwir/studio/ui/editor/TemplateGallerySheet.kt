@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import com.tanwir.studio.data.local.entity.EventTemplateEntity
 import com.tanwir.studio.domain.TemplatePreview
 import com.tanwir.studio.domain.toColor
+import com.tanwir.studio.ui.common.IsiLembarGulir
 import com.tanwir.studio.ui.common.InfoHint
 import com.tanwir.studio.ui.common.PrimaryButton
 import com.tanwir.studio.ui.common.SlidePreviewBox
@@ -105,7 +106,7 @@ fun TemplateGallerySheet(
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.surface
     ) {
-        Column(Modifier.padding(horizontal = 16.dp)) {
+        IsiLembarGulir {
             Text(
                 "Galeri Template Acara",
                 style = MaterialTheme.typography.titleMedium,

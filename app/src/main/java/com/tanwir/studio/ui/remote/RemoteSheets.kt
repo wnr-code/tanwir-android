@@ -79,6 +79,7 @@ import com.tanwir.studio.domain.ContohWarnaMerek
 import com.tanwir.studio.remote.RemoteCommand
 import com.tanwir.studio.remote.RemoteCommands
 import com.tanwir.studio.remote.RemoteState
+import com.tanwir.studio.ui.common.IsiDialogGulir
 
 /** Lembar (sheet) neumorphism yang muncul dari bawah untuk fungsi sekunder. */
 @Composable
@@ -1814,26 +1815,28 @@ fun DialogQrVoting(url: String, onTutup: () -> Unit) {
         onDismissRequest = onTutup,
         title = { Text("QR voting penonton") },
         text = {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                if (url.isBlank()) {
+            IsiDialogGulir {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    if (url.isBlank()) {
+                        Text(
+                            "Halaman voting belum aktif. Buka slide Voting di layar presentasi " +
+                                "lebih dulu, lalu buka QR ini lagi.",
+                            fontSize = 12.sp,
+                            textAlign = TextAlign.Center
+                        )
+                        return@Column
+                    }
+                    QrCodeImage(payload = url, size = 200.dp)
+                    Spacer(Modifier.height(10.dp))
+                    Text(url, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                    Spacer(Modifier.height(8.dp))
                     Text(
-                        "Halaman voting belum aktif. Buka slide Voting di layar presentasi " +
-                            "lebih dulu, lalu buka QR ini lagi.",
-                        fontSize = 12.sp,
+                        "Penonton memindai QR ini dengan kamera HP, lalu memilih di halaman " +
+                            "yang terbuka. Tidak perlu aplikasi tambahan dan tidak memakai internet.",
+                        fontSize = 11.sp,
                         textAlign = TextAlign.Center
                     )
-                    return@Column
                 }
-                QrCodeImage(payload = url, size = 200.dp)
-                Spacer(Modifier.height(10.dp))
-                Text(url, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    "Penonton memindai QR ini dengan kamera HP, lalu memilih di halaman " +
-                        "yang terbuka. Tidak perlu aplikasi tambahan dan tidak memakai internet.",
-                    fontSize = 11.sp,
-                    textAlign = TextAlign.Center
-                )
             }
         },
         confirmButton = { TextButton(onClick = onTutup) { Text("Tutup") } }

@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -248,53 +249,6 @@ fun SlideEditorScreen(
         // sedang mengedit slide apa dan di kategori mana. Di lanskap isian
         // pindah ke panel kanan (tidak lagi menumpuk ke bawah).
         val duaPanel = duaPanelAktif()
-        val kepala: @Composable () -> Unit = {
-            PratinjauRingkas(
-                slide = slide,
-                mainkanMedia = previewMedia,
-                onMainkan = { previewMedia = !previewMedia }
-            )
-            BarisKategori(aktif = kategori, onPilih = { kategori = it })
-            Text(
-                KategoriEditor.penjelasan(kategori),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
-            )
-        }
-        val isi: @Composable ColumnScope.() -> Unit = {
-            when (kategori) {
-                KategoriEditor.TAMPILAN -> TabTampilan(
-                    slide = slide,
-                    onUbah = ubah,
-                    onBukaFont = { showFontSheet = true },
-                    onBukaWarna = { colorField = it }
-                )
-                KategoriEditor.MEDIA -> TabMedia(
-                    slide = slide,
-                    onUbah = ubah,
-                    galatTautan = galatTautan,
-                    onGalatTautan = { galatTautan = it },
-                    onPilihGambar = {
-                        pickImage.launch(
-                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                        )
-                    },
-                    onPilihGaleri = { showMediaPicker = true },
-                    onPilihVideo = { showVideoPicker = true },
-                    onPilihAudio = { pickAudio.launch(arrayOf("audio/*")) }
-                )
-                KategoriEditor.TAYANG -> TabTayang(slide = slide, onUbah = ubah)
-                else -> TabIsi(slide = slide, onUbah = ubah)
-            }
-            Text(
-                "Perubahan tersimpan otomatis. Tekan Selesai (atau kembali) untuk menutup editor.",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(vertical = 18.dp)
-            )
-        }
-
         val kepalaPanel: @Composable () -> Unit = {
             PratinjauRingkas(
                 slide = slide,
@@ -344,10 +298,10 @@ fun SlideEditorScreen(
 
         if (duaPanel) {
             // Lanskap: pratinjau & kategori di kiri (tidak menggulir), isian di kanan.
-            Row(Modifier.fillMaxSize().padding(padding)) {
+            Row(Modifier.fillMaxSize().padding(padding).imePadding()) {
                 Column(
                     Modifier
-                        .width(320.dp)
+                        .weight(0.44f)
                         .fillMaxHeight()
                         .verticalScroll(rememberScrollState())
                 ) {
@@ -372,7 +326,7 @@ fun SlideEditorScreen(
                 )
                 Column(
                     Modifier
-                        .weight(1f)
+                        .weight(0.56f)
                         .fillMaxHeight()
                         .verticalScroll(rememberScrollState())
                         .padding(horizontal = 16.dp)
@@ -387,6 +341,7 @@ fun SlideEditorScreen(
                 Modifier
                     .fillMaxSize()
                     .padding(padding)
+                    .imePadding()
                     .verticalScroll(rememberScrollState())
             ) {
                 kepalaPanel()

@@ -94,6 +94,7 @@ import java.io.File
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import com.tanwir.studio.ui.common.IsiDialogGulir
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -487,19 +488,21 @@ fun EventDetailScreen(
             onDismissRequest = { showSaveTemplate = false },
             title = { Text("Simpan sebagai template") },
             text = {
-                Column {
-                    Text(
-                        "Agenda & slide acara ini akan disimpan sebagai template pribadi di perangkat ini.",
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    OutlinedTextField(
-                        value = templateName,
-                        onValueChange = { templateName = it },
-                        label = { Text("Nama template") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                IsiDialogGulir {
+                    Column {
+                        Text(
+                            "Agenda & slide acara ini akan disimpan sebagai template pribadi di perangkat ini.",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        Spacer(Modifier.height(10.dp))
+                        OutlinedTextField(
+                            value = templateName,
+                            onValueChange = { templateName = it },
+                            label = { Text("Nama template") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
                 }
             },
             confirmButton = {

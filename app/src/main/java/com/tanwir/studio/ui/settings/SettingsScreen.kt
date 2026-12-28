@@ -83,6 +83,7 @@ import com.tanwir.studio.ui.nav.NavDockPrefs
 import com.tanwir.studio.ui.nav.PosisiNav
 import com.tanwir.studio.ui.common.TopBarRingkas
 import com.tanwir.studio.ui.common.lanskapSekarang
+import com.tanwir.studio.ui.common.IsiDialogGulir
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -940,46 +941,48 @@ fun SettingsScreen(
             },
             title = { Text("Pulihkan cadangan?") },
             text = {
-                Column {
-                    Text(
-                        "Seluruh acara, agenda, slide, teks berjalan, dan template pribadi " +
-                            "yang ada saat ini akan DIGANTI dengan isi berkas cadangan. Lanjutkan?"
-                    )
-                    if (vm.memeriksaCadangan) {
-                        Spacer(Modifier.height(10.dp))
-                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                        Spacer(Modifier.height(6.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                vm.ringkasPulihkan.ifBlank { "Membaca isi berkas…" },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.weight(1f)
-                            )
-                            TextButton(onClick = { vm.batalkanPeriksaCadangan() }) {
-                                Text("Batalkan")
+                IsiDialogGulir {
+                    Column {
+                        Text(
+                            "Seluruh acara, agenda, slide, teks berjalan, dan template pribadi " +
+                                "yang ada saat ini akan DIGANTI dengan isi berkas cadangan. Lanjutkan?"
+                        )
+                        if (vm.memeriksaCadangan) {
+                            Spacer(Modifier.height(10.dp))
+                            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                            Spacer(Modifier.height(6.dp))
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    vm.ringkasPulihkan.ifBlank { "Membaca isi berkas…" },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                TextButton(onClick = { vm.batalkanPeriksaCadangan() }) {
+                                    Text("Batalkan")
+                                }
                             }
+                        } else if (vm.ringkasPulihkan.isNotBlank()) {
+                            Spacer(Modifier.height(8.dp))
+                            Text(
+                                // Iterasi 74: ringkasan sudah menjelaskan dirinya sendiri
+                                // ("3 acara · …", "Berkas cadangan ini tidak berisi data"),
+                                // jadi awalan "Isi berkas:" hanya membuat kalimat ganda.
+                                vm.ringkasPulihkan,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (vm.ringkasSiapPulihkan) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.error
+                            )
                         }
-                    } else if (vm.ringkasPulihkan.isNotBlank()) {
-                        Spacer(Modifier.height(8.dp))
-                        Text(
-                            // Iterasi 74: ringkasan sudah menjelaskan dirinya sendiri
-                            // ("3 acara · …", "Berkas cadangan ini tidak berisi data"),
-                            // jadi awalan "Isi berkas:" hanya membuat kalimat ganda.
-                            vm.ringkasPulihkan,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = if (vm.ringkasSiapPulihkan) MaterialTheme.colorScheme.primary
-                            else MaterialTheme.colorScheme.error
-                        )
-                    }
-                    if (pendingRestoreIsZip) {
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            "Berkas media di dalam ZIP akan disalin ke penyimpanan aplikasi " +
-                                "setelah ruang tersisa diperiksa.",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        if (pendingRestoreIsZip) {
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                "Berkas media di dalam ZIP akan disalin ke penyimpanan aplikasi " +
+                                    "setelah ruang tersisa diperiksa.",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                 }
             },

@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.tanwir.studio.ui.common.IsiDialogGulir
 
 /**
  * Palet "Neumorphism (Soft 3D) + Neon Glow" untuk remote operator.
@@ -388,17 +389,19 @@ fun NeoInfoButton(
             onDismissRequest = { buka = false },
             title = { Text(judul, fontWeight = FontWeight.Bold) },
             text = {
-                Column {
-                    Text(penjelasan, style = MaterialTheme.typography.bodySmall)
-                    if (contoh.isNotEmpty()) {
-                        Spacer(Modifier.height(8.dp))
-                        contoh.forEach { baris ->
-                            Text(
-                                "• $baris",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Spacer(Modifier.height(3.dp))
+                IsiDialogGulir {
+                    Column {
+                        Text(penjelasan, style = MaterialTheme.typography.bodySmall)
+                        if (contoh.isNotEmpty()) {
+                            Spacer(Modifier.height(8.dp))
+                            contoh.forEach { baris ->
+                                Text(
+                                    "• $baris",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Spacer(Modifier.height(3.dp))
+                            }
                         }
                     }
                 }

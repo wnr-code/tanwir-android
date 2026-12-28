@@ -24,6 +24,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -102,5 +103,35 @@ fun DialogLembar(
                 }
             }
         }
+    }
+}
+
+/**
+ * Isi **lembar bawah** (`ModalBottomSheet`) yang bisa digulir (Iterasi 93).
+ *
+ * `ModalBottomSheet` di Compose mengukur isinya tanpa batas tinggi, sehingga
+ * `Column` biasa di dalamnya **tidak bisa digulir**: di lanskap (tinggi layar
+ * ±330 dp) kartu-kartu paling bawah — termasuk tombol Tutup — terdorong keluar
+ * layar dan tidak bisa dijangkau. Itu yang dilaporkan pengguna pada lembar
+ * "Tambah Slide".
+ *
+ * Di sini tinggi isi dibatasi 90 % tinggi layar dan selalu bisa digulir, jadi
+ * lembar tetap aman di HP kecil, lanskap, maupun tablet.
+ */
+@Composable
+fun IsiLembarGulir(
+    modifier: Modifier = Modifier,
+    isi: @Composable ColumnScope.() -> Unit
+) {
+    val tinggiLayar = LocalConfiguration.current.screenHeightDp.dp
+    Column(
+        modifier
+            .fillMaxWidth()
+            .heightIn(max = tinggiLayar * 0.9f)
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp)
+            .padding(bottom = 16.dp)
+    ) {
+        isi()
     }
 }

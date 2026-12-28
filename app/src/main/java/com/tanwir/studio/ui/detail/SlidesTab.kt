@@ -26,11 +26,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.automirrored.rounded.Notes
+import androidx.compose.material.icons.rounded.Casino
 import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.FormatQuote
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.QrCode2
+import androidx.compose.material.icons.rounded.Poll
 import androidx.compose.material.icons.rounded.Quiz
 import androidx.compose.material.icons.rounded.Scoreboard
 import androidx.compose.material.icons.rounded.Slideshow
@@ -74,6 +76,8 @@ import com.tanwir.studio.ui.common.PrimaryButton
 import com.tanwir.studio.ui.common.ReorderableList
 import com.tanwir.studio.ui.common.SecondaryButton
 import com.tanwir.studio.ui.common.StatusBadge
+import com.tanwir.studio.domain.TataLetakSlide
+import com.tanwir.studio.ui.common.IsiLembarGulir
 import com.tanwir.studio.ui.common.duaPanelAktif
 import com.tanwir.studio.domain.toColor
 
@@ -208,7 +212,7 @@ fun SlidesTab(
             onDismissRequest = { showLayoutPicker = false },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         ) {
-            Column(Modifier.padding(horizontal = 16.dp)) {
+            IsiLembarGulir {
                 Text(
                     "Tambah Slide",
                     style = MaterialTheme.typography.titleMedium,
@@ -219,52 +223,48 @@ fun SlidesTab(
                         "mengikuti warna & font acara, lalu bisa diubah di editor."
                 )
                 Spacer(Modifier.height(12.dp))
-                val options = listOf(
-                    Triple(Icons.Rounded.Title, "Judul / Opening", "Sampul acara, terima kasih"),
-                    Triple(Icons.AutoMirrored.Rounded.Notes, "Teks", "Pengumuman, materi, poin acara"),
-                    Triple(Icons.Rounded.Translate, "Arab + Latin", "Ayat, doa, shalawat, terjemahan"),
-                    Triple(Icons.Rounded.FormatQuote, "Kutipan", "Hadis, kutipan ulama"),
-                    Triple(Icons.Rounded.Image, "Gambar", "Foto, poster, logo dengan keterangan"),
-                    Triple(Icons.Rounded.Slideshow, "Siaran (Lower Third)", "Topik & pembicara ala berita TV"),
-                    Triple(Icons.Rounded.Dashboard, "Objek Bebas", "Teks & gambar bebas: geser, rotasi, lapisan"),
-                    Triple(Icons.Rounded.QrCode2, "QR Siaran", "QR menuju YouTube, Zoom, atau grup"),
-                    Triple(Icons.Rounded.Timer, "Hitung Mundur", "Hitung mundur acara atau babak lomba"),
-                    Triple(Icons.Rounded.Scoreboard, "Papan Skor", "Skor dua tim untuk game show"),
-                    Triple(Icons.Rounded.Quiz, "Kuis", "Pertanyaan + 4 pilihan jawaban")
-                )
-                val layouts = listOf(
-                    SlideLayout.TITLE, SlideLayout.TEXT, SlideLayout.ARABIC, SlideLayout.QUOTE,
-                    SlideLayout.IMAGE, SlideLayout.BROADCAST, SlideLayout.OBJECT,
-                    SlideLayout.QR, SlideLayout.COUNTDOWN, SlideLayout.SCOREBOARD, SlideLayout.QUIZ
-                )
-                options.chunked(2).forEachIndexed { rowIndex, rowItems ->
-                    Row(
-                        Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        rowItems.forEachIndexed { colIndex, (icon, title, subtitle) ->
-                            val index = rowIndex * 2 + colIndex
-                            LayoutCard(
-                                icon = icon,
-                                title = title,
-                                subtitle = subtitle,
-                                modifier = Modifier.weight(1f),
-                                onClick = {
-                                    showLayoutPicker = false
-                                    val layout = layouts[index]
-                                    vm.addSlide(layout) { id -> onOpenSlideEditor(id, layout) }
-                                }
-                            )
+                // Iterasi 93: daftar mengikuti satu sumber (`TataLetakSlide`) supaya
+                // tidak ada tata letak yang hilang — dulu Roda undian & Voting tidak
+                // muncul di sini sehingga tidak bisa dibuat dari lembar ini.
+                TataLetakSlide.kelompok.forEach { kelompok ->
+                    Text(
+                        kelompok.nama,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        kelompok.alasan,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    kelompok.isi.chunked(2).forEach { rowItems ->
+                        Row(
+                            Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            rowItems.forEach { layout ->
+                                LayoutCard(
+                                    icon = ikonTataLetak(layout),
+                                    title = TataLetakSlide.label(layout),
+                                    subtitle = TataLetakSlide.penjelasan(layout),
+                                    modifier = Modifier.weight(1f),
+                                    onClick = {
+                                        showLayoutPicker = false
+                                        vm.addSlide(layout) { id -> onOpenSlideEditor(id, layout) }
+                                    }
+                                )
+                            }
+                            if (rowItems.size == 1) Spacer(Modifier.weight(1f))
                         }
-                        if (rowItems.size == 1) Spacer(Modifier.weight(1f))
                     }
+                    Spacer(Modifier.height(10.dp))
                 }
-                Spacer(Modifier.height(8.dp))
                 TextButton(
                     onClick = { showLayoutPicker = false },
                     modifier = Modifier.fillMaxWidth()
                 ) { Text("Tutup") }
-                Spacer(Modifier.height(12.dp))
             }
         }
     }
@@ -717,4 +717,22 @@ private fun SlideRow(
             }
         }
     }
+}
+
+/** Ikon per tata letak (satu sumber dengan daftar kelompok di domain). */
+private fun ikonTataLetak(layout: String): ImageVector = when (layout.uppercase()) {
+    SlideLayout.TITLE -> Icons.Rounded.Title
+    SlideLayout.TEXT -> Icons.AutoMirrored.Rounded.Notes
+    SlideLayout.ARABIC -> Icons.Rounded.Translate
+    SlideLayout.QUOTE -> Icons.Rounded.FormatQuote
+    SlideLayout.IMAGE -> Icons.Rounded.Image
+    SlideLayout.OBJECT -> Icons.Rounded.Dashboard
+    SlideLayout.BROADCAST -> Icons.Rounded.Slideshow
+    SlideLayout.QR -> Icons.Rounded.QrCode2
+    SlideLayout.COUNTDOWN -> Icons.Rounded.Timer
+    SlideLayout.SCOREBOARD -> Icons.Rounded.Scoreboard
+    SlideLayout.QUIZ -> Icons.Rounded.Quiz
+    SlideLayout.WHEEL -> Icons.Rounded.Casino
+    SlideLayout.VOTE -> Icons.Rounded.Poll
+    else -> Icons.Rounded.Title
 }

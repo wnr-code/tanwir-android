@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.sp
 import com.tanwir.studio.data.font.DownloadableFont
 import com.tanwir.studio.data.font.FontCatalog
 import com.tanwir.studio.data.font.FontInstaller
+import com.tanwir.studio.ui.common.IsiLembarGulir
 import com.tanwir.studio.ui.common.InfoHint
 import com.tanwir.studio.ui.common.rememberFontFamily
 import kotlinx.coroutines.launch
@@ -113,7 +114,7 @@ fun FontPickerSheet(
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.surface
     ) {
-        Column(Modifier.padding(horizontal = 16.dp)) {
+        IsiLembarGulir {
             Text(
                 "Pilih Font Slide",
                 style = MaterialTheme.typography.titleMedium,
