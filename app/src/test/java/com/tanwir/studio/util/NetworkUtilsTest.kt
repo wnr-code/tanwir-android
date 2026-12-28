@@ -105,8 +105,10 @@ class NetworkUtilsTest {
 
     @Test
     fun ipv4_dari_bilangan_wifimanager() {
-        // 0x0143A8C0 = 192.168.43.1 (urutan rendah-dulu, seperti Android).
-        assertEquals("192.168.43.1", NetworkUtils.ipv4DariInt(0x0143A8C0))
+        // Android menyimpan alamat sebagai int dengan bita terendah = oktet
+        // pertama: 192.168.43.1 → 0x012BA8C0 (sama seperti WifiManager).
+        assertEquals("192.168.43.1", NetworkUtils.ipv4DariInt(0x012BA8C0))
+        assertEquals("192.168.67.1", NetworkUtils.ipv4DariInt(0x0143A8C0))
         assertEquals("10.210.107.62", NetworkUtils.ipv4DariInt(0x3E6BD20A))
         assertEquals("0.0.0.0", NetworkUtils.ipv4DariInt(0))
     }
