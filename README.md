@@ -1643,6 +1643,65 @@ celah dokumentasi & tampilan.
    pratinjau konsisten) dan `RingkasanCadanganTest` (format ringkasan & ukuran).
 8. Versi naik ke **0.3.3 (versionCode 15)**.
 
+### Iterasi 96 — Penempatan remote ditata ulang, keterangan dibuat tersembunyi (plus penelusuran isu #27)
+**Laporan (enam tangkapan layar):** "UI/UX penempatan perbaiki, harus tertata dengan baik dan
+keterangan tersembunyi… Dan juga cek isu." Yang tampak: tombol **Tampil ▸** berdiri sendiri di
+puncak lembar Setelan, label **Pilih/Atur/Tulis** mengambang tanpa keterangan, judul bagian
+"C · Kamera HP layar" terpaut jauh dari isinya, ruang kosong ratusan dp, kepala remote berdesakan
+tiga baris, dan lencana SIAGA menimpa tulisan "Kamera mati".
+
+**Akar masalahnya satu, bukan sepuluh.** `NeoPill`, `NeoButton`, dan `NeoTag` memakai
+`Box(Modifier.fillMaxSize())` di dalam `NeoSurface`. Karena `NeoSurface` mengukur isinya "selebar
+yang tersedia", setiap kapsul **melebar memenuhi baris**; kolom teks di sebelahnya
+(`Modifier.weight(1f)`) menyusut menjadi **0 dp**, lalu teks yang tidak punya `maxLines` pecah
+**satu huruf per baris** — itulah ruang kosong setinggi ratusan dp pada tangkapan layar. Dari akar
+yang sama lahir judul panel terpotong ("Daya & S…"), kepala remote tiga baris, dan lencana yang
+menimpa tulisan.
+
+**Perbaikan:**
+1. Kapsul & tombol ikon memakai `wrapContentSize(Alignment.Center)`: mengecil mengikuti isinya,
+   tetapi tetap memusatkan label bila ukurannya dipatok `weight`/`size`.
+2. `LembarRemote` tidak lagi dipatok `fillMaxHeight(0.9f)`. Tingginya mengikuti isi dengan batas
+   `heightIn(max = 92% layar)`, dan badan lembar memakai `weight(1f, fill = false)`: lembar pendek
+   mengecil (tidak ada ruang menggantung), lembar panjang tetap bisa digulir.
+3. Keterangan dibuat **tersembunyi**: satu baris ⓘ + judul + tombol **Buka/Tutup**
+   (`KeteranganTersembunyi`). Enam paragraf panjang di lembar setelan, kamera, dan siaran
+   dipindahkan ke pola ini — tidak hilang, tetapi tidak lagi membanjiri layar.
+4. Judul bagian (A–G) diberi garis pemisah tipis sehingga jelas menempel pada isinya.
+5. Baris dengan banyak tombol dipecah (aksi kamera layar dan timer mendapat barisnya sendiri), dan
+   kapsul panel "Daya & Sumber Input" tidak lagi dipaksa selebar panel — label "Kamera I…" hilang.
+6. Sebelas `Text` di dalam kolom bersisa kini punya `maxLines`, jadi pola "satu huruf per baris"
+   tidak bisa terulang walau tata letak lain berubah.
+7. **Penjaga baru `tools/check_remote_tata_letak.py`** (ikut CI): kapsul wajib `wrapContentSize`,
+   `LembarRemote` wajib `heightIn(max = …)` + `weight(1f, fill = false)`, kapsul di dalam `Row`
+   tidak boleh `fillMaxWidth()`, teks di kolom `weight` wajib `maxLines`, dan keterangan wajib
+   tersembunyi secara bawaan.
+
+**Isu #27 ([BUG] [Remote] TES 1 · siap dikendalikan) — hasil pemeriksaan kode.**
+Laporan lapangan: `perintah terkirim 39 · dijawab 0 · data dari layar 2653 · gagal kirim 39 ·
+denyut gagal 15`, ditutup "! Kamera HP operator tidak terkirim: sambungan menulis gagal". Dua hal
+yang pasti dari kode: (a) semua galat di jalur kirim dilaporkan dengan **kalimat yang sama** tanpa
+jenis galatnya, sehingga laporan tidak bisa ditelusuri; (b) `sendInternal` memanggil `onKirim`
+(pembaruan UI) **di dalam** `runCatching` jalur tulis dan menutup soket pada galat apa pun — galat
+UI bisa memutus sambungan yang sehat, dan setelah gagal `writer` tetap terisi sehingga banner masih
+berbunyi "siap kirim" walau tidak ada perintah yang bisa lewat.
+
+Perbaikan i96:
+1. Tahap menyiapkan teks, menulis ke soket, dan memberi tahu UI **dipisah**.
+2. Alasan gagal memuat jenis galat (`namaGalat`: `JenisGalat: pesan`) — tidak lagi "sambungan
+   menulis gagal" tanpa keterangan.
+3. Setelah gagal tulis, `writer` dikosongkan agar status tidak mengaku siap.
+4. `JejakSambungan` menghitung kegagalan **per jenis**; ringkasannya ikut masuk laporan otomatis
+   (`… · sebab SocketException: broken pipe ×12`).
+5. **Penjaga baru `tools/check_remote_gagal_kirim.py`** (ikut CI) + tiga uji JVM baru:
+   `sebab_kegagalan_dihitung_per_jenis`, `sebab_tanpa_kurung_tetap_tercatat`,
+   `sebab_kosong_saat_tidak_ada_kegagalan`.
+
+Isu #27 **tetap dibuka**: penyebab pastinya baru bisa dipastikan dari satu laporan baru versi ini,
+yang kini menyebut jenis galatnya.
+
+Versi **0.12.2 (versionCode 49)**.
+
 ### Iterasi 95 — Teks berjalan panjang tidak lagi terpotong (bug tata letak, bukan bug animasi)
 **Laporan (tangkapan layar):** banner teks berjalan di layar presentasi menampilkan
 "perlengkapan acara dipersembat…" lalu berhenti di tengah kata. Permintaan: "Text berjalan

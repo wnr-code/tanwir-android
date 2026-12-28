@@ -74,6 +74,43 @@ class JejakSambunganTest {
         assertEquals(1, jejak.gagalKirim)
     }
 
+    /**
+     * Iterasi 96 — isu #27: laporan hanya berbunyi "gagal kirim 39" tanpa sebab.
+     * Sekarang sebabnya dikelompokkan, sehingga laporan berikutnya bisa
+     * menunjuk jenis galat yang sebenarnya.
+     */
+    @Test
+    fun sebab_kegagalan_dihitung_per_jenis() {
+        val jejak = JejakSambungan()
+        jejak.gagal("Slide berikutnya", "sambungan menulis gagal (SocketException: broken pipe)")
+        jejak.gagal("Slide berikutnya", "sambungan menulis gagal (SocketException: broken pipe)")
+        jejak.gagal("Timer mulai/jeda", "sambungan menulis gagal (IOException: socket closed)")
+        assertEquals(
+            "SocketException: broken pipe ×2 · IOException: socket closed ×1",
+            jejak.sebabRingkas()
+        )
+        assertTrue(jejak.ringkasan().contains("sebab SocketException: broken pipe ×2"))
+    }
+
+    @Test
+    fun sebab_tanpa_kurung_tetap_tercatat() {
+        val jejak = JejakSambungan()
+        jejak.gagal("Volume naik", "belum tersambung ke layar")
+        assertEquals("tanpa keterangan ×1", jejak.sebabRingkas())
+        assertTrue(jejak.ringkasan().contains("sebab tanpa keterangan ×1"))
+    }
+
+    @Test
+    fun sebab_kosong_saat_tidak_ada_kegagalan() {
+        val jejak = JejakSambungan()
+        jejak.keLayar("Slide berikutnya")
+        assertEquals("", jejak.sebabRingkas())
+        assertEquals(
+            "perintah terkirim 1 · dijawab 0 · data dari layar 0",
+            jejak.ringkasan()
+        )
+    }
+
     @Test
     fun jejak_dibatasi_agar_tidak_tumbuh_tanpa_batas() {
         val jejak = JejakSambungan(batas = 20)

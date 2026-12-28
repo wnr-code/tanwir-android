@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -386,8 +387,12 @@ internal fun NeoTag(teks: String, warna: Color, menyala: Boolean) {
         accent = warna,
         glow = menyala
     ) {
+        // Iterasi 96: lencana mengecil mengikuti isinya. `fillMaxSize()` di sini
+        // dulu membuat lencana "LIVE • TERHUBUNG 1/2" selebar kepala remote,
+        // sehingga kepala berdesakan tiga baris dan lencana SIAGA di bilah
+        // bawah menimpa tulisan "Kamera mati".
         Row(
-            Modifier.fillMaxSize().padding(horizontal = 7.dp),
+            Modifier.padding(horizontal = 7.dp).wrapContentSize(Alignment.Center),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(Modifier.size(5.dp).clip(CircleShape).background(warna))
@@ -958,17 +963,19 @@ private fun PanelDaya(
                     )
                 }
             }
+            // Iterasi 96: kapsul mengecil mengikuti teksnya, sisa lebar dipakai
+            // kapsul kedua bila perlu. Dulu keduanya dipatok `weight(1f)` pada
+            // panel selebar 170 dp, sehingga labelnya terpotong ("Kamera I…").
             Row(horizontalArrangement = Arrangement.spacedBy(d.gap)) {
                 NeoPill(
                     text = "Kamera layar",
-                    modifier = Modifier.weight(1f),
                     accent = Neo.Green,
                     active = kameraLayar,
                     onClick = { vm.setKameraLayar(layar.id, !kameraLayar) }
                 )
                 NeoPill(
                     text = "Kamera HP ›",
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f, fill = false),
                     accent = Neo.Green,
                     active = kameraHp,
                     onClick = onKamera
@@ -977,7 +984,6 @@ private fun PanelDaya(
             Row(horizontalArrangement = Arrangement.spacedBy(d.gap)) {
                 NeoPill(
                     text = "Info/iklan",
-                    modifier = Modifier.weight(1f),
                     accent = Neo.Cyan,
                     active = infoTampil,
                     onClick = {
@@ -991,7 +997,7 @@ private fun PanelDaya(
                 )
                 NeoPill(
                     text = "Timer",
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f, fill = false),
                     accent = Neo.Amber,
                     active = timerTampil,
                     onClick = { vm.sendKe(layar.id, RemoteCommand(cmd = RemoteCommands.TIMER_SHOW)) }
@@ -1416,11 +1422,18 @@ private fun BilahBawah(vm: RemoteViewModel) {
             modifier = Modifier.size(12.dp)
         )
         Text(jam, fontSize = (d.mikro.value + 1).sp, color = Neo.Text, maxLines = 1)
-        Spacer(Modifier.weight(1f))
-        NeoDot("$terhubung/$total layar", if (terhubung > 0) Neo.Cyan else Neo.Dim)
+        Spacer(Modifier.width(6.dp))
+        // Iterasi 96: tiap keterangan memakai sisa lebar secara wajar
+        // (`fill = false`), jadi tidak ada lagi tulisan yang tertimpa lencana.
+        NeoDot(
+            "$terhubung/$total layar",
+            if (terhubung > 0) Neo.Cyan else Neo.Dim,
+            Modifier.weight(1f, fill = false)
+        )
         NeoDot(
             if (vm.cameraStreaming) "Kamera ${vm.cameraFps} fps" else "Kamera mati",
-            if (vm.cameraStreaming) Neo.Green else Neo.Dim
+            if (vm.cameraStreaming) Neo.Green else Neo.Dim,
+            Modifier.weight(1f, fill = false)
         )
         NeoTag(
             teks = if (vm.cameraStreaming) "LIVE" else "SIAGA",

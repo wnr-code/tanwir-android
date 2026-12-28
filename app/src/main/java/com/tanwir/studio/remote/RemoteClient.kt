@@ -246,19 +246,55 @@ class RemoteClient {
                 tertunda.simpan(command, System.currentTimeMillis())
                 return false
             }
-            return runCatching {
-                w.write(RemoteJson.encodeToString(command))
+            // Iterasi 96 — tiga tahap DIPISAH.
+            //
+            // Dulu menyiapkan teks, menulis ke soket, dan memanggil UI semuanya
+            // di dalam satu `runCatching`. Akibatnya galat dari tahap mana pun
+            // dilaporkan sebagai "sambungan menulis gagal" (tanpa nama galat)
+            // lalu soket ditutup — termasuk galat yang sama sekali bukan soal
+            // soket. Itulah bentuk laporan isu #27: "gagal kirim 39" dengan
+            // pesan kosong, padahal data layar tetap mengalir.
+            val baris = runCatching { RemoteJson.encodeToString(command) }.getOrElse { galat ->
+                val alasan = "perintah tidak bisa disiapkan (${namaGalat(galat)})"
+                onGagalKirim?.invoke(command.cmd, denyut, alasan)
+                tertunda.simpan(command, System.currentTimeMillis())
+                return false
+            }
+            val masalah = runCatching {
+                w.write(baris)
                 w.write("\n")
                 w.flush()
-                onKirim?.invoke(command.cmd, denyut)
-                true
-            }.getOrElse { gagal ->
-                onGagalKirim?.invoke(command.cmd, denyut, gagal.message ?: "sambungan menulis gagal")
+                null
+            }.getOrElse { galat -> galat }
+            if (masalah != null) {
+                val alasan = "sambungan menulis gagal (${namaGalat(masalah)})"
+                onGagalKirim?.invoke(command.cmd, denyut, alasan)
                 tertunda.simpan(command, System.currentTimeMillis())
                 runCatching { socket?.close() }
-                false
+                // Jangan pura-pura siap: tanpa ini `siapKirim` tetap true
+                // sehingga banner sempat berbunyi "siap dikendalikan" walau
+                // tidak satu pun perintah bisa lewat (isi laporan #27).
+                writer = null
+                return false
             }
+            // Tahap UI di luar jalur tulis: galat di sini tidak boleh memutus
+            // sambungan yang sebenarnya sehat.
+            runCatching { onKirim?.invoke(command.cmd, denyut) }
+            return true
         }
+    }
+
+    /**
+     * Nama galat beserta pesannya untuk laporan.
+     *
+     * Jenis galat WAJIB ikut: pesan bawaan Android sering kosong (mis. galat
+     * tanpa pesan), sehingga tanpa nama kelas tidak ada cara membedakan
+     * "soket ditutup", "soket penuh", atau pembatalan.
+     */
+    private fun namaGalat(galat: Throwable): String {
+        val kelas = galat::class.simpleName ?: galat.javaClass.simpleName
+        val pesan = galat.message?.trim().orEmpty()
+        return if (pesan.isEmpty()) kelas else "$kelas: $pesan"
     }
 
     /** Alasan gagal sambungan dalam bahasa awam (tanpa istilah teknis). */

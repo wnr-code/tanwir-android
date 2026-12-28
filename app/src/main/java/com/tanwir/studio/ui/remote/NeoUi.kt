@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -229,7 +230,12 @@ fun NeoButton(
         pressed = ditekan,
         glow = active
     ) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        // Iterasi 96: isi tombol TIDAK boleh `fillMaxSize`. Dulu Box(fillMaxSize)
+        // memaksa setiap tombol memenuhi lebar baris, sehingga Kolom teks di
+        // sebelahnya menyusut jadi 0 dp dan judulnya terpotong ("Daya & S…").
+        // `wrapContentSize(Center)` = mengecil mengikuti isi bila tidak diberi
+        // ukuran, tetapi tetap memusatkan isi bila ukurannya dipatok weight/size.
+        Box(Modifier.wrapContentSize(Alignment.Center), contentAlignment = Alignment.Center) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
@@ -285,7 +291,13 @@ fun NeoPill(
         accent = accent,
         glow = active
     ) {
-        Box(Modifier.fillMaxSize().padding(horizontal = 10.dp), contentAlignment = Alignment.Center) {
+        // Iterasi 96: kapsul mengecil mengikuti teksnya (dulu melebar penuh
+        // sehingga tombol "Pilih/Atur/Tulis" menutupi seluruh baris dan
+        // keterangannya hilang sama sekali).
+        Box(
+            Modifier.padding(horizontal = 10.dp).wrapContentSize(Alignment.Center),
+            contentAlignment = Alignment.Center
+        ) {
             Text(
                 text,
                 fontSize = d.teks,
@@ -339,6 +351,9 @@ fun NeoPanel(
                         .background(accent)
                 )
                 Spacer(Modifier.width(5.dp))
+                // Iterasi 96: judul memakai seluruh sisa lebar (bukan separuh).
+                // Dulu `weight(1f, fill = false)` + `Spacer(weight(1f))` berbagi
+                // rata, jadi judul panel 170 dp terpotong jadi "Daya & S…".
                 Text(
                     judul,
                     fontSize = d.judul,
@@ -346,14 +361,16 @@ fun NeoPanel(
                     color = Neo.Text,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false)
+                    modifier = Modifier.weight(1f)
                 )
                 if (penjelasan.isNotBlank()) {
                     Spacer(Modifier.width(4.dp))
                     NeoInfoButton(judul, penjelasan, contoh, accent)
                 }
-                Spacer(Modifier.weight(1f))
-                trailing?.invoke()
+                if (trailing != null) {
+                    Spacer(Modifier.width(4.dp))
+                    trailing.invoke()
+                }
             }
             Spacer(Modifier.height(d.gap / 2))
             content()

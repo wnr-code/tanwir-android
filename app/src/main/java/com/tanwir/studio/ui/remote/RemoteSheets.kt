@@ -9,10 +9,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -28,6 +29,7 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.FilterFrames
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.LiveTv
 import androidx.compose.material.icons.rounded.StopCircle
 import androidx.compose.material.icons.rounded.Link
@@ -89,7 +91,7 @@ fun LembarRemote(
     onTutup: () -> Unit,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    Box(
+    BoxWithConstraints(
         Modifier
             .fillMaxSize()
             .background(Color.Black.copy(alpha = 0.62f))
@@ -98,11 +100,19 @@ fun LembarRemote(
                 indication = null
             ) { onTutup() }
     ) {
+        // Iterasi 96 — "lembar mengikuti isinya".
+        //
+        // Dulu tinggi lembar dipatok `fillMaxHeight(0.9f)`. Akibatnya lembar
+        // pendek menyisakan ruang kosong setinggi setengah layar (judul bagian
+        // terpaut jauh dari isinya), sedangkan lembar panjang terasa melompat.
+        // Sekarang: tinggi mengikuti isi, dengan batas atas 92% layar supaya
+        // lembar tidak pernah menutupi seluruh layar.
+        val tinggiMaks = maxHeight * 0.92f
         NeoSurface(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .fillMaxHeight(0.9f)
+                .heightIn(max = tinggiMaks)
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null
@@ -110,7 +120,7 @@ fun LembarRemote(
             shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
             accent = accent
         ) {
-            Column(Modifier.fillMaxSize().padding(14.dp)) {
+            Column(Modifier.fillMaxWidth().padding(14.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     NeoSheetTitle(judul, accent)
                     Spacer(Modifier.weight(1f))
@@ -123,12 +133,16 @@ fun LembarRemote(
                     )
                 }
                 Spacer(Modifier.height(10.dp))
+                // `weight(1f, fill = false)`: badan lembar mengambil sisa tinggi
+                // hanya bila isinya panjang (lalu digulir); bila isinya pendek,
+                // badan mengecil dan lembar ikut mengecil — tidak ada ruang
+                // kosong menggantung di antara bagian.
                 Column(
                     Modifier
                         .fillMaxWidth()
-                        .weight(1f)
+                        .weight(1f, fill = false)
                         .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     content()
                 }
@@ -167,18 +181,59 @@ fun NeoField(
     )
 }
 
-/** Keterangan tersembunyi berbentuk baris teks + ikon ⓘ di dalam lembar. */
+/**
+ * Keterangan tersembunyi di dalam lembar (Iterasi 96).
+ *
+ * Permintaan lapangan: "keterangan dibuat tersembunyi" — bukan dihapus, bukan
+ * pula selalu tampil penuh sampai membanjiri layar. Bentuknya kini **satu baris
+ * ringkas** (ikon ⓘ + judul + tombol Buka). Penjelasan panjang dan contoh
+ * pemakaian baru muncul setelah tombol ditekan, dan ikut tertutup lagi dengan
+ * tombol Tutup.
+ */
 @Composable
 fun BarisKeterangan(judul: String, penjelasan: String, contoh: List<String>) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-        NeoInfoButton(judul, penjelasan, contoh, Neo.Cyan)
-        Spacer(Modifier.width(6.dp))
-        Text(
-            "Keterangan & contoh pemakaian",
-            fontSize = 10.sp,
-            color = Neo.Dim,
-            modifier = Modifier.padding(top = 2.dp)
-        )
+    KeteranganTersembunyi(judul = judul, isi = penjelasan, contoh = contoh)
+}
+
+/** Baris keterangan ringkas: isi hanya terlihat setelah tombol Buka ditekan. */
+@Composable
+private fun KeteranganTersembunyi(
+    judul: String,
+    isi: String,
+    contoh: List<String> = emptyList()
+) {
+    var buka by remember(judul, isi) { mutableStateOf(false) }
+    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                Icons.Rounded.Info,
+                contentDescription = null,
+                tint = Neo.Cyan.copy(alpha = 0.8f),
+                modifier = Modifier.size(13.dp)
+            )
+            Spacer(Modifier.width(6.dp))
+            Text(
+                judul,
+                fontSize = 10.sp,
+                color = Neo.Dim,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            Spacer(Modifier.width(6.dp))
+            NeoPill(
+                text = if (buka) "Tutup" else "Buka",
+                accent = Neo.Cyan,
+                active = buka,
+                onClick = { buka = !buka }
+            )
+        }
+        if (buka) {
+            Text(isi, fontSize = 9.sp, color = Neo.Dim)
+            contoh.forEach { baris ->
+                Text("• $baris", fontSize = 9.sp, color = Neo.Dim)
+            }
+        }
     }
 }
 
@@ -370,11 +425,10 @@ fun LembarKamera(
 
         // ------------------------------------------------- 1. sumber kamera
         TeksBagian("1 · Sumber kamera")
-        Text(
-            "Ketuk Kirim pada jendela yang diinginkan. Jendela 1 tampil di kiri-bawah, " +
-                "Jendela 2 di sudut seberangnya.",
-            fontSize = 9.sp,
-            color = Neo.Dim
+        KeteranganTersembunyi(
+            judul = "Cara mengisi jendela kamera",
+            isi = "Ketuk Kirim pada jendela yang diinginkan. Jendela 1 tampil di kiri-bawah, " +
+                "Jendela 2 di sudut seberangnya."
         )
         vm.kameraList.forEach { slot ->
             val jendela = vm.jendelaKamera(slot.id)
@@ -555,12 +609,16 @@ fun LembarKamera(
                     "Cermin (mode selfie)",
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     color = Neo.Text
                 )
                 Text(
                     "Gambar dibalik kiri-kanan seperti di cermin.",
                     fontSize = 9.sp,
-                    color = Neo.Dim
+                    color = Neo.Dim,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
             NeoPill(
@@ -613,12 +671,23 @@ fun LembarKamera(
 /** Baris teks judul bagian pada lembar kamera (1 · …, 2 · …). */
 @Composable
 private fun TeksBagian(teks: String) {
-    Text(
-        teks,
-        fontSize = 11.sp,
-        fontWeight = FontWeight.Bold,
-        color = Neo.Text
-    )
+    // Iterasi 96: judul bagian diberi garis pemisah tipis di atasnya, sehingga
+    // jelas bahwa isi di bawahnya milik bagian itu (dulu judul "C · Kamera HP
+    // layar" terpaut jauh dari isinya karena sisa ruang lembar 90%).
+    Column(
+        Modifier.fillMaxWidth().padding(top = 6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Neo.Garis))
+        Text(
+            teks,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold,
+            color = Neo.Text,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
 }
 
 /** Ringkasan "Jendela 1: Kamera A · Jendela 2: Kamera B" untuk baris status. */
@@ -811,12 +880,11 @@ fun LembarPengaturan(vm: RemoteViewModel, layar: LayarSession?, onTutup: () -> U
             { kode = it.filter { c -> c.isDigit() }.take(6) },
             "Kode pairing 6 digit (tampil di TV)"
         )
-        Text(
-            "Kode baru hanya bisa dibuat dari HP layar (tombol QR pairing → Kode baru). Bila " +
-                "dibuat dari remote, HP operator lain yang sedang dipakai akan terkunci di " +
-                "tengah acara.",
-            fontSize = 9.sp,
-            color = Neo.Dim
+        KeteranganTersembunyi(
+            judul = "Tentang kode pairing",
+            isi = "Kode baru hanya bisa dibuat dari HP layar (tombol QR pairing → Kode baru). " +
+                "Bila dibuat dari remote, HP operator lain yang sedang dipakai akan terkunci " +
+                "di tengah acara."
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             NeoButton(
@@ -841,11 +909,10 @@ fun LembarPengaturan(vm: RemoteViewModel, layar: LayarSession?, onTutup: () -> U
 
         // ============================================== B · lapisan tayangan
         TeksBagian("B · Lapisan di layar")
-        Text(
-            "Baris di bawah menunjukkan keadaan sekarang. Tombol kanan menyebut akibatnya " +
-                "(Sembunyi/Tampil) dan langsung mengirim perintah ke layar.",
-            fontSize = 9.sp,
-            color = Neo.Dim
+        KeteranganTersembunyi(
+            judul = "Cara membaca baris lapisan",
+            isi = "Baris di bawah menunjukkan keadaan sekarang. Tombol kanan menyebut " +
+                "akibatnya (Sembunyi/Tampil) dan langsung mengirim perintah ke layar."
         )
         SaklarBaris(
             judul = "Jam & tanggal",
@@ -895,12 +962,16 @@ fun LembarPengaturan(vm: RemoteViewModel, layar: LayarSession?, onTutup: () -> U
                     "Jendela kamera penceramah",
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Neo.Text
+                    color = Neo.Text,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     "Kamera milik HP yang tersambung ke TV (bukan kamera HP operator).",
                     fontSize = 9.sp,
-                    color = Neo.Dim
+                    color = Neo.Dim,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
             NeoPill(
@@ -914,17 +985,21 @@ fun LembarPengaturan(vm: RemoteViewModel, layar: LayarSession?, onTutup: () -> U
                     )
                 }
             )
+        }
+        // Iterasi 96: aksi kedua ditaruh di barisnya sendiri supaya keterangan
+        // "Jendela kamera penceramah" tidak lagi terhimpit dua kapsul.
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             NeoPill(
-                text = "Ganti lensa",
+                text = "Ganti lensa kamera layar",
+                modifier = Modifier.weight(1f, fill = false),
                 accent = Neo.Cyan,
                 onClick = { vm.sendKe(layar.id, RemoteCommand(cmd = RemoteCommands.CAMERA_SWITCH)) }
             )
         }
-        Text(
-            "Sudut, ukuran, dan cermin jendela kamera operator diatur di lembar Kamera " +
-                "(tab Kamera pada halaman utama remote).",
-            fontSize = 9.sp,
-            color = Neo.Dim
+        KeteranganTersembunyi(
+            judul = "Mengatur letak jendela kamera",
+            isi = "Sudut, ukuran, dan cermin jendela kamera operator diatur di lembar " +
+                "Kamera (tab Kamera pada halaman utama remote)."
         )
 
         // ================================================= D · siaran video
@@ -933,11 +1008,10 @@ fun LembarPengaturan(vm: RemoteViewModel, layar: LayarSession?, onTutup: () -> U
 
         // ======================================================== E · suara
         TeksBagian("E · Suara tayangan")
-        Text(
-            "Volume mengatur suara TV, bukan HP operator. Bisu berguna saat penceramah " +
-                "berbicara tanpa media.",
-            fontSize = 9.sp,
-            color = Neo.Dim
+        KeteranganTersembunyi(
+            judul = "Volume TV, bukan HP operator",
+            isi = "Volume mengatur suara TV, bukan HP operator. Bisu berguna saat penceramah " +
+                "berbicara tanpa media."
         )
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf(30, 50, 70, 100).forEach { persen ->
@@ -979,27 +1053,37 @@ fun LembarPengaturan(vm: RemoteViewModel, layar: LayarSession?, onTutup: () -> U
                     timer,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
-                    color = if (st?.timerRunning == true) Neo.Amber else Neo.Text
+                    color = if (st?.timerRunning == true) Neo.Amber else Neo.Text,
+                    maxLines = 1
                 )
                 Text(
                     if (st?.timerVisible == true) "Tampil di layar" else "Belum tampil di layar",
                     fontSize = 9.sp,
-                    color = Neo.Dim
+                    color = Neo.Dim,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
+        }
+        // Iterasi 96: tombol timer dipisah ke baris sendiri (dulu tiga kapsul
+        // berdesakan dengan angka timer sehingga semua label terpotong).
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             NeoPill(
                 text = if (st?.timerRunning == true) "Jeda ▸" else "Mulai ▸",
+                modifier = Modifier.weight(1f, fill = false),
                 accent = Neo.Amber,
                 active = st?.timerRunning == true,
                 onClick = { vm.sendKe(layar.id, RemoteCommand(cmd = RemoteCommands.TIMER_TOGGLE)) }
             )
             NeoPill(
                 text = "Reset ▸",
+                modifier = Modifier.weight(1f, fill = false),
                 accent = Neo.Dim,
                 onClick = { vm.sendKe(layar.id, RemoteCommand(cmd = RemoteCommands.TIMER_RESET)) }
             )
             NeoPill(
                 text = if (st?.timerVisible == true) "Sembunyi ▸" else "Tampil ▸",
+                modifier = Modifier.weight(1f, fill = false),
                 accent = Neo.Cyan,
                 active = st?.timerVisible == true,
                 onClick = {
@@ -1177,7 +1261,9 @@ private fun BrandEditor(vm: RemoteViewModel, layar: LayarSession, st: RemoteStat
                 "Logo / Brand Kit",
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
-                color = if (tampil) Neo.Green else Neo.Text
+                color = if (tampil) Neo.Green else Neo.Text,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
             Text(
                 if (tampil) {
@@ -1464,7 +1550,9 @@ private fun SiaranEditor(vm: RemoteViewModel, layar: LayarSession, st: RemoteSta
                 if (aktif.isBlank()) "YouTube, Vidio, m3u8/mp4 — semuanya bisa"
                 else "Mode " + (st?.streamMode ?: "PENUH") + " · autoplay",
                 fontSize = 9.sp,
-                color = Neo.Dim
+                color = Neo.Dim,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
         NeoPill(
@@ -1569,13 +1657,12 @@ private fun SiaranEditor(vm: RemoteViewModel, layar: LayarSession, st: RemoteSta
         if (galatStream.isNotBlank()) {
             Text(galatStream, fontSize = 10.sp, color = Neo.Red)
         }
-        Text(
-            "Autoplay: begitu tautan terkirim, video langsung berjalan di TV tanpa mengubah " +
+        KeteranganTersembunyi(
+            judul = "Autoplay & pemutar video",
+            isi = "Begitu tautan terkirim, video langsung berjalan di TV tanpa mengubah " +
                 "slide. YouTube, Vidio, Facebook, Instagram, TikTok, Vimeo, Dailymotion, dan " +
-                "Twitch diputar lewat pemutar resmi platformnya di dalam aplikasi; .m3u8/.mp4 " +
-                "diputar langsung.",
-            fontSize = 9.sp,
-            color = Neo.Dim
+                "Twitch diputar lewat pemutar resmi platformnya di dalam aplikasi; " +
+                ".m3u8/.mp4 diputar langsung."
         )
     }
 }

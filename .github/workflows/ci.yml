@@ -55,6 +55,19 @@ jobs:
       - name: Periksa teks berjalan tidak terpotong
         run: python3 tools/check_teks_berjalan.py
 
+      # Iterasi 96: "penempatan perbaiki, harus tertata dengan baik dan
+      # keterangan tersembunyi". Akarnya kapsul yang memakai fillMaxSize di
+      # dalam NeoSurface, sehingga teks di sebelahnya menyusut 0 dp dan pecah
+      # satu huruf per baris (ruang kosong ratusan dp).
+      - name: Periksa tata letak remote
+        run: python3 tools/check_remote_tata_letak.py
+
+      # Iterasi 96: isu #27 — laporan "gagal kirim 39" tanpa jenis galat.
+      # Penjaga ini menuntut nama galat, sebab per jenis, dan status yang jujur
+      # setelah penulisan gagal.
+      - name: Periksa pelaporan gagal kirim remote
+        run: python3 tools/check_remote_gagal_kirim.py
+
       # Iterasi 94: "setiap latar template beda-beda sesuai kategori… semua
       # ornamen beranimasi… berlaku juga untuk teks berjalan". Penjaga ini
       # memastikan setiap kategori punya beberapa latar dan setiap nuansa

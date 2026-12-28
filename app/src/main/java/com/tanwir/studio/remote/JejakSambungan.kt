@@ -32,6 +32,9 @@ class JejakSambungan(private val batas: Int = 60) {
 
     private val baris = mutableListOf<Baris>()
 
+    /** Jumlah kegagalan per penyebab (nama galat di dalam tanda kurung). */
+    private val sebab = mutableMapOf<String, Int>()
+
     /** Perintah yang benar-benar terkirim ke layar (bukan denyut). */
     var terkirim: Int = 0
         private set
@@ -82,12 +85,28 @@ class JejakSambungan(private val batas: Int = 60) {
         tambah("✓", if (ms >= 0) "dijawab layar · $ms ms" else "dijawab layar")
     }
 
-    /** Perintah gagal ditulis ke sambungan. */
+    /**
+     * Perintah gagal ditulis ke sambungan.
+     *
+     * Iterasi 96: penyebabnya **dihitung per jenis**. Sebelumnya laporan hanya
+     * berbunyi "gagal kirim 39" dengan alasan "sambungan menulis gagal" tanpa
+     * menyebut galat apa yang sebenarnya terjadi — sehingga isu #27 tidak bisa
+     * ditelusuri dari laporan. Sekarang teks alasan memuat nama galatnya
+     * (`JenisGalat: pesan`), dan ringkasan menghitungnya.
+     */
     @Synchronized
     fun gagal(label: String, alasan: String) {
         gagalKirim += 1
+        val kunci = sebabDari(alasan)
+        sebab[kunci] = (sebab[kunci] ?: 0) + 1
         tambah("!", "$label tidak terkirim: $alasan")
     }
+
+    /** Ringkasan penyebab kegagalan, mis. "SocketException ×12 · IOException ×3". */
+    @Synchronized
+    fun sebabRingkas(): String = sebab.entries
+        .sortedByDescending { it.value }
+        .joinToString(" · ") { "${it.key} ×${it.value}" }
 
     /** Catatan lain (status, kode pairing, galat) — tidak dihitung sebagai perintah. */
     @Synchronized
@@ -104,7 +123,8 @@ class JejakSambungan(private val batas: Int = 60) {
     fun ringkasan(): String =
         "perintah terkirim $terkirim · dijawab $dijawab · data dari layar $diterima" +
             (if (gagalKirim > 0) " · gagal kirim $gagalKirim" else "") +
-            (if (denyutGagal > 0) " · denyut gagal $denyutGagal" else "")
+            (if (denyutGagal > 0) " · denyut gagal $denyutGagal" else "") +
+            (if (gagalKirim > 0 && sebab.isNotEmpty()) " · sebab ${sebabRingkas()}" else "")
 
     /** Isi jejak yang siap ditampilkan/dilaporkan (terlama → terbaru). */
     @Synchronized
@@ -119,6 +139,23 @@ class JejakSambungan(private val batas: Int = 60) {
         diterima = 0
         denyutGagal = 0
         gagalKirim = 0
+        sebab.clear()
+    }
+
+    /**
+     * Mengambil nama galat dari teks alasan, mis.
+     * "sambungan menulis gagal (SocketException: broken pipe)" →
+     * "SocketException: broken pipe".
+     *
+     * Teks tanpa kurung (laporan dari versi lama) dihitung sebagai
+     * "tanpa keterangan" — tetap muncul di ringkasan, jadi tidak ada laporan
+     * yang hilang.
+     */
+    internal fun sebabDari(alasan: String): String {
+        val buka = alasan.indexOf('(')
+        val tutup = alasan.lastIndexOf(')')
+        if (buka < 0 || tutup <= buka + 1) return "tanpa keterangan"
+        return alasan.substring(buka + 1, tutup).trim().ifBlank { "tanpa keterangan" }
     }
 
     private fun tambah(panah: String, isi: String) {
