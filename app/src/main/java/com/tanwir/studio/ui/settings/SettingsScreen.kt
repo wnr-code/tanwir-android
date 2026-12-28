@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package com.tanwir.studio.ui.settings
 
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -9,6 +11,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -223,7 +226,10 @@ fun SettingsScreen(
                 )
                 Spacer(Modifier.height(8.dp))
                 val posisiSekarang = NavDockPrefs.posisi.value
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
                     FilterChip(
                         selected = posisiSekarang == PosisiNav.KANAN,
                         onClick = { NavDockPrefs.setPosisi(context, PosisiNav.KANAN) },
@@ -258,20 +264,23 @@ fun SettingsScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(6.dp))
-                KunciNav.PANEL_DIKENAL.chunked(2).forEach { sebaris ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        sebaris.forEach { kunci ->
-                            val terbuka = PanelPrefs.terbuka(kunci)
-                            FilterChip(
-                                selected = terbuka,
-                                onClick = { PanelPrefs.ubah(context, kunci, !terbuka) },
-                                label = {
-                                    Text("${RingkasanPanel.label(kunci)} ${if (terbuka) "✓" else "✕"}")
-                                }
-                            )
-                        }
+                // Iterasi 97: dulu dipaksa dua kolom; di HP 360 dp label panjang
+                // ("Kamera & jendela ✓") meluber keluar kartu. FlowRow membungkus
+                // otomatis sesuai lebar yang tersedia.
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    KunciNav.PANEL_DIKENAL.forEach { kunci ->
+                        val terbuka = PanelPrefs.terbuka(kunci)
+                        FilterChip(
+                            selected = terbuka,
+                            onClick = { PanelPrefs.ubah(context, kunci, !terbuka) },
+                            label = {
+                                Text("${RingkasanPanel.label(kunci)} ${if (terbuka) "✓" else "✕"}")
+                            }
+                        )
                     }
-                    Spacer(Modifier.height(4.dp))
                 }
                 Text(
                     "Saat ini: ${PanelPrefs.ringkas()}",
@@ -517,7 +526,11 @@ fun SettingsScreen(
 
         }
         val bagianData: @Composable ColumnScope.() -> Unit = {
-            SettingsGroup("Laporan kerusakan (offline)")
+            // Iterasi 97: dulu "Laporan Kerusakan" berdiri sendiri di atas
+            // kelompok "Bantuan" sehingga tampak milik bagian sebelumnya.
+            // Sekarang keduanya satu kelompok: apa yang tersimpan di HP ini dan
+            // ke mana melaporkannya.
+            SettingsGroup("Bantuan & laporan")
             HiddenInfo(
                 title = "Info & contoh laporan kerusakan",
                 explanation = "Setiap kali aplikasi berhenti mendadak, catatan teknis disimpan di " +
@@ -529,7 +542,7 @@ fun SettingsScreen(
                 )
             )
             // Laporan crash tersimpan lokal — terpisah dari relay bug di bawah.
-            SectionCard("Laporan Kerusakan") {
+            SectionCard("Laporan kerusakan di HP ini") {
                 val report = vm.lastCrash
                 if (report != null) {
                     Text(
@@ -575,8 +588,7 @@ fun SettingsScreen(
 
             Spacer(Modifier.height(16.dp))
 
-            SettingsGroup("Bantuan")
-            SectionCard("Laporkan masalah") {
+            SectionCard("Laporkan masalah ke pengembang") {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                     Icon(
                         Icons.Rounded.BugReport,

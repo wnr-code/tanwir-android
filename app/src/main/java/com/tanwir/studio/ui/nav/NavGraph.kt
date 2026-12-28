@@ -157,8 +157,11 @@ fun MajelisNavHost(navController: NavHostController) {
     }
     val ubahDock: (Boolean) -> Unit = { buka -> NavDockPrefs.setDockTerbuka(context, buka) }
     // Konten diberi ruang agar tidak tertutup dock/kapsul yang mengapung.
+    // Iterasi 97: rel samping selebar 78 dp + jarak tepi. Dulu ruangnya hanya
+    // 60 dp sehingga rel MELINGKUPI 18 dp konten — tombol ⓘ/gear di tepi kanan
+    // remote, chip "1 Judul Acara", dan bilah "Slide 1…" tertutup rel.
     val ruangDock = if (!lanskap && showNavBar && dockTerbuka && posisiNav != PosisiNav.BAWAH) {
-        60.dp
+        84.dp
     } else {
         0.dp
     }

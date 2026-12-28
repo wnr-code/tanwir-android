@@ -700,6 +700,102 @@ private fun teksJendelaAktif(vm: RemoteViewModel): String {
     return if (bagian.isEmpty()) "tidak ada jendela aktif" else bagian.joinToString(" · ")
 }
 
+/**
+ * Lembar **pindah slide** (Iterasi 97).
+ *
+ * Fungsi yang sebelumnya belum ada di remote: operator hanya bisa maju/mundur
+ * satu slide atau kembali ke pembuka. Saat acara berjalan, penceramah sering
+ * meminta slide tertentu ("kembali ke jadwal", "lompat ke nomor 12"), dan
+ * menekan tombol panah berkali-kali membuat tayangan TV melompat-lompat di
+ * depan jamaah. Lembar ini memakai perintah `jump` yang sudah didukung layar,
+ * jadi tidak ada perubahan protokol.
+ */
+@Composable
+fun LembarSlide(vm: RemoteViewModel, layar: LayarSession?, onTutup: () -> Unit) {
+    val slides = layar?.state?.slides.orEmpty()
+    val sedang = layar?.state?.index ?: -1
+    LembarRemote("Pindah slide", Neo.Cyan, onTutup) {
+        BarisKeterangan(
+            judul = "Lompat langsung ke slide",
+            penjelasan = "Ketuk satu baris untuk memindahkan tayangan ke slide itu. Isi slide " +
+                "tidak berubah — hanya posisi tayangan yang berpindah, jadi aman dipakai saat " +
+                "acara berjalan.",
+            contoh = listOf(
+                "Penceramah minta kembali ke slide pembuka: tekan \"Pembuka\".",
+                "Acara sudah lewat beberapa slide: ketuk nomor yang dituju.",
+                "Daftar kosong? Tekan Sinkron di panel Fungsi Cepat lebih dulu."
+            )
+        )
+        if (layar == null) {
+            Text(
+                "Pilih satu layar dulu pada tab di atas untuk memindahkan slide.",
+                fontSize = 11.sp,
+                color = Neo.Dim
+            )
+            return@LembarRemote
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            NeoPill(
+                text = "Pembuka",
+                modifier = Modifier.weight(1f, fill = false),
+                accent = Neo.Green,
+                active = sedang == 0,
+                onClick = {
+                    vm.sendKe(layar.id, RemoteCommand(cmd = RemoteCommands.JUMP, value = 0))
+                    onTutup()
+                }
+            )
+            NeoPill(
+                text = "Slide terakhir",
+                modifier = Modifier.weight(1f, fill = false),
+                accent = Neo.Cyan,
+                active = sedang == slides.lastIndex && slides.isNotEmpty(),
+                onClick = {
+                    if (slides.isNotEmpty()) {
+                        vm.sendKe(
+                            layar.id,
+                            RemoteCommand(cmd = RemoteCommands.JUMP, value = slides.lastIndex)
+                        )
+                    }
+                    onTutup()
+                }
+            )
+        }
+        if (slides.isEmpty()) {
+            Text(
+                "Layar belum mengirim daftar slide. Pastikan sambungan hijau, lalu tekan " +
+                    "Sinkron (Fungsi Cepat).",
+                fontSize = 10.sp,
+                color = Neo.Dim
+            )
+        } else {
+            Text(
+                "Slide ${sedang + 1} dari ${slides.size} sedang tampil",
+                fontSize = 10.sp,
+                color = Neo.Dim,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            slides.forEach { slide ->
+                val ini = slide.index == sedang
+                NeoPill(
+                    text = "${slide.index + 1}. " + slide.title.ifBlank { "Slide ${slide.index + 1}" },
+                    modifier = Modifier.fillMaxWidth(),
+                    accent = if (ini) Neo.Green else Neo.Cyan,
+                    active = ini,
+                    onClick = {
+                        vm.sendKe(
+                            layar.id,
+                            RemoteCommand(cmd = RemoteCommands.JUMP, value = slide.index)
+                        )
+                        onTutup()
+                    }
+                )
+            }
+        }
+    }
+}
+
 /** Lembar kartu info/iklan yang tampil di atas tayangan. */
 @Composable
 fun LembarInfo(vm: RemoteViewModel, layar: LayarSession?, onTutup: () -> Unit) {

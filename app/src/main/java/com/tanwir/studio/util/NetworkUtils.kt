@@ -102,6 +102,26 @@ object NetworkUtils {
     }.getOrDefault(emptyList())
 
     /**
+     * Menggabungkan alamat dari beberapa sumber lalu memilih yang terbaik
+     * (Iterasi 97 — isu #28).
+     *
+     * `NetworkInterface` saja tidak cukup: sebagian HP (Xiaomi/Oppo/vivo dengan
+     * "Wi-Fi ganda" atau hotspot pintar) tidak menampilkan antarmuka Wi-Fi di
+     * sana, sehingga aplikasi menyimpulkan "belum tersambung" dan QR pairing
+     * tidak pernah dibuat. Alamat dari layanan sistem dikirim sebagai
+     * [cadangan] dan tetap melewati saringan [alamatLokalSah].
+     */
+    fun pilihAlamatDariSumber(
+        utama: List<Pair<String, String>>,
+        cadangan: List<Pair<String, String>> = emptyList()
+    ): String? {
+        val gabung = (utama + cadangan).filter { (_, alamat) ->
+            alamat.isNotBlank() && alamatLokalSah(alamat)
+        }
+        return pilihIpWifi(gabung)
+    }
+
+    /**
      * Memilih alamat Wi-Fi dari daftar (nama antarmuka → IPv4). Murni supaya
      * bisa diuji: `wlan0` harus menang atas `rmnet0` (data seluler).
      */
@@ -153,6 +173,20 @@ object NetworkUtils {
             .filter { alamatLokalSah(it) }
             .toList()
     }.getOrDefault(emptyList())
+    /**
+     * `WifiManager.connectionInfo.ipAddress` menyimpan IPv4 sebagai bilangan
+     * 32 bit urutan rendah-dulu: `192.168.43.1` = `0x0143A8C0`.
+     *
+     * Murni (tanpa Android) supaya bisa diuji di JVM.
+     */
+    fun ipv4DariInt(nilai: Int): String {
+        val b0 = nilai and 0xFF
+        val b1 = (nilai shr 8) and 0xFF
+        val b2 = (nilai shr 16) and 0xFF
+        val b3 = (nilai shr 24) and 0xFF
+        return "$b0.$b1.$b2.$b3"
+    }
+
     /**
      * Benar bila [alamat] layak dipakai sebagai tujuan sambungan (Iterasi 88).
      *

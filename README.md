@@ -1643,6 +1643,62 @@ celah dokumentasi & tampilan.
    pratinjau konsisten) dan `RingkasanCadanganTest` (format ringkasan & ukuran).
 8. Versi naik ke **0.3.3 (versionCode 15)**.
 
+### Iterasi 97 — QR pairing hidup lagi, tombol remote pas di layar kecil, panduan & pengaturan ditata
+
+**Laporan (tiga tangkapan layar):** "Qr rusak, dan cek isu" — dialog *QR Pairing HP Operator* hanya
+menampilkan `Port 57823` dan tulisan "QR belum bisa dibuat", sehingga HP operator tidak bisa
+dipasangkan sama sekali. Dua tangkapan berikutnya: ikon tombol remote terpotong/berbentuk elips di
+kapsul sempit, dan halaman Panduan Pengguna serta Pengaturan terasa berantakan. Permintaan terakhir:
+"audit semua fungsi, perbaiki kesalahannya, tambahkan fungsi remote yang belum ada — teliti agar tidak
+merusak yang lain".
+
+1. **Akar masalah QR (isu #28)** — alamat layar selama ini hanya dibaca dari `NetworkInterface`.
+   Sebagian HP (Xiaomi Android 13 seperti pada laporan) menyembunyikan `wlan0`/hotspot pintar di sana,
+   jadi aplikasi menyimpulkan "belum tersambung" padahal jaringannya sehat. Berkas baru
+   `util/AlamatLayar.kt` membaca **tiga** sumber: `NetworkInterface`, `ConnectivityManager`
+   (`LinkProperties`) dan `WifiManager.connectionInfo`, semuanya disaring `NetworkUtils.alamatLokalSah`.
+   Fungsi murni baru `NetworkUtils.pilihAlamatDariSumber(utama, cadangan)` + `ipv4DariInt(nilai)`
+   (dipakai juga oleh uji JVM), dua izin normal di manifes (`ACCESS_NETWORK_STATE`,
+   `ACCESS_WIFI_STATE` — tanpa dialog izin).
+2. **Dialog QR tidak lagi jalan buntu** — alamat diperiksa ulang tiap 2,5 detik **selama dialog
+   terbuka** (QR muncul sendiri begitu Wi-Fi/hotspot hidup), ada tombol pintas **Wi-Fi** dan
+   **Hotspot** ke setelan sistem, dan teks penjelasan dipangkas (pola `KeteranganTersembunyi`, bukan
+   paragraf panjang). Langkah perbaikan di `PairingLayar` menyebut kedua tombol itu, dan kode pairing
+   tetap bisa diketik manual bila QR tak terbaca.
+3. **Ikon tombol remote pas** — `Modifier.penuhAtauPas()` baru di `NeoUi.kt` menggantikan
+   `wrapContentSize` pada `NeoButton`/`NeoPill`/`NeoTag`: isi diukur dulu, lalu dipusatkan pada ruang
+   yang tersedia, sehingga ikon tidak pernah terpotong/berbentuk elips. `NeoPill` juga kehilangan
+   riak (ripple) kotak yang dulu menutupi bayangan kapsul; gantinya skala tekan 0.96.
+4. **Menyesuaikan layar kecil** — `ringkas` kini juga aktif bila lebar < 372 dp; Fungsi Cepat disusun
+   3 × 2; kapsul Beranda/Jam/Daftar memakai `weight(1f, fill = false)`; dan `HalamanLayar` memakai
+   `BoxWithConstraints`: di bawah 400 dp keempat panel ditumpuk dalam kolom bergulir (tinggi tetap,
+   bukan `weight`, karena kolom bergulir tak bertinggi batas), di atasnya tata letak dua panel lama
+   dipertahankan.
+5. **Dock tidak lagi menutupi tombol** — `ruangDock` 60 → 84 dp; rel samping (78 dp) dulu melingkupi
+   18 dp konten sehingga tombol ⓘ/gear, chip "1 Judul Acara", dan bilah slide tertutup.
+6. **Fungsi remote baru** — lembar **Pindah slide** (`LembarSlide`) memakai perintah `jump` yang sudah
+   didukung layar: tombol "Slide" di Fungsi Cepat (dulu hanya "kembali ke slide 1") kini membuka daftar
+   slide untuk melompat langsung ke nomor mana pun, plus pintasan "Pembuka"/"Slide terakhir".
+   Protokol tidak berubah.
+7. **Audit paritas dua arah** — `check_paritas_remote.py` kini juga menolak perintah yang didukung
+   layar tetapi **tidak dipakai** UI remote: dulu sebuah fungsi bisa hilang tanpa jejak. Audit i97:
+   45 perintah, 45 punya tombol, 0 yatim.
+8. **Panduan Pengguna** — tiap bagian dibungkus kartu beraksen (dulu semua teks mengalir tanpa
+   pemisah), teks butir memakai `weight(1f)` sehingga kalimat panjang tidak meluber keluar kartu, dan
+   ilustrasi mengecil di lanskap (104 dp) agar isi lebih cepat terbaca.
+9. **Pengaturan** — chip posisi navigasi & chip panel memakai `FlowRow` (dulu dipaksa dua kolom sampai
+   label "Kamera & jendela ✓" keluar kartu); "Laporan kerusakan di HP ini" dan "Laporkan masalah ke
+   pengembang" kini satu kelompok **Bantuan & laporan** (dulu kartu pertama menggantung di kelompok
+   sebelumnya).
+10. **Penjaga baru** — `tools/check_pairing_qr.py` (tiga sumber alamat, penyaringan, jalan pintas
+    Wi-Fi/hotspot, izin, pemeriksaan ulang) dan perluasan `check_remote_tata_letak.py` (cabang layar
+    sempit, Fungsi Cepat 3 × 2, kartu panduan, `FlowRow` pengaturan, jarak dock). Uji JVM baru:
+    `pilihAlamatDariSumber` (cadangan menang saat antarmuka kosong, utama tetap menang, loopback/
+    link-local ditolak) dan `ipv4DariInt(0x0143A8C0) = "192.168.43.1"`.
+11. Versi naik ke **0.12.3 (versionCode 50)**.
+
+Versi **0.12.3 (versionCode 50)**.
+
 ### Iterasi 96 — Penempatan remote ditata ulang, keterangan dibuat tersembunyi (plus penelusuran isu #27)
 **Laporan (enam tangkapan layar):** "UI/UX penempatan perbaiki, harus tertata dengan baik dan
 keterangan tersembunyi… Dan juga cek isu." Yang tampak: tombol **Tampil ▸** berdiri sendiri di
@@ -1700,7 +1756,7 @@ Perbaikan i96:
 Isu #27 **tetap dibuka**: penyebab pastinya baru bisa dipastikan dari satu laporan baru versi ini,
 yang kini menyebut jenis galatnya.
 
-Versi **0.12.2 (versionCode 49)**.
+Versi **0.12.2 (versionCode 49)** — digantikan Iterasi 97.
 
 ### Iterasi 95 — Teks berjalan panjang tidak lagi terpotong (bug tata letak, bukan bug animasi)
 **Laporan (tangkapan layar):** banner teks berjalan di layar presentasi menampilkan

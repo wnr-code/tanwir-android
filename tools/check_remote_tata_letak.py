@@ -17,6 +17,10 @@ Skrip ini memastikan perbaikan di atas tidak kembali:
   3. Kapsul tidak pernah dipaksa selebar baris.
   4. Setiap teks di dalam kolom selebar-sisa (weight) punya maxLines.
   5. Keterangan lembar tersembunyi secara bawaan (baru tampil setelah dibuka).
+  6. Halaman layar menyesuaikan diri di HP sempit (BoxWithConstraints + gulir).
+  7. Halaman Panduan memakai kartu per bagian, dan Pengaturan memakai FlowRow
+     sehingga label chip panjang tidak terpotong (Iterasi 97).
+  8. Jarak dock navigasi cukup agar tidak menutupi tombol di bilah bawah.
 """
 
 from __future__ import annotations
@@ -51,7 +55,21 @@ def badan_fungsi(teks: str, nama: str) -> str | None:
     m = pola.search(teks)
     if not m:
         return None
-    i = teks.find("{", m.end())
+    # Iterasi 97: lewati daftar parameter lebih dulu. Parameter bawaan berupa
+    # lambda (`onSlide: () -> Unit = {}`) membuat `teks.find("{")` berhenti di
+    # lambda kosong, sehingga badan fungsi terbaca "{}" dan semua pemeriksaan
+    # di dalamnya lolos palsu.
+    k = m.end() - 1
+    kedalaman_param = 0
+    while k < len(teks):
+        if teks[k] == "(":
+            kedalaman_param += 1
+        elif teks[k] == ")":
+            kedalaman_param -= 1
+            if kedalaman_param == 0:
+                break
+        k += 1
+    i = teks.find("{", k)
     if i < 0:
         return None
     kedalaman = 0
@@ -103,16 +121,34 @@ for nama, isi in (("NeoPill", neo), ("NeoButton", neo), ("NeoTag", layar)):
     if badan is None:
         galat.append(f"{nama}: fungsi tidak ditemukan (penjaga tata letak usang)")
         continue
-    if "wrapContentSize(" not in badan:
+    # Iterasi 97: `wrapContentSize` saja membuat ikon menempel di atas/pinggir
+    # karena tidak memenuhi ukuran yang dipatok. Yang benar: `penuhAtauPas`.
+    if "penuhAtauPas(" not in badan:
         galat.append(
-            f"{nama}: isi wajib memakai wrapContentSize(Center) supaya kapsul "
-            "mengecil mengikuti teksnya"
+            f"{nama}: isi wajib memakai penuhAtauPas(Alignment.Center) — mengecil "
+            "mengikuti isi, tetapi memenuhi & memusatkan isi bila ukurannya dipatok"
         )
     if "fillMaxSize(" in badan:
         galat.append(
             f"{nama}: isi tidak boleh fillMaxSize() — kapsul akan melebar penuh "
             "dan menekan teks di sebelahnya sampai 0 dp"
         )
+    if "wrapContentSize(" in badan:
+        galat.append(
+            f"{nama}: jangan pakai wrapContentSize() — ikon tombol jadi tidak pas "
+            "di tengah (gunakan penuhAtauPas)"
+        )
+
+# Ripple Material di atas neumorphism meninggalkan lapisan abu-abu di tombol.
+badan_pil = badan_fungsi(neo, "NeoPill")
+if badan_pil is not None:
+    if "indication = null" not in badan_pil:
+        galat.append(
+            "NeoPill: clickable wajib memakai indication = null (ripple Material "
+            "membuat kapsul tampak abu-abu dan tidak konsisten)"
+        )
+    if ".clickable(onClick" in badan_pil.replace(" ", "").replace(".clickable(onClick=onClick)", ".clickable(onClick"):
+        galat.append("NeoPill: clickable tanpa interactionSource (pakai pola NeoButton)")
 
 # ---------------------------------------------------------------- 2. lembar remote
 badan_lembar = badan_fungsi(lembar, "LembarRemote")
@@ -204,6 +240,82 @@ else:
         )
     elif "NeoPill(" not in fungsi_ket:
         galat.append("KeteranganTersembunyi: wajib ada tombol Buka/Tutup")
+
+# ---------------------------------------------------------------- 6. menyesuaikan layar kecil (i97)
+# Permintaan: ikon harus pas dan tata letak harus menyesuaikan diri di layar
+# kecil. Halaman layar wajib punya cabang sempit DAN boleh digulir, karena di
+# HP 360x640 dp empat panel tidak mungkin muat sekaligus.
+badan_halaman = badan_fungsi(layar, "HalamanLayar")
+if badan_halaman is None:
+    galat.append("HalamanLayar: fungsi tidak ditemukan")
+else:
+    if "BoxWithConstraints" not in badan_halaman:
+        galat.append("HalamanLayar: wajib memakai BoxWithConstraints untuk menyesuaikan lebar layar")
+    if "maxWidth < 400.dp" not in badan_halaman:
+        galat.append("HalamanLayar: wajib punya cabang sempit (maxWidth < 400.dp)")
+    if "verticalScroll" not in badan_halaman:
+        galat.append("HalamanLayar: cabang sempit wajib bisa digulir (verticalScroll)")
+    # Cabang sempit memakai tinggi tetap (bukan weight), karena kolom bergulir
+    # tidak punya tinggi terbatas (pelajaran i92/i89).
+    if "if (sempit)" in badan_halaman:
+        cabang = badan_halaman.split("if (sempit)", 1)[1].split("} else", 1)[0]
+        if "Modifier.weight(" in cabang:
+            galat.append(
+                "HalamanLayar: cabang sempit tidak boleh memakai weight() "
+                "(kolom bergulir tanpa tinggi terbatas) — pakai tinggi tetap"
+            )
+        if cabang.count(".height(") < 3:
+            galat.append("HalamanLayar: panel cabang sempit wajib bertinggi tetap")
+    else:
+        galat.append("HalamanLayar: cabang `if (sempit)` tidak ditemukan")
+
+# Fungsi cepat: enam tombol dalam dua baris, bukan enam kapsul berjajar yang
+# memaksa ikon mengecil sampai tak terbaca.
+badan_cepat = badan_fungsi(layar, "PanelCepat")
+if badan_cepat is None:
+    galat.append("PanelCepat: fungsi tidak ditemukan")
+else:
+    if badan_cepat.count("NeoButton(") < 6:
+        galat.append("PanelCepat: wajib enam tombol cepat")
+    if len(re.findall(r"\n\s+Row\(", badan_cepat)) < 2:
+        galat.append("PanelCepat: tombol wajib dibagi dua baris (3 x 2) agar ikon tidak terpotong")
+
+# ---------------------------------------------------------------- 7. halaman panduan & pengaturan (i97)
+DIR_UI = AKAR / "app/src/main/java/com/tanwir/studio/ui"
+panduan = (DIR_UI / "guide/GuideScreen.kt").read_text(encoding="utf-8")
+pengaturan = (DIR_UI / "settings/SettingsScreen.kt").read_text(encoding="utf-8")
+
+badan_bullet = badan_fungsi(panduan, "Bullet")
+if badan_bullet is None:
+    galat.append("GuideScreen: fungsi Bullet tidak ditemukan")
+elif "weight(1f)" not in badan_bullet:
+    galat.append("GuideScreen: teks butir wajib weight(1f) agar tidak meluber keluar kartu")
+
+badan_bagian = badan_fungsi(panduan, "Section")
+if badan_bagian is None:
+    galat.append("GuideScreen: fungsi Section tidak ditemukan")
+elif "Card(" not in badan_bagian:
+    galat.append("GuideScreen: setiap bagian wajib dibungkus kartu (Card) agar terpisah rapi")
+elif "IlustrasiPanduan(" not in badan_bagian:
+    galat.append("GuideScreen: ilustrasi bagian hilang")
+
+if "FlowRow(" not in pengaturan:
+    galat.append("SettingsScreen: daftar chip wajib FlowRow agar tidak meluber di layar sempit")
+if "chunked(2)" in pengaturan:
+    galat.append("SettingsScreen: jangan memaksa dua kolom chip (label panjang terpotong)")
+if pengaturan.count("SettingsGroup(\"Bantuan") != 1:
+    galat.append("SettingsScreen: laporan kerusakan & laporkan masalah wajib satu kelompok Bantuan")
+
+# Dock navigasi tidak boleh menutupi tombol di bilah bawah layar.
+navgraph = (DIR_UI / "nav/NavGraph.kt").read_text(encoding="utf-8")
+pos_dock = navgraph.find("val ruangDock")
+m_dock = re.search(r"([0-9.]+)\.dp", navgraph[pos_dock: pos_dock + 400]) if pos_dock >= 0 else None
+if m_dock is None:
+    galat.append("NavGraph: ruangDock tidak ditemukan (jarak dock ke isi layar)")
+elif float(m_dock.group(1)) < 78.0:
+    galat.append(
+        f"NavGraph: ruangDock {m_dock.group(1)} dp terlalu kecil; dock menutupi tombol ⓘ/gear"
+    )
 
 if galat:
     print("Tata letak remote BELUM rapi:")

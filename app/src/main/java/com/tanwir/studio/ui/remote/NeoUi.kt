@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -44,10 +43,12 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -120,6 +121,36 @@ data class NeoDimens(
 }
 
 val LocalNeoDimens = staticCompositionLocalOf { NeoDimens.Normal }
+
+/**
+ * Isi ruang induk **bila ukurannya sudah dipatok** (`size`, `height`, `weight`,
+ * `fillMaxWidth`), atau mengecil mengikuti isinya bila tidak — lalu memusatkan
+ * isi di dalam ruang itu.
+ *
+ * Kenapa perlu (Iterasi 97): perbaikan Iterasi 96 memakai `wrapContentSize`
+ * untuk menghentikan kapsul yang melebar penuh. `wrapContentSize` juga berhenti
+ * **memenuhi** ukuran yang dipatok, sehingga ikon tombol menempel di atas/pinggir
+ * ("ikonnya tidak pas"). `fillMaxSize` sebaliknya selalu memenuhi — termasuk
+ * memenuhi lebar baris ketika tombol tidak diberi ukuran (bug Iterasi 96).
+ * Modifier ini memilih dengan tepat: patok → penuh & tengah, tidak dipatok →
+ * pas & tengah.
+ */
+fun Modifier.penuhAtauPas(alignment: Alignment = Alignment.Center): Modifier =
+    this.layout { measurable, constraints ->
+        val anak = measurable.measure(
+            constraints.copy(minWidth = 0, minHeight = 0)
+        )
+        val lebar = if (constraints.hasFixedWidth) constraints.maxWidth else anak.width
+        val tinggi = if (constraints.hasFixedHeight) constraints.maxHeight else anak.height
+        layout(lebar, tinggi) {
+            val posisi = alignment.align(
+                IntSize(anak.width, anak.height),
+                IntSize(lebar, tinggi),
+                layoutDirection
+            )
+            anak.placeRelative(posisi.x, posisi.y)
+        }
+    }
 
 /**
  * Permukaan neumorphism: bayangan gelap lembut di kanan-bawah, pantulan
@@ -230,12 +261,10 @@ fun NeoButton(
         pressed = ditekan,
         glow = active
     ) {
-        // Iterasi 96: isi tombol TIDAK boleh `fillMaxSize`. Dulu Box(fillMaxSize)
-        // memaksa setiap tombol memenuhi lebar baris, sehingga Kolom teks di
-        // sebelahnya menyusut jadi 0 dp dan judulnya terpotong ("Daya & S…").
-        // `wrapContentSize(Center)` = mengecil mengikuti isi bila tidak diberi
-        // ukuran, tetapi tetap memusatkan isi bila ukurannya dipatok weight/size.
-        Box(Modifier.wrapContentSize(Alignment.Center), contentAlignment = Alignment.Center) {
+        // Iterasi 97: `penuhAtauPas` — memenuhi ukuran tombol yang dipatok
+        // (ikon kembali tepat di tengah) tetapi mengecil bila tidak dipatok
+        // (tidak lagi menekan teks di sebelahnya sampai 0 dp).
+        Box(Modifier.penuhAtauPas(Alignment.Center), contentAlignment = Alignment.Center) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
@@ -283,19 +312,30 @@ fun NeoPill(
     onClick: () -> Unit
 ) {
     val d = LocalNeoDimens.current
+    // Iterasi 97: kapsul memakai interaksi sendiri tanpa ripple Material —
+    // dulu `clickable` bawaan menumpuk lapisan abu-abu di atas neumorphism
+    // (terlihat seperti tombol "kotor" dan tidak konsisten dengan NeoButton).
+    val interaksi = remember { MutableInteractionSource() }
+    val ditekan by interaksi.collectIsPressedAsState()
+    val skala by animateFloatAsState(if (ditekan) 0.96f else 1f, label = "neo-kapsul")
     NeoSurface(
         modifier = modifier
+            .scale(skala)
             .height(30.dp)
-            .clickable(onClick = onClick),
+            .clickable(
+                interactionSource = interaksi,
+                indication = null,
+                onClick = onClick
+            ),
         shape = CircleShape,
         accent = accent,
+        pressed = ditekan,
         glow = active
     ) {
-        // Iterasi 96: kapsul mengecil mengikuti teksnya (dulu melebar penuh
-        // sehingga tombol "Pilih/Atur/Tulis" menutupi seluruh baris dan
-        // keterangannya hilang sama sekali).
+        // Iterasi 96/97: kapsul mengecil mengikuti teksnya, tetapi tetap
+        // memenuhi & memusatkan label bila lebarnya dipatok (`weight`).
         Box(
-            Modifier.padding(horizontal = 10.dp).wrapContentSize(Alignment.Center),
+            Modifier.penuhAtauPas(Alignment.Center),
             contentAlignment = Alignment.Center
         ) {
             Text(

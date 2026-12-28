@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -182,7 +181,11 @@ fun RemoteScreen(
 
     Scaffold(containerColor = Neo.Bg) { pad ->
         BoxWithConstraints(Modifier.fillMaxSize().padding(pad)) {
-            val ringkas = maxHeight < 660.dp
+            // Iterasi 97: "harus bisa menyesuaikan diri di layar kecil".
+            // Sebelumnya ukuran ringkas hanya dipakai saat layar PENDEK; HP
+            // 360 dp yang tinggi tetap memakai ukuran penuh sehingga tombol
+            // dan labelnya berdesakan.
+            val ringkas = maxHeight < 660.dp || maxWidth < 372.dp
             // Iterasi 64: lanskap = tinggi ±335 dp. Kepala remote, bilah status
             // bawah, dan jarak vertikal diringkas agar panel kendali tetap lega.
             val lanskap = lanskapSekarang()
@@ -243,7 +246,8 @@ fun RemoteScreen(
                                 onDarurat = { lembar = "darurat" },
                                 onPengaturan = { lembar = "pengaturan" },
                                 onPermainan = { lembar = "permainan" },
-                                onKeluar = { lembar = "keluar" }
+                                onKeluar = { lembar = "keluar" },
+                                onSlide = { lembar = "slide" }
                             )
                         }
                     }
@@ -282,6 +286,8 @@ fun RemoteScreen(
             }
         )
         "info" -> LembarInfo(vm = vm, layar = layar, onTutup = { lembar = "" })
+        // Iterasi 97: fungsi baru — lompat langsung ke slide mana pun.
+        "slide" -> LembarSlide(vm = vm, layar = layar, onTutup = { lembar = "" })
         "darurat" -> LembarDarurat(vm = vm, onTutup = { lembar = "" })
         "pengaturan" -> LembarPengaturan(vm = vm, layar = layar, onTutup = { lembar = "" })
         "permainan" -> LembarPermainan(
@@ -387,12 +393,11 @@ internal fun NeoTag(teks: String, warna: Color, menyala: Boolean) {
         accent = warna,
         glow = menyala
     ) {
-        // Iterasi 96: lencana mengecil mengikuti isinya. `fillMaxSize()` di sini
-        // dulu membuat lencana "LIVE • TERHUBUNG 1/2" selebar kepala remote,
-        // sehingga kepala berdesakan tiga baris dan lencana SIAGA di bilah
-        // bawah menimpa tulisan "Kamera mati".
+        // Iterasi 96/97: lencana mengecil mengikuti isinya (dulu `fillMaxSize()`
+        // membuat lencana "LIVE • TERHUBUNG 1/2" selebar kepala remote), tetapi
+        // isinya tetap terpusat & memenuhi tinggi 18 dp (`penuhAtauPas`).
         Row(
-            Modifier.padding(horizontal = 7.dp).wrapContentSize(Alignment.Center),
+            Modifier.penuhAtauPas(Alignment.Center).padding(horizontal = 7.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(Modifier.size(5.dp).clip(CircleShape).background(warna))
@@ -658,7 +663,8 @@ private fun HalamanLayar(
     onDarurat: () -> Unit,
     onPengaturan: () -> Unit,
     onPermainan: () -> Unit,
-    onKeluar: () -> Unit
+    onKeluar: () -> Unit,
+    onSlide: () -> Unit = {}
 ) {
     val d = LocalNeoDimens.current
 
@@ -735,7 +741,8 @@ private fun HalamanLayar(
                             layar = layar,
                             modifier = Modifier.width(310.dp).fillMaxHeight(),
                             onPengaturan = onPengaturan,
-                            onKeluar = onKeluar
+                            onKeluar = onKeluar,
+                            onSlide = onSlide
                         )
                     }
                 }
@@ -754,41 +761,97 @@ private fun HalamanLayar(
         return
     }
 
-    Column(
-        Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(d.gap)
-    ) {
-        BarisStatusLayar(vm = vm, layar = layar, onPengaturan = onPengaturan)
-        LegendaArah(layar.nama)
-        Row(
-            Modifier.weight(1f).fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(d.gap)
-        ) {
-            PanelDaya(
-                vm = vm,
-                layar = layar,
-                modifier = Modifier.weight(1f).fillMaxHeight(),
-                onKamera = onKamera,
-                onInfo = onInfo
-            )
-            PanelNavigasi(vm = vm, layar = layar, modifier = Modifier.weight(1f).fillMaxHeight())
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        // Iterasi 97 — "harus bisa menyesuaikan diri di layar kecil".
+        //
+        // Di HP 360 dp, dua panel berdampingan hanya menyisakan ±150 dp per
+        // panel: label terpotong ("Kamera I…"), ikon berdesakan, dan tombol
+        // arah saling menimpa. Di bawah 400 dp panel ditumpuk selebar layar
+        // dan halaman bisa digulir; di atasnya tetap berdampingan.
+        val sempit = maxWidth < 400.dp
+        if (sempit) {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(d.gap)
+            ) {
+                BarisStatusLayar(vm = vm, layar = layar, onPengaturan = onPengaturan)
+                LegendaArah(layar.nama)
+                PanelDaya(
+                    vm = vm,
+                    layar = layar,
+                    modifier = Modifier.fillMaxWidth().height(212.dp),
+                    onKamera = onKamera,
+                    onInfo = onInfo
+                )
+                PanelNavigasi(
+                    vm = vm,
+                    layar = layar,
+                    modifier = Modifier.fillMaxWidth().height(252.dp)
+                )
+                PanelLive(
+                    vm = vm,
+                    layar = layar,
+                    modifier = Modifier.fillMaxWidth().height(268.dp),
+                    onDarurat = onDarurat,
+                    onInfo = onInfo,
+                    onPermainan = onPermainan,
+                    onVote = { onPermainan() }
+                )
+                PanelCepat(
+                    vm = vm,
+                    layar = layar,
+                    modifier = Modifier.fillMaxWidth().height(152.dp),
+                    onPengaturan = onPengaturan,
+                    onKeluar = onKeluar,
+                    onSlide = onSlide
+                )
+                Spacer(Modifier.height(6.dp))
+            }
+        } else {
+            Column(
+                Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.spacedBy(d.gap)
+            ) {
+                BarisStatusLayar(vm = vm, layar = layar, onPengaturan = onPengaturan)
+                LegendaArah(layar.nama)
+                Row(
+                    Modifier.weight(1f).fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(d.gap)
+                ) {
+                    PanelDaya(
+                        vm = vm,
+                        layar = layar,
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                        onKamera = onKamera,
+                        onInfo = onInfo
+                    )
+                    PanelNavigasi(
+                        vm = vm,
+                        layar = layar,
+                        modifier = Modifier.weight(1f).fillMaxHeight()
+                    )
+                }
+                PanelLive(
+                    vm = vm,
+                    layar = layar,
+                    modifier = Modifier.weight(1.1f).fillMaxWidth(),
+                    onDarurat = onDarurat,
+                    onInfo = onInfo,
+                    onPermainan = onPermainan,
+                    onVote = { onPermainan() }
+                )
+                PanelCepat(
+                    vm = vm,
+                    layar = layar,
+                    modifier = Modifier.weight(0.75f).fillMaxWidth(),
+                    onPengaturan = onPengaturan,
+                    onKeluar = onKeluar,
+                    onSlide = onSlide
+                )
+            }
         }
-        PanelLive(
-            vm = vm,
-            layar = layar,
-            modifier = Modifier.weight(1.1f).fillMaxWidth(),
-            onDarurat = onDarurat,
-            onInfo = onInfo,
-            onPermainan = onPermainan,
-            onVote = { onPermainan() }
-        )
-        PanelCepat(
-            vm = vm,
-            layar = layar,
-            modifier = Modifier.weight(0.75f).fillMaxWidth(),
-            onPengaturan = onPengaturan,
-            onKeluar = onKeluar
-        )
     }
 }
 
@@ -1081,9 +1144,15 @@ private fun PanelNavigasi(
                 accent = Neo.Cyan,
                 label = "Scene"
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            // Iterasi 97: tiga kapsul memakai sisa lebar secara wajar
+            // (`fill = false`) supaya "Daftar" tidak terpotong di layar sempit.
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
                 NeoPill(
                     text = "Beranda",
+                    modifier = Modifier.weight(1f, fill = false),
                     accent = Neo.Cyan,
                     onClick = {
                         vm.sendKe(layar.id, RemoteCommand(cmd = RemoteCommands.JUMP, value = 0))
@@ -1091,12 +1160,14 @@ private fun PanelNavigasi(
                 )
                 NeoPill(
                     text = "Jam",
+                    modifier = Modifier.weight(1f, fill = false),
                     accent = Neo.Cyan,
                     active = st?.clock == true,
                     onClick = { vm.sendKe(layar.id, RemoteCommand(cmd = RemoteCommands.CLOCK)) }
                 )
                 NeoPill(
                     text = "Daftar",
+                    modifier = Modifier.weight(1f, fill = false),
                     accent = Neo.Cyan,
                     active = st?.filmstrip == true,
                     onClick = {
@@ -1322,7 +1393,8 @@ private fun PanelCepat(
     layar: LayarSession,
     modifier: Modifier = Modifier,
     onPengaturan: () -> Unit,
-    onKeluar: () -> Unit
+    onKeluar: () -> Unit,
+    onSlide: () -> Unit = {}
 ) {
     val d = LocalNeoDimens.current
     val st = layar.state
@@ -1339,59 +1411,74 @@ private fun PanelCepat(
             "Keluar: menutup layar presentasi di perangkat TV (dengan konfirmasi)."
         )
     ) {
-        Row(
+        // Iterasi 97: enam tombol dalam satu baris menyisakan ±46 dp per tombol
+        // di layar 360 dp — label terpotong dan ikon berdesakan. Sekarang 3 × 2
+        // dengan lebar sama, sehingga ikon & label pas di tengah.
+        Column(
             Modifier.fillMaxWidth().weight(1f),
-            horizontalArrangement = Arrangement.spacedBy(d.gap),
-            verticalAlignment = Alignment.CenterVertically
+            verticalArrangement = Arrangement.spacedBy(d.gap)
         ) {
-            NeoButton(
-                onClick = {
-                    vm.sendKe(
-                        layar.id,
-                        RemoteCommand(cmd = RemoteCommands.BLACK, value = if (hitam) 0 else 1)
-                    )
-                },
-                modifier = Modifier.weight(1f).fillMaxHeight(),
-                icon = Icons.Rounded.DarkMode,
-                label = "Hitam",
-                accent = Neo.Red,
-                active = hitam
-            )
-            NeoButton(
-                onClick = { vm.sendKe(layar.id, RemoteCommand(cmd = RemoteCommands.OVERLAY_HIDE)) },
-                modifier = Modifier.weight(1f).fillMaxHeight(),
-                icon = Icons.Rounded.Campaign,
-                label = "Tutup info",
-                accent = Neo.Cyan
-            )
-            NeoButton(
-                onClick = { vm.sendKe(layar.id, RemoteCommand(cmd = RemoteCommands.GET_STATE)) },
-                modifier = Modifier.weight(1f).fillMaxHeight(),
-                icon = Icons.Rounded.Refresh,
-                label = "Sinkron",
-                accent = Neo.Cyan
-            )
-            NeoButton(
-                onClick = { vm.sendKe(layar.id, RemoteCommand(cmd = RemoteCommands.JUMP, value = 0)) },
-                modifier = Modifier.weight(1f).fillMaxHeight(),
-                icon = Icons.Rounded.Replay,
-                label = "Slide 1",
-                accent = Neo.Cyan
-            )
-            NeoButton(
-                onClick = { onPengaturan() },
-                modifier = Modifier.weight(1f).fillMaxHeight(),
-                icon = Icons.Rounded.Settings,
-                label = "Atur",
-                accent = Neo.Amber
-            )
-            NeoButton(
-                onClick = onKeluar,
-                modifier = Modifier.weight(1f).fillMaxHeight(),
-                icon = Icons.Rounded.Close,
-                label = "Keluar",
-                accent = Neo.Red
-            )
+            Row(
+                Modifier.fillMaxWidth().weight(1f),
+                horizontalArrangement = Arrangement.spacedBy(d.gap)
+            ) {
+                NeoButton(
+                    onClick = {
+                        vm.sendKe(
+                            layar.id,
+                            RemoteCommand(cmd = RemoteCommands.BLACK, value = if (hitam) 0 else 1)
+                        )
+                    },
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    icon = Icons.Rounded.DarkMode,
+                    label = "Hitam",
+                    accent = Neo.Red,
+                    active = hitam
+                )
+                NeoButton(
+                    onClick = { vm.sendKe(layar.id, RemoteCommand(cmd = RemoteCommands.OVERLAY_HIDE)) },
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    icon = Icons.Rounded.Campaign,
+                    label = "Tutup info",
+                    accent = Neo.Cyan
+                )
+                NeoButton(
+                    onClick = { vm.sendKe(layar.id, RemoteCommand(cmd = RemoteCommands.GET_STATE)) },
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    icon = Icons.Rounded.Refresh,
+                    label = "Sinkron",
+                    accent = Neo.Cyan
+                )
+            }
+            Row(
+                Modifier.fillMaxWidth().weight(1f),
+                horizontalArrangement = Arrangement.spacedBy(d.gap)
+            ) {
+                // Iterasi 97: dulu tombol ini hanya "kembali ke slide 1".
+                // Sekarang membuka daftar slide untuk lompat langsung ke mana pun
+                // (fungsi yang belum ada di remote sebelumnya).
+                NeoButton(
+                    onClick = onSlide,
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    icon = Icons.Rounded.Layers,
+                    label = "Slide",
+                    accent = Neo.Cyan
+                )
+                NeoButton(
+                    onClick = { onPengaturan() },
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    icon = Icons.Rounded.Settings,
+                    label = "Atur",
+                    accent = Neo.Amber
+                )
+                NeoButton(
+                    onClick = onKeluar,
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    icon = Icons.Rounded.Close,
+                    label = "Keluar",
+                    accent = Neo.Red
+                )
+            }
         }
     }
 }

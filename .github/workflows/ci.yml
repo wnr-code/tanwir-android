@@ -62,6 +62,13 @@ jobs:
       - name: Periksa tata letak remote
         run: python3 tools/check_remote_tata_letak.py
 
+      # Iterasi 97: isu #28 — "QR tidak muncul" di layar presentasi. Penjaga ini
+      # menuntut alamat dibaca dari beberapa sumber sistem (bukan hanya
+      # NetworkInterface), jalan pintas Wi-Fi/hotspot di dialog, dan QR yang
+      # muncul sendiri begitu alamat terbaca.
+      - name: Periksa QR pairing layar
+        run: python3 tools/check_pairing_qr.py
+
       # Iterasi 96: isu #27 — laporan "gagal kirim 39" tanpa jenis galat.
       # Penjaga ini menuntut nama galat, sebab per jenis, dan status yang jujur
       # setelah penulisan gagal.

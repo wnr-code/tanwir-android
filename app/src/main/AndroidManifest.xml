@@ -4,6 +4,14 @@
     <!-- Hanya dipakai untuk Remote Control / Dual Device via Wi-Fi lokal (socket LAN).
          Tidak ada data aplikasi yang dikirim ke internet. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!--
+      Iterasi 97 — isu #28 ("QR tidak muncul"): alamat layar juga dibaca dari
+      layanan sistem (ConnectivityManager/WifiManager) sebagai cadangan ketika
+      antarmuka Wi-Fi tidak terlihat lewat NetworkInterface. Keduanya izin
+      normal (tanpa dialog izin).
+    -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
 
     <!-- Pemindai QR pairing (paket zxing embedded meminta izin kamera saat pemindaian). -->
     <uses-permission android:name="android.permission.CAMERA" />

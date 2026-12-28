@@ -67,7 +67,9 @@ import androidx.compose.material.icons.rounded.NotificationImportant
 import androidx.compose.material.icons.rounded.Poll
 import androidx.compose.material.icons.rounded.QrCode2
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material.icons.rounded.WifiOff
+import androidx.compose.material.icons.rounded.WifiTethering
 import androidx.compose.material.icons.rounded.RemoveCircleOutline
 import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.Scoreboard
@@ -147,6 +149,7 @@ import com.tanwir.studio.ui.common.TombolBantuan
 import com.tanwir.studio.ui.common.rememberMenitMillis
 import com.tanwir.studio.util.Format
 import com.tanwir.studio.util.HijriDateFormatter
+import com.tanwir.studio.util.AlamatLayar
 import com.tanwir.studio.util.NetworkUtils
 import com.tanwir.studio.util.findActivity
 import com.tanwir.studio.util.formatCountdown
@@ -167,6 +170,35 @@ private fun formatTimer(millis: Long): String {
 
 /** Ikon kecil "Wi-Fi mati" untuk kotak petunjuk QR pairing. */
 @Composable
+/**
+ * Membuka setelan sistem yang relevan (Iterasi 97).
+ *
+ * Dipakai tombol "Wi-Fi" / "Hotspot" di dialog QR pairing: operator tidak perlu
+ * keluar dari aplikasi mencari menu setelan saat QR belum bisa dibuat.
+ * Setelan hotspot tidak punya Intent resmi di semua versi Android, jadi ada
+ * dua percobaan lalu jatuh ke setelan jaringan umum.
+ */
+private fun bukaSetelan(context: android.content.Context, jenis: String) {
+    val calon = when (jenis) {
+        "wifi" -> listOf(
+            android.provider.Settings.ACTION_WIFI_SETTINGS
+        )
+        else -> listOf(
+            "android.settings.TETHER_SETTINGS",
+            android.provider.Settings.ACTION_WIRELESS_SETTINGS
+        )
+    }
+    calon.forEach { aksi ->
+        val berhasil = runCatching {
+            context.startActivity(
+                android.content.Intent(aksi).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
+            true
+        }.getOrDefault(false)
+        if (berhasil) return
+    }
+}
+
 private fun WifiOffIcon() {
     Icon(
         Icons.Rounded.WifiOff,
@@ -1191,8 +1223,12 @@ fun PlayerScreen(
         LaunchedEffect(showQrDialog, periksaKe) {
             if (!showQrDialog) return@LaunchedEffect
             while (true) {
+                // Iterasi 97 (isu #28): alamat dibaca dari tiga sumber —
+                // NetworkInterface, ConnectivityManager, dan WifiManager —
+                // supaya HP yang menyembunyikan antarmuka Wi-Fi tetap bisa
+                // membuat QR pairing.
                 val hasil = withContext(Dispatchers.IO) {
-                    NetworkUtils.alamatTerbaik() to NetworkUtils.daftarAlamat()
+                    AlamatLayar.terbaik(context) to AlamatLayar.daftar(context)
                 }
                 alamatLayar = hasil.first
                 jaringanTerlihat = hasil.second
@@ -1278,24 +1314,56 @@ fun PlayerScreen(
                                 verticalAlignment = Alignment.Top
                             ) {
                                 Text("• ", style = MaterialTheme.typography.labelSmall)
+                                // Iterasi 97: beri sisa lebar, kalau tidak kalimat
+                                // panjang melewati tepi dialog dan terpotong.
                                 Text(
                                     langkah,
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.weight(1f)
                                 )
                             }
                         }
-                        TextButton(onClick = {
-                            alamatLayar = null
-                            periksaKe++
-                        }) {
-                            Icon(
-                                Icons.Rounded.Refresh,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(Modifier.size(6.dp))
-                            Text("Periksa ulang")
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            TextButton(onClick = {
+                                alamatLayar = null
+                                periksaKe++
+                            }) {
+                                Icon(
+                                    Icons.Rounded.Refresh,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(Modifier.size(6.dp))
+                                Text("Periksa ulang")
+                            }
+                            // Iterasi 97: jalan pintas supaya operator tidak perlu
+                            // keluar dari aplikasi untuk menyalakan Wi-Fi/hotspot.
+                            // Tanpa alamat lokal, QR memang tidak mungkin dibuat.
+                            // Ditumpuk (bukan sebaris dengan "Periksa ulang") agar
+                            // tidak meluber di HP sempit.
+                            if (!PairingLayar.bisaQr(alamatLayar)) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    TextButton(onClick = { bukaSetelan(context, "wifi") }) {
+                                        Icon(
+                                            Icons.Rounded.Wifi,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                        Spacer(Modifier.size(4.dp))
+                                        Text("Wi-Fi")
+                                    }
+                                    TextButton(onClick = { bukaSetelan(context, "hotspot") }) {
+                                        Icon(
+                                            Icons.Rounded.WifiTethering,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                        Spacer(Modifier.size(4.dp))
+                                        Text("Hotspot")
+                                    }
+                                }
+                            }
                         }
                         if (vm.pairPeringatan.isNotBlank()) {
                             Spacer(Modifier.height(6.dp))
@@ -1309,15 +1377,12 @@ fun PlayerScreen(
                         // Keterangan tersembunyi: antarmuka apa yang dilihat aplikasi.
                         // Dipakai saat melaporkan masalah lewat laporan otomatis.
                         HiddenInfo(
-                            title = "Keterangan tersembunyi: jaringan yang terlihat",
-                            explanation = "Bila QR tetap tidak muncul padahal Wi-Fi sudah " +
-                                "tersambung, buka keterangan ini dan laporkan isinya. Daftar " +
-                                "ini menunjukkan antarmuka jaringan yang dibaca aplikasi.",
+                            title = "Rincian jaringan (untuk laporan)",
+                            explanation = "Buka bila QR tetap tidak muncul walau Wi-Fi menyala.",
                             examples = listOf(
-                                "Wajar: \"wlan0 192.168.43.1\" atau \"ap0 192.168.43.1\".",
-                                "Belum tersambung: \"tidak ada jaringan lokal terdeteksi\".",
-                                "Data seluler saja: nama antarmuka rmnet/ccmni (tidak dipakai " +
-                                    "untuk pairing karena HP operator tidak bisa menjangkaunya)."
+                                "Wajar: wlan0/ap0 dengan alamat 192.168.x.x atau 10.x.x.x.",
+                                "Belum tersambung: tidak ada jaringan lokal terdeteksi.",
+                                "Hanya data seluler: antarmuka rmnet/ccmni (tidak dipakai pairing)."
                             )
                         )
                         Spacer(Modifier.height(2.dp))

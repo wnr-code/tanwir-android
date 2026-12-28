@@ -45,10 +45,11 @@ object PairingLayar {
             "HP operator cukup memindai QR di atas. Bila kamera sulit, ketik alamat " +
                 "dan kode pairing di bawah secara manual."
         else ->
-            "Layar ini belum punya alamat di jaringan lokal, jadi QR tidak bisa dibuat " +
-                "— bukan karena aplikasi rusak. Sambungkan HP layar ke Wi-Fi/hotspot yang " +
-                "sama dengan HP operator; begitu tersambung, QR muncul sendiri di sini " +
-                "tanpa perlu menutup dialog."
+            "Layar ini belum punya alamat di jaringan lokal, jadi QR belum bisa dibuat " +
+                "— bukan karena aplikasi rusak. Nyalakan Wi-Fi atau hotspot lewat tombol " +
+                "di bawah; begitu alamat terbaca, QR muncul sendiri di sini tanpa perlu " +
+                "menutup dialog. Selama itu, kode pairing di bawah tetap bisa diketik " +
+                "manual oleh operator setelah alamat layar diketahui."
     }
 
     /** Langkah perbaikan, urut dari yang paling sering berhasil. */
@@ -59,10 +60,12 @@ object PairingLayar {
             "Kode baru membuat HP operator yang lama tidak bisa lagi mengendalikan layar."
         )
         else -> listOf(
-            "Nyalakan Wi-Fi pada HP layar ini (atau hotspot dari HP operator).",
-            "Pastikan kedua HP berada di jaringan yang sama.",
-            "Bila memakai hotspot HP operator, sambungkan HP layar ke hotspot itu.",
-            "Sudah tersambung? Tekan \"Periksa ulang\" — QR akan muncul di sini."
+            "Tekan tombol \"Wi-Fi\" di bawah untuk menyalakan Wi-Fi HP layar ini.",
+            "Tidak ada Wi-Fi di lokasi? Tekan \"Hotspot\" — bila HP ini yang menjadi " +
+                "hotspot, operator menyambungkan HP-nya ke jaringan HP ini.",
+            "Bila hotspot berasal dari HP operator, sambungkan HP layar ke hotspot itu.",
+            "Sudah tersambung? QR muncul sendiri di sini; tombol \"Periksa ulang\" " +
+                "memaksa pemeriksaan segera."
         )
     }
 

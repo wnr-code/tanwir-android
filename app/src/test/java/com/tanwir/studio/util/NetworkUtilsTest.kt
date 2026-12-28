@@ -1,6 +1,8 @@
 package com.tanwir.studio.util
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -65,5 +67,47 @@ class NetworkUtilsTest {
     @Test
     fun alamat_kepanjangan_ditolak() {
         assertFalse(NetworkUtils.alamatLayarSah("a".repeat(260) + ".local"))
+    }
+
+    /**
+     * Iterasi 97 — isu #28 "QR tidak muncul": alamat dari layanan sistem
+     * (ConnectivityManager/WifiManager) harus dipakai bila antarmuka Wi-Fi
+     * tidak terlihat, dan tetap melewati saringan alamat.
+     */
+    @Test
+    fun alamat_cadangan_dipakai_bila_antarmuka_kosong() {
+        val cadangan = listOf("sistem/wifi" to "192.168.43.1")
+        assertEquals(
+            "192.168.43.1",
+            NetworkUtils.pilihAlamatDariSumber(utama = emptyList(), cadangan = cadangan)
+        )
+    }
+
+    @Test
+    fun alamat_utama_tetap_menang_atas_cadangan() {
+        val utama = listOf("wlan0" to "192.168.1.7")
+        val cadangan = listOf("sistem/seluler" to "10.20.30.40")
+        assertEquals(
+            "192.168.1.7",
+            NetworkUtils.pilihAlamatDariSumber(utama = utama, cadangan = cadangan)
+        )
+    }
+
+    @Test
+    fun cadangan_yang_tidak_bisa_dihubungi_diabaikan() {
+        // Loopback & data seluler tidak boleh dijadikan alamat QR pairing.
+        val cadangan = listOf(
+            "wifi" to "127.0.0.1",
+            "sistem/seluler" to "169.254.3.4"
+        )
+        assertNull(NetworkUtils.pilihAlamatDariSumber(utama = emptyList(), cadangan = cadangan))
+    }
+
+    @Test
+    fun ipv4_dari_bilangan_wifimanager() {
+        // 0x0143A8C0 = 192.168.43.1 (urutan rendah-dulu, seperti Android).
+        assertEquals("192.168.43.1", NetworkUtils.ipv4DariInt(0x0143A8C0))
+        assertEquals("10.210.107.62", NetworkUtils.ipv4DariInt(0x3E6BD20A))
+        assertEquals("0.0.0.0", NetworkUtils.ipv4DariInt(0))
     }
 }

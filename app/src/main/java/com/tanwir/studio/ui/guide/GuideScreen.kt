@@ -1,5 +1,11 @@
 package com.tanwir.studio.ui.guide
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -657,25 +663,53 @@ private fun Section(
     ilustrasi: JenisIlustrasi? = null,
     content: @Composable () -> Unit
 ) {
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .padding(vertical = 8.dp)
+    // Iterasi 97: tiap bagian dibungkus kartu beraksen. Dulu semuanya teks
+    // mengalir tanpa pemisah, sehingga halaman panduan terasa seperti satu
+    // dinding tulisan dan sulit dicari saat acara berjalan.
+    val lanskap = lanskapSekarang()
+    Card(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+        )
     ) {
-        Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        if (ilustrasi != null) {
-            Spacer(Modifier.height(8.dp))
-            IlustrasiPanduan(jenis = ilustrasi, tinggi = 140.dp)
+        Row(Modifier.fillMaxWidth()) {
+            Box(
+                Modifier
+                    .width(4.dp)
+                    .heightIn(min = 48.dp)
+                    .fillMaxHeight()
+                    .background(MaterialTheme.colorScheme.primary)
+            )
+            Column(Modifier.padding(start = 10.dp, top = 10.dp, end = 12.dp, bottom = 12.dp)) {
+                Text(
+                    title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                if (ilustrasi != null) {
+                    Spacer(Modifier.height(8.dp))
+                    IlustrasiPanduan(jenis = ilustrasi, tinggi = if (lanskap) 104.dp else 140.dp)
+                }
+                Spacer(Modifier.height(6.dp))
+                content()
+            }
         }
-        Spacer(Modifier.height(6.dp))
-        content()
     }
 }
 
 @Composable
 private fun Bullet(text: String) {
+    // Iterasi 97: teks butir memakai sisa lebar (`weight(1f)`). Tanpa itu, Row
+    // mengukur teks dengan lebar penuh sehingga kalimat panjang bisa melewati
+    // tepi kartu dan terpotong di layar sempit.
     Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
         Text("•  ", style = MaterialTheme.typography.bodyMedium)
-        Text(text, style = MaterialTheme.typography.bodyMedium)
+        Text(
+            text,
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.weight(1f)
+        )
     }
 }
